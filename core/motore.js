@@ -1,0 +1,2438 @@
+/* ============================================================
+   Duelist Lab 3D · MOTORE DEL DUELLO (senza grafica)
+   Estratto da duel.js di Duelist Lab v141 (commit 2e3c8c3): dati delle carte, regole Edison,
+   ciclo del motore, CPU (Facile/Normale/Difficile), Battle Phase passo per passo, replay.
+   Il codice delle regole e della CPU è quello originale, senza modifiche: è stata tolta solo la grafica.
+
+   Come si usa da una vista (2D, 3D o nessuna):
+   - setUI({...}) collega i "ganci" dell'interfaccia: render, ask, toast, showEnd, …
+     Senza vista i ganci non fanno niente e il motore gira lo stesso.
+   - Il motore annuncia cosa succede in getDuel().fx (eventi: summon, chain, attack, move, negate,
+     target, banner, resolve, …): la vista li consuma in render() e li svuota.
+   - readState() dà la fotografia del campo; getDuel().req è la domanda in attesa;
+     answer(risposta) risponde e fa ripartire il motore.
+   - setFxBusy(t) dice al motore fino a quando (vnow()) le animazioni sono in corso:
+     la CPU aspetta che finiscano prima della mossa successiva.
+   ============================================================ */
+import createCore, { OcgDuelMode, OcgProcessResult, cardMatchesOpcode } from '../engine/index.js';
+import { KEY } from '../config.js';
+
+/* ---------- ganci dell'interfaccia (li imposta la vista con setUI) ---------- */
+const noop = () => {};
+export const UI = {
+  render: noop,            // ridisegna il campo e consuma getDuel().fx
+  ask: noop,               // apre la scelta per la richiesta req (risposta con answer)
+  toast: noop,             // messaggio breve
+  dismissSheet: noop,      // chiude una finestra aperta
+  closeZoom: noop,         // chiude la carta ingrandita
+  cpuThinking: noop,       // (on) la CPU Difficile sta pensando
+  cpuCaption: noop,        // didascalia della mossa della CPU
+  drawPrompt: go => setTimeout(go, 0),  // pescata manuale: chiamare go() quando il giocatore pesca
+  replayBar: noop, watchEnd: noop, pauseUI: noop, bpUI: noop,
+  showEnd: noop,           // (vinto) fine del duello
+  speedAnims: noop,        // il replay cambia velocità
+  sfx: noop,               // (nome) suono
+  locEl: () => null,       // (luogo del motore) → elemento della vista, se c'è
+  cardRect: () => null,    // (elemento) → rettangolo sullo schermo
+  rectOfKey: () => null    // ("giocatore|luogo|zona") → rettangolo sullo schermo
+};
+export function setUI(hooks) { Object.assign(UI, hooks); }
+/* aggiorna la fotografia del campo (D.state, che serve anche alle regole: bersagli, Battle Phase) e ridisegna.
+   In Duelist Lab era la prima riga di render(): qui sta nel motore, così funziona anche senza grafica */
+function render() {
+  if (!D || !E) return;
+  if (!D.stash || !D.state) D.state = readState();   // passo della battaglia in pausa: il motore è già avanti, si mostra lo stato di prima
+  UI.render();
+}
+export function setFxBusy(t) { fxBusyUntil = t; }
+
+/* ---------- impostazioni del duello (salvate con il prefisso dl3d-) ---------- */
+let settings = (() => { try { return JSON.parse(localStorage.getItem(KEY.settings)) || {}; } catch { return {}; } })();
+export function getSettings() { return settings; }
+export function setSettings(patch) {
+  settings = Object.assign({}, settings, patch);
+  try { localStorage.setItem(KEY.settings, JSON.stringify(settings)); } catch {}
+}
+
+
+const RAW = 'https://raw.githubusercontent.com/ProjectIgnis';
+const CDB_URL = `${RAW}/BabelCDB/master/cards.cdb`;
+const STR_URL = `${RAW}/Distribution/master/config/strings.conf`;
+const SCRIPT_URL = `${RAW}/CardScripts/master/`;
+const SQLJS = new URL('../vendor/sqljs/', import.meta.url).href;   // sql.js 1.10.3 in locale (offline)
+const ROOT_SCRIPTS = ['proc_unofficial.lua', 'archetype_setcode_constants.lua', 'card_counter_constants.lua', 'cards_specific_functions.lua', 'chain.lua',
+  'constant.lua', 'debug_utility.lua', 'deprecated_functions.lua', 'proc_equip.lua', 'proc_fusion.lua', 'proc_fusion_spell.lua',
+  'proc_gemini.lua', 'proc_link.lua', 'proc_maximum.lua', 'proc_normal.lua', 'proc_pendulum.lua', 'proc_persistent.lua',
+  'proc_ritual.lua', 'proc_rush.lua', 'proc_skill.lua', 'proc_spirit.lua', 'proc_synchro.lua', 'proc_union.lua',
+  'proc_workaround.lua', 'proc_xyz.lua', 'utility.lua'];
+
+// luoghi del motore
+const L = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64, OVERLAY: 128 };
+const LOC_NAME = { 1: 'Deck', 2: 'Mano', 4: 'Campo', 8: 'Campo', 16: 'Cimitero', 32: 'Bandita', 64: 'Extra Deck', 128: 'Materiale' };
+const PHASE_NAME = { 1: 'Draw Phase', 2: 'Standby Phase', 4: 'Main Phase 1', 8: 'Battle Phase', 16: 'Battle Phase', 32: 'Battle Phase',
+  64: 'Battle Phase', 128: 'Battle Phase', 256: 'Main Phase 2', 512: 'End Phase' };
+const SELECTS = new Set([10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 132, 140, 141, 142, 143]);
+const QF = 1 | 2 | 8 | 16 | 32 | 256 | 512 | 1024 | 2048 | 65536 | 8388608 | 1048576; // codice, posizione, tipo, livello, rango, ATK, DEF, ATK/DEF originali, materiali, link, carta pubblica
+const T = { MONSTER: 0x1, SPELL: 0x2, TRAP: 0x4, NORMAL: 0x10, EFFECT: 0x20, FUSION: 0x40, RITUAL: 0x80, SYNCHRO: 0x2000,
+  TOKEN: 0x4000, XYZ: 0x800000, PENDULUM: 0x1000000, LINK: 0x4000000 };
+const isExtraType = t => (t & (T.FUSION | T.SYNCHRO | T.XYZ | T.LINK)) !== 0;
+/* immagini da YGOPRODeck: per le carte nuove il motore usa un numero provvisorio (pre-release),
+   quindi per l'immagine si usa il numero ufficiale della carta del deck */
+const imgId = new Map();
+const imgS = code => `https://images.ygoprodeck.com/images/cards_small/${imgId.get(+code) || code}.jpg`;
+const imgL = code => `https://images.ygoprodeck.com/images/cards/${imgId.get(+code) || code}.jpg`;
+const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${imgId.get(+code) || code}.jpg`;
+
+/* ---------- dati (caricati una volta) ---------- */
+let E = null;            // { core, db, stCard, stSearch, sys }
+const cardCache = new Map();
+const scripts = new Map();
+
+function loadSqlJs() {
+  if (typeof initSqlJs === 'function') return Promise.resolve();
+  if (typeof document === 'undefined') {     // dentro il Worker: si carica il file e lo si esegue nello spazio globale
+    return fetchOk(SQLJS + 'sql-wasm.js').then(code => { (0, eval)(code + '\n;self.initSqlJs = initSqlJs;'); });
+  }
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = SQLJS + 'sql-wasm.js';
+    s.onload = res; s.onerror = () => rej(new Error('sql.js non caricato'));
+    document.head.appendChild(s);
+  });
+}
+async function fetchOk(url, as = 'text') {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url.split('/').pop()}`);
+  return as === 'buf' ? r.arrayBuffer() : r.text();
+}
+
+async function loadData(progress) {
+  if (E) return E;
+  progress('Avvio il motore delle regole…');
+  const corePromise = createCore({ sync: true });
+  const strP = fetchOk(STR_URL).catch(() => '');
+  progress('Scarico il database delle carte (8 MB, solo la prima volta)…');
+  const [core, , buf, strText] = await Promise.all([corePromise, loadSqlJs(), fetchOk(CDB_URL, 'buf'), strP]);
+  const SQL = await initSqlJs({ locateFile: f => SQLJS + f });
+  const db = new SQL.Database(new Uint8Array(buf));
+  const strCols = Array.from({ length: 16 }, (_, i) => `t.str${i + 1}`).join(', ');
+  const stCard = db.prepare(`SELECT d.id, d.alias, d.type, d.atk, d.def, d.level, d.race, d.attribute,
+    d.setcode & 65535 AS s0, (d.setcode >> 16) & 65535 AS s1, (d.setcode >> 32) & 65535 AS s2, (d.setcode >> 48) & 65535 AS s3,
+    t.name, t.desc, ${strCols} FROM datas d JOIN texts t ON t.id = d.id WHERE d.id = ?`);
+  const stSearch = db.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id
+    WHERE t.name LIKE ? AND d.alias = 0 AND (d.type & ${T.TOKEN}) = 0 ORDER BY length(t.name) LIMIT 80`);
+  const sys = new Map();
+  for (const line of strText.split('\n')) {
+    const m = line.match(/^!system (\d+) (.*)$/);
+    if (m) sys.set(+m[1], m[2].trim());
+  }
+  const prep = d => ({
+    db: d,
+    stCard: d.prepare(`SELECT d.id, d.alias, d.type, d.atk, d.def, d.level, d.race, d.attribute,
+      d.setcode & 65535 AS s0, (d.setcode >> 16) & 65535 AS s1, (d.setcode >> 32) & 65535 AS s2, (d.setcode >> 48) & 65535 AS s3,
+      t.name, t.desc, ${strCols} FROM datas d JOIN texts t ON t.id = d.id WHERE d.id = ?`),
+    stName: d.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id WHERE lower(t.name) = lower(?) ORDER BY d.alias = 0 DESC LIMIT 1`)
+  });
+  const dbs = [prep(db)];
+  const bufs = [buf];
+  progress('Controllo le carte appena uscite…');
+  const extras = await extraDbNames();
+  for (const b of await Promise.all(extras.map(n => fetchOk(`${RAW}/BabelCDB/master/${n}`, 'buf').catch(() => null)))) {
+    if (b) { try { dbs.push(prep(new SQL.Database(new Uint8Array(b)))); bufs.push(b); } catch {} }
+  }
+  E = { core: edisonCore(core), db, stCard, stSearch, sys, dbs, SQL, prep, bufs };
+  return E;
+}
+/* carte non ufficiali (versioni pre-errata): il loro database si scarica solo se un deck le usa */
+async function loadUnofficial(progress) {
+  if (E.unofficial) return;
+  progress('Scarico le versioni originali (pre-errata) delle carte…');
+  const b = await fetchOk(`${RAW}/BabelCDB/master/cards-unofficial.cdb`, 'buf');
+  E.dbs.push(E.prep(new E.SQL.Database(new Uint8Array(b))));
+  E.bufs.push(b);
+  E.unofficial = true;
+  cardCache.clear();
+}
+
+/* elenco dei database delle carte nuove (pre-release e release): li cambia Project Ignis a ogni set */
+const EXTRA_DBS = ['release-betb.cdb', 'release-dbgv.cdb', 'prerelease-27pp.cdb', 'prerelease-betb-en.cdb', 'prerelease-imph-en.cdb',
+  'prerelease-imph.cdb', 'prerelease-mvb1.cdb', 'prerelease-others.cdb', 'prerelease-paso.cdb', 'prerelease-rv02.cdb', 'prerelease-yac1.cdb'];
+async function extraDbNames() {
+  try {
+    const r = await fetch('https://api.github.com/repos/ProjectIgnis/BabelCDB/contents/');
+    if (!r.ok) throw new Error();
+    const list = (await r.json()).map(x => x.name).filter(n => /^(pre)?release-.*\.cdb$/.test(n) && !/rush/.test(n));
+    if (list.length) { try { localStorage.setItem(KEY.duelDbs, JSON.stringify(list)); } catch {} }
+    return list.length ? list : EXTRA_DBS;
+  } catch {
+    // offline: l'elenco dell'ultima volta (quei file sono già salvati sul dispositivo)
+    try { const l = JSON.parse(localStorage.getItem(KEY.duelDbs) || 'null'); if (Array.isArray(l) && l.length) return l; } catch {}
+    return EXTRA_DBS;
+  }
+}
+/* id del motore per una carta cercata per nome (per le carte nuove che hanno un numero provvisorio) */
+function idByName(name) {
+  if (!name) return 0;
+  for (const x of E.dbs) {
+    x.stName.bind([name]);
+    const id = x.stName.step() ? x.stName.get()[0] : 0;
+    x.stName.reset();
+    if (id) return id;
+  }
+  return 0;
+}
+const needsOriginals = (x, rules, rv) => !!(x.versions && Object.keys(x.versions).length)
+  || x.cards.some(c => c > 511000000 && c < 512000000 || (rules === 'edison' && rv >= 3 && ED_ORIG[c]));
+/* converte i codici del deck in quelli del motore; restituisce anche i nomi delle carte non trovate */
+function resolveDeck(deck, rules, rv) {
+  const missing = [], map = new Map();
+  const versions = deck.versions || {};
+  const conv = code => {
+    // versione scelta nel deck (per esempio l'effetto originale, pre-errata)
+    const ver = +versions[code] || (rules === 'edison' && rv >= 3 && ED_ORIG[code]);
+    if (ver && info(ver)) { imgId.set(ver, +code); return ver; }
+    if (map.has(code)) return map.get(code);
+    let out = code;
+    if (!info(code)) {
+      const names = [].concat((deck.names && deck.names[code]) || []);
+      out = 0;
+      for (const n of names) { const id = idByName(n); if (id) { imgId.set(+id, +code); out = id; break; } }
+      if (!out) { missing.push(names[0] || `#${code}`); out = code; }
+    }
+    map.set(code, out);
+    return out;
+  };
+  const cards = deck.cards.map(conv);
+  const hand = (deck.hand || []).map(conv);
+  // Modalità Sperimentale: carte già sul campo e nel Cimitero
+  let board = null;
+  if (deck.board) {
+    const b = deck.board, z = x => (x && x.id ? { id: conv(+x.id), pos: x.pos, np: !!x.np } : null);
+    const gid = x => +(x && typeof x === 'object' ? x.id : x);
+    board = { lp: b.lp, mz: (b.mz || []).map(z), sz: (b.sz || []).map(z), fz: z(b.fz), gy: (b.gy || []).map(x => conv(gid(x))),
+      // rivincita e replay ripartono da una situazione già letta: gyNp c'è già
+      gyNp: b.gyNp || (b.gy || []).filter(x => x && typeof x === 'object' && x.np).map(x => conv(gid(x))), rem: (b.rem || []).map(z) };
+  }
+  return { cards, missing: [...new Set(missing)], hand, board };
+}
+
+/* dati di una carta dal database (con nome, testo e stringhe degli effetti) */
+function info(code) {
+  code = +code;
+  if (!code) return null;
+  if (cardCache.has(code)) return cardCache.get(code);
+  let v = null;
+  for (const x of E.dbs || [{ stCard: E.stCard }]) {
+  const st = x.stCard;
+  st.bind([code]);
+  if (st.step()) {
+    const r = st.getAsObject();
+    const isLink = (r.type & T.LINK) !== 0;
+    v = {
+      data: {
+        code: r.id, alias: r.alias, setcodes: [r.s0, r.s1, r.s2, r.s3].filter(Boolean),
+        type: r.type, level: r.level & 0xff, attribute: r.attribute, race: BigInt(r.race),
+        attack: r.atk, defense: isLink ? 0 : r.def, lscale: (r.level >>> 24) & 0xff, rscale: (r.level >>> 16) & 0xff,
+        link_marker: isLink ? r.def : 0
+      },
+      name: r.name, desc: r.desc || '',
+      strs: Array.from({ length: 16 }, (_, i) => r[`str${i + 1}`] || '')
+    };
+  }
+  st.reset();
+  if (v) break;
+  }
+  cardCache.set(code, v);
+  return v;
+}
+const nameOf = code => ((info(code) || {}).name || 'Carta coperta').replace(/ \(Pre-Errata\)$/, '');
+const needsScript = c => !(c.data.type & T.TOKEN) && !((c.data.type & T.NORMAL) && !(c.data.type & T.PENDULUM));
+
+/* testo di una descrizione del motore: stringa di sistema o stringa dell'effetto di una carta */
+/* traduzione italiana delle domande e dei suggerimenti più frequenti del motore */
+const SYS_IT = {
+  1: "Evocazione Normale", 2: "Evocazione Speciale", 3: "Evocazione di Scoperta", 7: "Attiva",
+  10: "Rimuovi i segnalini", 11: "Paga LP", 12: "Stacca i materiali",
+  30: "Si è verificato un replay: continuare l'attacco?", 31: "Attaccare direttamente?", 32: "Condurre un'altra Battle Phase?",
+  64: "Gemini", 65: "Usa l'effetto", 66: "Lasciala rivelata",
+  90: "Evocazione Normale senza Tributi?", 91: "Usare l'Evocazione Normale aggiuntiva?", 92: "Usare un mostro dell'avversario?",
+  93: "Continuare a scegliere i materiali?", 94: "Attivare ora l'effetto di questa carta?", 95: "Usare l'effetto di «%ls»?",
+  96: "Usare l'effetto di «%ls» per evitare la distruzione?", 97: "Mettere «%ls» nella Zona Magie & Trappole?", 98: "Applicare un effetto che sostituisce il costo?",
+  200: "Usare l'effetto di «%ls» da [%ls]?", 202: "Controllare il terreno?", 203: "Attivare una carta o un effetto?",
+  205: "Scegli l'ordine (dall'alto verso il basso)", 206: "Scegli l'ordine degli anelli della catena", 210: "Continuare a selezionare carte?",
+  218: "Pagare LP con l'effetto di «%ls» invece?", 219: "Staccare materiali Xyz con l'effetto di «%ls» invece?",
+  221: "Attivare l'effetto innescato di «%ls» da [%ls]?", 222: "Attivare un effetto innescato?",
+  500: "Scegli i Tributi", 501: "Scegli le carte da scartare", 502: "Scegli le carte da distruggere", 503: "Scegli le carte da bandire",
+  504: "Scegli le carte da mandare al Cimitero", 505: "Scegli le carte da far tornare in mano", 506: "Scegli le carte da aggiungere alla mano",
+  507: "Scegli le carte da rimettere nel Deck", 508: "Scegli la carta da Evocare Normalmente", 509: "Scegli le carte da Evocare Specialmente",
+  510: "Scegli le carte da posizionare", 511: "Scegli i materiali da Fusione", 512: "Scegli i materiali Synchro", 513: "Scegli i materiali Xyz",
+  514: "Scegli carte scoperte", 515: "Scegli carte coperte", 516: "Scegli mostri in Posizione di Attacco", 517: "Scegli mostri in Posizione di Difesa",
+  518: "Scegli la carta da equipaggiare", 519: "Scegli i materiali Xyz da staccare", 520: "Scegli i mostri di cui prendere il controllo",
+  521: "Scegli le carte da sostituire", 526: "Scegli le carte da rivelare", 527: "Scegli le carte da mettere sul terreno",
+  528: "Scegli il mostro di cui cambiare posizione", 529: "Scegli una tua carta", 530: "Scegli una carta dell'avversario",
+  531: "Scegli i mostri per l'Evocazione tramite Tributo", 532: "Scegli il mostro da cui staccare materiali Xyz", 533: "Scegli i materiali Link",
+  534: "Scegli le carte da tenere sul terreno", 549: "Scegli il bersaglio dell'attacco", 550: "Scegli l'effetto da attivare",
+  551: "Scegli i bersagli dell'effetto", 552: "Scegli testa o croce", 553: "Scegli il risultato del dado", 554: "Dichiara un tipo di carta",
+  555: "Scegli un'opzione", 556: "Scegli l'effetto da applicare", 560: "Scegli", 561: "Scegli la posizione", 562: "Dichiara un Attributo",
+  563: "Dichiara un Tipo", 564: "Dichiara il nome di una carta", 565: "Dichiara un numero", 566: "Scegli l'effetto da attivare",
+  567: "Dichiara un Livello/Rango", 568: "Scegli la carta da risolvere", 569: "Scegli la zona dove mettere «%ls»",
+  570: "Scegli le zone da rendere inutilizzabili", 571: "Scegli la zona in cui spostare la carta", 572: "Scegli le carte su cui mettere un segnalino",
+  573: "Aggiungi le carte alla mano", 574: "Manda le carte al Cimitero", 575: "Scegli le carte da annullare",
+  576: "Scegli le carte a cui cambiare ATK/DEF", 577: "Scegli le carte a cui applicare l'effetto", 578: "Scegli le carte da collegare come materiale",
+  579: "Scegli le carte da far tornare al Cimitero"
+};
+const LOC_IT = { 1: 'Deck', 2: 'mano', 4: 'Zona Mostri', 8: 'Zona Magie & Trappole', 16: 'Cimitero', 32: 'bandite', 64: 'Extra Deck', 128: 'materiali Xyz', 256: 'Zona Magia Terreno', 512: 'Zona Pendulum' };
+
+/* testo di una descrizione del motore: stringa di sistema (in italiano se possibile) o stringa dell'effetto di una carta.
+   I segnaposto %ls diventano, nell'ordine, il nome della carta e il luogo. */
+function descText(desc, code, loc) {
+  const d = BigInt(desc || 0);
+  let s = '';
+  if (d === 0n) s = '';
+  else if (d < 10000n) s = SYS_IT[Number(d)] || E.sys.get(Number(d)) || '';
+  else {
+    const c = info(Number(d >> 20n));
+    s = (c && c.strs[Number(d & 0xfffffn)]) || (c ? c.name : '');
+  }
+  if (code) s = s.replace('%ls', nameOf(code));
+  if (loc) s = s.replace('%ls', LOC_IT[loc & 0x3ff] || '');
+  return s.replace(/\s*\[%ls\]|%ls/g, '').replace(/%d/g, '');
+}
+
+async function fetchScripts(list) {
+  const todo = [...list].filter(n => !scripts.has(n));
+  let i = 0;
+  const worker = async () => {
+    while (i < todo.length) {
+      const n = todo[i++];
+      const isCard = /^c\d+\.lua$/.test(n);
+      const dirs = !isCard ? ['', 'unofficial/'] : +n.slice(1, -4) >= 100000000 ? ['pre-release/', 'official/', 'pre-errata/'] : ['official/', 'pre-release/', 'pre-errata/'];
+      let txt = null;
+      for (const d of dirs) { try { txt = await fetchOk(SCRIPT_URL + d + n); break; } catch {} }
+      scripts.set(n, txt);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+}
+
+async function prepareScripts(codes) {
+  const need = new Set(ROOT_SCRIPTS);
+  const add = code => { const c = info(code); if (c && needsScript(c)) need.add(`c${c.data.code}.lua`); return c; };
+  for (const code of codes) { const c = add(code); if (c && c.data.alias) add(c.data.alias); }
+  await fetchScripts(need);
+  // carte e script citati dagli script dei deck (token, carte evocate da effetti, ecc.)
+  const more = new Set();
+  for (const [n, txt] of scripts) {
+    if (!txt || !/^c\d+\.lua$/.test(n)) continue;
+    for (const m of txt.matchAll(/LoadScript\("([^"]+)"\)/g)) more.add(m[1].replace(/^.*[\\/]/, ''));
+    for (const m of txt.matchAll(/\b(\d{5,9})\b/g)) {
+      const c = info(+m[1]);
+      if (c && needsScript(c)) more.add(`c${c.data.code}.lua`);
+    }
+  }
+  await fetchScripts(more);
+}
+
+/* ---------- stato del duello ---------- */
+let D = null;
+
+/* orologio del duello: a 1x coincide col tempo reale; nel replay (0,5x…2x) rallenta o accelera tutto insieme:
+   animazioni, pause tra le mosse, fasce delle fasi, conteggi dei LP */
+let TS = 1, vBase = 0, pBase = 0;
+const vnow = () => vBase + (performance.now() - pBase) / TS;
+function setTimeScale(speed) {
+  const v = vnow();
+  pBase = performance.now(); vBase = v;
+  TS = 1 / speed;
+  UI.speedAnims();
+}
+const later = (fn, ms = 0) => setTimeout(TS === 1 ? fn : () => { fn(); UI.speedAnims(); }, (+ms || 0) * TS);
+
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const r64 = () => (BigInt(Math.floor(Math.random() * 2 ** 32)) << 32n | BigInt(Math.floor(Math.random() * 2 ** 32))) || 1n;
+const who = p => p === D.me ? 'Tu' : 'Avversario';
+
+/* ============================================================
+   REGOLE EDISON (aprile 2010)
+   cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
+   Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
+   ============================================================ */
+const RULES_V = 6;
+const ED = {
+  MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
+  ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
+  REPOS: 0x80000000n,            // posso cambiare posizione a un mostro che questo turno ha evocato l'avversario
+  FIRST_TRIGGER: 0x200000000n,   // catene: chi si è innescato prima va prima (Sangan, poi Caius)
+  ANY_PLACE: 0x20n,              // un effetto innescato si attiva anche se la carta ha cambiato posto
+  IGN_ANYWHERE: 0x400000000n     // priorità Ignizione anche dal Cimitero (Plaguespreader, Malicious)
+};
+const edisonFlags = rv => rv >= 3 ? OcgDuelMode.MODE_MR1 | ED.MARK | ED.ZERO_ATK | ED.REPOS | ED.FIRST_TRIGGER | ED.ANY_PLACE | ED.IGN_ANYWHERE
+  : rv >= 2 ? OcgDuelMode.MODE_MR1 : OcgDuelMode.MODE_MR1 & ~0x100n;
+
+/* Damage Step del 2010: dal timing 4 in poi una sola catena per timing, e il 5 (danno) separato dal 6 (FLIP e "dopo il calcolo").
+   Il motore ha gli interruttori per farlo, ma accesi per tutto il duello chiuderebbero le finestre dei timing 1-3:
+   qui si accendono solo dopo il timing 3 e si spengono a fine Damage Step. Dipende solo dai messaggi, quindi i replay tornano uguali. */
+const ED_LATE = 0x8 | 0x40000000;
+const edSwitch = new WeakMap();
+let edWhere = null;
+function findSwitch(core, h, flags) {
+  try {
+    const sym = Object.getOwnPropertySymbols(h)[0], at = h[sym].handle >>> 2;
+    const U = new Uint32Array(core[Symbol.for('OcgCoreInternal')].module.HEAPU8.buffer);
+    const lo = Number(flags & 0xffffffffn), hi = Number(flags >> 32n);
+    const ok = (i, o) => { const q = U[at + i]; return q && !(q & 3) && (q >>> 2) + o + 1 < U.length && U[(q >>> 2) + o] === lo && U[(q >>> 2) + o + 1] === hi; };
+    if (edWhere && ok(...edWhere)) return (U[at + edWhere[0]] >>> 2) + edWhere[1];
+    for (let i = 0; i < 400; i++) for (let o = 0; o < 4000; o++) if (ok(i, o)) { edWhere = [i, o]; return (U[at + i] >>> 2) + o; }
+  } catch (e) { console.warn('regole Edison:', e); }
+  console.warn('regole Edison: interruttori del Damage Step non trovati, i timing 5 e 6 restano uniti');
+  return 0;
+}
+function edisonCore(core) {
+  const U = () => new Uint32Array(core[Symbol.for('OcgCoreInternal')].module.HEAPU8.buffer);
+  return Object.assign({}, core, {
+    createDuel(o) {
+      const h = core.createDuel(o);
+      if (h && o.flags & ED.MARK) { const at = findSwitch(core, h, o.flags); if (at) edSwitch.set(h, at); }
+      return h;
+    },
+    duelGetMessage(h) {
+      const msgs = [...core.duelGetMessage(h)], at = edSwitch.get(h);
+      if (at) for (const m of msgs) {
+        if (m.type === 2 && m.hint_type === 1 && Number(m.hint) === 41) U()[at] |= ED_LATE;
+        else if (m.type === 114 || m.type === 113 || m.type === 41) U()[at] &= ~ED_LATE;
+      }
+      return msgs;
+    }
+  });
+}
+
+/* regole che il motore non ha come interruttore, scritte nel suo linguaggio (Lua) */
+const EDISON_LUA = `
+-- non si può pagare un costo che porta i Life Points a 0
+local check_lp=Duel.CheckLPCost
+Duel.CheckLPCost=function(tp,val,...)
+	if not check_lp(tp,val,...) then return false end
+	return val<=0 or check_lp(tp,val+1,...)
+end
+-- effetti obbligatori di una fase (Lightsworn, Spirit): se viene negata l'ATTIVAZIONE si attivano di nuovo
+local e1=Effect.GlobalEffect()
+e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+e1:SetCode(EVENT_CHAIN_NEGATED)
+e1:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
+	if not (re and re:IsHasType(EFFECT_TYPE_TRIGGER_F) and (re:GetCode()&0xfffff000)==EVENT_PHASE) then return end
+	local left,max,code,flag=re:GetCountLimit()
+	if not max or max==0 then return end
+	if code==0 and flag==0 then re:SetCountLimit(max) else re:RestoreCountLimit(rp) end
+end)
+Duel.RegisterEffect(e1,0)
+-- scarto di fine turno: e' l'ultima azione. Restano solo effetti obbligatori, Trappole Contro ed effetti che negano
+local function closed(e,re,tp)
+	if re:IsHasType(EFFECT_TYPE_TRIGGER_F+EFFECT_TYPE_QUICK_F) then return false end
+	if re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_COUNTER) then return false end
+	return not (Duel.GetCurrentChain()>0 and re:IsHasCategory(CATEGORY_NEGATE+CATEGORY_DISABLE))
+end
+for _,code in ipairs({EVENT_TO_GRAVE,EVENT_REMOVE}) do
+	local e2=Effect.GlobalEffect()
+	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e2:SetCode(code)
+	e2:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
+		if Duel.GetCurrentPhase()~=PHASE_END or not eg:IsExists(function(c) return c:IsReason(REASON_ADJUST) and c:IsReason(REASON_DISCARD) end,1,nil) then return end
+		local e3=Effect.GlobalEffect()
+		e3:SetType(EFFECT_TYPE_FIELD)
+		e3:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+		e3:SetCode(EFFECT_CANNOT_ACTIVATE)
+		e3:SetTargetRange(1,1)
+		e3:SetValue(closed)
+		e3:SetReset(RESET_PHASE+PHASE_END)
+		Duel.RegisterEffect(e3,0)
+	end)
+	Duel.RegisterEffect(e2,0)
+end
+`;
+
+const EDISON_LUA4 = `
+-- un mostro puo' avere una sola Union alla volta; staccandosi torna in Attacco.
+-- Solo queste sei salvano il mostro anche dagli effetti, le altre solo dalla battaglia
+local full={[67159705]=true, [31768112]=true, [23265594]=true, [65685470]=true, [42940404]=true, [78349103]=true}
+local add_union=Auxiliary.AddUnionProcedure
+Auxiliary.AddUnionProcedure=function(c,f)
+	return add_union(c,f,true,not full[c:GetOriginalCode()])
+end
+-- se un effetto distrugge insieme il mostro e la Union, la Union non puo' salvarlo
+local doomed=nil
+local destroy=Duel.Destroy
+Duel.Destroy=function(g,...)
+	local prev=doomed
+	doomed=g
+	local ct=destroy(g,...)
+	doomed=prev
+	return ct
+end
+local replace=Auxiliary.UnionReplace
+Auxiliary.UnionReplace=function(...)
+	local f=replace(...)
+	return function(e,re,r,rp)
+		if (r&REASON_EFFECT)~=0 and type(doomed)=="Group" and doomed:IsContains(e:GetHandler()) then return false end
+		return f(e,re,r,rp)
+	end
+end
+-- Soul Exchange vale anche per le Evocazioni Rituali (solo mostri scoperti)
+local ritual=Duel.GetRitualMaterial
+Duel.GetRitualMaterial=function(tp,...)
+	local g=ritual(tp,...)
+	g:Merge(Duel.GetMatchingGroup(function(c) return c:IsFaceup() and c:GetFlagEffectLabel(68005187)==tp and c:HasLevel() and c:IsReleasable() end,tp,0,LOCATION_MZONE,nil))
+	return g
+end
+`;
+
+/* carte il cui script segue la regola di oggi. Honest e Kalut nel 2010 si potevano usare prima del calcolo dei danni E durante il calcolo */
+const inCalc = t => t.replace('phase~=PHASE_DAMAGE or', '(phase~=PHASE_DAMAGE and phase~=PHASE_DAMAGE_CAL) or')
+  .replace('SetProperty(EFFECT_FLAG_DAMAGE_STEP)', 'SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_DAMAGE_CAL)')
+  .replace('SetHintTiming(TIMING_DAMAGE_STEP)', 'SetHintTiming(TIMING_DAMAGE_STEP+TIMING_DAMAGE_CAL)');
+const ED_SOUL = 68005187;
+const EDISON_SCRIPT = {
+  'c37742478.lua': inCalc, 'c85215458.lua': inCalc,
+  // limiti per turno aggiunti dalle errata
+  'c88264978.lua': t => t.replace(/^.*SetCountLimit\(1,id,EFFECT_COUNT_CODE_OATH\).*$/m, '').replace('SetCountLimit(1,{id,1})', 'SetCountLimit(1)'),   // Red-Eyes Darkness Metal Dragon
+  'c41006930.lua': t => t.replace('SetCountLimit(1,id)', 'SetCountLimit(1)'),        // Strike Ninja
+  'c12538374.lua': t => t.replace(/^\s*e1:SetCountLimit\(1\).*$/m, ''),              // Treeborn Frog
+  'c76263644.lua': t => t.replace(/^\s*e3:SetCountLimit\(1\).*$/m, '')               // Destiny End Dragoon
+};
+/* effetto del timing 5 (subito dopo il calcolo dei danni, in una catena prima dei FLIP): lo script di oggi lo mette al timing 6 */
+const afterCalc = (t, cond) => t.replace('e1:SetCode(EVENT_BATTLED)', 'e1:SetProperty(EFFECT_FLAG_DAMAGE_STEP)\n\te1:SetCode(EVENT_CUSTOM+id)')
+  .replace(`e1:SetCondition(${cond})`, '').replace('c:RegisterEffect(e1)', `c:RegisterEffect(e1)
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+	e0:SetCode(EVENT_ADJUST)
+	e0:SetRange(LOCATION_MZONE)
+	e0:SetCondition(function(e,...)
+		return Duel.GetCurrentPhase()==PHASE_DAMAGE and Duel.IsDamageCalculated() and e:GetHandler():GetFlagEffect(id+900000000)==0 and ${cond}(e,...)
+	end)
+	e0:SetOperation(function(e,tp)
+		local rc=e:GetHandler()
+		rc:RegisterFlagEffect(id+900000000,RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_DAMAGE,0,1)
+		Duel.RaiseSingleEvent(rc,EVENT_CUSTOM+id,e,0,tp,tp,0)
+	end)
+	c:RegisterEffect(e0)`);
+const onField = (t, rv) => rv < 6 ? t : t.replace(/if chk==0 then(\s+)return (Duel\.GetAttackTarget\(\)~=nil|[^\n]+\n[^\n]+)/, 'if chk==0 then$1return e:GetHandler():IsLocation(LOCATION_MZONE) and ($2)');
+/* carte controllate una per una sui testi e sui ruling del 2010 (dalle regole versione 4) */
+const EDISON_V4 = {
+  // Soul Exchange: POSSO offrire il mostro avversario, non sono obbligato; vale anche se viene coperto
+  // Per le Evocazioni per Tributo: ogni carta in mano riceve "puoi offrire anche i mostri scelti da Soul Exchange", cosi' due copie si sommano.
+  // (regole versione 4: un solo mostro avversario per evocazione, resta per rivedere i replay della v135)
+  'c68005187.lua': (t, rv) => t.replace(/e1:SetCode\(EFFECT_EXTRA_RELEASE\)\s*e1:SetReset\(RESETS_STANDARD_PHASE_END\)\s*tc:RegisterEffect\(e1\)/,
+    `e1:SetCode(EFFECT_EXTRA_RELEASE_NONSUM)
+		e1:SetValue(1)
+		e1:SetReset(RESETS_STANDARD_PHASE_END&~RESET_TURN_SET)
+		tc:RegisterEffect(e1)
+		tc:RegisterFlagEffect(${ED_SOUL},RESETS_STANDARD_PHASE_END&~RESET_TURN_SET,0,1,tp)
+` + (rv >= 5 ? `		if Duel.GetFlagEffect(tp,${ED_SOUL})>0 then return end
+		Duel.RegisterFlagEffect(tp,${ED_SOUL},RESET_PHASE|PHASE_END,0,1)
+		local e2=Effect.CreateEffect(e:GetHandler())
+		e2:SetType(EFFECT_TYPE_SINGLE)
+		e2:SetCode(EFFECT_ADD_EXTRA_TRIBUTE)
+		e2:SetTargetRange(0,LOCATION_MZONE)
+		e2:SetTarget(function(te,c) return c:GetFlagEffectLabel(${ED_SOUL})==tp end)
+		e2:SetValue(POS_FACEUP|POS_FACEDOWN)
+		local e3=Effect.CreateEffect(e:GetHandler())
+		e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_GRANT)
+		e3:SetTargetRange(LOCATION_HAND,0)
+		e3:SetTarget(function(te,c) return c:IsMonster() end)
+		e3:SetLabelObject(e2)
+		e3:SetReset(RESET_PHASE|PHASE_END)
+		Duel.RegisterEffect(e3,tp)` : `		local e2=e1:Clone()
+		e2:SetCode(EFFECT_EXTRA_RELEASE_SUM)
+		tc:RegisterEffect(e2)`)),
+  // Red Dragon Archfiend distrugge i mostri in Difesa subito dopo il calcolo dei danni, prima che si attivino i FLIP; Marshmallon agisce nello stesso momento
+  'c70902743.lua': (t, rv) => rv < 6 ? t : afterCalc(t, 's.condition1'),
+  'c31305911.lua': (t, rv) => rv < 6 ? t : afterCalc(t, 's.condition'),
+  // D.D. Warrior Lady, D.D. Warrior, D.D. Assailant: si attivano al momento dei FLIP e solo se sono ancora sul Terreno
+  'c7572887.lua': onField, 'c37043180.lua': onField, 'c70074904.lua': onField,
+  // My Body as a Shield: non nel Damage Step
+  'c69279219.lua': t => t.replace(/^.*SetProperty\(EFFECT_FLAG_DAMAGE_STEP\+EFFECT_FLAG_DAMAGE_CAL\).*$/m, ''),
+  // Ancient Fairy Dragon: una volta per turno per copia, e può cercare una Magia Terreno con lo stesso nome
+  'c25862681.lua': t => t.replace('SetCountLimit(1,{id,0})', 'SetCountLimit(1)').replace('SetCountLimit(1,{id,1})', 'SetCountLimit(1)')
+    .replace(' and not og:IsExists(Card.IsCode,1,nil,c:GetCode())', ''),
+  // Armory Arm: danno pari all'ATK che il mostro aveva sul Terreno, anche se lascia il Cimitero
+  'c29071332.lua': t => t.replace('bc:CreateEffectRelation(e)', 'local atk=math.max(0,bc:GetPreviousAttackOnField())\n\tDuel.SetTargetParam(atk)')
+    .replace('1-tp,bc:GetAttack())', '1-tp,atk)')
+    .replace(/function s\.damop\([\s\S]*$/, 'function s.damop(e,tp,eg,ep,ev,re,r,rp)\n\tlocal p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)\n\tif d>0 then Duel.Damage(p,d,REASON_EFFECT) end\nend\n'),
+  // Swap Frog: ogni copia può riprendere un mostro in mano; l'evocazione in più resta una sola
+  'c9126351.lua': t => t.replace('Duel.GetFlagEffect(tp,id)==0 and ', '').replace(' and Duel.IsPlayerCanAdditionalSummon(tp)', '')
+    .replace('function s.exop(e,tp,eg,ep,ev,re,r,rp)', 'function s.exop(e,tp,eg,ep,ev,re,r,rp)\n\tif Duel.GetFlagEffect(tp,id)>0 then return end'),
+  // Caius: nessun danno se il mostro si bandisce per una sua condizione (Battle Fader, Plaguespreader)
+  'c9748752.lua': t => t.replace('Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)', 'local own=tc:IsHasEffect(EFFECT_LEAVE_FIELD_REDIRECT)\n\t\tDuel.Remove(tc,POS_FACEUP,REASON_EFFECT)')
+    .replace('if tc:IsLocation(LOCATION_REMOVED) and', 'if not own and tc:IsLocation(LOCATION_REMOVED) and'),
+  // Thestalos: danno solo se la carta scartata arriva davvero nel Cimitero
+  'c26205777.lua': t => t.replace('if tc:IsMonster() then', 'if tc:IsMonster() and tc:IsLocation(LOCATION_GRAVE) then'),
+  // Mind Crush: se la carta non c'è, l'avversario mostra la mano
+  'c15800838.lua': t => t.replace(/else\s*local sg=Duel\.GetFieldGroup\(tp,LOCATION_HAND,0\)/, 'else\n\t\tlocal hg=Duel.GetFieldGroup(tp,0,LOCATION_HAND)\n\t\tif #hg>0 then Duel.ConfirmCards(tp,hg) Duel.ShuffleHand(1-tp) end\n\t\tlocal sg=Duel.GetFieldGroup(tp,LOCATION_HAND,0)')
+};
+/* regole della v132 (replay salvati allora): Honest e Kalut solo durante il calcolo */
+const EDISON_CALC = new Set(['c37742478.lua', 'c85215458.lua']);
+function edisonScript(key, txt, rv) {
+  if (rv >= 3) return EDISON_SCRIPT[key] ? EDISON_SCRIPT[key](txt) : rv >= 4 && EDISON_V4[key] ? EDISON_V4[key](txt, rv) : txt;
+  if (!EDISON_CALC.has(key)) return txt;
+  return txt.replace('phase~=PHASE_DAMAGE or', 'phase~=PHASE_DAMAGE_CAL or')
+    .replace('SetProperty(EFFECT_FLAG_DAMAGE_STEP)', 'SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_DAMAGE_CAL)')
+    .replace('SetHintTiming(TIMING_DAMAGE_STEP)', 'SetHintTiming(TIMING_DAMAGE_CAL)');
+}
+/* carte che in Edison avevano un altro effetto e che hanno la versione originale nel motore: nei duelli Edison si usa quella
+   (elenco da edisonformat.com, "Relevant Functional Errata"). Nel deck si può scegliere comunque quella di oggi (versione -1) */
+const ED_ORIG = { 87910978: 511002995, 50321796: 511002993, 95727991: 511000228, 80168720: 511003028, 77565204: 511002997, 7391448: 511002994,
+  47355498: 511002998, 14878871: 511002992, 21502796: 511003007, 26202165: 511002631, 80604091: 511003023 };
+
+function createDuel(cfg, first, setup) {
+  const { core } = E;
+  const me = setup ? setup.me : first === 'opp' ? 1 : 0;
+  const seed = setup ? setup.seed : [r64(), r64(), r64(), r64()];
+  const orders = setup ? setup.orders : {};
+  // Life Points e carte in mano iniziali (Modalità Sperimentale: per giocatore)
+  const boardOf = p => (p === me ? cfg.mine.board : cfg.opp.board) || null;
+  const teamOf = p => {
+    const b = boardOf(p), hand = (p === me ? cfg.mine.hand : cfg.opp.hand) || [];
+    const lp = b && b.lp > 0 ? Math.min(999999, Math.round(b.lp)) : 8000;
+    return { drawCountPerTurn: 1, startingDrawCount: cfg.sandbox && hand.length ? Math.min(10, hand.length) : 5, startingLP: lp };
+  };
+  const missing = new Set();
+  const h = core.createDuel({
+    // Edison: regole del 2010 (Master Rule 1 di EDOPro), compresa la priorità degli effetti Ignizione dopo un'evocazione (0x100).
+    // I replay salvati prima della v132 (senza cfg.rv) si rigiocano con le impostazioni di allora. Si pesca al primo turno, una sola Magia Terreno per i due campi,
+    // niente Extra Monster Zone né Zone Pendulum. Altrimenti le regole attuali (Master Rule 5).
+    flags: cfg.rules === 'edison' ? edisonFlags(cfg.rv) : OcgDuelMode.MODE_MR5,
+    seed,
+    team1: teamOf(0), team2: teamOf(1),
+    cardReader: code => { const c = info(code); return c ? c.data : null; },
+    scriptReader: name => {
+      const key = name.replace(/^.*[\\/]/, '');
+      const v = scripts.get(key);
+      if (v == null) missing.add(key);
+      return v != null && cfg.rules === 'edison' && cfg.rv >= 2 ? edisonScript(key, v, cfg.rv) : v ?? null;
+    },
+    errorHandler: (type, text) => console.warn('[motore]', text)
+  });
+  if (!h) throw new Error('Il motore non ha creato il duello');
+  core.loadScript(h, 'constant.lua', scripts.get('constant.lua'));
+  core.loadScript(h, 'utility.lua', scripts.get('utility.lua'));
+  if (cfg.rules === 'edison' && cfg.rv >= 3) core.loadScript(h, 'edison.lua', EDISON_LUA);
+  if (cfg.rules === 'edison' && cfg.rv >= 4) core.loadScript(h, 'edison4.lua', EDISON_LUA4);
+  let skipped = 0;
+  const addDeck = (p, codes) => {
+    let main = [], extra = [];
+    if (orders[p]) ({ main, extra } = orders[p]);
+    else {
+      for (const code of codes) {
+        const c = info(code);
+        if (!c) { skipped++; continue; }
+        (isExtraType(c.data.type) ? extra : main).push(c.data.code);
+      }
+      shuffle(main);
+      // le carte messe sul campo o nel Cimitero non stanno più nel Deck
+      const b = boardOf(p);
+      if (b) for (const x of [...b.mz, ...b.sz, b.fz].filter(Boolean).map(x => x.id).concat(b.gy, b.rem.map(x => x.id))) {
+        let i = main.indexOf(+x);
+        if (i >= 0) { main.splice(i, 1); continue; }
+        i = extra.indexOf(+x);
+        if (i >= 0) extra.splice(i, 1);
+      }
+      const wanted = (p === me ? cfg.mine.hand : cfg.opp.hand) || [];
+      if (wanted.length) {
+        const top = [];
+        for (const code of wanted.slice(0, 10)) {
+          const i = main.indexOf(+code);
+          if (i >= 0) top.push(main.splice(i, 1)[0]);
+        }
+        // l'ultima carta aggiunta è quella in cima al Deck: le scelte vanno in fondo all'elenco
+        main.push(...top.reverse());
+      }
+      orders[p] = { main, extra };
+    }
+    for (const code of main) core.duelNewCard(h, { team: p, duelist: 0, code, controller: p, location: L.DECK, sequence: 0, position: 8 });
+    for (const code of extra) core.duelNewCard(h, { team: p, duelist: 0, code, controller: p, location: L.EXTRA, sequence: 0, position: 8 });
+  };
+  addDeck(me, cfg.mine.cards);
+  addDeck(1 - me, cfg.opp.cards);
+  // Modalità Sperimentale: carte già sul campo (mostri, Magie/Trappole, Terreno) e nel Cimitero
+  for (const p of [0, 1]) {
+    const b = boardOf(p);
+    if (!b) continue;
+    const put = (code, location, sequence, position) => { if (code && info(code)) core.duelNewCard(h, { team: p, duelist: 0, code: +code, controller: p, location, sequence, position }); };
+    b.mz.forEach((x, i) => x && put(x.id, L.MZONE, i, x.pos || 1));
+    b.sz.forEach((x, i) => x && put(x.id, L.SZONE, i, x.pos || 0xA));
+    if (b.fz) put(b.fz.id, L.SZONE, 5, b.fz.pos || 1);
+    b.gy.forEach(id => put(id, L.GRAVE, 0, 1));
+    b.rem.forEach(x => put(x.id, L.REMOVED, 0, x.pos || 1));
+  }
+  sandboxProc(core, h, boardOf);
+  const lp0 = teamOf(0).startingLP, lp1 = teamOf(1).startingLP;
+  D = { h, me, cfg, fx: [], prev: new Map(), prevHand: new Map(), lp: [lp0, lp1], turn: 0, tp: 0, phase: 0, req: null, lastReq: null, hint: '', log: [], over: null,
+    mode: null, picks: [], minimized: false, botRetry: 0, missing, busy: false,
+    setup: { me, seed, orders }, history: [], checkpoints: [], chainLinks: {} };
+  core.startDuel(h);
+  if (skipped && !setup) UI.toast(`${skipped} carte non trovate nel database del motore: saltate`);
+}
+
+/* Modalità Sperimentale: le carte messe direttamente sul campo o nel Cimitero contano come "evocate correttamente"
+   (così i mostri Extra Deck / Rituali / evocabili solo in modo speciale si possono rianimare, e sul campo risultano
+   Synchro/Fusion/Xyz/Link/Rituale Evocati), tranne quelli che hai segnato come "non evocati correttamente". */
+function sandboxProc(core, h, boardOf) {
+  const lines = [];
+  for (const p of [0, 1]) {
+    const b = boardOf(p);
+    if (!b) continue;
+    b.mz.forEach((x, i) => { if (x && !x.np && info(x.id)) lines.push(`fix(Duel.GetFieldCard(${p},LOCATION_MZONE,${i}),true)`); });
+    for (const [loc, ids, bad] of [['LOCATION_GRAVE', b.gy, b.gyNp || []], ['LOCATION_REMOVED', b.rem, b.rem.filter(x => x.np).map(x => x.id)]]) {
+      if (!ids.length) continue;
+      const np = {};
+      for (const c of bad) np[c] = (np[c] || 0) + 1;
+      lines.push(`do local np={${Object.entries(np).map(([c, n]) => `[${+c}]=${n}`).join(',')}} local g=Duel.GetFieldGroup(${p},${loc},0) local tc=g:GetFirst()
+  while tc do local k=tc:GetOriginalCode() if np[k] and np[k]>0 then np[k]=np[k]-1 else fix(tc,false) end tc=g:GetNext() end end`);
+    }
+  }
+  if (!lines.length) return;
+  const src = `local function st(c)
+  if c:IsType(TYPE_FUSION) then return SUMMON_TYPE_FUSION,LOCATION_EXTRA end
+  if c:IsType(TYPE_SYNCHRO) then return SUMMON_TYPE_SYNCHRO,LOCATION_EXTRA end
+  if c:IsType(TYPE_XYZ) then return SUMMON_TYPE_XYZ,LOCATION_EXTRA end
+  if c:IsType(TYPE_LINK) then return SUMMON_TYPE_LINK,LOCATION_EXTRA end
+  if c:IsType(TYPE_RITUAL) then return SUMMON_TYPE_RITUAL,LOCATION_HAND end
+  return nil
+end
+local function fix(c,field)
+  if not c or not c:IsType(TYPE_MONSTER) then return end
+  pcall(function() c:CompleteProcedure() end)
+  if field and Debug and Debug.PreSummon then local t,l=st(c) if t then pcall(Debug.PreSummon,c,t,l) end end
+end
+${lines.join('\n')}`;
+  try { core.loadScript(h, 'sandbox_proc.lua', src); } catch (e) { console.warn('sandbox proc', e); }
+}
+
+function log(text, cls = '') { D.log.push({ text, cls }); }
+
+/* ---------- ciclo del motore ---------- */
+function step(resumeSt) {
+  const { core } = E;
+  for (let guard = 0; guard < 20000; guard++) {
+    let st;
+    if (resumeSt !== undefined) { st = resumeSt; resumeSt = undefined; }
+    else {
+      let msgs;
+      if (D.stash) { ({ st, msgs } = D.stash); D.stash = null; }
+      else {
+        if (D.cfg.steps && D.bp && D.bp.pend && !D.sim && !D.replay && !D.watch) D.state = readState();
+        st = core.duelProcess(D.h); msgs = [...core.duelGetMessage(D.h)];
+      }
+      // Duella Enhanced: ci si ferma nel passo della battaglia appena iniziato, prima che succeda altro
+      if (D.cfg.steps && bpHold(msgs)) { D.stash = { st, msgs }; render(); return bpPause(); }
+      for (const m of msgs) onMsg(m);
+      // pescata manuale: ci si ferma finché non tocchi lo schermo
+      if (D.pendingDraw) {
+        if (D.replay || D.sim || D.watch || !manualDraw()) D.pendingDraw = null;
+        else {
+          const s2 = st, myD = D;
+          render();
+          UI.drawPrompt(() => { if (D === myD) step(s2); });
+          return;
+        }
+      }
+    }
+    if (D.over || st === OcgProcessResult.END) { render(); return finish(); }
+    if (st !== OcgProcessResult.WAITING) continue;
+    const req = D.req;
+    if (!req) { console.warn('in attesa senza richiesta'); render(); return; }
+    // rigioco dopo "Annulla": le risposte registrate vengono rimandate uguali
+    if (D.replay && D.replay.length) { send(D.replay.shift()); continue; }
+    if (D.replay) { D.replay = null; D.fx = []; D.shownLp = [...D.lp]; D.lpDisp = [...D.lp]; D.lpPend = [0, 0]; D.prevHand = new Map(); D.silent = true; D.uiPhase = D.uiTurn = D.uiTp = undefined; }
+    // replay: si rigiocano le scelte registrate, una alla volta, con le animazioni
+    if (D.watch) {
+      const W = D.watch;
+      if (!W.q.length) { render(); return UI.watchEnd(); }
+      if (D.paused && !W.one) {
+        const s2 = st, myD = D;
+        render(); UI.replayBar();
+        D.onResume = () => { if (D === myD && !D.over) step(s2); };
+        return;
+      }
+      W.one = false;
+      send(W.q.shift()); W.n++;
+      if (D.fx.some(f => f.kind !== 'sound')) return afterWatchMove();
+      continue;
+    }
+    const isCpu = req.player !== D.me;
+    // pausa: la CPU si ferma prima della prossima mossa e riparte quando togli la pausa
+    if (isCpu && D.paused && !D.sim) {
+      const s2 = st, myD = D;
+      render();
+      D.onResume = () => { if (D === myD && !D.over) step(s2); };
+      return;
+    }
+    // la CPU non gioca finché non sono finite le fasce delle fasi e le animazioni in coda:
+    // prima il campo pulito, poi Turno › Draw › Standby › Main Phase 1, e solo dopo le sue mosse
+    if (isCpu && !D.sim && (D.fx.some(f => f.kind !== 'sound') || fxBusyUntil > vnow() + 30)) {
+      const s2 = st, myD = D;
+      render();
+      later(() => { if (D === myD && !D.over) step(s2); }, Math.max(0, fxBusyUntil - vnow()) + 350);
+      return;
+    }
+    if (isCpu && D.cfg.ai === 'hard' && !D.sim && req.type === 11 && !(D.aiStepTurn === D.turn && (D.aiSteps || 0) > 70)) {
+      const bumpSteps = () => { D.aiSteps = (D.aiStepTurn === D.turn ? D.aiSteps || 0 : 0) + 1; D.aiStepTurn = D.turn; };
+      // piano già pronto: la prossima mossa si gioca subito
+      if (planValid()) {
+        const f = idleFind(req, D.cpuPlan.seq[0]);
+        if (f) {
+          console.debug(`[IA] piano: seguo ${D.cpuPlan.seq[0].split(':').slice(0, 2).join(':')} (restano ${D.cpuPlan.seq.length - 1})`);
+          D.cpuPlan.seq.shift(); bumpSteps();
+          if (f.c) aiMark(f.c);
+          send(f.resp);
+          if (D.fx.some(x => x.kind !== 'sound')) return afterCpuMove();
+          continue;
+        }
+        console.debug('[IA] piano: mossa non più possibile, ripianifico');
+        D.cpuPlan = null;
+      }
+      // nuovo piano (al massimo qualche volta per turno, poi si va con le scelte mossa per mossa)
+      if ((D.planTurn === D.turn ? D.planCount || 0 : 0) < PLAN_MAX_PER_TURN && simW && !simW.dead) {
+        D.planCount = (D.planTurn === D.turn ? D.planCount || 0 : 0) + 1; D.planTurn = D.turn;
+        const myD = D;
+        render();
+        UI.cpuThinking(true);
+        planTurn().then(p => {
+          if (D !== myD || D.over) return;
+          UI.cpuThinking(false);
+          let f = null;
+          if (p && p.plan.length) {
+            D.cpuPlan = { turn: D.turn, humanActs: D.humanActs || 0, seq: p.plan.slice() };
+            f = idleFind(req, D.cpuPlan.seq[0]);
+            if (f) D.cpuPlan.seq.shift(); else D.cpuPlan = null;
+          }
+          bumpSteps();
+          if (f) { if (f.c) aiMark(f.c); send(f.resp); }
+          else send(cpuAnswer(req) || bot(req));
+          afterCpuMove();
+        });
+        return;
+      }
+    }
+    // con un piano attivo le scelte intermedie restano quelle usate per calcolarlo (altrimenti la partita devia dal piano);
+    // le risposte alle tue giocate invece si valutano sempre
+    if (isCpu && D.cfg.ai === 'hard' && !D.sim && !askForOpp(req, true) && !(planValid() && D.chainBy !== D.me)) {
+      const cands = hardCandidates(req);
+      if (cands && cands.length > 1) {
+        const myD = D;
+        render();
+        UI.cpuThinking(true);
+        planHard(cands).then(best => {
+          if (D !== myD || D.over) return;
+          UI.cpuThinking(false);
+          if (req.type === 11) { D.aiSteps = (D.aiStepTurn === D.turn ? D.aiSteps || 0 : 0) + 1; D.aiStepTurn = D.turn; }
+          let resp = best ? best.resp : null;
+          // risposta: se non conviene interrompere, magari è il momento di Maxx "C" / Mulcharmy
+          if (cands.mode === 'chain' && resp && resp.index === null) {
+            const j = req.selects.findIndex(c => effTags(c.code).staple === 'draw' && aiCanUse(c, 1));
+            if (j >= 0 && D.tp !== aiCpu() && D.phase >= 4) { resp = { type: 8, index: j }; aiMark(req.selects[j]); best = null; }
+          }
+          if (best && best.c) aiMark(best.c);
+          send(resp || cpuAnswer(req) || bot(req));
+          afterCpuMove();
+        });
+        return;
+      }
+    }
+    const both = isCpu && askForOpp(req);               // Sperimentale: le risposte dell'avversario le scegli tu
+    D.askOpp = both ? req : null;
+    const auto = both ? null : isCpu ? cpuAnswer(req) : autoMine(req);
+    if (auto) {
+      send(auto);
+      // dopo una mossa della CPU che ha prodotto animazioni, si aspetta prima di continuare
+      if (isCpu && D.fx.some(f => f.kind !== 'sound')) return afterCpuMove();
+      continue;
+    }
+    D.minimized = false;
+    // punto a cui si può tornare con "Annulla": ogni volta che tocca a me scegliere una mossa sul tavolo
+    if ((req.type === 10 || req.type === 11) && D.checkpoints[D.checkpoints.length - 1] !== D.history.length) D.checkpoints.push(D.history.length);
+    render();
+    D.silent = false;
+    // lascia finire l'animazione delle carte attivate prima di aprire la finestra di scelta
+    const wait = fxBusyUntil - vnow();
+    if (wait > 0) later(() => { if (D && D.req === req) UI.ask(req); }, wait + 200);
+    else UI.ask(req);
+    return;
+  }
+  render();
+}
+/* replay: dopo una mossa con animazioni si aspetta che finiscano, più una piccola pausa */
+function afterWatchMove() {
+  render(); UI.replayBar();
+  const myD = D;
+  later(() => { if (D === myD && !D.over) step(); }, Math.max(350, fxBusyUntil - vnow() + 550));
+}
+/* dopo una mossa della CPU: mostra le animazioni e aspetta prima di continuare */
+function afterCpuMove() {
+  if (!D.fx.some(f => f.kind !== 'sound')) return step();
+  render();
+  UI.cpuCaption();
+  const myD = D;
+  const pause = { slow: 2600, normal: 1500, fast: 700 }[D.cfg.speed || 'slow'] || 2600;
+  // dopo una battaglia i tempi sono già quelli giusti (attacco successivo 1,5 s dopo il danno)
+  const wait = D.fxBattle ? Math.max(150, fxBusyUntil - vnow())
+    : Math.max(D.cfg.ai === 'off' ? 400 : pause, fxBusyUntil - vnow() + pause * 0.6);
+  later(() => { if (D === myD && !D.over) step(); }, wait);
+}
+function togglePause() {
+  if (!D || D.over) return;
+  D.paused = !D.paused;
+  sfx('tap');
+  UI.pauseUI(); UI.replayBar();
+  if (!D.paused && D.onResume) { const f = D.onResume; D.onResume = null; f(); }
+}
+function send(resp) {
+  // Duella Enhanced: lasciando il Battle Step (Main Phase 2 o End Phase) si passa dall'End Step della Battle Phase
+  if (D.cfg.steps && D.req && D.req.type === 10 && resp && (resp.action === 2 || resp.action === 3)) { D.bp = {}; bpEnter('end'); }
+  D.prioAsk = false;
+  D.history.push(resp);
+  E.core.duelSetResponse(D.h, resp);
+  D.lastReq = D.req; D.req = null;
+}
+/* risposta del giocatore */
+function answer(resp) {
+  if (!D || !D.req || D.watch) return;
+  UI.dismissSheet();
+  UI.closeZoom();
+  D.mode = null; D.picks = []; D.hint = ''; D.tsel = null;
+  send(resp);
+  step();
+}
+
+function onMsg(m) {
+  switch (m.type) {
+    case 1: // RETRY: risposta non valida
+      D.req = D.lastReq;
+      if (D.req && D.req.player === D.me && !D.sim) UI.toast('Scelta non valida, riprova');
+      else D.botRetry++;
+      break;
+    case 2: // HINT
+      if (D.cfg.steps && bpHintKey(m)) { bpEnter(bpHintKey(m)); break; }
+      if (m.player !== D.me) { if (m.hint_type === 3) D.aiHint = Number(BigInt(m.hint) < 10000n ? m.hint : 0n); break; }
+      if (m.hint_type === 3) D.hint = descText(m.hint);
+      else if (m.hint_type === 2 && !D.sim) { const t = descText(m.hint); if (t) UI.toast(t); }
+      break;
+    case 5: D.over = { winner: m.player, reason: m.reason }; log(m.player === D.me ? 'Hai vinto!' : 'Hai perso', 'big'); break;
+    case 72: { // CHAIN_SOLVING: si risolve l'anello n (dall'ultimo al primo)
+      D.solving = m.chain_size;
+      const link = D.chainLinks[m.chain_size];
+      if ((D.chainMax || 0) >= 2 && link) D.fx.push({ kind: 'resolve', n: m.chain_size, code: link.code, key: link.key, mine: link.mine, total: D.chainMax });
+      break;
+    }
+    case 73: D.fx.push({ kind: 'resolved', n: m.chain_size }); (D.solvedDone || (D.solvedDone = new Set())).add(m.chain_size); D.solved = Math.max(D.solved || 0, m.chain_size); break;
+    case 74: D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' }); break;
+    case 40: D.oppEvent = D.meEvent = false; D.atkBy = null; D.turn++; D.tp = m.player; log(`Turno ${D.turn} · ${who(m.player)}`, 'turn'); D.fx.push({ kind: 'sound', name: 'turn' }); D.fx.push({ kind: 'banner', turn: D.turn, mine: m.player === D.me }); break;
+    case 41:
+      if (D.atkPose || D.fx.some(f => f.kind === 'attack')) D.fx.push({ kind: 'atkcancel' });   // fase finita: niente colpo in sospeso
+      D.phase = m.phase; D.ignPrio = D.sumPrio = false;
+      if (D.cfg.steps) { D.bp = {}; if (m.phase === 8) bpEnter('start'); }
+      if (m.phase >= 4) D.fx.push({ kind: 'sound', name: 'phase' });
+      if (PHASE_BANNER[m.phase]) D.fx.push({ kind: 'banner', phase: m.phase, mine: D.tp === D.me });
+      else D.fx.push({ kind: 'phaseui', phase: m.phase });
+      break;
+    case 90:
+      if (m.player === D.me && D.phase === 1 && D.turn > 0) D.pendingDraw = { codes: m.drawn.map(c => c.code) };
+      log(m.player === D.me ? `Peschi: ${m.drawn.map(c => nameOf(c.code)).join(', ')}` : `L'avversario pesca ${m.drawn.length}`); break;
+    case 60: case 62: case 64:
+      if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
+      if (m.controller === D.me && D.tp === D.me) D.ignPrio = D.sumPrio = true;   // dopo una mia evocazione ho io la priorità (in Edison anche con un effetto Ignizione)
+      log(`${who(m.controller)}: ${{ 60: 'Evocazione Normale', 62: 'Evocazione Speciale', 64: 'Evocazione di Scoperta' }[m.type]} di ${nameOf(m.code)}`);
+      if (m.type === 64) pushFlip(keyOf(m.controller, m.location, m.sequence), m.code);
+      D.fx.push({ kind: 'summon', key: keyOf(m.controller, m.location, m.sequence), code: m.code, how: m.type, mine: m.controller === D.me });
+      break;
+    case 53: // POS_CHANGE: una carta coperta viene scoperta: si gira in 3D
+      if ((m.location === L.MZONE || m.location === L.SZONE) && (m.prev_position & 0xA) && (m.position & 0x5)) {
+        pushFlip(keyOf(m.controller, m.location, m.sequence), m.code);
+        if (D.cfg.steps && D.bp && D.bp.cur === 'ds1' && !D.chainMax && D.bp.t === keyOf(m.controller, m.location, m.sequence)) bpEnter('reveal');
+      }
+      break;
+    case 56: D.locked = m.field_mask >>> 0; break;   // zone che il motore non lascia usare
+    case 54: log(`${who(D.tp)}: posiziona una carta`); break;
+    case 70:
+      D.ignPrio = D.sumPrio = false;
+      D.chainBy = m.controller;
+      if (m.controller === D.me) D.humanActs = (D.humanActs || 0) + 1;
+      if (m.controller === D.me && D.tp === D.me) D.oppActs = (D.oppActsTurn === D.turn ? D.oppActs || 0 : 0) + 1, D.oppActsTurn = D.turn;
+      D.chainLinks[m.chain_size] = { code: m.code, key: keyOf(m.controller, m.location, m.sequence), mine: m.controller === D.me, desc: m.description, n: m.chain_size };
+      D.lastLink = D.chainLinks[m.chain_size];
+      D.chainMax = Math.max(D.chainMax || 0, m.chain_size);
+      if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
+      log(`Catena ${m.chain_size}: ${nameOf(m.code)} (${who(m.controller)})`, 'chain');
+      D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me });
+      break;
+    case 75: case 76: {
+      const link = D.chainLinks[m.chain_size];
+      log(`  …${link ? nameOf(link.code) + ': ' : ''}${m.type === 75 ? 'attivazione annullata' : 'effetto annullato'}`, 'chain');
+      // l'animazione va sulla carta che nega (l'anello che si sta risolvendo), non su quella negata
+      // l'animazione (congelamento) va sulla carta negata
+      if (link) {
+        const key = link.key, kl = +String(key).split('|')[1];
+        // posizione della carta adesso (a fine catena potrebbe essere già nel Cimitero)
+        const rect = !D.sim && (kl === L.MZONE || kl === L.SZONE) ? UI.rectOfKey(key) : null;
+        D.fx.push({ kind: 'negate', code: link.code, key, rect,
+          mine: link.mine, n: m.chain_size, act: m.type === 75 });
+      }
+      break;
+    }
+    case 91: D.lp[m.player] = Math.max(0, D.lp[m.player] - m.amount); log(`${who(m.player)}: −${m.amount} LP`, 'dmg'); break;
+    case 92: D.lp[m.player] += m.amount; log(`${who(m.player)}: +${m.amount} LP`); break;
+    case 94: D.lp[m.player] = m.lp; break;
+    case 100: D.lp[m.player] = Math.max(0, D.lp[m.player] - m.amount); log(`${who(m.player)} paga ${m.amount} LP`); break;
+    case 110:
+      D.atkBy = m.card.controller;
+      if (m.card.controller !== D.me) D.oppEvent = true;
+      log(m.target ? 'Attacco a un mostro' : 'Attacco diretto');
+      if (D.cfg.steps) {
+        const a = keyOf(m.card.controller, m.card.location, m.card.sequence), old = D.bp;
+        // lo stesso attacco che riparte con un altro bersaglio è un replay, non una nuova dichiarazione
+        const again = !!(old && old.a === a && ['attack', 'rep', 'pre'].includes(old.cur));
+        D.bp = { a, skip: again && old.skip, t: m.target && m.target.location ? keyOf(m.target.controller, m.target.location, m.target.sequence) : null };
+        const tc = m.target && m.target.location && !D.sim && D.state ? (D.state[m.target.controller].m || [])[m.target.sequence] : null;
+        D.bp.hid = !!(tc && tc.position & 0xA);
+        bpEnter(again ? 'rep' : 'attack');
+      }
+      D.fx.push({ kind: 'attack', key: keyOf(m.card.controller, m.card.location, m.card.sequence),
+        tkey: m.target ? keyOf(m.target.controller, m.target.location, m.target.sequence) : null, attacker: m.card.controller,
+        lethal: predictLethal(m) });
+      break;
+    case 83: { // BECOME_TARGET: carte prese come bersaglio o scelte da un effetto (distruggere, bandire…)
+      if (D.sim) break;
+      const by = D.lastReq ? D.lastReq.player : D.tp;
+      for (const c of m.cards || []) {
+        const el = UI.locEl(c);
+        const loc = c.location & 0x3ff;
+        D.fx.push({ kind: 'target', key: loc === L.MZONE || loc === L.SZONE ? keyOf(c.controller, loc, c.sequence) : null,
+          rect: el ? UI.cardRect(el) : null, mine: by === D.me, hold: D.chainBy !== null && D.chainBy !== undefined, link: D.chainMax || 0, code: c.code });
+      }
+      // il bersaglio si scrive anche nell'anello della catena, così si legge nella finestra "Vuoi attivare…"
+      const link = D.chainBy !== null && D.chainBy !== undefined && D.chainLinks[D.chainMax];
+      if (link) for (const c of m.cards || []) { const t = targetLabel(c); if (t && !(link.targets || (link.targets = [])).includes(t)) link.targets.push(t); }
+      break;
+    }
+    case 113: if (!D.cfg.steps) D.fx.push({ kind: 'strike' }); break;          // DAMAGE_STEP_START: l'attacco va a segno
+    case 111:   // BATTLE: calcolo dei danni. In Duella Enhanced il colpo arriva qui, nel momento reale
+      if (D.cfg.steps) { D.fx.push({ kind: 'strike' }); if (D.bp) { D.bp.struck = true; D.bp.res = m; } }
+      break;
+    case 114:   // DAMAGE_STEP_END: si torna al Battle Step
+      if (D.cfg.steps) { if (!D.bp || !D.bp.struck) D.fx.push({ kind: 'atkcancel' }); D.bp = { cur: 'battle' }; }
+      break;
+    case 112: D.fx.push({ kind: 'atkcancel' }); break;       // ATTACK_DISABLED: attacco annullato
+    case 31: // CONFIRM_CARDS: carte rivelate
+      if (m.player === D.me && m.cards.some(c => c.controller !== D.me)) {
+        const t = 'Carte rivelate: ' + m.cards.map(c => nameOf(c.code)).join(', ');
+        log(t); if (!D.sim) UI.toast(t);
+      }
+      break;
+    case 50: { // MOVE: una carta cambia posto
+      const { from, to } = m;
+      if (!from || !to || !from.location || !to.location) break;
+      const el = UI.locEl(from);
+      if (!D.sim) D.fx.push({ kind: 'move', code: m.card, from, to, rect: el ? UI.cardRect(el) : null, reason: m.reason });
+      if ((to.location === L.GRAVE || to.location === L.REMOVED) && from.location !== to.location && m.card)
+        log(`${nameOf(m.card)} → ${to.location === L.GRAVE ? 'Cimitero' : 'bandita'}`);
+      break;
+    }
+    case 130: log('Lancio di una moneta'); break;
+    case 131: log('Lancio di un dado'); break;
+    default:
+      if (SELECTS.has(m.type)) D.req = m;
+      if (m.type === 10 || m.type === 11) D.ignPrio = D.sumPrio = false;   // la finestra dopo l'evocazione è passata
+  }
+}
+
+/* Edison, priorità: ho appena evocato nella mia Main Phase e ho un effetto di mostro sul campo da usare prima dell'avversario */
+function ignPriority(req) {
+  if (!D.ignPrio || D.cfg.rules !== 'edison' || !(D.cfg.rv >= 2)) return false;
+  if (D.tp !== D.me || !(D.phase === 4 || D.phase === 256) || D.chainMax) return false;
+  if (!req.selects.some(c => c.controller === D.me && (c.location === L.MZONE || (D.cfg.rv >= 3 && c.location === L.GRAVE)))) return false;
+  D.ignPrio = D.sumPrio = false;
+  return D.prioAsk = true;
+}
+/* catene su Auto: ho appena evocato nella mia Main Phase e posso attivare qualcosa, quindi tocca a me decidere per primo */
+function sumPriority() {
+  if (!D.sumPrio || D.tp !== D.me || !(D.phase === 4 || D.phase === 256) || D.chainMax) return false;
+  D.sumPrio = false; D.prioAsk = 'sum';
+  return true;
+}
+
+/* ============================================================
+   DUELLA ENHANCED: la Battle Phase passo per passo.
+   I passi non sono simulati: li annuncia il motore (HINT_EVENT 24, 40-44, inizio fase, attacco, carta scoperta).
+   Quando ne inizia uno ci si ferma prima che succeda altro; se hai carte attivabili si apre direttamente la scelta.
+   ============================================================ */
+const BP_HINT = { 24: 'pre', 40: 'ds1', 41: 'ds3', 42: 'ds4', 43: 'ds5', 44: 'ds7', 45: 'ds5' };
+const bpEd = () => D.cfg.rules === 'edison';
+/* Edison: timing 5 (danno) e 6 (FLIP, "dopo il calcolo") separati. Nei duelli salvati prima della v133 sono uniti */
+const bpSplit = () => bpEd() && edSwitch.has(D.h);
+const bpOrder = () => ['attack', 'pre', 'ds1', 'reveal', 'ds3', 'ds4', 'ds5', ...(bpSplit() ? ['ds6'] : []), 'ds7'];
+const BP_TXT = {
+  start: { n: 'Start Step', t: 'Inizio della Battle Phase', h: 'Si entra nella Battle Phase. Nessun attacco è stato ancora dichiarato.',
+    c: 'Magie Rapide, Trappole ed effetti rapidi (es. Threatening Roar).' },
+  attack: { n: 'Battle Step', t: "Dichiarazione d'attacco", h: "L'attacco è dichiarato e il bersaglio è scelto.",
+    c: "Carte che rispondono all'attacco (es. Mirror Force), Magie Rapide, Trappole ed effetti rapidi." },
+  pre: { n: 'Battle Step', t: 'Prima del Damage Step', h: "Ultimo momento per fermare l'attacco prima del Damage Step. Mirror Force non si può più attivare.",
+    c: 'Magie Rapide, Trappole ed effetti rapidi (es. Book of Moon, Mystical Space Typhoon).' },
+  ds1: { n: '1', t: 'Inizio del Damage Step', h: 'Un mostro attaccato coperto è ancora COPERTO.',
+    c: 'Effetti "all\'inizio del Damage Step" (es. Catastor), carte che cambiano ATK/DEF (es. Shrink), Trappole Contro, effetti di mostro che negano un\'attivazione.' },
+  reveal: { n: '2', t: 'Il mostro coperto viene scoperto', h: 'Il mostro attaccato si gira. I suoi effetti Continui valgono subito; gli effetti FLIP aspettano il passo dopo il calcolo.',
+    c: 'Niente in questo istante.' },
+  ds3: { n: '3', t: 'Prima del calcolo dei danni', h: 'I due mostri sono scoperti. Ultima occasione per le carte come Shrink o Rush Recklessly.',
+    c: 'Carte che cambiano ATK/DEF, effetti "prima del calcolo dei danni", Trappole Contro, effetti di mostro che negano un\'attivazione.' },
+  ds4: { n: '4', t: 'Calcolo dei danni', h: 'Si confrontano ATK e DEF, poi si infligge il danno. Shrink e simili qui non si possono attivare.',
+    c: 'Solo effetti "durante il calcolo dei danni" (es. Kuriboh), Trappole Contro ed effetti di mostro che negano un\'attivazione.' },
+  ds5: { n: '5', t: 'Dopo il calcolo dei danni', h: 'Il danno è stato inflitto. Un mostro distrutto in battaglia resta ancora sul campo.',
+    c: 'Effetti FLIP (es. Ryko), effetti che scattano con il danno o dopo il calcolo, Trappole Contro, effetti di mostro che negano un\'attivazione.' },
+  rep: { n: 'Battle Step', t: "Replay dell'attacco", h: "I mostri dell'avversario sono cambiati: l'attacco continua con il bersaglio scelto adesso. Non è una nuova dichiarazione d'attacco.",
+    c: "Magie Rapide, Trappole ed effetti rapidi, effetti che scattano quando un mostro viene scelto come bersaglio. Mirror Force e le altre risposte alla dichiarazione non si possono più attivare." },
+  ds6: { n: '6', t: 'Effetti dopo il calcolo dei danni', h: 'Si attivano gli effetti FLIP e quelli "dopo il calcolo dei danni". I mostri distrutti in battaglia sono ancora sul campo, ma i loro effetti Continui non valgono più.',
+    c: 'Effetti FLIP (es. Ryko), effetti "dopo il calcolo dei danni", Trappole Contro, effetti di mostro che negano un\'attivazione.' },
+  off: { n: '', t: 'Battaglia interrotta', h: '',
+    c: 'Effetti innescati, Trappole Contro, effetti di mostro che negano un\'attivazione.' },
+  ds7: { n: '6', t: 'Fine del Damage Step', h: 'I mostri distrutti in battaglia vanno al Cimitero.',
+    c: 'Effetti "quando viene distrutto in battaglia" (es. Giant Rat) o "quando distrugge un mostro in battaglia", Trappole Contro, effetti di mostro che negano un\'attivazione.' },
+  end: { n: 'End Step', t: 'Fine della Battle Phase', h: 'Non ci sono altri attacchi: la Battle Phase sta per finire.',
+    c: 'Magie Rapide, Trappole ed effetti rapidi, effetti "alla fine della Battle Phase".' }
+};
+/* numero del passo nel Damage Step: 7 tempi nel 2010, 5 oggi (scoprire il mostro fa parte del "prima del calcolo") */
+const bpNum = k => (bpEd() ? { ds1: '1', reveal: '2', ds3: '3', ds4: '4', ds5: bpSplit() ? '5' : '5-6', ds6: '6', off: D.bp && D.bp.hid ? '6' : '7', ds7: '7' } : { ds1: '1', reveal: '2', ds3: '2', ds4: '3', ds5: '4', off: '4-5', ds7: '5' })[k];
+const bpIsDs = k => k === 'reveal' || k === 'off' || /^ds/.test(k);
+const bpTitle = k => bpIsDs(k) ? `Damage Step ${bpNum(k)} di ${bpEd() ? 7 : 5}` : BP_TXT[k].n;
+/* cosa succede: il testo cambia se l'attacco è diretto o se il bersaglio era coperto */
+const bpWhat = k => {
+  const b = D.bp;
+  if (k === 'off') return "Un effetto ha interrotto la battaglia prima del calcolo dei danni: niente danno e nessun mostro distrutto in battaglia."
+    + (!b.hid ? '' : bpEd() ? " In Edison l'effetto FLIP del mostro scoperto si attiva lo stesso, anche se la carta non è più sul campo."
+      : " Oggi l'effetto FLIP del mostro scoperto si attiva solo se la carta è ancora sul campo.");
+  if (k === 'ds5' && bpSplit()) return b.t ? 'Il danno è stato inflitto. Gli effetti FLIP non si attivano ancora: aspettano il timing 6.' : 'Il danno è stato inflitto.';
+  if (k === 'ds6' && !b.t) return 'Si attivano gli effetti "dopo il calcolo dei danni".';
+  if (!b.t) {
+    if (k === 'attack') return "L'attacco diretto è dichiarato.";
+    if (k === 'ds1') return 'Attacco diretto: comincia il Damage Step.';
+    if (k === 'ds3') return "Ultima occasione per cambiare l'ATK del mostro che attacca con carte come Shrink o Rush Recklessly.";
+    if (k === 'ds4') return "Si calcola il danno dell'attacco diretto, poi lo si infligge. Shrink e simili qui non si possono attivare.";
+    if (k === 'ds5') return 'Il danno è stato inflitto.';
+    if (k === 'ds7') return "Il Damage Step finisce e si torna al Battle Step.";
+  }
+  if (k === 'ds1') return b.hid ? 'Il mostro attaccato è ancora COPERTO: gli effetti che controllano il suo Attributo o il suo Tipo, come Catastor, non si attivano.' : 'Comincia il Damage Step: i due mostri sono scoperti.';
+  return BP_TXT[k].h;
+};
+const bpCan = k => k === 'ds5' && bpSplit() ? 'Effetti che scattano con il danno da combattimento (es. Don Zaloog, Gorz, Tragoedia), Trappole Contro, effetti di mostro che negano un\'attivazione.'
+  : k === 'ds4' && bpEd() ? BP_TXT.ds4.c.replace('(es. Kuriboh)', '(es. Kuriboh, Honest, Kalut)') : BP_TXT[k].c;
+const bpHintKey = m => {
+  const k = m.type === 2 && m.hint_type === 1 ? BP_HINT[Number(m.hint)] || null : null;
+  if (k === 'ds7' && D.bp && D.bp.a && !D.bp.calc) return 'off';          // fine del Damage Step senza calcolo dei danni
+  return k === 'ds5' && Number(m.hint) === 43 && bpSplit() ? 'ds6' : k;
+};
+const bpOn = () => !!(D.cfg.steps && D.bp && D.bp.cur && (D.phase & (8 | 16 | 32 | 64 | 128)));
+function bpEnter(key) {
+  const b = D.bp || (D.bp = {});
+  if (b.cur === key) return;                      // stesso passo ancora aperto (per esempio dopo una catena)
+  b.cur = key; b.none = false; b.pend = !b.skip;
+  if (key === 'ds4') b.calc = true;
+  log(`▸ ${bpTitle(key)} · ${BP_TXT[key].t}`, 'bpstep');
+}
+/* true: il passo annunciato va mostrato adesso, prima di questi messaggi */
+function bpHold(msgs) {
+  const b = D.bp;
+  if (!b || !b.pend) return false;
+  if (D.sim || D.replay || D.watch) { b.pend = false; return false; }
+  for (const m of msgs) {
+    if (m.type === 2) { const k = bpHintKey(m); if (k && k !== b.cur) return true; continue; }
+    if (m.type === 3) continue;
+    if (m.type === 16 && !m.selects.length) { if (m.player === D.me) b.none = true; continue; }
+    if (m.type === 16 && (m.player === D.me || (D.cfg.both && D.tp === D.me))) { b.pend = false; return false; }   // si apre subito la scelta
+    return true;
+  }
+  return false;
+}
+function bpPause() {
+  const myD = D, b = D.bp;
+  b.pend = false; b.wait = true;
+  b.go = () => { if (D !== myD || !b.wait) return; b.wait = false; UI.bpUI(); step(); };
+  later(() => { if (D === myD && b.wait) { b.ready = true; UI.bpUI(); } }, Math.max(0, fxBusyUntil - vnow()) + 120);
+}
+function bpCardText(key, res) {
+  const [p, loc, seq] = key.split('|').map(Number);
+  const c = loc === L.MZONE && D.state && D.state[p] ? (D.state[p].m || [])[seq] : null;
+  if (!c || !(c.code || c.position)) return 'non più sul campo';
+  if (c.position & 0xA) return p === D.me ? `${nameOf(c.code)} (coperto)` : 'Mostro coperto';
+  return `${nameOf(c.code)} · ${c.position & 0x1 ? 'ATK ' + (c.attack || 0) : 'DEF ' + (c.defense || 0)}${res && res.destroyed ? ' · distrutto' : ''}`;
+}
+
+/* risposte automatiche per me: niente da attivare in catena, ordinamenti, carta/forbice */
+function autoMine(req) {
+  switch (req.type) {
+    case 16: {
+      if (!req.selects.length) return { type: 8, index: null };
+      if (req.forced && req.selects.length === 1) return { type: 8, index: 0 };
+      if (req.forced) return null;
+      if (bpOn()) { D.oppEvent = false; return null; }   // Duella Enhanced: nella battaglia si chiede sempre
+      const mode = chainMode();
+      if (mode !== 'never' && ignPriority(req)) { D.oppEvent = false; return null; }
+      if (mode === 'never') return { type: 8, index: null };
+      if (mode === 'auto' && sumPriority()) { D.oppEvent = false; return null; }
+      // Auto: chiede solo se l'avversario ha appena fatto qualcosa (evocazione, attivazione, attacco)
+      // o se c'è un effetto innescato da usare; altrimenti si va avanti da soli
+      if (mode === 'auto' && !req.spe_count && !D.oppEvent) return { type: 8, index: null };
+      D.oppEvent = false;
+      return null;
+    }
+    case 21: case 25: return { type: 15, order: null };
+    case 132: return { type: 20, value: 1 + rnd(3) };
+    case 22: return counterAuto(req);
+    case 14: return req.options.length === 1 ? { type: 4, index: 0 } : null;
+  }
+  return null;
+}
+function counterAuto(req) {
+  let left = req.count;
+  return { type: 13, counters: req.cards.map(c => { const n = Math.min(c.count, left); left -= n; return n; }) };
+}
+
+/* ============================================================
+   IA dell'avversario (CPU)
+   - 'off'    : fermo, pesca e passa
+   - 'easy'   : gioca le carte in modo semplice, con un po' di casualità
+   - 'normal' : sceglie bersagli e momenti in modo sensato, usa le hand trap
+   ============================================================ */
+/* Modalità Sperimentale, "Decido io per l'avversario": le sue risposte (catene, effetti innescati, bersagli) le scegli tu,
+   così puoi provocare replay e catene particolari. Nel suo turno le mosse della Main Phase e gli attacchi restano alla CPU */
+const ASK_OPP = new Set([12, 13, 14, 15, 16, 19, 20, 23, 26, 140, 141, 142, 143]);
+function askForOpp(req, peek) {
+  if (!D.cfg.both || D.sim || D.replay || D.watch || oppHook || !ASK_OPP.has(req.type)) return false;
+  if (req.type !== 16) return D.tp === D.me;
+  if (!req.selects.length) return false;
+  // come per te: si chiede nella battaglia, quando c'è un effetto innescato o quando hai appena fatto qualcosa
+  const yes = D.tp === D.me && (req.forced ? req.selects.length > 1 : bpOn() || !!req.spe_count || D.meEvent || D.chainMax > 0 || chainMode() === 'always');
+  if (yes && !peek) D.meEvent = false;
+  return yes;
+}
+let oppHook = null;   // solo per i test: risposte dell'avversario decise da fuori
+function cpuAnswer(req) {
+  if (oppHook && !D.sim) { const r = oppHook(req); if (r) return r; }
+  const lvl = D.cfg.ai || 'off';
+  if (lvl === 'off') return bot(req);
+  try {
+    const r = aiAnswer(req, lvl);
+    if (r) return r;
+  } catch (e) { console.warn('IA:', e); }
+  return bot(req);
+}
+
+const aiCpu = () => 1 - D.me;
+const chance = p => Math.random() < p;
+const cardType = code => { const c = info(code); return c ? c.data.type : 0; };
+
+/* ---------- staple del gioco moderno: quando usarle, scritto a mano (il testo da solo le fa capire male) ----------
+   draw:   "pescano" se l'avversario continua a giocare (Maxx "C", Mulcharmy): appena possibile nel turno avversario
+   punish: si attivano solo quando l'avversario ha già fatto qualcosa che le rende possibili (Nibiru, Droll): sempre
+   neg:    interruzioni (Ash, Veiler, Imperm, Ghost…): solo sulla giocata che conta (le valuta chainThreat / la simulazione) */
+const STAPLE = new Map([
+  [23434538, 'draw'], [84192580, 'draw'], [42141493, 'draw'],
+  [27204311, 'punish'], [94145021, 'punish'],
+  [14558127, 'neg'], [97268402, 'neg'], [10045474, 'neg'], [59438930, 'neg'], [73642296, 'neg'], [52038441, 'neg'],
+  [24508238, 'neg'], [24224830, 'neg'], [38814750, 'neg'], [65681983, 'neg'], [24299458, 'neg']
+]);
+
+/* ---------- cosa fa una carta, letto dal suo testo (una volta sola per carta) ---------- */
+const TAGS = new Map();
+function effTags(code) {
+  if (TAGS.has(code)) return TAGS.get(code);
+  const ci = info(code);
+  const d = ci ? String(ci.desc || '').toLowerCase() : '';
+  const t = ci ? ci.data.type : 0;
+  const g = {
+    search: /add (?:1|one|up to \w+|\w+)?[^.]{0,80}from your (?:deck|gy|graveyard)[^.]{0,30} to your hand|from your deck to your hand/.test(d),
+    summon: /special summon/.test(d),
+    fromDeckSS: /special summon[^.]{0,80}from your deck/.test(d),
+    draw: /\bdraw (?:1|2|3|one|two|three)\b/.test(d),
+    negate: /\bnegate\b/.test(d),
+    destroy: /\bdestroy\b/.test(d),
+    banish: /\bbanish\b/.test(d),
+    bounce: /return[^.]{0,40}to the hand/.test(d),
+    quick: /quick effect|during (?:either player's|your opponent's) turn/.test(d) || (t & T.TRAP) !== 0 || (t & 0x10000) !== 0,
+    fromHand: /(?:discard this card|from your hand|send this card from (?:your|the) hand|reveal this card in your hand)/.test(d),
+    onSummon: /if this card is (?:normal|special) summoned|when this card is (?:normal|special) summoned/.test(d),
+    onNormal: /if this card is normal summoned|when this card is normal summoned/.test(d),
+    gyEffect: /if this card is sent to the (?:gy|graveyard)|if this card is (?:destroyed|discarded|banished)|while this card is in your (?:gy|graveyard)|you can banish this card from your (?:gy|graveyard)/.test(d),
+    oncePerTurn: /only use (?:this|each) effect/.test(d),
+    lpCost: /pay \d+ lp/.test(d)
+  };
+  g.handtrap = !!(t & T.MONSTER) && g.quick && g.fromHand && (g.negate || g.destroy || g.banish || g.summon || g.draw);
+  const st = STAPLE.get(code);
+  if (st) { if (t & T.MONSTER) g.handtrap = true; if (st === 'neg') g.interrupt = true; g.staple = st; }
+  g.interrupt = g.negate || ((g.destroy || g.banish || g.bounce) && g.quick);
+  g.starter = g.search || g.fromDeckSS || g.draw;
+  TAGS.set(code, g);
+  return g;
+}
+
+/* valore di una carta: più è alto, più conviene tenerla (o eliminarla all'avversario) */
+function cardValue(cl) {
+  const ci = info(cl.code);
+  if (!ci) return 1200;                       // carta coperta o sconosciuta
+  const t = ci.data.type, g = effTags(cl.code);
+  let v = t & T.MONSTER ? Math.max(ci.data.attack, ci.data.defense * 0.8) + ci.data.level * 60 : 1400;
+  if (t & T.MONSTER && isExtraType(t)) v += 600;
+  if (g.interrupt) v += 700;                  // chi nega o toglie carte vale molto
+  if (g.starter) v += 450;
+  if (g.summon) v += 250;
+  if ((cl.location & 0x3ff) === L.MZONE || (cl.location & 0x3ff) === L.SZONE) v += 300;   // sul terreno conta di più
+  return v;
+}
+/* statistiche attuali di un mostro sul terreno */
+function fieldMon(p, seq) {
+  const list = E.core.duelQueryLocation(D.h, { flags: 1 | 2 | 8 | 256 | 512, controller: p, location: L.MZONE }) || [];
+  return list[seq] || null;
+}
+function monsters(p) {
+  return (E.core.duelQueryLocation(D.h, { flags: 1 | 2 | 8 | 256 | 512, controller: p, location: L.MZONE }) || [])
+    .map((c, seq) => exists(c) ? Object.assign({ seq }, c) : null).filter(Boolean);
+}
+const handCodes = p => (E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.HAND }) || []).filter(exists).map(c => c.code);
+const fieldCount = p => {
+  const m = (E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.MZONE }) || []).filter(exists).length;
+  const s = (E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.SZONE }) || []).filter(exists).length;
+  return { m, s, all: m + s };
+};
+/* quanto "regge" un mostro bersaglio in battaglia */
+function defenderStat(c, lvl) {
+  if (c.position & 0xA) return lvl === 'easy' ? 0 : 1500;      // coperto: valore stimato
+  return c.position & 0x1 ? c.attack : c.defense;
+}
+function aiUsedKey(c) { return `${D.turn}|${c.code}|${c.location}|${c.sequence}|${c.description}`; }
+function aiCanUse(c, max = 2) { return ((D.aiUsed || (D.aiUsed = new Map())).get(aiUsedKey(c)) || 0) < max; }
+function aiMark(c) { const m = D.aiUsed || (D.aiUsed = new Map()); m.set(aiUsedKey(c), (m.get(aiUsedKey(c)) || 0) + 1); }
+const pickMax = (arr, f) => arr.reduce((b, x) => (b === null || f(x) > f(b) ? x : b), null);
+
+/* indici ordinati per una selezione di carte, secondo il motivo della scelta (suggerimento del motore) */
+const H_HARMFUL = [502, 503, 505, 507, 520, 549, 551, 575, 576, 577, 530];   // contro l'avversario
+const H_COSTS = [500, 501, 511, 512, 513, 519, 531, 532, 533];                // costi e materiali: carte meno preziose
+function aiRank(list, hint, lvl) {
+  const cpu = aiCpu();
+  const idx = list.map((c, i) => i);
+  if (lvl === 'easy' && chance(0.5)) return shuffle(idx);
+  const allMine = list.every(c => c.controller === cpu);
+  const inHand = new Map();
+  if (hint === 506) for (const code of handCodes(cpu)) inHand.set(code, (inHand.get(code) || 0) + 1);
+  const score = i => {
+    const c = list[i], mine = c.controller === cpu, v = cardValue(c), g = effTags(c.code);
+    // costi, materiali, scarti: prima le carte che hanno un effetto quando vanno al Cimitero, poi le meno preziose
+    if (H_COSTS.includes(hint)) return mine ? -v + (g.gyEffect ? 1500 : 0) : -99999;
+    // mandare al Cimitero le proprie carte (dal Deck): quelle con effetti nel Cimitero
+    if (hint === 504 && allMine) return (g.gyEffect ? 3000 : 0) + (g.summon ? 300 : 0) - v * 0.2;
+    if (H_HARMFUL.includes(hint) || hint === 504) return mine ? -50000 - v : v;
+    // aggiungere alla mano: chi fa partire la combo e non è già in mano
+    if (hint === 506) {
+      const dup = inHand.get(c.code) || 0;
+      return (g.starter ? 2500 : 0) + (g.summon ? 1200 : 0) + (g.handtrap ? 900 : 0) + v * 0.3 - dup * 2200;
+    }
+    // evocare: il mostro più forte e con più effetti
+    if (hint === 509 || hint === 508) return v + (g.onSummon ? 800 : 0) + (g.interrupt ? 600 : 0);
+    return mine ? v : v * 0.5;
+  };
+  return idx.sort((a, b) => score(b) - score(a));
+}
+
+/* minaccia dell'ultima carta che l'avversario ha messo in catena (per decidere se interromperla) */
+function chainThreat() {
+  const l = D.chainBy === D.me ? D.lastLink : null;
+  if (!l || !l.mine) return D.atkBy === D.me ? 2 : 0;
+  const g = effTags(l.code), t = cardType(l.code);
+  let th = 1;
+  if (g.search || g.fromDeckSS || g.draw) th += 2;
+  if ((g.search || g.fromDeckSS) && (D.oppActs || 0) <= 2) th += 1;   // primi passi della combo: lo starter
+  if (g.summon) th += 1;
+  if (g.negate || g.destroy || g.banish || g.bounce) th += 2;
+  if (isExtraType(t)) th += 1;
+  return th;
+}
+
+/* Evocazione Normale / posizionamento sensati per il gioco moderno:
+   - gli hand trap (Ash Blossom, Maxx "C"…) restano in mano, non si evocano né si coprono;
+   - un mostro senza effetti utili all'evocazione non si mette in Attacco se non batte nulla;
+   - un mostro coperto solo a fine turno (Main Phase 2, o turno 1 senza battaglia) e solo se non ha effetti dalla mano */
+function aiSummonOk(c, kind, req, lvl, anyPhase = false) {
+  if (lvl === 'easy') return true;
+  const g = effTags(c.code), ci = info(c.code), t = cardType(c.code);
+  if (g.handtrap) return false;
+  if (kind === 'summon') {
+    if (g.onNormal || g.starter || g.summon || g.search) return true;
+    if (!ci) return true;
+    // senza effetti all'evocazione: va bene se regge in battaglia o se serve come materiale (c'è già qualcosa sul campo)
+    const foes = monsters(D.me).filter(m => !(m.position & 0xA)).map(m => (m.position & 0x1 ? m.attack : m.defense) || 0);
+    const best = Math.max(0, ...foes);
+    if (ci.data.attack >= 1600 && ci.data.attack > best) return true;
+    return monsters(aiCpu()).length > 0 && !(g.quick && g.fromHand);
+  }
+  // kind === 'set'
+  // si copre in Main Phase 2 (o al turno 1, che non ha battaglia); anyPhase: solo "si potrebbe coprire?"
+  const endOfTurn = D.phase === 256 || D.turn === 1 || !req.to_bp;
+  if (!endOfTurn && !anyPhase) return false;
+  if (g.fromHand && g.quick) return false;
+  return !!(t & 0x200000) || !ci || ci.data.defense >= 1500;   // Scoperta (FLIP) o un buon muro
+}
+
+/* mossa della Main Phase: ogni azione possibile riceve un punteggio, si fa la migliore */
+function aiIdle(req, lvl) {
+  const cpu = aiCpu();
+  D.aiSteps = (D.aiStepTurn === D.turn ? D.aiSteps || 0 : 0) + 1;
+  D.aiStepTurn = D.turn;
+  const oppField = fieldCount(D.me), myMons = monsters(cpu);
+  const endOrBattle = () => {
+    const canAttack = req.to_bp && D.turn > 1 && myMons.some(m => m.position & 0x1 && m.attack > 0);
+    // qualcosa da coprire a fine turno: si passa per la Battle Phase fino alla Main Phase 2, come al tavolo
+    const toSet = lvl !== 'easy' && req.to_bp && D.turn > 1 && (req.monster_sets.some(c => aiSummonOk(c, 'set', req, lvl, true))
+      || req.spell_sets.some(c => cardType(c.code) & (T.TRAP | 0x10000)));
+    return { type: 1, action: (canAttack || toSet) && D.phase !== 256 ? 6 : 7, index: null };
+  };
+  if (D.aiSteps > (lvl === 'easy' ? 25 : 70)) return endOrBattle();
+  const main2 = D.phase === 256;
+  // ha già il danno per vincere (campo avversario vuoto): subito in battaglia
+  if (!main2 && lvl !== 'easy' && req.to_bp && D.turn > 1 && !oppField.m) {
+    const dmg = myMons.filter(m => m.position & 0x1).reduce((t, m) => t + (m.attack || 0), 0);
+    if (dmg >= D.lp[D.me]) return { type: 1, action: 6, index: null };
+  }
+  const opts = [];
+  const add = (sc, resp, c) => { if (sc > 0) opts.push({ sc, resp, c }); };
+  req.activates.forEach((c, i) => {
+    if (!aiCanUse(c)) return;
+    const g = effTags(c.code), t = cardType(c.code), loc = c.location & 0x3ff;
+    let sc = 40;
+    if (g.search) sc += 45;
+    if (g.fromDeckSS) sc += 40;
+    if (g.draw) sc += 35;
+    if (g.summon) sc += 25;
+    if ((t & 0x80000) && loc === L.HAND) sc += 55;                       // Magia Terreno dalla mano
+    if ((g.destroy || g.banish || g.bounce) && !g.summon && !g.search) sc += oppField.all ? 30 : -60;   // rimozione: solo se c'è qualcosa
+    if (g.handtrap && loc === L.HAND && lvl !== 'easy') return;         // gli hand trap si tengono per il turno avversario
+    if (g.handtrap && loc === L.HAND) sc -= 70;
+    if (g.negate && !g.summon && !g.search) sc -= 40;                    // una negazione si usa in risposta
+    if ((t & T.TRAP) && !(g.summon || g.search)) sc -= 30;               // trappole: meglio nel turno avversario
+    if (g.lpCost && D.lp[cpu] < 2000) sc -= 50;
+    add(sc, { type: 1, action: 5, index: i }, c);
+  });
+  req.special_summons.forEach((c, i) => {
+    if (!aiCanUse(c, 1)) return;
+    const g = effTags(c.code), t = cardType(c.code);
+    let sc = 55 + cardValue(c) / 120;
+    if (isExtraType(t)) sc += 8;
+    if (g.onSummon) sc += 12;
+    add(sc, { type: 1, action: 1, index: i }, c);
+  });
+  if (!main2 || lvl !== 'easy') {
+    let summonable = 0;
+    req.summons.forEach((c, i) => {
+      if (!aiSummonOk(c, 'summon', req, lvl)) return;
+      const g = effTags(c.code);
+      summonable++;
+      add(38 + cardValue(c) / 250 + (g.onNormal ? 30 : 0) + (g.starter ? 18 : 0) + (g.summon ? 10 : 0), { type: 1, action: 0, index: i }, null);
+    });
+    // mostro coperto: solo come ultima cosa del turno, mai in Main Phase 1 prima della battaglia
+    if (!summonable) req.monster_sets.forEach((c, i) => { if (aiSummonOk(c, 'set', req, lvl)) add(cardType(c.code) & 0x200000 ? 10 : 4, { type: 1, action: 3, index: i }, null); });
+  }
+  // Trappole e Magie Rapide: si coprono, prima di passare il turno
+  req.spell_sets.forEach((c, i) => {
+    const t = cardType(c.code);
+    // come si gioca oggi: le carte si coprono a fine turno (Main Phase 2), non prima di attaccare
+    if ((t & T.TRAP) || (t & 0x10000)) add(main2 || !req.to_bp || D.turn === 1 ? 12 : lvl === 'easy' ? 6 : 0, { type: 1, action: 4, index: i }, null);
+  });
+  if (!opts.length) return endOrBattle();
+  opts.sort((a, b) => b.sc - a.sc);
+  let pick = opts[0];
+  if (lvl === 'easy') {
+    if (!chance(0.75)) return endOrBattle();
+    pick = opts[rnd(Math.min(3, opts.length))];
+  }
+  if (pick.c) aiMark(pick.c);
+  return pick.resp;
+}
+
+function aiBattle(req, lvl) {
+  const cpu = aiCpu();
+  D.aiAtk = (D.aiAtkTurn === D.turn ? D.aiAtk || 0 : 0) + 1;
+  D.aiAtkTurn = D.turn;
+  const leave = { type: 0, action: req.to_m2 && lvl !== 'easy' ? 2 : 3, index: null };
+  if (D.aiAtk > 12) return leave;
+  // effetti rapidi in battaglia
+  const chains = req.chains.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1) && !effTags(c.code).handtrap);
+  if (chains.length && chance(lvl === 'easy' ? 0.3 : 0.5)) { aiMark(chains[0].c); return { type: 0, action: 0, index: chains[0].i }; }
+  const foes = monsters(D.me);
+  const opLp = D.lp[D.me];
+  // colpo finale: se gli attacchi diretti bastano, si attacca diretto
+  const directAtk = req.attacks.filter(a => a.can_direct).map(a => (fieldMon(cpu, a.sequence) || {}).attack || 0);
+  const lethalNow = !foes.length && directAtk.reduce((s, x) => s + x, 0) >= opLp;
+  let best = null;
+  req.attacks.forEach((a, i) => {
+    const me = fieldMon(cpu, a.sequence);
+    if (!me) return;
+    const atk = me.attack || 0;
+    if (a.can_direct && !foes.length) { const sc = 100000 + atk + (lethalNow ? 50000 : 0); if (!best || sc > best.sc) best = { i, sc, atk }; return; }
+    if (a.can_direct && atk >= opLp) { const sc = 200000; if (!best || sc > best.sc) best = { i, sc, atk }; return; }
+    const beatable = foes.filter(f => atk > defenderStat(f, lvl) || (lvl === 'easy' && chance(0.15)));
+    if (a.can_direct && lvl !== 'easy' && !beatable.length && atk > 0) { const sc = 50000 + atk; if (!best || sc > best.sc) best = { i, sc, atk }; return; }
+    if (!beatable.length) return;
+    // il bersaglio più prezioso; a parità, quello che fa più danno (mostri in Attacco)
+    const val = f => cardValue(Object.assign({ location: L.MZONE }, f)) + (f.position & 0x1 ? (atk - f.attack) / 4 : 0);
+    const tgt = pickMax(beatable, val);
+    const sc = val(tgt) + (atk - defenderStat(tgt, lvl)) / 10;
+    if (!best || sc > best.sc) best = { i, sc, atk };
+  });
+  if (best) { D.aiAtkVal = best.atk; return { type: 0, action: 1, index: best.i }; }
+  return leave;
+}
+
+function aiChain(req, lvl) {
+  if (req.forced) return { type: 8, index: 0 };
+  const cpu = aiCpu();
+  const opts = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1));
+  if (!opts.length) return { type: 8, index: null };
+  if (lvl === 'easy') {
+    if (!chance(0.35)) return { type: 8, index: null };
+    const o = opts[rnd(opts.length)]; aiMark(o.c); return { type: 8, index: o.i };
+  }
+  const reacting = D.chainBy === D.me || (D.atkBy === D.me && D.phase >= 8 && D.phase <= 128);
+  const ownTurn = D.tp === cpu;
+  const threat = reacting ? chainThreat() : 0;
+  const atkThreat = D.atkBy === D.me && D.phase >= 8 && D.phase <= 128;
+  const score = ({ c }) => {
+    const g = effTags(c.code), t = cardType(c.code), loc = c.location & 0x3ff;
+    // Maxx "C" / Mulcharmy: in risposta a una giocata dell'avversario in Main Phase (non a vuoto in Standby);
+    // sotto un'interruzione su una giocata importante
+    if (g.staple === 'draw') return !ownTurn && D.phase >= 4 && D.chainBy === D.me ? 100 : -1;
+    if (g.staple === 'punish') return !ownTurn ? 140 : -1;
+    if (reacting) {
+      // le interruzioni (hand trap, negazioni, rimozioni) si usano solo su qualcosa che conta
+      if (g.handtrap || g.negate) return threat >= 3 ? 90 + threat * 5 : threat >= 2 && !ownTurn ? 40 : -1;
+      if (g.destroy || g.banish || g.bounce) return threat >= 2 || atkThreat ? 70 : 20;
+      return 30;                                     // altri effetti rapidi
+    }
+    // nel proprio turno: effetti innescati di mostri e carte nel Cimitero/mano (non le trappole)
+    if (ownTurn && (loc === L.MZONE || loc === L.GRAVE || loc === L.HAND || loc === L.REMOVED || loc === L.SZONE) && !(t & T.TRAP)) {
+      if (g.handtrap && loc === L.HAND) return -1;
+      return 50 + (g.starter ? 20 : 0) + (g.summon ? 10 : 0);
+    }
+    // turno avversario, nessuna minaccia: trappole che evocano o pescano alla fine del turno
+    if (!ownTurn && D.phase === 512 && (t & T.TRAP) && (g.summon || g.draw || g.search)) return 25;
+    return -1;
+  };
+  const best = pickMax(opts, score);
+  if (!best || score(best) <= 0) return { type: 8, index: null };
+  aiMark(best.c);
+  return { type: 8, index: best.i };
+}
+
+function aiSum(req) {
+  const val = c => c.amount & 0xffff, val2 = c => c.amount >>> 16;
+  const must = req.selects_must.reduce((a, c) => a + val(c), 0);
+  const n = req.selects.length;
+  const order = req.selects.map((c, i) => i).sort((a, b) => cardValue(req.selects[a]) - cardValue(req.selects[b]));
+  if (n <= 14) {
+    let best = null;
+    for (let mask = 1; mask < (1 << n); mask++) {
+      let sum = must, cnt = req.selects_must.length, cost = 0;
+      const ids = [];
+      for (let i = 0; i < n; i++) if (mask & (1 << i)) {
+        const c = req.selects[i];
+        sum += val(c); cnt++; cost += cardValue(c) - (effTags(c.code).gyEffect ? 900 : 0); ids.push(i);
+      }
+      const ok = req.select_max ? sum >= req.amount : (sum === req.amount);
+      if (!ok || (req.max && (cnt < req.min || cnt > req.max))) continue;
+      if (!best || cost < best.cost) best = { ids, cost };
+    }
+    if (best) return { type: 14, indicies: best.ids };
+  }
+  let sum = must; const pick = [];
+  for (const i of order) { if (sum >= req.amount) break; pick.push(i); sum += val(req.selects[i]) || val2(req.selects[i]); }
+  return { type: 14, indicies: pick.sort((a, b) => a - b) };
+}
+
+function aiAnswer(req, lvl) {
+  const hint = D.aiHint || 0;
+  switch (req.type) {
+    case 11: return aiIdle(req, lvl);
+    case 10: return aiBattle(req, lvl);
+    case 16: return aiChain(req, lvl);
+    case 12: {
+      // "vuoi usare l'effetto?": sì, tranne gli hand trap fuori luogo nel proprio turno
+      if (lvl === 'easy') return { type: 2, yes: chance(0.7) };
+      const g = effTags(req.code);
+      return { type: 2, yes: !(g.handtrap && D.tp === aiCpu()) };
+    }
+    case 13: return { type: 3, yes: lvl === 'easy' ? chance(0.6) : true };
+    case 14: return { type: 4, index: lvl === 'easy' ? rnd(req.options.length) : 0 };
+    case 15: {
+      const n = Math.max(req.min, 1);
+      if (hint === 549 && D.aiAtkVal !== undefined) {   // bersaglio dell'attacco: il più prezioso tra quelli che batte
+        const ok = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => {
+          const f = fieldMon(c.controller, c.sequence);
+          return f && D.aiAtkVal > defenderStat(f, lvl);
+        });
+        if (ok.length) return { type: 5, indicies: [pickMax(ok, ({ c }) => cardValue(c)).i] };
+      }
+      return { type: 5, indicies: aiRank(req.selects, hint, lvl).slice(0, n).sort((a, b) => a - b) };
+    }
+    case 20: return { type: 12, indicies: aiRank(req.selects, 500, lvl).slice(0, req.min).sort((a, b) => a - b) };
+    case 23: return aiSum(req);
+    case 26: {
+      if (req.can_finish && req.unselect_cards.length >= Math.max(req.min, 1)) return { type: 7, index: null };
+      if (!req.select_cards.length) return { type: 7, index: null };
+      return { type: 7, index: aiRank(req.select_cards, hint, lvl)[0] };
+    }
+    case 19: {
+      const ci = info(req.code);
+      const strongest = Math.max(0, ...monsters(D.me).filter(m => !(m.position & 0xA)).map(m => m.attack || 0));
+      // in Attacco se regge il confronto con i tuoi mostri, altrimenti in Difesa
+      const atkPos = !ci || (ci.data.attack >= ci.data.defense && ci.data.attack >= Math.min(strongest, 2400)) || ci.data.attack >= 2500;
+      const order = atkPos ? [1, 4, 2, 8] : [4, 1, 8, 2];
+      for (const p of order) if (req.positions & p) return { type: 11, position: p };
+      return null;
+    }
+    case 142: { // dichiara una carta: una del tuo deck che rispetta le condizioni
+      for (const code of new Set(D.cfg.mine.cards)) {
+        const c = info(code);
+        try { if (c && (!req.opcodes || !req.opcodes.length || cardMatchesOpcode(c.data, req.opcodes))) return { type: 18, card: c.data.code }; } catch {}
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+/* ============================================================
+   CPU Difficile: prima di ogni scelta importante prova le alternative su un duello "ombra"
+   (stesso seme e stesse scelte fatte finora, quindi identico a quello vero), gioca il resto
+   del turno con la strategia Normale e valuta il campo a fine turno. Sceglie la mossa migliore.
+   Ha un tempo massimo per decisione, così non resta ferma a pensare troppo.
+   ============================================================ */
+function hardCandidates(req) {
+  const cpu = aiCpu();
+  const out = [], seen = new Set();
+  const add = (resp, c, key) => { if (seen.has(key)) return; seen.add(key); out.push({ resp, c }); };
+  if (req.type === 11) {
+    if (D.aiStepTurn === D.turn && (D.aiSteps || 0) > 70) return null;
+    // per prima la mossa che sceglierebbe la Normale: se il tempo finisce, è comunque una buona mossa
+    const saved = { s: D.aiSteps, t: D.aiStepTurn, u: D.aiUsed && new Map(D.aiUsed) };
+    const normal = aiIdle(req, 'normal');
+    D.aiSteps = saved.s; D.aiStepTurn = saved.t; D.aiUsed = saved.u || new Map();
+    if (normal) add(normal, null, 'normal');
+    req.activates.forEach((c, i) => { if (aiCanUse(c) && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) add({ type: 1, action: 5, index: i }, c, `a${i}`); });
+    req.special_summons.forEach((c, i) => { if (aiCanUse(c, 1)) add({ type: 1, action: 1, index: i }, c, `s${i}`); });
+    req.summons.forEach((c, i) => { if (aiSummonOk(c, 'summon', req, 'hard')) add({ type: 1, action: 0, index: i }, null, `n${i}`); });
+    req.monster_sets.forEach((c, i) => { if (aiSummonOk(c, 'set', req, 'hard')) add({ type: 1, action: 3, index: i }, null, `m${i}`); });
+    const endTurn = D.phase === 256 || D.turn === 1 || !req.to_bp;
+    req.spell_sets.forEach((c, i) => { if (endTurn && cardType(c.code) & (T.TRAP | 0x10000)) add({ type: 1, action: 4, index: i }, null, `t${i}`); });
+    if (req.to_bp && D.turn > 1) add({ type: 1, action: 6, index: null }, null, 'bp');
+    if (req.to_ep) add({ type: 1, action: 7, index: null }, null, 'ep');
+    // le chiavi "a/s/n…" e "normal" possono coincidere: tolgo i doppioni della stessa risposta
+    const uniq = new Map();
+    for (const o of out) { const k = JSON.stringify(o.resp); if (!uniq.has(k)) uniq.set(k, o); }
+    return [...uniq.values()].slice(0, 22);
+  }
+  // scelta di una carta (cercare, evocare, mandare al Cimitero, materiali…): prova ciascuna, se sono poche
+  if (req.type === 15 && req.max === 1 && req.min <= 1 && req.selects.length > 1 && req.selects.length <= 10
+      && !H_HARMFUL.includes(D.aiHint) && req.selects.every(c => c.controller === cpu)) {
+    const first = aiRank(req.selects, D.aiHint || 0, 'normal')[0];
+    add({ type: 5, indicies: [first] }, null, `c${first}`);
+    req.selects.forEach((c, i) => add({ type: 5, indicies: [i] }, null, `c${i}`));
+    return out;
+  }
+  // scelta tra più effetti della stessa carta
+  if (req.type === 14 && req.options.length > 1 && req.options.length <= 5) {
+    req.options.forEach((o, i) => add({ type: 4, index: i }, null, `o${i}`));
+    return out;
+  }
+  // risposta a una giocata dell'avversario: "lascio risolvere" contro ogni interruzione possibile,
+  // simulate fino a quando la catena (e quello che innesca) è finita
+  if (req.type === 16 && !req.forced && D.chainBy === D.me && req.selects.length) {
+    const opts = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1));
+    if (opts.some(({ c }) => effTags(c.code).staple === 'punish')) return null;   // Nibiru, Droll: decide la tabella
+    const ints = opts.filter(({ c }) => (effTags(c.code).interrupt || effTags(c.code).handtrap) && effTags(c.code).staple !== 'draw').slice(0, 5);
+    if (!ints.length) return null;
+    add({ type: 8, index: null }, null, 'pass');
+    ints.forEach(({ c, i }) => add({ type: 8, index: i }, c, `r${i}`));
+    out.mode = 'chain';
+    return out;
+  }
+  // nel proprio turno: attivare o no un effetto innescato facoltativo
+  if (req.type === 16 && !req.forced && D.tp === cpu && req.selects.length && req.selects.length <= 4) {
+    add({ type: 8, index: null }, null, 'no');
+    // gli hand trap in mano (Ash, Maxx "C"…) nel proprio turno non si usano: si tengono per il turno avversario
+    req.selects.forEach((c, i) => { if (aiCanUse(c, 1) && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) add({ type: 8, index: i }, c, `k${i}`); });
+    return out.length > 1 ? out : null;
+  }
+  return null;
+}
+
+/* valutazione del campo dal punto di vista della CPU */
+function evaluateBoard(cpu) {
+  const opp = 1 - cpu;
+  if (D.over) return D.over.winner === cpu ? 1e7 : D.over.winner === opp ? -1e7 : 0;
+  const side = p => {
+    let v = 0;
+    const mz = E.core.duelQueryLocation(D.h, { flags: 1 | 2 | 8 | 256 | 512, controller: p, location: L.MZONE }) || [];
+    // campo finale "da giocatore": contano soprattutto le interruzioni che restano in piedi per il turno avversario
+    for (const c of mz) {
+      if (!exists(c)) continue;
+      const ci = info(c.code), t = ci ? ci.data.type : 0, g = effTags(c.code);
+      v += 650 + Math.max(c.attack || 0, (c.defense || 0) * 0.8) + (isExtraType(t) ? 700 : 0) + (t & T.EFFECT ? 350 : 0)
+        + (g.interrupt ? (g.quick ? 1500 : 900) : 0) + (g.quick && !g.interrupt ? 250 : 0);
+    }
+    const sz = E.core.duelQueryLocation(D.h, { flags: 1 | 2, controller: p, location: L.SZONE }) || [];
+    for (const c of sz) if (exists(c)) v += (c.position & 0xA) ? 750 : 320 + (c.code && effTags(c.code).interrupt ? 600 : 0);
+    const hand = E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.HAND }) || [];
+    for (const c of hand) if (exists(c)) v += 400 + (p === cpu && c.code && effTags(c.code).handtrap ? 900 : 0);
+    // Cimitero: le carte con effetti da lì sono risorse per il turno dopo
+    for (const c of E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.GRAVE }) || [])
+      if (exists(c)) v += 35 + (c.code && effTags(c.code).gyEffect ? 140 : 0);
+    return v;
+  };
+  return side(cpu) - side(opp) * 1.1 + (D.lp[cpu] - D.lp[opp]) * 0.6;
+}
+
+/* forza di una parte (per le risposte): campo, mano (le carte cercate contano per quello che sono), Cimitero */
+function sidePower(p, cpu) {
+  let v = 0;
+  for (const c of E.core.duelQueryLocation(D.h, { flags: 1 | 2 | 8 | 256 | 512, controller: p, location: L.MZONE }) || [])
+    if (exists(c)) v += 500 + cardValue(Object.assign({ location: L.MZONE }, c));
+  for (const c of E.core.duelQueryLocation(D.h, { flags: 1 | 2, controller: p, location: L.SZONE }) || [])
+    if (exists(c)) v += (c.position & 0xA) ? 700 : 350 + (c.code && effTags(c.code).interrupt ? 450 : 0);
+  for (const c of E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.HAND }) || [])
+    if (exists(c)) v += 450 + (c.code ? cardValue(Object.assign({ location: L.HAND }, c)) * 0.35 : 300)
+      + (p === cpu && c.code && effTags(c.code).handtrap ? 450 : 0);
+  for (const c of E.core.duelQueryLocation(D.h, { flags: 1, controller: p, location: L.GRAVE }) || [])
+    if (exists(c)) v += 40 + (c.code && effTags(c.code).gyEffect ? 160 : 0);
+  return v;
+}
+function responseScore(cpu) {
+  const opp = 1 - cpu;
+  if (D.over) return D.over.winner === cpu ? 1e7 : D.over.winner === opp ? -1e7 : 0;
+  return sidePower(cpu, cpu) - sidePower(opp, cpu) * 1.15 + (D.lp[cpu] - D.lp[opp]) * 0.3;
+}
+
+function proxyAnswer(req) {
+  const me = D.me;
+  D.me = 1 - me;                    // aiAnswer ragiona per "la CPU": per un attimo la CPU è l'umano
+  try { return aiAnswer(req, 'normal') || bot(req); } catch { return bot(req); } finally { D.me = me; }
+}
+/* gioca un duello "ombra" con le scelte fatte finora + la mossa da provare, fino alla fine del turno della CPU
+   (mode 'chain': per decidere una risposta, fino alla fine del turno in corso, con entrambi i giocatori che giocano) */
+function simulate(base, prefix, candidate, mode, seq) {
+  const real = D;
+  let score = -Infinity;
+  let kids = null, seqOk = true, si = 0;
+  try {
+    createDuel(base.cfg, null, base.setup);
+    D.sim = true;
+    D.aiUsed = base.aiUsed ? new Map(base.aiUsed) : new Map();
+    D.aiSteps = base.aiSteps; D.aiStepTurn = base.aiStepTurn;
+    const cpu = 1 - base.me;
+    const queue = candidate === undefined ? prefix.slice() : prefix.concat([candidate]);
+    let steps = 0, done = false;
+    while (!done && steps < 4000) {
+      const st = E.core.duelProcess(D.h);
+      for (const m of E.core.duelGetMessage(D.h)) {
+        onMsg(m);
+        if (!queue.length && m.type === 40 && (mode === 'chain' || m.player !== cpu)) done = true;
+      }
+      D.fx = [];
+      if (done || D.over || st === OcgProcessResult.END) break;
+      if (st !== OcgProcessResult.WAITING) continue;
+      const req = D.req;
+      if (!req) break;
+      let resp;
+      if (queue.length) resp = queue.shift();
+      else if (req.player === cpu && req.type === 11 && seq) {
+        // piano del turno: le prossime mosse della Main Phase sono quelle della sequenza; finita la sequenza
+        // si annotano le mosse possibili (per allungarla) e si continua con la strategia Normale
+        if (si < seq.length) {
+          const f = idleFind(req, seq[si++]);
+          if (f) { resp = f.resp; if (f.c) aiMark(f.c); }
+          else { seqOk = false; resp = aiAnswer(req, 'normal') || bot(req); }
+        } else {
+          if (!kids) kids = idleCands(req);
+          resp = aiAnswer(req, 'normal') || bot(req);
+        }
+      }
+      else if (req.player === cpu) resp = aiAnswer(req, 'normal') || bot(req);
+      // il giocatore umano: per le risposte gioca anche lui (strategia Normale, dal suo punto di vista),
+      // così si vede la combo che parte se lo starter risolve; per i piani della CPU invece non risponde
+      else resp = mode === 'chain' ? proxyAnswer(req) : bot(req);
+      send(resp);
+      steps++;
+    }
+    score = mode === 'chain' ? responseScore(cpu) : evaluateBoard(cpu);
+  } catch (e) { console.warn('simulazione:', e); }
+  finally {
+    try { if (D && D !== real) E.core.destroyDuel(D.h); } catch {}
+    D = real;
+  }
+  if (mode === 'plan') return { score: seqOk ? score : -Infinity, kids: kids || [] };
+  return score;
+}
+
+/* ============================================================
+   CPU Difficile, fase C: piano del turno.
+   Le mosse della Main Phase hanno un "nome" stabile (tipo, carta, zona, effetto), così una sequenza
+   trovata nella simulazione si ritrova uguale nel duello vero. Ricerca a fascio nel Worker:
+   dal punto attuale si provano tutte le mosse, si tengono le migliori, si allungano di una mossa, e così via
+   fino a 5 mosse o al tempo massimo. La sequenza migliore diventa il piano, seguito senza ripensarci
+   finché tu non rispondi con qualcosa o il piano finisce.
+   ============================================================ */
+const PLAN_BEAM = 3, PLAN_KIDS = 6, PLAN_DEPTH = 5, PLAN_BUDGET = 3000, PLAN_MAX_PER_TURN = 6;
+const idleId = (kind, c) => c ? `${kind}:${c.code}:${c.controller}:${c.location}:${c.sequence}:${c.description || 0}` : kind;
+function idleLists(req) {
+  return [['a', req.activates, 5], ['s', req.special_summons, 1], ['n', req.summons, 0], ['m', req.monster_sets, 3], ['t', req.spell_sets, 4]];
+}
+function idleFind(req, id) {
+  if (id === 'bp') return req.to_bp ? { resp: { type: 1, action: 6, index: null } } : null;
+  if (id === 'ep') return req.to_ep ? { resp: { type: 1, action: 7, index: null } } : null;
+  for (const [k, list, action] of idleLists(req)) {
+    if (!id.startsWith(k + ':')) continue;
+    const i = (list || []).findIndex(c => idleId(k, c) === id);
+    if (i >= 0) return { resp: { type: 1, action, index: i }, c: (k === 'a' || k === 's') ? list[i] : null };
+  }
+  return null;
+}
+/* mosse sensate della Main Phase, prima quella che sceglierebbe la Normale */
+function idleCands(req) {
+  const out = [], seen = new Set();
+  const push = id => { if (id && !seen.has(id)) { seen.add(id); out.push(id); } };
+  const saved = { s: D.aiSteps, t: D.aiStepTurn, u: D.aiUsed && new Map(D.aiUsed) };
+  let normal = null;
+  try { normal = aiIdle(req, 'normal'); } catch {}
+  D.aiSteps = saved.s; D.aiStepTurn = saved.t; D.aiUsed = saved.u || new Map();
+  if (normal) {
+    if (normal.action === 6) push('bp'); else if (normal.action === 7) push('ep');
+    else for (const [k, list, action] of idleLists(req)) if (action === normal.action && list && list[normal.index]) push(idleId(k, list[normal.index]));
+  }
+  (req.activates || []).forEach(c => { if (aiCanUse(c) && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) push(idleId('a', c)); });
+  (req.special_summons || []).forEach(c => { if (aiCanUse(c, 1)) push(idleId('s', c)); });
+  (req.summons || []).forEach(c => { if (aiSummonOk(c, 'summon', req, 'hard')) push(idleId('n', c)); });
+  const endTurn = D.phase === 256 || D.turn === 1 || !req.to_bp;
+  (req.monster_sets || []).forEach(c => { if (aiSummonOk(c, 'set', req, 'hard')) push(idleId('m', c)); });
+  (req.spell_sets || []).forEach(c => { if (endTurn && cardType(c.code) & (T.TRAP | 0x10000)) push(idleId('t', c)); });
+  if (req.to_bp && D.turn > 1) push('bp');
+  if (req.to_ep) push('ep');
+  return out.slice(0, 12);
+}
+/* ricerca a fascio (gira nel Worker) */
+function planSearch(base, prefix, budget) {
+  const t0 = vnow();
+  let n = 0;
+  const run = seq => { n++; return simulate(base, prefix, undefined, 'plan', seq); };
+  const root = run([]);                         // strategia Normale da qui: punteggio di riferimento e prime mosse
+  let best = { seq: [], score: root.score };
+  let frontier = [{ seq: [], kids: root.kids }];
+  const dbg = { kids0: root.kids.length, inval: 0, d0: [] };
+  for (let depth = 0; depth < PLAN_DEPTH && frontier.length; depth++) {
+    const next = [];
+    for (const node of frontier) {
+      for (const id of node.kids.slice(0, depth ? PLAN_KIDS : 12)) {
+        if (vnow() - t0 > budget) break;
+        const seq = node.seq.concat([id]);
+        const r = run(seq);
+        if (r.score === -Infinity) { dbg.inval++; continue; }
+        if (!depth) dbg.d0.push(id.split(':').slice(0, 2).join(':') + '=' + Math.round(r.score));
+        next.push({ seq, score: r.score, kids: id === 'ep' ? [] : r.kids });
+        if (r.score > best.score) best = { seq, score: r.score };
+      }
+    }
+    next.sort((a, b) => b.score - a.score);
+    frontier = next.slice(0, PLAN_BEAM);
+    if (vnow() - t0 > budget) break;
+  }
+  return { plan: best.seq, score: best.score, base: root.score, n, ms: Math.round(vnow() - t0), dbg };
+}
+async function planTurn() {
+  const sw = simWorker();
+  if (!sw) return null;
+  try { await Promise.race([sw.ready, new Promise((_, rej) => later(() => rej(new Error('avvio lento')), 15000))]); } catch { return null; }
+  const add = [...scripts].filter(([n]) => !sw.sent.has(n));
+  add.forEach(([n]) => sw.sent.add(n));
+  const base = D, id = ++sw.seq;
+  const job = { cfg: base.cfg, setup: base.setup, me: base.me, aiUsed: base.aiUsed ? [...base.aiUsed] : null, aiSteps: base.aiSteps, aiStepTurn: base.aiStepTurn,
+    prefix: base.history.slice(), mode: 'beam', budget: PLAN_BUDGET, scripts: add };
+  const r = await new Promise(res => { sw.jobs.set(id, res); sw.w.postMessage({ type: 'sim', id, job }); });
+  if (r.error || !r.scores || !r.scores.plan) { if (r.error) console.warn('[IA] piano nel Worker:', r.error); return null; }
+  const p = r.scores;
+  console.debug(`[IA] piano del turno: ${p.plan.length} mosse, ${p.n} simulazioni in ${p.ms} ms, punteggio ${Math.round(p.score)} (Normale ${Math.round(p.base)})`, JSON.stringify(p.dbg));
+  return p;
+}
+/* il piano vale ancora? stesso turno e tu non hai attivato niente nel frattempo */
+const planValid = () => D.cpuPlan && D.cpuPlan.turn === D.turn && D.cpuPlan.humanActs === (D.humanActs || 0) && D.cpuPlan.seq.length;
+
+/* risposte: si interrompe solo se conviene davvero rispetto a lasciar risolvere (margine), altrimenti si tiene la carta */
+const RESP_MARGIN = 350;
+function keepUnlessWorth(cands, scores, best) {
+  if (!best || cands.mode !== 'chain' || !best.c.resp || best.c.resp.index === null) return best;
+  const pass = scores[0];
+  if (pass === null || pass === undefined) return best;
+  const l = D && D.lastLink;
+  console.debug(`[IA] risposta a ${l ? nameOf(l.code) : '?'}: ` + cands.map((c, i) => `${c.c ? nameOf(c.c.code) : 'lascio'}=${scores[i] === undefined ? '-' : Math.round(scores[i])}`).join(', '));
+  if (best.sc - pass < RESP_MARGIN) return { c: cands[0], sc: pass };
+  console.debug(`[IA] risposta: interrompo (+${Math.round(best.sc - pass)} rispetto a lasciar risolvere)`);
+  return best;
+}
+/* prova le alternative una alla volta, lasciando respirare l'interfaccia tra una prova e l'altra */
+const HARD_BUDGET = 2500;   // ms massimi per una decisione
+async function planHard(cands) {
+  const base = D, prefix = base.history.slice();
+  const mode = cands.mode;
+  const viaWorker = await planInWorker(base, prefix, cands);
+  if (D !== base || base.over) return null;
+  if (viaWorker) return viaWorker;
+  let best = null;
+  const t0 = vnow(), scores = [];
+  let n = 0;
+  for (const c of cands) {
+    await new Promise(r => later(r, 0));
+    if (D !== base || base.over) return null;
+    const sc = simulate(base, prefix, c.resp, mode);
+    n++;
+    if (!best || sc > best.sc) best = { c, sc };
+    scores.push(sc);
+    if (vnow() - t0 > HARD_BUDGET) break;
+  }
+  best = keepUnlessWorth(cands, scores, best);
+  console.debug(`[IA] ${n}/${cands.length} alternative valutate in ${Math.round(vnow() - t0)} ms (storia: ${prefix.length} scelte)`);
+  return best && best.c;
+}
+
+
+/* ---------- corsia separata (Web Worker) per i "duelli ombra" della CPU Difficile ----------
+   Il Worker ha il suo motore, gli stessi database (copiati dalla pagina) e gli stessi effetti delle carte:
+   rigioca il duello fino a quel punto e prova le alternative senza bloccare animazioni e tocchi. */
+let simW = null;
+function simWorker() {
+  if (typeof Worker === 'undefined' || !E || !E.bufs) return null;
+  if (simW && simW.dead) return null;                 // non è partito: si resta sul thread principale
+  if (simW && simW.nDbs === E.bufs.length) return simW;
+  if (simW) { try { simW.w.terminate(); } catch {} simW = null; }
+  try {
+    const w = new Worker(new URL('./motore-worker.js', import.meta.url));
+    const sw = { w, nDbs: E.bufs.length, sent: new Set(), jobs: new Map(), seq: 0, dead: false };
+    sw.ready = new Promise((res, rej) => { sw.onReady = res; sw.onFail = rej; });
+    sw.ready.catch(() => {});
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'ready') return sw.onReady();
+      if (m.type === 'error') { sw.dead = true; console.warn('[IA] Worker non disponibile:', m.msg); sw.onFail(new Error(m.msg)); return; }
+      const j = sw.jobs.get(m.id);
+      if (j) { sw.jobs.delete(m.id); j(m); }
+    };
+    w.onerror = e => { sw.dead = true; console.warn('[IA] Worker:', e.message); sw.onFail(new Error(e.message)); sw.jobs.forEach(j => j({ error: e.message })); sw.jobs.clear(); };
+    const sc = [...scripts];
+    sc.forEach(([n]) => sw.sent.add(n));
+    const dbs = E.bufs.map(b => b.slice(0));
+    w.postMessage({ type: 'boot', dbs, sys: [...E.sys], scripts: sc }, dbs);
+    simW = sw;
+    return sw;
+  } catch (e) { console.warn('[IA] Worker non avviato:', e); return null; }
+}
+async function planInWorker(base, prefix, cands) {
+  const sw = simWorker();
+  if (!sw) return null;
+  try { await Promise.race([sw.ready, new Promise((_, rej) => later(() => rej(new Error('avvio lento')), 15000))]); } catch { return null; }
+  const add = [...scripts].filter(([n]) => !sw.sent.has(n));
+  add.forEach(([n]) => sw.sent.add(n));
+  const id = ++sw.seq, t0 = vnow();
+  const job = { cfg: base.cfg, setup: base.setup, me: base.me, aiUsed: base.aiUsed ? [...base.aiUsed] : null, aiSteps: base.aiSteps, aiStepTurn: base.aiStepTurn,
+    prefix, cands: cands.map(c => c.resp), mode: cands.mode, budget: HARD_BUDGET, scripts: add };
+  const r = await new Promise(res => { sw.jobs.set(id, res); sw.w.postMessage({ type: 'sim', id, job }); });
+  if (r.error || !r.scores || !r.scores.length) { if (r.error) console.warn('[IA] simulazione nel Worker:', r.error); return null; }
+  let best = null;
+  r.scores.forEach((sc, i) => { if (sc !== null && (!best || sc > best.sc)) best = { c: cands[i], sc }; });
+  best = keepUnlessWorth(cands, r.scores, best);
+  console.debug(`[IA] (worker) ${r.scores.length}/${cands.length} alternative valutate in ${Math.round(vnow() - t0)} ms (storia: ${prefix.length} scelte)`);
+  return best && best.c;
+}
+/* dentro il Worker: avvio con i dati ricevuti dalla pagina */
+export async function workerBoot(m) {
+  const [core] = await Promise.all([createCore({ sync: true }), loadSqlJs()]);
+  const SQL = await initSqlJs({ locateFile: f => SQLJS + f });
+  const strCols = Array.from({ length: 16 }, (_, i) => `t.str${i + 1}`).join(', ');
+  const prep = d => ({
+    db: d,
+    stCard: d.prepare(`SELECT d.id, d.alias, d.type, d.atk, d.def, d.level, d.race, d.attribute,
+      d.setcode & 65535 AS s0, (d.setcode >> 16) & 65535 AS s1, (d.setcode >> 32) & 65535 AS s2, (d.setcode >> 48) & 65535 AS s3,
+      t.name, t.desc, ${strCols} FROM datas d JOIN texts t ON t.id = d.id WHERE d.id = ?`),
+    stName: d.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id WHERE lower(t.name) = lower(?) ORDER BY d.alias = 0 DESC LIMIT 1`)
+  });
+  const dbs = m.dbs.map(b => prep(new SQL.Database(new Uint8Array(b))));
+  E = { core: edisonCore(core), db: dbs[0].db, stCard: dbs[0].stCard, stSearch: null, sys: new Map(m.sys), dbs, SQL, prep, bufs: null };
+  for (const [n, t] of m.scripts) scripts.set(n, t);
+}
+export function workerSim(job) {
+  for (const [n, t] of job.scripts || []) scripts.set(n, t);
+  const base = { cfg: job.cfg, setup: job.setup, me: job.me, aiUsed: job.aiUsed ? new Map(job.aiUsed) : null, aiSteps: job.aiSteps, aiStepTurn: job.aiStepTurn };
+  if (job.mode === 'beam') return planSearch(base, job.prefix, job.budget);
+  const t0 = vnow(), out = [];
+  for (const resp of job.cands) {
+    if (out.length && vnow() - t0 > job.budget) break;
+    out.push(simulate(base, job.prefix, resp, job.mode));
+  }
+  return out;
+}
+
+/* avversario fermo: pesca e passa, risponde solo quando è obbligato */
+function bot(req) {
+  const random = D.botRetry > 0;
+  const firstN = (n, len) => random ? shuffle([...Array(len).keys()]).slice(0, n) : [...Array(Math.min(n, len)).keys()];
+  switch (req.type) {
+    case 11: return { type: 1, action: req.to_ep ? 7 : 6, index: null };
+    case 10: return { type: 0, action: req.to_ep ? 3 : 2, index: null };
+    case 12: return { type: 2, yes: false };
+    case 13: return { type: 3, yes: false };
+    case 14: return { type: 4, index: random ? rnd(req.options.length) : 0 };
+    case 15: return { type: 5, indicies: firstN(Math.max(req.min, 1), req.selects.length) };
+    case 20: return { type: 12, indicies: firstN(req.min, req.selects.length) };
+    case 16: return { type: 8, index: req.forced ? 0 : null };
+    case 18: return { type: 10, places: freePlaces(req) };
+    case 24: return { type: 9, places: freePlaces(req) };
+    case 19: for (const p of [4, 1, 8, 2]) if (req.positions & p) return { type: 11, position: p }; return { type: 11, position: 1 };
+    case 21: case 25: return { type: 15, order: null };
+    case 22: return counterAuto(req);
+    case 23: {
+      const val = c => c.amount & 0xffff;
+      let sum = req.selects_must.reduce((a, c) => a + val(c), 0);
+      const pick = [];
+      for (const i of firstN(req.selects.length, req.selects.length)) { if (sum >= req.amount) break; pick.push(i); sum += val(req.selects[i]); }
+      return { type: 14, indicies: pick };
+    }
+    case 26:
+      if (req.can_finish && req.unselect_cards.length >= req.min) return { type: 7, index: null };
+      return { type: 7, index: req.select_cards.length ? (random ? rnd(req.select_cards.length) : 0) : null };
+    case 140: return { type: 16, races: bitsOf(BigInt(req.available), req.count, 64).map(b => 1n << BigInt(b)) };
+    case 141: return { type: 17, attributes: bitsOf(req.available, req.count, 8).map(b => 1 << b) };
+    case 142: return { type: 18, card: 46986414 };
+    case 143: return { type: 19, value: 0 };
+    case 132: return { type: 20, value: 1 + rnd(3) };
+  }
+  return null;
+}
+function bitsOf(mask, count, n) {
+  const out = [];
+  for (let b = 0; b < n && out.length < count; b++) if ((typeof mask === 'bigint' ? (mask >> BigInt(b)) & 1n : (mask >> b) & 1)) out.push(b);
+  return out;
+}
+/* zone libere di una richiesta SELECT_PLACE: un bit acceso = zona NON disponibile */
+function zoneList(req) {
+  const out = [];
+  for (let i = 0; i < 32; i++) {
+    if (req.field_mask & (1 << i)) continue;
+    const k = i % 16;
+    if (k > 12) continue;
+    out.push({ player: i < 16 ? req.player : 1 - req.player, location: k < 8 ? L.MZONE : L.SZONE, sequence: k < 8 ? k : k - 8 });
+  }
+  return out;
+}
+const freePlaces = req => zoneList(req).slice(0, req.count);
+const keyOf = (p, loc, seq) => `${p}|${loc}|${seq}`;
+
+function q(p, loc) { return E.core.duelQueryLocation(D.h, { flags: QF, controller: p, location: loc }) || []; }
+
+/* azioni disponibili per ogni carta, dalla richiesta in corso */
+function actionMap() {
+  const map = new Map();
+  const r = D.req;
+  if (!r || r.player !== D.me || D.watch) return map;
+  const add = (list, label, resp, cat) => (list || []).forEach((c, i) => {
+    const k = keyOf(c.controller, c.location, c.sequence);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push({ label: typeof label === 'function' ? label(c) : label, resp: resp(i), cat });
+  });
+  const actLabel = c => { const d = descText(c.description, c.code); return d && !/^Activate$/i.test(d) ? `Attiva: ${d}` : 'Attiva'; };
+  if (r.type === 11) {
+    add(r.summons, 'Evocazione Normale', i => ({ type: 1, action: 0, index: i }), 'sum');
+    add(r.special_summons, 'Evocazione Speciale', i => ({ type: 1, action: 1, index: i }), 'sum');
+    add(r.pos_changes, 'Cambia posizione', i => ({ type: 1, action: 2, index: i }), 'pos');
+    add(r.monster_sets, 'Posiziona coperto', i => ({ type: 1, action: 3, index: i }), 'sum');
+    add(r.spell_sets, 'Posiziona', i => ({ type: 1, action: 4, index: i }), 'sset');
+    add(r.activates, actLabel, i => ({ type: 1, action: 5, index: i }), 'eff');
+  } else if (r.type === 10) {
+    add(r.attacks, c => c.can_direct ? 'Attacca (anche diretto)' : 'Attacca', i => ({ type: 0, action: 1, index: i }), 'atk');
+    add(r.chains, actLabel, i => ({ type: 0, action: 0, index: i }), 'eff');
+  }
+  return map;
+}
+/* colore del bagliore: giallo = effetto attivabile, azzurro = evocazione o mostro da posizionare,
+   rosso = può attaccare; nessun bagliore se si può solo posizionare una Magia/Trappola o cambiare posizione */
+function glowOf(list) {
+  if (!list || !list.length) return '';
+  const cats = new Set(list.map(a => a.cat));
+  return cats.has('eff') ? 'g-eff' : cats.has('sum') ? 'g-sum' : cats.has('atk') ? 'g-atk' : '';
+}
+
+/* zone selezionabili durante SELECT_PLACE */
+/* scelta di carte che stanno tutte sul campo (es. bersaglio di Tifone Spaziale Mistico):
+   si toccano direttamente sul tavolo; "Lista" apre comunque l'elenco */
+function fieldPickable(req) {
+  if (!req || req.player !== D.me || (req.type !== 15 && req.type !== 26)) return null;
+  const list = req.type === 15 ? req.selects : [...req.select_cards, ...req.unselect_cards];
+  if (!list.length) return null;
+  const m = new Map();
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    const loc = c.location & 0xff;
+    if ((loc !== L.MZONE && loc !== L.SZONE) || (c.location & L.OVERLAY)) return null;
+    const k = keyOf(c.controller, loc, c.sequence);
+    if (m.has(k)) return null;
+    m.set(k, i);
+  }
+  return m;
+}
+function targetSet() {
+  return D.req && D.mode === 'target' ? fieldPickable(D.req) || new Map() : new Map();
+}
+function targetDone() {
+  const req = D.req, sel = [...D.tsel].sort((a, b) => a - b);
+  answer({ type: 5, indicies: sel });
+}
+function placeSet() {
+  const s = new Map();
+  if (D.req && D.mode === 'place') for (const z of zoneList(D.req)) s.set(keyOf(z.player, z.location, z.sequence), z);
+  return s;
+}
+
+const exists = c => !!c && !!(c.code || c.position);
+/* zona vuota ma non utilizzabile: lo dice il motore (MSG_FIELD_DISABLED), qui si spiega solo il perché */
+const isTrapMon = c => exists(c) && !!(c.type & 0x100);
+function zoneLock(p, loc, seq) {
+  if (!D.locked || seq > 4 || (loc !== L.MZONE && loc !== L.SZONE)) return '';
+  if (!((D.locked >>> (p * 16 + (loc === L.SZONE ? 8 : 0) + seq)) & 1)) return '';
+  const tm = loc === L.SZONE && D.cfg.rules === 'edison' ? (D.state[p].m || []).filter(isTrapMon) : [];
+  return tm.length === 1 ? `Zona occupata da ${nameOf(tm[0].code)}: in Edison un Mostro Trappola blocca anche la sua zona Magie/Trappole`
+    : tm.length ? 'Zona occupata da un Mostro Trappola: in Edison blocca anche la sua zona Magie/Trappole' : 'Zona bloccata: ora non si può usare';
+}
+
+/* stato del campo letto dal motore */
+function readState() {
+  const st = {};
+  for (const p of [0, 1]) {
+    st[p] = {
+      m: q(p, L.MZONE), s: q(p, L.SZONE), hand: q(p, L.HAND), grave: q(p, L.GRAVE), rem: q(p, L.REMOVED), extra: q(p, L.EXTRA),
+      deck: E.core.duelQueryCount(D.h, p, L.DECK)
+    };
+  }
+  return st;
+}
+/* la carta è visibile per me? (le carte nascoste dell'avversario non si possono leggere) */
+function visibleCard(k) {
+  const { p, loc, c } = cardAt(k);
+  if (!exists(c) || !c.code) return null;
+  if (p !== D.me && !c.isPublic && ((c.position & 0xA) || loc === L.HAND)) return null;
+  return c;
+}
+
+/* "ATK 2500 (orig. 2000)" con colore: verde se aumentato, rosso se diminuito */
+function statLine(c, ci, t) {
+  const one = (label, v, base) => {
+    if (base === undefined || v === base) return `${label} ${v}`;
+    return `${label} <span class="${v > base ? 'up' : 'down'}">${v}</span> <small class="orig">(orig. ${base})</small>`;
+  };
+  const atk = c && c.attack !== undefined ? c.attack : ci.data.attack;
+  const def = c && c.defense !== undefined ? c.defense : ci.data.defense;
+  const bA = c && c.attack !== undefined ? c.baseAttack : undefined, bD = c && c.defense !== undefined ? c.baseDefense : undefined;
+  return one('ATK', atk, bA) + (t & T.LINK ? '' : ' / ' + one('DEF', def, bD));
+}
+/* barra delle fasi: DP → SP → M1 → BP → M2 → EP; si toccano quelle a cui si può passare */
+const PHASES = [['DP', 'Draw Phase', 1], ['SP', 'Standby Phase', 2], ['M1', 'Main Phase 1', 4],
+  ['BP', 'Battle Phase', 8 | 16 | 32 | 64 | 128], ['M2', 'Main Phase 2', 256], ['EP', 'End Phase', 512]];
+
+/* ---------- effetti grafici ---------- */
+let fxBusyUntil = 0;
+
+/* fascia in sovraimpressione con il nome della fase o del turno */
+const PHASE_BANNER = { 1: 'Draw Phase', 2: 'Standby Phase', 4: 'Main Phase 1', 8: 'Battle Phase', 256: 'Main Phase 2', 512: 'End Phase' };
+/* una carta è nascosta per me se è dell'avversario e non è visibile (mano, Deck, coperta) */
+function hiddenFor(lp) {
+  if (lp.controller === D.me) return false;
+  const loc = lp.location & 0x3ff;
+  return loc === L.HAND || loc === L.DECK || ((loc === L.MZONE || loc === L.SZONE || loc === L.EXTRA) && (lp.position & 0xA));
+}
+
+/* l'attacco appena dichiarato porterà i Life Points a 0? (ATK attuali sul tavolo; se poi
+   un effetto cambia le cose, la conferma arriva comunque dal danno a 0 nella stessa sequenza) */
+function predictLethal(m) {
+  try {
+    const S = D.state, ap = m.card.controller, dp = 1 - ap;
+    const a = S && S[ap] && S[ap].m[m.card.sequence];
+    if (!a || a.attack == null || !(D.lp[dp] > 0)) return false;
+    if (!m.target) return a.attack >= D.lp[dp];
+    const t = S[m.target.controller] && S[m.target.controller].m[m.target.sequence];
+    if (!t || !(t.position & 0x1) || t.attack == null) return false;   // solo mostri in Attacco scoperti
+    return a.attack > t.attack && a.attack - t.attack >= D.lp[dp];
+  } catch { return false; }
+}
+function summonKind(code) {
+  const ci = info(code), t = ci ? ci.data.type : 0;
+  return t & T.SYNCHRO ? 'synchro' : t & T.XYZ ? 'xyz' : t & T.LINK ? 'link' : t & T.FUSION ? 'fusion' : t & T.RITUAL ? 'ritual' : t & T.PENDULUM ? 'pendulum' : 'light';
+}
+const isBoss = code => {
+  const ci = info(code);
+  if (!ci) return false;
+  const t = ci.data.type;
+  return !!(t & T.MONSTER) && (isExtraType(t) || (t & T.RITUAL) !== 0 || ci.data.attack >= 2800);
+};
+
+/* ---------- carta distrutta da un effetto: brucia e diventa cenere ---------- */
+const isBurn = fx => {
+  const fl = fx.from.location & 0x3ff, tl = fx.to.location & 0x3ff;
+  return (fl === L.MZONE || fl === L.SZONE) && (tl === L.GRAVE || tl === L.REMOVED) && fx.reason
+    && (fx.reason & 0x1) && (fx.reason & 0x40) && !(fx.reason & 0x20) && fx.rect && fx.rect.width;
+};
+
+/* ---------- carta coperta che si gira in 3D ---------- */
+function pushFlip(key, code) {
+  if (D.sim || D.fx.some(f => f.kind === 'flip' && f.key === key)) return;
+  D.fx.push({ kind: 'flip', key, code });
+}
+
+/* ---------- tributo / materiale: la carta si scioglie in luce ---------- */
+const isTribute = fx => (fx.from.location & 0x3ff) === L.MZONE && (fx.reason & (0x2 | 0x8)) && fx.code
+  && ((fx.to.location & 0x3ff) === L.GRAVE || (fx.to.location & 0x3ff) === L.REMOVED || (fx.to.location & 0x80));
+
+
+/* trova la carta di una chiave "giocatore|luogo|sequenza" nello stato corrente */
+/* nome del bersaglio per la riga della catena: "Ryko, Lightsworn Hunter (tuo)"; le carte coperte o in mano
+   dell'avversario restano nascoste ("carta coperta dell'avversario") */
+function targetLabel(c) {
+  const loc = c.location & 0x3ff;
+  const cell = cardAt(keyOf(c.controller, loc, c.sequence));
+  const card = cell && cell.c;
+  const mine = c.controller === D.me;
+  const whose = mine ? 'tua' : "dell'avversario";
+  const facedown = (loc === L.MZONE || loc === L.SZONE) && card && (card.position & 0xA);
+  const where = { [L.MZONE]: '', [L.SZONE]: '', [L.HAND]: ' in mano', [L.GRAVE]: ' nel Cimitero', [L.REMOVED]: ' bandita', [L.EXTRA]: " nell'Extra Deck", [L.DECK]: ' nel Deck' }[loc] ?? '';
+  const code = card && card.code;
+  if (!code || (!mine && (facedown || loc === L.HAND || loc === L.DECK))) return `carta ${facedown ? 'coperta ' : ''}${whose}${where}`;
+  return `${nameOf(code)} (${whose}${facedown ? ', coperta' : ''}${where})`;
+}
+
+function cardAt(k) {
+  const [p, loc, seq] = k.split('|').map(Number);
+  const S = D.state[p];
+  const list = { [L.MZONE]: S.m, [L.SZONE]: S.s, [L.HAND]: S.hand, [L.GRAVE]: S.grave, [L.REMOVED]: S.rem, [L.EXTRA]: S.extra }[loc] || [];
+  return { p, loc, seq, c: list[seq] };
+}
+/* ---------- quale parte del testo si sta attivando ----------
+   Il motore dice quale effetto della carta è stato attivato (descrizione dell'anello della catena: numero della carta
+   + indice della sua stringa). Il testo si divide nei suoi effetti numerati — (1), (2)… oppure ①② — e si sceglie la
+   parte che corrisponde: indice dell'effetto e parole chiave della stringa (es. "Banish", "Special Summon"). */
+const HL_STOP = new Set(['your', 'this', 'that', 'from', 'with', 'card', 'cards', 'effect', 'effects', 'activate', 'opponent', 'monster', 'monsters', 'target', 'then', 'their', 'have', 'when', 'once', 'turn']);
+function effectParts(text) {
+  const re = /\((\d{1,2})\)\s*:|[①-⑳]\s*[:：]?/g;
+  const starts = [];
+  let m;
+  while ((m = re.exec(text))) starts.push(m.index);
+  if (!starts.length) return null;
+  return starts.map((st, i) => ({ s: st, e: i + 1 < starts.length ? starts[i + 1] : text.length }));
+}
+/* testo senza numeri: lo si divide in effetti. Ogni frase con ":" (condizione: azione) apre un effetto; le frasi
+   senza ":" (es. "You can only use each effect … once per turn.") restano attaccate all'effetto prima.
+   Nei mostri Fusione/Synchro/Xyz/Link la prima riga sono i materiali e non è un effetto. */
+function effectGroups(text, isExtra) {
+  const sents = [];
+  const re = /[^.\n]+(?:\.(?!\d)|\n|$)/g;
+  let m, firstLineEnd = text.indexOf('\n');
+  while ((m = re.exec(text))) {
+    if (!m[0]) { re.lastIndex++; continue; }
+    const raw = m[0], lead = raw.length - raw.replace(/^\s+/, '').length, body = raw.trim();
+    if (!body) continue;
+    const st = m.index + lead;
+    if (isExtra && firstLineEnd > 0 && st < firstLineEnd && !/:/.test(body)) continue;    // riga dei materiali
+    sents.push({ s: st, e: st + body.length, colon: /[:;]/.test(body) });
+  }
+  const groups = [];
+  for (const x of sents) {
+    const g = groups[groups.length - 1];
+    if (!g || x.colon) groups.push({ s: x.s, e: x.e, colon: x.colon });
+    else g.e = x.e;
+  }
+  return groups.length ? groups : null;
+}
+function effectHighlight(code, desc) {
+  const ci = info(code);
+  const text = ci ? ci.desc || '' : '';
+  const t = ci ? ci.data.type : 0;
+  const d = BigInt(desc || 0);
+  let n = -1, hint = '';
+  if (d >= 10000n) {
+    const cc = info(Number(d >> 20n));
+    n = Number(d & 0xfffffn);
+    hint = (cc && cc.strs[n]) || '';
+  } else if (d > 0n) hint = (E.sys && E.sys.get(Number(d))) || '';
+  const words = ((hint || '').toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => !HL_STOP.has(w));
+  // le parole chiave contano solo nella parte "azione" (dopo i due punti / il punto e virgola)
+  const kw = seg => { const a = seg.split(/[:;]/).slice(1).join(' ').toLowerCase() || seg.toLowerCase(); let sc = 0; for (const w of words) if (a.includes(w.slice(0, Math.max(4, w.length - 2)))) sc += 1; return sc; };
+  const pick = cands => {
+    if (!cands || !cands.length) return null;
+    let best = -1, bs = 0;
+    cands.forEach((pt, i) => { const sc = kw(text.slice(pt.s, pt.e)) + (i === n ? 3 : 0); if (sc > bs) { bs = sc; best = i; } });
+    if (best < 0 && cands.length === 1) best = 0;
+    if (best < 0 && n < 0 && (t & (T.SPELL | T.TRAP))) best = 0;     // attivazione della Magia/Trappola stessa
+    return best >= 0 ? cands[best] : null;
+  };
+  let range = null;
+  const parts = effectParts(text);
+  if (parts) range = pick(parts);
+  else if (text) {
+    const gs = effectGroups(text, !!(t & (T.FUSION | T.SYNCHRO | T.XYZ | T.LINK)));
+    const st = !!(t & (T.SPELL | T.TRAP));
+    const act = gs && gs.filter((g, i) => g.colon || (st && i === 0));    // Magie/Trappole: la prima parte è l'attivazione della carta
+    range = pick(act && act.length ? act : gs);
+  }
+  return { text, range, hint };
+}
+
+const RACES = ['Warrior', 'Spellcaster', 'Fairy', 'Fiend', 'Zombie', 'Machine', 'Aqua', 'Pyro', 'Rock', 'Winged Beast', 'Plant', 'Insect',
+  'Thunder', 'Dragon', 'Beast', 'Beast-Warrior', 'Dinosaur', 'Fish', 'Sea Serpent', 'Reptile', 'Psychic', 'Divine-Beast', 'Creator God',
+  'Wyrm', 'Cyberse', 'Illusion'];
+const ATTRS = ['EARTH', 'WATER', 'FIRE', 'WIND', 'LIGHT', 'DARK', 'DIVINE'];
+
+function finish() {
+  if (!D.over) D.over = { winner: -1 };
+  saveReplay();
+  const won = D.over.winner === D.me;
+  render();
+  const myD = D;
+  const wait = Math.max(0, fxBusyUntil - vnow()) + (fxBusyUntil > vnow() ? 900 : 0);
+  later(() => { if (D === myD) UI.showEnd(won); }, wait);
+}
+
+/* quando chiedere "vuoi attivare qualcosa in catena?" */
+const CHAIN_MODES = { auto: ['Auto', 'Ti chiedo di attivare carte quando l\'avversario evoca, attiva un effetto o attacca, e dopo una tua evocazione, quando hai tu la priorità'],
+  always: ['Manuale', 'Come la modalità manuale di Master Duel: mi fermo a ogni occasione in cui puoi rispondere (attivazioni, anche le tue, evocazioni, attacchi, cambi di fase)'],
+  never: ['Mai', 'Non ti chiedo mai di rispondere in catena (gli effetti obbligatori restano)'] };
+const chainMode = () => (CHAIN_MODES[settings.chainMode] ? settings.chainMode : 'auto');
+const sfx = name => { try { UI.sfx(name); } catch {} };
+
+/* ============================================================
+   Pescata manuale: nella tua Draw Phase tocchi per pescare; la carta esce dal Deck,
+   si gira al centro dello schermo e vola nella mano
+   ============================================================ */
+const manualDraw = () => settings.manualDraw !== false;
+
+/* ============================================================
+   REPLAY: le ultime 20 partite. Il motore è deterministico: basta salvare impostazione iniziale
+   (deck mescolati e seme) e l'elenco delle scelte; per rivederla si rigiocano le stesse scelte.
+   Un replay pesa pochi KB.
+   ============================================================ */
+const REPLAY_KEY = KEY.replays, REPLAY_MAX = 20;
+export function loadReplays() { try { return JSON.parse(localStorage.getItem(REPLAY_KEY)) || []; } catch { return []; } }
+function storeReplays(list) {
+  for (let n = list.length; n > 0; n--) {
+    try { localStorage.setItem(REPLAY_KEY, JSON.stringify(list.slice(0, n))); return true; } catch {}   // spazio pieno: si tolgono i più vecchi
+  }
+  return false;
+}
+function saveReplay() {
+  if (!D || D.sim || D.watch || D.savedReplay || D.history.length < 4) return;
+  D.savedReplay = true;
+  const c = D.cfg;
+  const side = x => ({ name: x.name, cards: x.cards, hand: x.hand || [], board: x.board || null, versions: x.versions || null });
+  const r = {
+    v: 1, id: Date.now().toString(36), at: Date.now(), mine: c.mine.name || 'Tu', opp: c.opp.name || 'Avversario',
+    result: !D.over ? 'stop' : D.over.winner === D.me ? 'won' : D.over.winner < 0 ? 'draw' : 'lost',
+    turn: D.turn, lp: [D.lp[D.me], D.lp[1 - D.me]],
+    cfg: { rules: c.rules, rv: c.rv, steps: c.steps, sandbox: c.sandbox, test: c.test, ai: c.ai, speed: c.speed, arena: c.arena, gfx: c.gfx, fieldArena: c.fieldArena, first: c.first, mine: side(c.mine), opp: side(c.opp) },
+    setup: { me: D.setup.me, seed: D.setup.seed.map(String), orders: D.setup.orders },
+    history: JSON.parse(JSON.stringify(D.history, (k, v) => typeof v === 'bigint' ? v.toString() : v))
+  };
+  storeReplays([r, ...loadReplays()].slice(0, REPLAY_MAX));
+}
+const RP_SPEEDS = [0.5, 1, 1.5, 2];
+const watchSpeedSaved = () => { const v = +(settings.replaySpeed || 1); return RP_SPEEDS.includes(v) ? v : 1; };
+const resultText = r => r.result === 'won' ? 'hai vinto' : r.result === 'lost' ? 'hai perso' : r.result === 'draw' ? 'pareggio' : 'interrotta';
+
+/* prepara il simulatore per giocare senza rete: motore, database, effetti di tutte le carte dei deck
+   (e di quelle che i loro effetti richiamano) e immagini; tutto resta nella memoria dell'app */
+export async function prepareOffline(decks, progress) {
+  await loadData(progress);
+  if (decks.some(d => needsOriginals(d, d.rules, RULES_V))) await loadUnofficial(progress);
+  const codes = [];
+  for (const d of decks) {
+    const r = resolveDeck(d, d.rules, RULES_V);
+    codes.push(...r.cards);
+  }
+  const uniq = [...new Set(codes.map(Number))].filter(Boolean);
+  progress(`Scarico gli effetti di ${uniq.length} carte…`);
+  await prepareScripts(uniq);
+  const missing = [...scripts].filter(([n, t]) => t == null && /^c\d+\.lua$/.test(n)).length;
+  // immagini: piccola, grande e illustrazione (per vignette e sfondi)
+  const urls = [];
+  for (const c of uniq) urls.push(imgS(c), imgL(c), imgArt(c));
+  let done = 0, failed = 0;
+  const worker = async () => {
+    while (urls.length) {
+      const u = urls.pop();
+      try { await fetch(u, { mode: 'no-cors' }); } catch { failed++; }
+      if (++done % 30 === 0) progress(`Scarico le immagini… ${done}/${uniq.length * 3}`);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return { cards: uniq.length, failedImages: failed, missingScripts: missing };
+}
+
+/* ============================================================
+   API per le viste
+   ============================================================ */
+export const getDuel = () => D;
+export const getEngine = () => E;
+
+/* carica motore, database e script e converte i deck: la parte di start() di Duelist Lab senza grafica */
+export async function prepareDuel(cfg, progress = noop) {
+  await loadData(progress);
+  if ([cfg.mine, cfg.opp].some(x => needsOriginals(x, cfg.rules, cfg.rv))) await loadUnofficial(progress);
+  const rm = resolveDeck(cfg.mine, cfg.rules, cfg.rv), ro = resolveDeck(cfg.opp, cfg.rules, cfg.rv);
+  cfg = Object.assign({}, cfg, { mine: Object.assign({}, cfg.mine, { cards: rm.cards, hand: rm.hand, board: rm.board }), opp: Object.assign({}, cfg.opp, { cards: ro.cards, hand: ro.hand, board: ro.board }) });
+  const missing = [...new Set([...rm.missing, ...ro.missing])];
+  progress('Preparo gli effetti delle carte…');
+  await prepareScripts([...cfg.mine.cards, ...cfg.opp.cards]);
+  return { cfg, missing };
+}
+
+/* avvia un duello già preparato. first: 'me' | 'opp' | 'random'. replay: un replay salvato da rivedere */
+export function startDuel(cfg, { first = 'me', replay = null } = {}) {
+  setTimeScale(1);
+  if (D) { try { E.core.destroyDuel(D.h); } catch {} D = null; }
+  if (replay) {
+    createDuel(cfg, null, { me: replay.setup.me, seed: replay.setup.seed.map(x => BigInt(x)), orders: replay.setup.orders });
+    D.watch = { rep: replay, q: replay.history.slice(), n: 0, total: replay.history.length };
+    setTimeScale(watchSpeedSaved());
+  } else {
+    createDuel(cfg, first === 'random' ? (Math.random() < 0.5 ? 'me' : 'opp') : first);
+    if (cfg.ai === 'hard') simWorker();
+  }
+  step();
+  return D;
+}
+
+/* chiude il duello (una partita interrotta finisce lo stesso nei replay) */
+export function endDuel() {
+  if (D && !D.over) saveReplay();
+  setTimeScale(1);
+  if (D) { try { E.core.destroyDuel(D.h); } catch {} D = null; }
+}
+
+export {
+  L, T, LOC_NAME, LOC_IT, PHASE_NAME, PHASE_BANNER, PHASES, RACES, ATTRS, CHAIN_MODES, RULES_V, SELECTS,
+  imgS, imgL, imgArt, info, nameOf, descText, keyOf, cardAt, exists, readState, targetLabel,
+  effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,
+  isTrapMon, hiddenFor, visibleCard, statLine, predictLethal, summonKind, isBoss, isBurn, isTribute,
+  render, answer, step, send, togglePause, vnow, later, setTimeScale, chainMode, manualDraw, resultText, saveReplay,
+  bot, proxyAnswer, aiAnswer, cpuAnswer, autoMine, bpOn, bpTitle, bpWhat, bpCan, bpCardText, BP_TXT
+};
+
+/* solo per le prove automatiche (tests/) */
+export const _test = {
+  createDuel, onMsg, send, bot, proxyAnswer, aiAnswer, resolveDeck, prepareScripts, loadData,
+  get D() { return D; }, set D(v) { D = v; }, get E() { return E; }
+};

@@ -1,0 +1,12 @@
+{
+  "name": "duelist-lab-3d",
+  "private": true,
+  "type": "module",
+  "description": "Solo per le prove automatiche: l'app gira nel browser senza installare niente.",
+  "scripts": {
+    "test": "node tests/confronto.mjs && node tests/api.mjs"
+  },
+  "devDependencies": {
+    "sql.js": "1.10.3"
+  }
+}

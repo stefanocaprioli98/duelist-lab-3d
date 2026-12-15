@@ -11,8 +11,9 @@ export const PREFIX = 'dl3d-';
 
 /* chiavi di localStorage */
 export const KEY = {
-  settings: PREFIX + 'settings',
-  replays: PREFIX + 'replays'
+  settings: PREFIX + 'settings',   // impostazioni del duello (scelta della catena, pescata manuale, velocità replay)
+  replays: PREFIX + 'replays',     // ultimi 20 duelli salvati
+  duelDbs: PREFIX + 'duel-dbs'     // versione dei database delle carte già scaricati
 };
 
 /* nomi delle cache del service worker */

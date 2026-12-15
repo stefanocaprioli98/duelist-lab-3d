@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Prova motore (browser)</title></head>
+<body><pre id="out">Avvio…</pre>
+<script type="module">
+/* Prova di fase 1 nel browser: CPU Difficile (Web Worker con i "duelli ombra") contro il giocatore automatico.
+   Apri tests/browser.html da un server locale; il risultato compare nella pagina. */
+import * as M from '../core/motore.js';
+const out = document.getElementById('out');
+const say = t => { out.textContent += '\n' + t; };
+const SAMPLE = [46986414, 46986414, 89631139, 89631139, 70781052, 70781052, 91152256, 91152256, 6368038, 6368038,
+  40640057, 40640057, 38982356, 38982356, 15025844, 15025844, 77585513, 77585513, 4031928, 4031928,
+  83764718, 12580477, 5318639, 5318639, 53129443, 19613556, 66788016, 66788016, 44095762, 44095762,
+  62279055, 62279055, 97077563, 97077563, 4206964, 4206964, 72302403, 72302403, 25652259, 25652259];
+let thinking = 0;
+const fine = new Promise(res => M.setUI({
+  render() { M.getDuel().fx = []; },
+  ask(req) { setTimeout(() => M.answer(M.proxyAnswer(req) || M.bot(req)), 0); },
+  cpuThinking: on => { if (on) thinking++; },
+  showEnd: res
+}));
+try {
+  const { cfg } = await M.prepareDuel({ rules: 'edison', rv: M.RULES_V, ai: 'hard', speed: 'fast', mine: { name: 'Io', cards: SAMPLE }, opp: { name: 'CPU', cards: SAMPLE } }, say);
+  const D = M.startDuel(cfg, { first: 'opp' });
+  M.setTimeScale(100);
+  const won = await fine;
+  say(`FINE vinto=${won} turni=${D.turn} LP=${D.lp} pensieri CPU Difficile=${thinking} chiavi=${Object.keys(localStorage).join(',')}`);
+} catch (e) { say('ERRORE ' + (e.stack || e)); }
+</script></body></html>
