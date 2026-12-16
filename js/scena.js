@@ -4,6 +4,7 @@
    animazioni (tween) ed effetti (anelli, colonne di luce, cerchi magici, fulmini).
    Non sa niente di regole: lo usa vista.js. Three.js r149 è caricato prima (vendor/three.min.js).
    ============================================================ */
+import { paintBack } from './dorso.js';
 const THREE = window.THREE;
 export { THREE };
 
@@ -145,20 +146,8 @@ function makeTextures() {
     }
     for (let k = 0; k < 6; k++) { g.lineWidth = 2; g.beginPath(); g.arc(...at(k * Math.PI / 3, 186), 18, 0, 7); g.stroke(); }
   });
-  /* dorso delle carte: disegno proprio di Duelist Lab */
-  T.back = canvasTex(256, 372, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, h);
-    gr.addColorStop(0, '#1b2350'); gr.addColorStop(1, '#0a0f26');
-    g.fillStyle = '#c9a75a'; g.fillRect(0, 0, w, h);
-    g.fillStyle = gr; rr(g, 10, 10, w - 20, h - 20, 10); g.fill();
-    g.strokeStyle = 'rgba(201,167,90,.7)'; g.lineWidth = 3; rr(g, 22, 22, w - 44, h - 44, 8); g.stroke();
-    for (let r = 92; r > 10; r -= 14) {
-      g.strokeStyle = `rgba(120,180,255,${0.12 + (92 - r) / 300})`; g.lineWidth = 2;
-      g.beginPath(); g.ellipse(w / 2, h / 2, r * 0.82, r, 0, 0, Math.PI * 2); g.stroke();
-    }
-    g.fillStyle = '#e3c57a'; g.font = '700 54px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('DL', w / 2, h / 2 + 2);
-  });
+  /* retro delle carte: stile classico Yu-Gi-Oh!, disegnato in js/dorso.js (niente loghi ufficiali) */
+  T.back = canvasTex(512, 744, paintBack);
   T.edge = canvasTex(64, 64, (g, w, h) => {
     g.fillStyle = '#d9d0b8'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(90,70,40,.35)';
@@ -290,6 +279,8 @@ export function makeCard(face) {
   m.rotation.order = 'YXZ';
   return m;
 }
+/* retro come immagine, per le carte coperte nell'interfaccia */
+export function backURL() { return T.back.image.toDataURL('image/jpeg', 0.85); }
 export function setFace(card, tex) { card.material[2].map = tex || T.back; card.material[2].needsUpdate = true; }
 export function disposeCard(card) {
   if (card.parent) card.parent.remove(card);

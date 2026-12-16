@@ -227,9 +227,10 @@ function reconcile(st) {
       const m = S.makeCard(pub ? faceTex(c.code) : null);
       m.userData.code = pub ? c.code : 0;
       if (pub) m.userData.key = keyOf(1 - me, L.HAND, k);
+      // ventaglio pulito: niente rotazione di lato (le carte si compenetravano), ognuna un filo davanti alla precedente
       const off = k - (n - 1) / 2, sp = Math.min(0.44, 3.2 / Math.max(1, n));
-      m.rotation.set(-Math.PI / 2 - 0.7, off * 0.05, pub ? off * -0.1 : Math.PI + off * 0.1);
-      m.position.set(off * sp, 0.42 - Math.abs(off) * 0.02, -3.25);
+      m.rotation.set(-Math.PI / 2 - 0.7, 0, pub ? off * -0.06 : Math.PI + off * 0.06);
+      m.position.set(off * sp, 0.42 - off * off * 0.006 + k * 0.004, -3.25 + k * 0.012);
       m.scale.setScalar(0.85);
       S.get().scene.add(m);
       return m;
