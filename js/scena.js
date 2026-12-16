@@ -572,7 +572,7 @@ export function zoomBy(f) { setZoom(uz * f); }
 export function viewState() { return { zoom: +uz.toFixed(2), panX: +pan.x.toFixed(2), panZ: +pan.z.toFixed(2), yaw: +yaw.toFixed(2) }; }
 function initDrag() {
   const pts = new Map();   // dita (o mouse) appoggiati
-  let drag = null, pinch = null;
+  let drag = null, pinch = null, tp = null;
   const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   cv.addEventListener('pointerdown', e => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -583,6 +583,7 @@ function initDrag() {
   cv.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (tp) return;   // pizzico già gestito dagli eventi touch
     if (pinch && pts.size >= 2) {
       const t = two(), upp = worldPerPx();
       setZoom(pinch.z * t.d / Math.max(10, pinch.d), t.x, t.y);
@@ -605,7 +606,7 @@ function initDrag() {
   const up = e => {
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
-    if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; }   // fine pizzico: niente tocco
+    if (pinch || tp) { if (pts.size < 2) pinch = null; drag = null; return; }   // fine pizzico: niente tocco
     if (e.type === 'pointerup' && drag && drag.moved < 8 && pickFn) {
       const r = cv.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -623,6 +624,29 @@ function initDrag() {
     setZoom(uz * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
   }, { passive: false });
   cv.addEventListener('dblclick', resetView);
+  // telefoni: il pizzico si legge anche dagli eventi touch, che tutti i browser mobili mandano sempre
+  // (Safari su iPhone a volte non manda i pointer del secondo dito o li annulla)
+  const tinfo = t => ({ d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+  cv.addEventListener('touchstart', e => {
+    if (e.touches.length >= 2) {
+      e.preventDefault();
+      tp = Object.assign(tinfo(e.touches), { z: uz });
+      pinch = null; if (drag) drag.moved = 99;   // il pizzico lo gestisco qui: i pointer non devono fare altro
+    }
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => {
+    if (!tp || e.touches.length < 2) return;
+    e.preventDefault();
+    const t = tinfo(e.touches), upp = worldPerPx();
+    setZoom(tp.z * t.d / Math.max(10, tp.d), t.x, t.y);
+    pan.x -= (t.x - tp.x) * upp; pan.z -= (t.y - tp.y) * upp; clampPan();
+    tp.x = t.x; tp.y = t.y;
+  }, { passive: false });
+  const tend = e => { if (tp && e.touches.length < 2) { tp = null; pts.clear(); drag = null; } };
+  cv.addEventListener('touchend', tend);
+  cv.addEventListener('touchcancel', tend);
+  // iPhone: niente zoom della pagina intera al posto di quello del campo
+  for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 }
 export function resetView() { yaw = 0; dragged = false; pitch = basePitch; uz = 1; pan.x = 0; pan.z = 0; resize(); }
 

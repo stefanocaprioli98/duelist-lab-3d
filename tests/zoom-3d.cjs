@@ -43,9 +43,11 @@ require('fs').mkdirSync(out, { recursive: true });
   await p.click('#view');                               // pulsante visuale: torna tutto com'era
   await p.waitForTimeout(300); res.dopoVisuale = await st();
   await p.screenshot({ path: out + '/3-visuale.png' });
-  console.log(JSON.stringify(res, null, 1));
+  await p.click('#view'); await p.click('#zin'); await p.click('#zin'); res.dopoPiuPiu = await st();
+  await p.click('#zout'); await p.click('#zout'); res.dopoMenoMeno = await st();
+  console.log(JSON.stringify(res));
   const ok = res.dopoPizzico.zoom > 1.5 && res.dopoPizzico.zoom <= 2.5 && (res.dopoTrascina.panX !== res.dopoPizzico.panX) && res.dopoTrascina.yaw === 0
-    && res.dopoStringi.zoom === 1 && res.dopoVisuale.zoom === 1 && res.dopoVisuale.panX === 0;
+    && res.dopoStringi.zoom === 1 && res.dopoVisuale.zoom === 1 && res.dopoVisuale.panX === 0 && res.dopoPiuPiu.zoom > 1.7 && res.dopoMenoMeno.zoom === 1;
   console.log(errs.length ? errs.join('\n') : 'nessun errore', '|', ok ? 'OK' : 'NON VA');
   await b.close();
   process.exit(ok && !errs.length ? 0 : 1);

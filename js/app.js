@@ -67,6 +67,8 @@ $('hand').addEventListener('click', e => {
 new ResizeObserver(() => V.layoutHand()).observe($('hand'));
 $('backdrop').addEventListener('click', UIx.closeSheet);
 $('view').addEventListener('click', S.resetView);
+$('zin').addEventListener('click', () => S.zoomBy(1.35));
+$('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 
 /* ---------- schermata iniziale ---------- */
 const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random') };
