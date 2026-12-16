@@ -305,8 +305,8 @@ void main(){
   // Magia Terreno ben visibile: colori veri un po' più accesi, bordi sfumati solo all'esterno
   float m = (1.-smoothstep(.72,1.,q.x)) * (1.-smoothstep(.55,1.,q.y));
   float wave = .9 + .1*sin(vUv.x*20. + uTime*1.2) * sin(vUv.y*14. - uTime*.8);
-  c = pow(c, vec3(.85)) * 1.15;
-  gl_FragColor = vec4(mix(c, uTint, .12)*wave, m*.78*uAlpha);
+  c = pow(c, vec3(.92));
+  gl_FragColor = vec4(mix(c, uTint, .15)*wave, m*.5*uAlpha);
 }`;
 
 /* ---------- carte ---------- */
@@ -406,16 +406,20 @@ export function setHoloDim(h, def) {
 }
 
 /* Magia Terreno proiettata sulla metà del tavolo di chi la controlla */
-let fieldProj = null;
+/* una per metà campo: con le regole attuali ognuno ha la sua (side 1 = tu, -1 = avversario; senza side si tolgono tutte e due) */
+const fieldProj = { 1: null, '-1': null };
 export function setFieldProjection(art, tint, side) {
-  if (fieldProj) { scene.remove(fieldProj.m); fieldProj.m.material.dispose(); fieldProj.m.geometry.dispose(); fieldProj = null; }
+  for (const s of side ? [side] : [1, -1]) {
+    const f = fieldProj[s];
+    if (f) { scene.remove(f.m); f.m.material.dispose(); f.m.geometry.dispose(); fieldProj[s] = null; }
+  }
   if (!art) return;
   const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: art }, uTint: { value: new THREE.Color(...tint) }, uTime: { value: 0 }, uAlpha: { value: 0 } }, vertexShader: BV, fragmentShader: FF, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.4), mat);
   m.rotation.x = -Math.PI / 2; if (side < 0) m.rotation.z = Math.PI;
   m.position.set(0, 0.006, side * 1.75);
   scene.add(m);
-  fieldProj = { m, mat, tint, side };
+  fieldProj[side] = { m, mat, tint, side };
   tween(1.2, k => { mat.uniforms.uAlpha.value = k; });
 }
 
@@ -886,9 +890,9 @@ function frame() {
       emit(h.x + Math.cos(a) * 0.42 * h.s, 0.05, h.z + Math.sin(a) * 0.42 * h.s, 0, 0.5 + Math.random() * 0.6, 0, 1.6, mixWhite(h.tint, 0.2));
     }
   }
-  if (fieldProj) {
-    fieldProj.mat.uniforms.uTime.value = now;
-    if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fieldProj.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fieldProj.tint);
+  for (const fp of [fieldProj[1], fieldProj[-1]]) if (fp) {
+    fp.mat.uniforms.uTime.value = now;
+    if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint);
   }
   for (const f of frameHooks) f(now, dt);
   stepParts(dt);

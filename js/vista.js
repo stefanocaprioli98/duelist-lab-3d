@@ -23,7 +23,7 @@ let D = null, me = 0;
 const side = p => (p === me ? 1 : -1);
 const shown = new Map();      // chiave della zona → { code, pos, card, holo, label, glow }
 const piles = new Map();      // "giocatore|luogo" → pila
-let oppSig = '', fieldCode = 0, lpShown = [8000, 8000];
+let oppSig = '', fieldCode = { 1: 0, '-1': 0 }, lpShown = [8000, 8000];
 let queue = Promise.resolve(), pending = 0, busyUntil = 0;
 let atk = null;               // attacco dichiarato in attesa del colpo
 let chainShown = [];
@@ -73,7 +73,7 @@ export function clearAll() {
   { const el = $('bpbox'); el.hidden = true; el.innerHTML = ''; el.className = ''; }
   clearGlows();
   S.setFieldProjection(null);
-  fieldCode = 0; atk = null; chainShown = []; busyUntil = 0;
+  fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0;
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
 }
@@ -228,9 +228,11 @@ function reconcile(st) {
   // mano dell'avversario: fila di carte piccole sotto la barra in alto (fuori dal 3D: con lo zoom resta ferma e pulita)
   oppHandUI(st[1 - me].hand);
   // Magia Terreno scoperta: proiettata sulla metà del tavolo di chi la controlla
-  let fc = 0, fs = 1;
-  for (const p of [0, 1]) { const c = (st[p].s || [])[5]; if (exists(c) && c.code && !(c.position & 0xA)) { fc = c.code; fs = side(p); } }
-  if (fc !== fieldCode) { fieldCode = fc; S.setFieldProjection(fc ? artTex(fc) : null, fc ? tintOf(fc) : null, fs); }
+  // (una per giocatore: con le regole attuali possono esserci la tua e quella dell'avversario insieme)
+  for (const p of [0, 1]) {
+    const c = (st[p].s || [])[5], fc = exists(c) && c.code && !(c.position & 0xA) ? c.code : 0, s = side(p);
+    if (fc !== fieldCode[s]) { fieldCode[s] = fc; S.setFieldProjection(fc ? artTex(fc) : null, fc ? tintOf(fc) : null, s); }
+  }
   hand(st);
 }
 function setPile(p, loc, n, topCode) {
