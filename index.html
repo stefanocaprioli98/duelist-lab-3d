@@ -9,8 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Duelist Lab 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/duello.css">
 </head>
 <body>
@@ -21,13 +20,14 @@
   <!-- schermata iniziale -->
   <section id="menu" class="screen">
     <div class="menu-box">
-      <p class="kicker">Duelist Lab 3D · v0.3.1</p>
+      <p class="kicker">Duelist Lab 3D · v0.4.0</p>
       <h1>Duello olografico</h1>
-      <p class="muted">Regole vere (motore EDOPro), CPU di Duelist Lab, mostri in 3D. Per ora con il deck classico di prova.</p>
+      <div id="decks" class="decks"></div>
       <div class="mopt"><span>Regole</span><div class="seg" data-opt="rules"><button data-v="edison">Edison (2010)</button><button data-v="modern">Attuali</button></div></div>
       <div class="mopt"><span>CPU</span><div class="seg" data-opt="ai"><button data-v="easy">Facile</button><button data-v="normal">Normale</button><button data-v="hard">Difficile</button></div></div>
       <div class="mopt"><span>Inizia</span><div class="seg" data-opt="first"><button data-v="me">Tu</button><button data-v="opp">CPU</button><button data-v="random">A caso</button></div></div>
       <button id="play" class="btn primary big">Duella</button>
+      <button id="offline" class="btn ghost small-btn">⬇ Prepara questi deck per giocare offline</button>
       <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
     </div>
   </section>

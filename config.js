@@ -6,21 +6,38 @@
    quindi qui si usa SEMPRE il prefisso "dl3d-" e non si scrive mai nelle chiavi di Duelist Lab.
    ============================================================ */
 
-export const APP_VERSION = '0.0.1';
+export const APP_VERSION = '0.4.0';   // uguale a VERSION in sw.js
 export const PREFIX = 'dl3d-';
 
 /* chiavi di localStorage */
 export const KEY = {
   settings: PREFIX + 'settings',   // impostazioni del duello (scelta della catena, pescata manuale, velocità replay)
   replays: PREFIX + 'replays',     // ultimi 20 duelli salvati
-  duelDbs: PREFIX + 'duel-dbs'     // versione dei database delle carte già scaricati
+  duelDbs: PREFIX + 'duel-dbs',    // versione dei database delle carte già scaricati
+  deckAccount: PREFIX + 'deck-account',   // copia dei deck letti dall'account di Duelist Lab (per giocare offline)
+  deckYdk: PREFIX + 'deck-ydk',           // deck importati da file .ydk
+  deckPick: PREFIX + 'deck-pick'          // ultimi deck scelti (tuo e avversario)
+};
+
+/* Duelist Lab: SOLO LETTURA. Chiave dei suoi dati sul dispositivo e progetto Firebase del suo account. */
+export const DUELIST_LAB = {
+  dataKey: 'combolab.data.v1',
+  firebase: {
+    apiKey: 'AIzaSyApGlnUewfuf1BqRR9e6qvwy7XxhxeXHYA',
+    authDomain: 'combo--lab.firebaseapp.com',
+    projectId: 'combo--lab',
+    storageBucket: 'combo--lab.firebasestorage.app',
+    messagingSenderId: '343425631690',
+    appId: '1:343425631690:web:9df781cee2c2fca0da7b33'
+  }
 };
 
 /* nomi delle cache del service worker */
 export const CACHE = {
   shell: PREFIX + 'shell-' + APP_VERSION,
   images: PREFIX + 'img',
-  duel: PREFIX + 'duel'
+  duel: PREFIX + 'duel',
+  api: PREFIX + 'api'      // risposte di YGOPRODeck
 };
 
 /* versione di Duelist Lab da cui è stato copiato il motore del duello */

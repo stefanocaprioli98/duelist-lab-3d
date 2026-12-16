@@ -9,11 +9,19 @@ App non ufficiale, per uso personale. Dati e immagini delle carte da
 
 ## Stato
 
-**Fase 3: giocabile in verticale sul telefono.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali,
-per ora con il deck classico di prova. Mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
+**Fase 4: i tuoi deck, anche offline.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali.
+Nella schermata iniziale scegli il tuo deck e quello della CPU tra:
+- il deck classico di prova;
+- i deck di Duelist Lab salvati su questo dispositivo (stesso browser: si leggono e basta);
+- i deck dell'account di Duelist Lab (email e password, **solo lettura**; se ne tiene una copia per giocare offline);
+- i file `.ydk` importati.
+Le regole seguono il formato del tuo deck. «Prepara questi deck per giocare offline» scarica database, effetti e immagini:
+poi il duello parte anche senza internet.
+
+In partita: mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
 Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la telecamera
 zooma da sola su evocazioni, attacchi e attivazioni; ATK/DEF sono etichette leggibili sopra i mostri.
-Con due dita (o la rotella del mouse) si ingrandisce il campo; ingrandito, un dito lo sposta;
+Con due dita, i pulsanti + e − o la rotella del mouse si ingrandisce il campo; ingrandito, un dito lo sposta;
 il pulsante ⟲ o il doppio clic tornano al tavolo intero.
 La vecchia demo grafica è in `demo.html`.
 
@@ -23,7 +31,7 @@ La vecchia demo grafica è in `demo.html`.
 | 1 | Separare il motore del duello dalla grafica (`duel.js` di Duelist Lab) | fatta |
 | 2 | Campo 3D collegato al motore: partite vere | fatta |
 | 3 | Giocabile in verticale: menu al tocco, mano a ventaglio, zoom automatici | fatta |
-| 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | da fare |
+| 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | fatta |
 | 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | da fare |
 
 ## Da dove viene il motore
@@ -42,11 +50,21 @@ Per vedere cosa manca: le voci del `CHANGELOG.md` di Duelist Lab successive alla
 
 Le due app stanno sullo stesso dominio, quindi condividono i dati del browser.
 Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non scrive mai nei dati di Duelist Lab.
+- I deck di Duelist Lab sul dispositivo si **leggono** dalla sua chiave `combolab.data.v1`: mai scritta.
+- L'account si legge con un'app Firebase separata (nome `dl3d`) e accesso solo in memoria: non tocca l'accesso di Duelist Lab,
+  non salva password né sessioni, e legge soltanto (`getDocs` di Firestore "lite"). Dopo la lettura esce subito.
+- Il service worker (`sw.js`) vale solo per `/duelist-lab-3d/` e usa cache `dl3d-…`: quelle `combolab-…` non le tocca.
 
 ## File
 
 - `index.html`: il gioco (schermata iniziale e duello 3D); `css/duello.css` il suo stile
 - `js/app.js`: avvio, scelte della schermata iniziale, collegamento tra motore e vista
+- `js/mazzi.js`: da dove arrivano i deck (prova, Duelist Lab sul dispositivo, account, `.ydk`) e conversione per il motore
+- `js/menu.js`: scelta dei deck nella schermata iniziale, accesso all'account, import `.ydk`
+- `sw.js`: service worker per giocare offline
+- `vendor/firebase/`: Firebase 10.14.1 (app, auth, firestore-lite; licenza Apache-2.0), in locale
+- `vendor/fonts/`: caratteri Chakra Petch e Inter (licenza OFL), in locale
+- `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)
 - `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, ologrammi, particelle, effetti)
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
 - `js/scelte.js`: finestre e pulsanti per rispondere al motore (catena, bersagli, zone, posizione, …)
@@ -73,5 +91,5 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini come texture WebGL.
 Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo quelle salvate in questo sito
 (`python3 tools/scarica-immagini.py <id> …`). Le altre carte hanno una faccia disegnata con nome, Livello e ATK/DEF.
-Come avere tutte le immagini è da decidere con la fase 4 (deck dell'account).
+Con i deck tuoi, sul tavolo molte carte hanno per ora la faccia disegnata: come avere tutte le immagini è ancora da decidere.
 - `engine/`, `errata.json`, `icons/`: da Duelist Lab

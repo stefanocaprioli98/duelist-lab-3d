@@ -1,0 +1,74 @@
+/* ============================================================
+   Duelist Lab 3D · SERVICE WORKER (uso offline)
+   Vale solo per /duelist-lab-3d/. Le cache si chiamano tutte "dl3d-…" (come CACHE in config.js):
+   Duelist Lab sta sullo stesso dominio e le sue cache "combolab-…" non vengono mai toccate.
+   - file dell'app: prima la rete (gli aggiornamenti arrivano subito), poi la copia salvata
+   - immagini (YGOPRODeck e assets/): prima la copia salvata, scaricate una volta sola
+   - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
+   - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
+   ============================================================ */
+const VERSION = '0.4.0';   // uguale a APP_VERSION in config.js
+const SHELL_CACHE = 'dl3d-shell-' + VERSION;
+const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'css/duello.css',
+  'js/app.js', 'js/carte.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/vista.js',
+  'core/motore.js', 'core/motore-worker.js',
+  'engine/index.js', 'engine/chunk-6GYI7QPM.js', 'engine/chunk-L5TW24SS.js', 'engine/ocgcore.sync-QT457TNR.js', 'engine/ocgcore.sync-VACWSK37.js',
+  'vendor/three.min.js', 'vendor/sqljs/sql-wasm.js', 'vendor/sqljs/sql-wasm.wasm',
+  'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore-lite.js',
+  'vendor/fonts/fonts.css', 'vendor/fonts/chakra-petch-500.woff2', 'vendor/fonts/chakra-petch-700.woff2', 'vendor/fonts/inter.woff2',
+  'assets/cards/elenco.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('dl3d-shell-') && k !== SHELL_CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+async function networkFirst(req, cacheName, ms, fetcher) {
+  const cache = await caches.open(cacheName);
+  const net = fetcher().then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
+  try {
+    return await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('lenta')), ms))]);
+  } catch {
+    const hit = (await cache.match(req, { ignoreSearch: req.mode === 'navigate' })) ||
+      (req.mode === 'navigate' ? (await cache.match('./')) || (await cache.match('index.html')) : null);
+    if (hit) { net.catch(() => {}); return hit; }
+    return net;
+  }
+}
+async function staleWhileRevalidate(req, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(req);
+  const net = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
+  if (hit) { net.catch(() => {}); return hit; }
+  return net;
+}
+async function cacheFirst(req, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(req, { ignoreVary: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok || res.type === 'opaque') cache.put(req, res.clone());
+  return res;
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const scope = new URL(self.registration.scope);
+  if (url.hostname === 'raw.githubusercontent.com' && url.pathname.startsWith('/ProjectIgnis/')) e.respondWith(staleWhileRevalidate(req, DUEL_CACHE));
+  else if (url.hostname === 'api.github.com' && url.pathname.startsWith('/repos/ProjectIgnis/')) e.respondWith(networkFirst(req, API_CACHE, 6000, () => fetch(req)));
+  else if (url.hostname === 'images.ygoprodeck.com') e.respondWith(cacheFirst(req, IMG_CACHE));
+  else if (url.hostname === 'db.ygoprodeck.com') e.respondWith(networkFirst(req, API_CACHE, 8000, () => fetch(req)));
+  else if (url.origin === scope.origin && url.pathname.startsWith(scope.pathname)) {
+    // immagini delle carte nella repo: non cambiano
+    if (url.pathname.startsWith(scope.pathname + 'assets/') && /\.jpg$/.test(url.pathname)) e.respondWith(cacheFirst(req, IMG_CACHE));
+    else e.respondWith(networkFirst(req, SHELL_CACHE, 3500, () => fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })));
+  }
+  // tutto il resto (Firebase per leggere i deck, ecc.) va direttamente in rete
+});

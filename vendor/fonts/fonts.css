@@ -1,0 +1,5 @@
+/* Caratteri in locale (Google Fonts, sottoinsieme "latin", che comprende le lettere accentate italiane).
+   Chakra Petch e Inter: licenza SIL Open Font License 1.1 (https://openfontlicense.org). */
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:500;font-display:swap;src:url(chakra-petch-500.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(chakra-petch-700.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 600;font-display:swap;src:url(inter.woff2) format('woff2')}
