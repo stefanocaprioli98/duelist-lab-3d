@@ -5,3 +5,4 @@ tests/.cache/
 img/
 immagini/
 _site/
+__pycache__/
