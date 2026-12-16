@@ -17,8 +17,16 @@ export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
   list('../img/elenco.json', j => (j && j.art) || []).then(a => { siteArt = new Set(a); })
 ]);
-const artUrl = id => siteArt.has(id) ? new URL(`../img/art/${id}.jpg`, import.meta.url).href
+// se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
+const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.jpg`, import.meta.url).href
   : avail.has(id) ? new URL(`../assets/art/${id}.jpg`, import.meta.url).href : null;
+/* controllo per il menu: quante illustrazioni conosce l'app e se una si carica davvero */
+export async function artCheck() {
+  await ready;
+  const url = new URL('../img/art/89631139.jpg', import.meta.url).href;
+  const ok = await new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth > 0); im.onerror = () => res(false); im.src = url; });
+  return { list: siteArt.size, ok };
+}
 /* illustrazione vera di una carta (per scaricarla in anticipo, ad esempio per l'uso offline) */
 export const artUrlOf = code => artUrl(realId(code));
 

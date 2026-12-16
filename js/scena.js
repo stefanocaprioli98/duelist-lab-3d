@@ -762,8 +762,7 @@ function initDrag() {
       pan.x -= dx * upp; pan.z -= dy * upp; clampPan();
       return;
     }
-    yaw = Math.max(-0.7, Math.min(0.7, yaw - dx * 0.005));
-    pitch = Math.max(0.55, Math.min(1.25, pitch + dy * 0.004)); dragged = true;
+    // a zoom normale un dito non fa niente: il tavolo resta dritto (prima lo ruotava e inclinava, e su telefono capitava per sbaglio)
   });
   const up = e => {
     if (!pts.has(e.pointerId)) return;

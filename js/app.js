@@ -6,7 +6,7 @@ import * as M from '../core/motore.js';
 import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
-import { ready as imagesReady, artUrlOf } from './carte.js';
+import { ready as imagesReady, artUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked } from './menu.js';
@@ -103,6 +103,8 @@ const MODE_INFO = { normal: '', test: "Scegli le carte della mano iniziale tua e
 const CHAIN_INFO = { auto: "Ti chiede di rispondere solo quando l'avversario fa qualcosa o hai un effetto che si innesca.", always: 'Ti chiede sempre se vuoi rispondere, anche quando non succede niente.', never: 'Non ti chiede mai di rispondere: attivi solo tu, quando tocca a te.' };
 function infos() { $('modeinfo').textContent = MODE_INFO[choices.mode] || ''; $('chaininfo').textContent = CHAIN_INFO[choices.chain] || ''; }
 infos();
+// illustrazioni del tavolo: si vede subito se sul telefono arrivano (utile se gli ologrammi restano senza immagine)
+artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
 $('offline').addEventListener('click', () => prepareOffline());
 
