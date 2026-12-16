@@ -954,7 +954,7 @@ function onMsg(m) {
       }
       break;
     case 56: D.locked = m.field_mask >>> 0; break;   // zone che il motore non lascia usare
-    case 54: log(`${who(D.tp)}: posiziona una carta`); break;
+    case 54: log(m.controller === D.me && m.code ? `Tu: posizioni ${nameOf(m.code)} (coperta)` : `${who(m.controller ?? D.tp)}: posiziona una carta coperta`); break;   // le carte coperte dell'avversario restano segrete
     case 70:
       D.ignPrio = D.sumPrio = false;
       D.chainBy = m.controller;
@@ -988,7 +988,11 @@ function onMsg(m) {
     case 110:
       D.atkBy = m.card.controller;
       if (m.card.controller !== D.me) D.oppEvent = true;
-      log(m.target ? 'Attacco a un mostro' : 'Attacco diretto');
+      {
+        // nome di chi attacca e del bersaglio (dalla fotografia del campo; coperto = "un mostro coperto")
+        const nm = c => { const x = c && D.state && D.state[c.controller] && (D.state[c.controller].m || [])[c.sequence]; return x && x.code && !(x.position & 0xA) ? nameOf(x.code) : 'un mostro coperto'; };
+        log(`${who(m.card.controller)}: ${nm(m.card)} attacca ${m.target && m.target.location ? nm(m.target) : 'direttamente'}`, 'atk');
+      }
       if (D.cfg.steps) {
         const a = keyOf(m.card.controller, m.card.location, m.card.sequence), old = D.bp;
         // lo stesso attacco che riparte con un altro bersaglio è un replay, non una nuova dichiarazione

@@ -184,6 +184,7 @@ function start(cfg) {
 }
 function again() { if (lastCfg) start(lastCfg); }
 function toMenu() {
+  $('histp').hidden = true; clearInterval(histTimer);
   qInfo();
   UIx.dismissSheet();
   M.endDuel();
@@ -192,6 +193,28 @@ function toMenu() {
   $('menu').hidden = false;
 }
 $('quit').addEventListener('click', () => { if (confirm('Uscire dal duello?')) toMenu(); });
+/* cronologia: tutto quello che è successo nel duello, turno per turno (si aggiorna da sola mentre è aperta) */
+let histTimer = 0, histN = -1;
+function histRender() {
+  const D = M.getDuel(), el = $('histl');
+  if (!D) return;
+  if (D.log.length === histN) return;
+  const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  histN = D.log.length;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  el.innerHTML = D.log.length ? D.log.map(l => l.cls === 'turn'
+    ? `<h4 class="${/· Tu$/.test(l.text) ? 'mine' : 'opp'}">${esc(l.text)}</h4>`
+    : `<p class="${l.cls || ''}">${esc(l.text.trim())}</p>`).join('') : '<p class="dim">Non è ancora successo niente.</p>';
+  if (atEnd || histN === D.log.length && !el.dataset.seen) { el.scrollTop = el.scrollHeight; el.dataset.seen = '1'; }
+}
+$('hist').addEventListener('click', () => {
+  histN = -1; delete $('histl').dataset.seen;
+  $('histp').hidden = false; histRender();
+  clearInterval(histTimer); histTimer = setInterval(histRender, 500);
+});
+const histClose = () => { $('histp').hidden = true; clearInterval(histTimer); };
+$('histx').addEventListener('click', histClose);
+$('histp').addEventListener('click', e => { if (e.target.id === 'histp') histClose(); });
 
 /* uso offline: service worker con cache tutte "dl3d-" (vedi sw.js) */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
