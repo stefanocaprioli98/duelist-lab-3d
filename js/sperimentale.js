@@ -1,0 +1,223 @@
+/* ============================================================
+   Duelist Lab 3D · MODALITÀ SPERIMENTALE e TEST MANI
+   Prima del duello prepari la situazione di partenza: Life Points, mano, mostri, Magie/Trappole,
+   Magia Terreno, Cimitero e carte bandite, per te e per l'avversario (Test mani: solo le due mani).
+   Le situazioni si salvano in dl3d-sandbox; quelle di Duelist Lab (stesso browser) si leggono e basta.
+   ============================================================ */
+import * as M from '../core/motore.js';
+import { KEY, DUELIST_LAB } from '../config.js';
+import { openSheet, closeSheet, toast } from './scelte.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const FIELD = 0x80000;   // TYPE_FIELD
+const MAX = { hand: 10, gy: 40, rem: 40 };
+const EMPTY = () => ({ lp: 8000, hand: [], mz: [null, null, null, null, null], sz: [null, null, null, null, null], fz: null, gy: [], rem: [], pool: [] });
+const gid = x => +(x && typeof x === 'object' ? x.id : x);
+const SIDE = { mine: 'Tu', opp: 'Avversario' };
+const SEC = { mz: 'Zona Mostri', sz: 'Zona Magie/Trappole', fz: 'Zona Terreno', hand: 'Mano', gy: 'Cimitero', rem: 'Carte bandite' };
+
+/* ---------- carte: nome, tipo, se serve "evocato correttamente" ---------- */
+function meta(id, names) {
+  const c = M.info(id);
+  const t = c ? c.data.type : 0;
+  const kind = !c ? 'any' : (t & M.T.MONSTER) ? 'monster' : (t & FIELD) ? 'field' : (t & M.T.SPELL) ? 'spell' : 'trap';
+  const extra = !!c && M.isExtraType(t);
+  const proc = kind === 'monster' && (extra || (t & M.T.RITUAL) || /cannot be normal summoned|must (first )?be special summoned/i.test(c.desc));
+  const name = (c && c.name) || ((names && names[id]) || [])[0] || `Carta ${id}`;
+  return { id: +id, name: name.replace(/ \(Pre-Errata\)$/, ''), kind, extra, proc };
+}
+/* quali carte vanno in una zona */
+function fits(m, sec) {
+  if (m.kind === 'any') return true;
+  if (sec === 'mz') return m.kind === 'monster';
+  if (sec === 'sz') return m.kind === 'spell' || m.kind === 'trap';
+  if (sec === 'fz') return m.kind === 'field';
+  if (sec === 'hand') return !m.extra;
+  return true;
+}
+
+/* ---------- salvataggi ---------- */
+const store = () => readJSON(KEY.sandbox, {});
+function save(key, B) { const all = store(); all[key] = { mine: B.mine, opp: B.opp }; try { localStorage.setItem(KEY.sandbox, JSON.stringify(all)); } catch {} }
+/* situazione salvata in Duelist Lab per gli stessi due deck (solo deck del dispositivo o dell'account) */
+function fromDuelistLab(mine, opp) {
+  const raw = d => (/^(device|account):/.test(d.id) ? d.id.replace(/^[^:]+:/, '') : null);
+  if (!raw(mine) || !raw(opp)) return null;
+  const s = readJSON(DUELIST_LAB.settingsKey, {});
+  const x = s && s.sandbox && s.sandbox[`${raw(mine)}|${raw(opp)}`];
+  return x && x.mine && x.opp ? x : null;
+}
+function clean(b, pool) {
+  const B = Object.assign(EMPTY(), JSON.parse(JSON.stringify(b || {})));
+  const ok = new Set([...pool.keys(), ...B.pool.map(c => +c.id)]);
+  const z = x => (x && ok.has(+x.id) ? { id: +x.id, pos: x.pos, np: !!x.np } : null);
+  B.hand = B.hand.filter(id => ok.has(+id)).map(Number);
+  B.gy = B.gy.filter(x => ok.has(gid(x)));
+  B.rem = (B.rem || []).filter(x => x && ok.has(+x.id)).map(z);
+  B.mz = [0, 1, 2, 3, 4].map(i => z(B.mz[i])); B.sz = [0, 1, 2, 3, 4].map(i => z(B.sz[i])); B.fz = z(B.fz);
+  B.lp = Math.max(1, Math.min(999999, Math.round(+B.lp || 8000)));
+  return B;
+}
+
+/* ---------- carte usate nella situazione: entrano nel duello solo le copie usate di quelle prese da fuori ---------- */
+const usedOf = (b, id) => [...b.hand, ...b.gy.map(gid), ...b.rem.map(x => x.id), ...[...b.mz, ...b.sz, b.fz].filter(Boolean).map(x => x.id)].filter(x => +x === +id).length;
+export const extraCodes = b => (b.pool || []).flatMap(c => Array(usedOf(b, c.id)).fill(+c.id));
+
+/* ============================================================
+   apre il pannello; risolve { mine, opp, enh, both } oppure null (indietro)
+   ============================================================ */
+export function openLab(mode, deckMine, deckOpp) {
+  const test = mode === 'test';
+  const decks = { mine: deckMine, opp: deckOpp };
+  const pools = {};
+  for (const s of ['mine', 'opp']) {
+    const p = new Map();
+    for (const id of decks[s].cards) p.set(+id, (p.get(+id) || 0) + 1);
+    pools[s] = p;
+  }
+  const key = `${test ? 'test:' : ''}${deckMine.id}|${deckOpp.id}`;
+  const saved = store()[key];
+  const B = { mine: clean(saved && saved.mine, pools.mine), opp: clean(saved && saved.opp, pools.opp) };
+  const metaOf = new Map();
+  const mOf = (s, id) => { const k = s + id; if (!metaOf.has(k)) metaOf.set(k, meta(id, decks[s].names)); return metaOf.get(k); };
+  const qtyOf = (s, id) => pools[s].get(+id) || (B[s].pool.some(c => +c.id === +id) ? 3 : 0);
+  const free = (s, id) => qtyOf(s, id) - usedOf(B[s], id);
+  const opts = M.getSettings();
+  let enh = !!opts.sbEnh, both = !!opts.sbBoth;
+  const dl = test ? null : fromDuelistLab(deckMine, deckOpp);
+
+  const root = $('sbx');
+  $('menu').hidden = true;
+  root.hidden = false;
+  return new Promise(resolve => {
+    const done = v => { closeSheet(); root.hidden = true; root.innerHTML = ''; resolve(v); };
+    const changed = () => { save(key, B); draw(); };
+    const img = (s, id) => `<img src="${M.imgS(id)}" alt="${esc(mOf(s, id).name)}" loading="lazy" draggable="false">`;
+
+    /* ---- vista: tutto il campo ---- */
+    function draw() {
+      const zone = (s, sec, i) => {
+        const x = sec === 'fz' ? B[s].fz : B[s][sec][i];
+        const tag = x ? (sec === 'mz' ? { 1: 'ATK', 4: 'DEF', 8: 'COP' }[x.pos || 1] : (x.pos & 0xA) ? 'COP' : '') : '';
+        const label = sec === 'fz' ? 'Terreno' : sec === 'mz' ? 'Mostro' : 'M/T';
+        return `<button class="sbz${x ? ' full' : ''}${x && sec === 'mz' && x.pos !== 1 ? ' def' : ''}" data-z="${s}|${sec}|${i}" aria-label="${label}">${x ? img(s, x.id) : `<i>${label}</i>`}${tag ? `<b>${tag}</b>` : ''}${x && x.np ? '<u>NO</u>' : ''}</button>`;
+      };
+      const pile = (s, sec, label) => {
+        const l = B[s][sec], top = l[l.length - 1];
+        return `<button class="sbz pile${l.length ? ' full' : ''}" data-z="${s}|${sec}|0" aria-label="${label}">${l.length ? img(s, gid(top)) : ''}<i>${label}</i>${l.length ? `<em>${l.length}</em>` : ''}</button>`;
+      };
+      const rows = (s, rev) => {
+        const mon = [zone(s, 'fz', 0), ...[0, 1, 2, 3, 4].map(i => zone(s, 'mz', i)), pile(s, 'gy', 'Cimitero')];
+        const st = ['<span></span>', ...[0, 1, 2, 3, 4].map(i => zone(s, 'sz', i)), pile(s, 'rem', 'Bandite')];
+        return rev ? [...st.reverse(), ...mon.reverse()].join('') : [...mon, ...st].join('');
+      };
+      const hand = s => `<button class="sbh" data-z="${s}|hand|0"><b>Mano</b>${B[s].hand.length ? B[s].hand.map(id => img(s, id)).join('') : `<small>${test ? '5 carte a caso' : '5 carte a caso'} · tocca per sceglierle</small>`}</button>`;
+      const who = s => `<div class="sbw"><b>${SIDE[s]}</b><span>${esc(decks[s].name)}</span>${test ? '' : `<button class="btn small-btn" data-lp="${s}">LP ${B[s].lp} ✎</button>`}</div>`;
+      const sw = (id, on, t, d) => `<button class="sbsw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><span><b>${t}</b><small>${d}</small></span><em>${on ? 'ON' : 'OFF'}</em></button>`;
+      root.innerHTML = `<div class="menu-box sb">
+        <p class="kicker">${test ? '🧪 Test mani' : '🔬 Modalità Sperimentale'}</p>
+        <p class="small muted">${test ? 'Scegli le carte della tua mano iniziale e di quella dell\'avversario (fino a 5): le altre arrivano a caso.' : 'Tocca una zona per mettere, cambiare o togliere carte. Tutto si salva da solo per questi due deck.'}</p>
+        ${who('opp')}${hand('opp')}
+        ${test ? '' : `<div class="sbg opp">${rows('opp', true)}</div><div class="sbg">${rows('mine', false)}</div>`}
+        ${hand('mine')}${who('mine')}
+        ${test ? '' : sw('sbEnh', enh, '⚔️ Duella Enhanced', 'La battaglia si ferma a ogni passo, Damage Step compreso, e ti dice cosa si può attivare.')
+          + sw('sbBoth', both, '🎭 Decido io per l\'avversario', 'Nel tuo turno le risposte dell\'avversario (catene, effetti, bersagli) le scegli tu.')}
+        ${dl ? '<button class="btn ghost small-btn" id="sbDl">⬇ Usa la situazione salvata in Duelist Lab</button>' : ''}
+        <div class="sbbar"><button class="btn" id="sbBack">Indietro</button><button class="btn" id="sbClear">Svuota</button><button class="btn primary" id="sbGo">Duella</button></div>
+      </div>`;
+    }
+    root.onclick = e => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.z) { const [s, sec, i] = t.dataset.z.split('|'); return (sec === 'hand' || sec === 'gy' || sec === 'rem') ? listSheet(s, sec) : zoneSheet(s, sec, +i); }
+      if (t.dataset.lp) return lpSheet(t.dataset.lp);
+      if (t.id === 'sbEnh') { enh = !enh; M.setSettings({ sbEnh: enh }); return draw(); }
+      if (t.id === 'sbBoth') { both = !both; M.setSettings({ sbBoth: both }); return draw(); }
+      if (t.id === 'sbDl') { for (const s of ['mine', 'opp']) B[s] = clean(dl[s], pools[s]); toast('Situazione di Duelist Lab caricata'); return changed(); }
+      if (t.id === 'sbClear') { B.mine = EMPTY(); B.opp = EMPTY(); return changed(); }
+      if (t.id === 'sbBack') return done(null);
+      if (t.id === 'sbGo') { save(key, B); return done({ mine: B.mine, opp: B.opp, enh: !test && enh, both: !test && both }); }
+    };
+
+    /* ---- elenco di carte da scegliere: quelle del deck libere, e (cercando) anche fuori dal deck ---- */
+    function candidates(s, sec, q) {
+      const ql = q.trim().toLowerCase();
+      const ids = [...new Set([...pools[s].keys(), ...B[s].pool.map(c => +c.id)])];
+      const own = ids.map(id => mOf(s, id)).filter(m => fits(m, sec) && free(s, m.id) > 0 && (!ql || m.name.toLowerCase().includes(ql)))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const out = ql.length >= 2 ? M.searchCards(q).filter(id => !ids.includes(+id)).map(id => mOf(s, id)).filter(m => fits(m, sec)).slice(0, 30) : [];
+      return { own, out };
+    }
+    function pickerHTML(s, sec, q) {
+      const { own, out } = candidates(s, sec, q);
+      const row = (m, ext) => `<button class="sbc" data-id="${m.id}"${ext ? ' data-ext="1"' : ''}>${img(s, m.id)}<span>${esc(m.name)}${ext ? '' : ` <small>×${free(s, m.id)}</small>`}</span></button>`;
+      return `${own.length ? own.map(m => row(m)).join('') : '<p class="small muted">Nessuna carta del deck va qui.</p>'}
+        ${out.length ? `<p class="small muted">Fuori dal deck (solo per la prova):</p>${out.map(m => row(m, true)).join('')}` : q.trim().length >= 2 ? '' : '<p class="small muted">Scrivi almeno 2 lettere del nome inglese per cercare anche fuori dal deck.</p>'}`;
+    }
+    function bindPicker(sh, s, sec, onPick) {
+      const inp = sh.querySelector('.sbq'), list = sh.querySelector('.sbl');
+      const fill = () => { list.innerHTML = pickerHTML(s, sec, inp.value); };
+      inp.oninput = fill;
+      list.onclick = e => {
+        const b = e.target.closest('.sbc');
+        if (!b) return;
+        const id = +b.dataset.id;
+        if (b.dataset.ext && !B[s].pool.some(c => +c.id === id)) B[s].pool.push({ id, name: mOf(s, id).name });
+        onPick(id);
+      };
+      fill();
+    }
+
+    /* ---- una zona: carta, posizione, evocato correttamente ---- */
+    function zoneSheet(s, sec, i) {
+      const get = () => (sec === 'fz' ? B[s].fz : B[s][sec][i]);
+      const set = x => { if (sec === 'fz') B[s].fz = x; else B[s][sec][i] = x; changed(); };
+      const title = `${SEC[sec]}${sec === 'fz' ? '' : ' ' + (i + 1)} · ${SIDE[s]}`;
+      const render = () => {
+        const x = get(), m = x && mOf(s, x.id);
+        const pos = sec === 'mz' ? [[1, 'Attacco'], [4, 'Difesa'], [8, 'Coperto']] : sec === 'sz' ? [[1, 'Scoperta'], [0xA, 'Coperta']] : [];
+        const sh = openSheet(`<h2>${title}</h2>
+          ${x ? `<div class="sbcur">${img(s, x.id)}<div><b>${esc(m.name)}</b>
+            ${pos.length ? `<div class="seg">${pos.map(([v, l]) => `<button data-pos="${v}" class="${(x.pos || (sec === 'mz' ? 1 : 0xA)) === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+            ${sec === 'mz' && m.proc ? `<button class="sbsw${x.np ? '' : ' on'}" id="sbNp"><span><b>Evocato correttamente</b><small>Se è OFF non si può rianimare (come un mostro evocato senza la sua procedura).</small></span><em>${x.np ? 'NO' : 'SÌ'}</em></button>` : ''}
+            <button class="btn" id="sbDel">Togli dalla zona</button></div></div><h3>Cambia carta</h3>` : ''}
+          <input class="sbq" type="search" placeholder="Cerca per nome" autocomplete="off"><div class="sbl"></div>`, { tall: true });
+        sh.querySelectorAll('[data-pos]').forEach(b => { b.onclick = () => { set(Object.assign({}, get(), { pos: +b.dataset.pos })); render(); }; });
+        const np = sh.querySelector('#sbNp'); if (np) np.onclick = () => { set(Object.assign({}, get(), { np: !get().np })); render(); };
+        const del = sh.querySelector('#sbDel'); if (del) del.onclick = () => { set(null); closeSheet(); };
+        bindPicker(sh, s, sec, id => {
+          const old = get();
+          const pos = sec === 'mz' ? (old && old.pos) || 1 : sec === 'sz' ? (old && old.pos) || 0xA : 1;
+          set({ id, pos, np: false });
+          closeSheet();
+        });
+      };
+      render();
+    }
+    /* ---- mano, Cimitero, bandite: elenco ---- */
+    function listSheet(s, sec) {
+      const max = sec === 'hand' && test ? 5 : MAX[sec];
+      const render = () => {
+        const l = B[s][sec];
+        const sh = openSheet(`<h2>${SEC[sec]} · ${SIDE[s]} <small class="muted">${l.length}/${max}</small></h2>
+          ${l.length ? `<p class="small muted">Tocca una carta per toglierla.</p><div class="sbchips">${l.map((x, k) => `<button data-k="${k}">${img(s, gid(x))}</button>`).join('')}</div>` : ''}
+          ${l.length < max ? '<h3>Aggiungi</h3><input class="sbq" type="search" placeholder="Cerca per nome" autocomplete="off"><div class="sbl"></div>' : '<p class="small muted">Pieno.</p>'}`, { tall: true });
+        sh.querySelectorAll('.sbchips [data-k]').forEach(b => { b.onclick = () => { l.splice(+b.dataset.k, 1); changed(); render(); }; });
+        if (l.length < max) bindPicker(sh, s, sec, id => { l.push(sec === 'rem' ? { id, pos: 1 } : id); changed(); render(); });
+      };
+      render();
+    }
+    function lpSheet(s) {
+      const sh = openSheet(`<h2>Life Points · ${SIDE[s]}</h2>
+        <input class="sbq" id="sbLp" type="number" inputmode="numeric" min="1" max="999999" value="${B[s].lp}">
+        <div class="seg">${[8000, 4000, 2000, 1000, 100].map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>
+        <button class="btn primary" id="sbLpOk">Fatto</button>`);
+      const ok = v => { B[s].lp = Math.max(1, Math.min(999999, Math.round(+v || 8000))); changed(); closeSheet(); };
+      sh.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => ok(b.dataset.v); });
+      sh.querySelector('#sbLpOk').onclick = () => ok(sh.querySelector('#sbLp').value);
+    }
+    draw();
+  });
+}

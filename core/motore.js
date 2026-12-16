@@ -2388,6 +2388,17 @@ export async function prepareOffline(decks, progress) {
 export const getDuel = () => D;
 export const getEngine = () => E;
 
+/* Modalità Sperimentale: motore e database pronti prima del duello (per sapere tipi e nomi delle carte) */
+export const loadEngine = (progress = noop) => loadData(progress);
+/* carte per nome (in inglese, come nel database del motore): anche fuori dal deck */
+export function searchCards(q) {
+  if (!E || !E.stSearch || !q || q.trim().length < 2) return [];
+  const out = [];
+  E.stSearch.bind(['%' + q.trim() + '%']);
+  while (E.stSearch.step()) out.push(E.stSearch.getAsObject().id);
+  E.stSearch.reset();
+  return out;
+}
 /* carica motore, database e script e converte i deck: la parte di start() di Duelist Lab senza grafica */
 export async function prepareDuel(cfg, progress = noop) {
   await loadData(progress);
@@ -2429,7 +2440,7 @@ export {
   effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,
   isTrapMon, zoneList, freePlaces, isExtraType, cardMatchesOpcode as cardMatches, hiddenFor, visibleCard, statLine, predictLethal, summonKind, isBoss, isBurn, isTribute,
   render, answer, step, send, togglePause, vnow, later, setTimeScale, chainMode, manualDraw, resultText, saveReplay,
-  bot, proxyAnswer, aiAnswer, cpuAnswer, autoMine, bpOn, bpTitle, bpWhat, bpCan, bpCardText, BP_TXT
+  bot, proxyAnswer, aiAnswer, cpuAnswer, autoMine, bpOn, bpTitle, bpWhat, bpCan, bpCardText, BP_TXT, bpOrder, bpNum, bpEd, bpSplit
 };
 
 /* solo per le prove automatiche (tests/) */

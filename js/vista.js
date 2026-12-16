@@ -69,6 +69,8 @@ export function clearAll() {
   for (const p of piles.values()) p.dispose();
   piles.clear();
   oppSig = ''; $('ohand').innerHTML = '';
+  drawCont = null; if (drawTap) tapDraw(null);
+  { const el = $('bpbox'); el.hidden = true; el.innerHTML = ''; el.className = ''; }
   clearGlows();
   S.setFieldProjection(null);
   fieldCode = 0; atk = null; chainShown = []; busyUntil = 0;
@@ -539,11 +541,74 @@ function oppHandUI(list) {
 /* ---------- pescata: la carta esce dal Deck, si gira davanti a te e scende nella mano ---------- */
 async function doDraw(f) {
   const n = f.codes.length;
+  // pescata a tocco: si aspetta il tocco sul Deck, poi la carta parte; il motore riprende a fine animazione
+  const cont = f.mine && drawCont;
+  if (cont) { drawCont = null; await waitDrawTap(f.player); }
   for (let i = 0; i < n; i++) {
     if (f.mine) await flyToHand(f.player, f.codes[i], n > 1);
     else await flyToOpp(f.player, n > 1);
   }
+  if (cont) { const D2 = M.getDuel(); if (D2) D2.pendingDraw = null; cont(); }
 }
+/* ---------- pescata a tocco ---------- */
+let drawCont = null, drawTap = null, drawGlow = null;
+export function drawPrompt(cont) {
+  drawCont = cont;
+  // se nessuna animazione la usa (non dovrebbe succedere), si chiede lo stesso il tocco a coda finita
+  queue.then(async () => {
+    if (drawCont !== cont) return;
+    drawCont = null;
+    await waitDrawTap(me);
+    const D2 = M.getDuel(); if (D2) D2.pendingDraw = null;
+    cont();
+  });
+}
+function waitDrawTap(p) {
+  const [x, z] = spot(side(p), L.DECK, 0);
+  drawGlow = S.makeGlow(x, z, [0.45, 0.85, 1]);
+  const box = $('bpbox');
+  box.className = 'drawask';
+  box.innerHTML = '<span>👆 Tocca il tuo Deck per pescare</span><button class="btn primary" data-do="draw">Pesca</button>';
+  box.hidden = false;
+  return new Promise(res => { drawTap = res; });
+}
+/* tocco sul Deck (o sul pulsante): true se era una pescata in attesa */
+export function tapDraw(pile) {
+  if (!drawTap || (pile && pile !== `${me}|${L.DECK}`)) return false;
+  const r = drawTap; drawTap = null;
+  if (drawGlow) { S.get().scene.remove(drawGlow); drawGlow.material.dispose(); drawGlow = null; }
+  const box = $('bpbox'); box.hidden = true; box.innerHTML = ''; box.className = '';
+  r();
+  return true;
+}
+S.everyFrame(() => { if (drawGlow) drawGlow.material.opacity = 0.55 + 0.4 * Math.sin(performance.now() / 220); });
+
+/* ---------- Duella Enhanced: riquadro del passo della battaglia (titolo, cosa succede, cosa si può attivare) ---------- */
+export function bpUI() {
+  const D2 = M.getDuel(), el = $('bpbox'), b = D2 && D2.bp;
+  if (drawTap) return;
+  if (!D2 || D2.over || !M.bpOn() || !b.wait || !b.ready) { if (el.className === 'bp') { el.hidden = true; el.innerHTML = ''; el.className = ''; } return; }
+  const k = b.cur, x = M.BP_TXT[k], ord = M.bpOrder();
+  const at = k === 'rep' ? 0 : k === 'off' ? ord.length - (M.bpSplit() && b.hid ? 2 : 1) : ord.indexOf(k);
+  const chips = at < 0 ? '' : `<div class="bp-steps">${ord.filter(q => q !== 'reveal' || b.hid || k === 'reveal').map(q => {
+    const i = ord.indexOf(q);
+    return `<i class="${i < at ? 'done' : i === at ? 'on' : ''}">${q === 'attack' ? 'Attacco' : q === 'pre' ? 'Pre' : q === 'reveal' && !M.bpEd() ? 'Scopri' : M.bpNum(q)}</i>`; }).join('')}</div>`;
+  const vs = b.a ? `<div class="bp-vs"><b>${esc(M.bpCardText(b.a, b.res && b.res.card))}</b><span>attacca</span><b>${b.t ? esc(M.bpCardText(b.t, b.res && b.res.target)) : 'direttamente'}</b></div>` : '';
+  el.className = 'bp';
+  el.innerHTML = `${chips}<div class="bp-t"><small>${esc(M.bpTitle(k))}</small><b>${esc(x.t)}</b></div>${vs}
+    <p>${esc(M.bpWhat(k))}</p><p class="bp-can"><b>Si può attivare:</b> ${esc(M.bpCan(k))}</p>${b.none ? '<p class="bp-none">Ora non hai carte da attivare.</p>' : ''}
+    <div class="bp-btns">${b.a ? '<button class="btn" data-do="bp-skip">Salta questo attacco</button>' : ''}<button class="btn primary" data-do="bp-go">Avanti ›</button></div>`;
+  el.hidden = false;
+}
+$('bpbox').addEventListener('click', e => {
+  const t = e.target.closest('[data-do]');
+  if (!t) return;
+  const D2 = M.getDuel();
+  if (t.dataset.do === 'draw') return tapDraw(null);
+  if (!D2 || !D2.bp || !D2.bp.go) return;
+  if (t.dataset.do === 'bp-skip') D2.bp.skip = true;
+  D2.bp.go();
+});
 function lerpPose(card, p0, q0, p1, q1, e, lift = 0) {
   card.position.lerpVectors(p0, p1, e); card.position.y += Math.sin(e * Math.PI) * lift;
   card.quaternion.slerpQuaternions(q0, q1, e);
