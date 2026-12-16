@@ -8,17 +8,10 @@ import * as V from './vista.js';
 import * as UIx from './scelte.js';
 import { ready as imagesReady } from './carte.js';
 import { KEY } from '../config.js';
+import * as K from './mazzi.js';
+import { initDecks, picked } from './menu.js';
 
 const $ = id => document.getElementById(id);
-
-/* deck di prova (classico, carte del 2005-2010): i deck dell'account di Duelist Lab arrivano con la fase 4 */
-const SAMPLE = {
-  name: 'Deck classico di prova',
-  cards: [46986414, 46986414, 89631139, 89631139, 70781052, 70781052, 91152256, 91152256, 6368038, 6368038,
-    40640057, 40640057, 38982356, 38982356, 15025844, 15025844, 77585513, 77585513, 4031928, 4031928,
-    83764718, 12580477, 5318639, 5318639, 53129443, 19613556, 66788016, 66788016, 44095762, 44095762,
-    62279055, 62279055, 97077563, 97077563, 4206964, 4206964, 72302403, 72302403, 25652259, 25652259]
-};
 
 /* ---------- preferenze della schermata iniziale (prefisso dl3d-) ---------- */
 const PREF = KEY.settings;
@@ -78,7 +71,11 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
   group.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; choices[name] = b.dataset.v; setOpt(name, b.dataset.v); sync(); });
   sync();
 });
+// il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
+const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
+initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
 $('play').addEventListener('click', () => play());
+$('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
 async function play() {
@@ -90,7 +87,7 @@ async function play() {
   try {
     await imagesReady;
     const cfg0 = { rules: choices.rules, rv: M.RULES_V, ai: choices.ai, speed: 'normal', steps: false,
-      mine: { name: 'Tu', cards: SAMPLE.cards.slice() }, opp: { name: 'CPU', cards: SAMPLE.cards.slice() } };
+      mine: K.forEngine(picked().mine, 'Tu'), opp: K.forEngine(picked().opp, 'CPU') };
     const { cfg, missing } = await M.prepareDuel(cfg0, progress);
     if (missing.length) UIx.toast(`Carte non trovate nel motore: ${missing.slice(0, 4).join(', ')}`);
     lastCfg = cfg;
@@ -100,6 +97,28 @@ async function play() {
     log.insertAdjacentHTML('beforeend', `<div class="err">Non sono riuscito ad avviare il duello: ${String(e.message || e)}<br>La prima volta servono la connessione e circa 10 MB.</div><button class="btn" id="back">Torna indietro</button>`);
     $('back').onclick = toMenu;
   }
+}
+/* scarica database, effetti e immagini dei due deck scelti: poi il duello parte anche senza internet */
+async function prepareOffline() {
+  if (!navigator.onLine) { UIx.toast('Serve la connessione per prepararli'); return; }
+  $('menu').hidden = true;
+  $('loading').hidden = false;
+  const log = $('loadlog');
+  log.innerHTML = '';
+  const progress = t => { log.innerHTML = `<div>${t}</div>`; };
+  try {
+    const p = picked();
+    const decks = [...new Map([p.mine, p.opp].map(d => [d.id, d])).values()].map(d => Object.assign(K.forEngine(d, ''), { rules: d.rules }));
+    const r = await M.prepareOffline(decks, progress);
+    log.innerHTML = `<div>Pronto: ${r.cards} carte salvate su questo dispositivo.</div>` +
+      (r.missingScripts ? `<div class="small muted">${r.missingScripts} carte senza file di effetto (normale per i Mostri Normali).</div>` : '') +
+      (r.failedImages ? `<div class="small muted">${r.failedImages} immagini non scaricate.</div>` : '') +
+      `<button class="btn" id="back">Torna al menu</button>`;
+  } catch (e) {
+    console.error(e);
+    log.innerHTML = `<div class="err">Preparazione non riuscita: ${String(e.message || e)}</div><button class="btn" id="back">Torna al menu</button>`;
+  }
+  $('back').onclick = toMenu;
 }
 function start(cfg) {
   $('loading').hidden = true;
@@ -118,6 +137,9 @@ function toMenu() {
   $('menu').hidden = false;
 }
 $('quit').addEventListener('click', () => { if (confirm('Uscire dal duello?')) toMenu(); });
+
+/* uso offline: service worker con cache tutte "dl3d-" (vedi sw.js) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* per le prove automatiche */
 window.__dl3d = { M, V, S, UIx };
