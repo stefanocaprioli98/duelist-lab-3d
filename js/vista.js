@@ -1,0 +1,568 @@
+/* ============================================================
+   Duelist Lab 3D · VISTA 3D DEL DUELLO
+   Collega il motore (core/motore.js) alla scena (js/scena.js):
+   - render(): il motore ha cambiato qualcosa. Gli eventi (getDuel().fx) e la fotografia del campo
+     vanno in coda: prima si animano gli eventi, poi il tavolo si allinea alla fotografia.
+   - mentre le animazioni girano il motore lo sa (setFxBusy): la CPU aspetta e le domande al giocatore
+     si aprono solo a coda finita.
+   - tocchi sul tavolo: carte, pile, zone da scegliere, bersagli.
+   ============================================================ */
+import * as S from './scena.js';
+import * as M from '../core/motore.js';
+import { faceTex, artTex, tintOf } from './carte.js';
+import * as UIx from './scelte.js';
+
+const { THREE, CT, spot } = S;
+const L = M.L, T = M.T;
+const exists = c => !!c && !!(c.code || c.position);
+const keyOf = (p, loc, seq) => `${p}|${loc}|${seq}`;
+const parseKey = k => k.split('|').map(Number);
+const $ = id => document.getElementById(id);
+
+let D = null, me = 0;
+const side = p => (p === me ? 1 : -1);
+const shown = new Map();      // chiave della zona → { code, pos, card, holo, label, glow }
+const piles = new Map();      // "giocatore|luogo" → pila
+let oppHand = [], fieldCode = 0, lpShown = [8000, 8000];
+let queue = Promise.resolve(), pending = 0, busyUntil = 0;
+let atk = null;               // attacco dichiarato in attesa del colpo
+let chainShown = [];
+let glows = [], zonePlanes = [];
+
+/* ---------- avvio di un duello ---------- */
+let begunFor = null;
+export function begin(duel) {
+  clearAll();
+  D = duel; me = D.me; begunFor = duel; handCodes = '';
+  S.buildTable(D.cfg.rules !== 'edison');
+  lpShown = D.lp.slice();
+  for (const p of [0, 1]) for (const loc of [L.DECK, L.EXTRA, L.GRAVE, L.REMOVED]) {
+    const [x, z] = spot(side(p), loc, 0);
+    const pile = S.makePile(x, z, side(p));
+    pile.m.userData.pile = `${p}|${loc}`;
+    piles.set(`${p}|${loc}`, pile);
+  }
+  hud();
+}
+export function clearAll() {
+  for (const o of shown.values()) dropSlot(o);
+  shown.clear();
+  for (const p of piles.values()) p.dispose();
+  piles.clear();
+  oppHand.forEach(S.disposeCard); oppHand = [];
+  clearGlows();
+  S.setFieldProjection(null);
+  fieldCode = 0; atk = null; chainShown = []; busyUntil = 0;
+  queue = Promise.resolve(); pending = 0; begunFor = null;
+  const ch = $('chain'); if (ch) ch.innerHTML = '';
+}
+
+/* ---------- gancio render del motore ---------- */
+export function render() {
+  D = M.getDuel();
+  if (!D) return;
+  if (D !== begunFor) begin(D);
+  const fx = D.fx.splice(0);
+  const snap = { state: D.state, lp: D.lp.slice(), over: !!D.over };
+  const est = fx.reduce((s, f) => s + (DUR[f.kind] || 0), 0) + (snap.lp[0] !== lpShown[0] || snap.lp[1] !== lpShown[1] ? 0.7 : 0);
+  if (est > 0) {
+    busyUntil = Math.max(busyUntil, M.vnow()) + est * 1000;
+    M.setFxBusy(busyUntil);
+  }
+  pending++;
+  const myD = D;
+  queue = queue.then(async () => {
+    if (M.getDuel() !== myD) return;
+    for (const f of fx) { try { await play(f); } catch (e) { console.error('[vista]', f.kind, e); } }
+    await lpChange(snap.lp);
+    reconcile(snap.state);
+  }).catch(e => console.error('[vista]', e)).finally(() => {
+    pending--;
+    if (!pending && M.getDuel() === myD) idle();
+  });
+  hud();
+}
+/* finita la coda: carte illuminate, mano, pulsanti */
+export const whenIdle = () => queue;
+function idle() { interactive(); hud(); }
+
+/* durata stimata degli eventi (secondi), per far aspettare il motore */
+const DUR = { summon: 1.35, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 0.7, resolve: 0.3, flip: 0.65 };
+
+/* ---------- eventi ---------- */
+async function play(f) {
+  switch (f.kind) {
+    case 'move': return doMove(f);
+    case 'summon': return doSummon(f);
+    case 'flip': return doFlip(f.key, f.code);
+    case 'chain': return doChain(f);
+    case 'resolve': { const o = shown.get(f.key); if (o) { const [x, z] = posOf(f.key); S.ring(x, z, tintOf(f.code), 1.2); } return S.wait(0.25); }
+    case 'resolved': chainShown = chainShown.filter(l => l.n < f.n); chainUI(); return;
+    case 'chainend': chainShown = []; chainUI(); return;
+    case 'target': return doTarget(f);
+    case 'negate': return doNegate(f);
+    case 'attack': return doAttack(f);
+    case 'strike': return doStrike();
+    case 'atkcancel': return atkBack();
+    case 'banner': return banner(f);
+    case 'phaseui': return;
+  }
+}
+
+function posOf(key) {
+  const [p, loc, seq] = parseKey(key);
+  return spot(side(p), loc, seq);
+}
+/* rotazione della carta per la posizione: Difesa di lato, coperta capovolta */
+function rotFor(p, pos, loc = L.MZONE) {
+  const s = side(p), def = loc === L.MZONE && (pos & 0xC);
+  return { y: (s < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), z: pos & 0xA ? Math.PI : 0 };
+}
+
+/* ---------- zone del campo ---------- */
+function makeSlot(key, c) {
+  const [p, loc] = parseKey(key);
+  const [x, z] = posOf(key);
+  const card = S.makeCard(c.code ? faceTex(c.code) : null);
+  card.position.set(x, CT / 2, z);
+  const r = rotFor(p, c.position, loc);
+  card.rotation.set(0, r.y, r.z);
+  card.userData.key = key;
+  S.get().scene.add(card);
+  const o = { key, p, loc, code: c.code, pos: c.position, card, holo: null, label: null };
+  decorate(o, c, true);
+  return o;
+}
+/* ologramma, cornice e targa ATK/DEF secondo lo stato della carta */
+function decorate(o, c, instant) {
+  const up = !(o.pos & 0xA) && o.code;
+  const ci = o.code && M.info(o.code);
+  const isMon = ci && (ci.data.type & T.MONSTER) && o.loc === L.MZONE;
+  // Magie/Trappole scoperte: cornice luminosa, niente ologramma
+  const hasFrame = o.card.children.some(ch => ch.userData.frame);
+  if (o.loc === L.SZONE && up && !hasFrame) S.addFrame(o.card, tintOf(o.code));
+  if (!(o.loc === L.SZONE && up) && hasFrame) o.card.children.filter(ch => ch.userData.frame).forEach(ch => { o.card.remove(ch); ch.material.dispose(); });
+  if (isMon && up && !o.holo) {
+    const [x, z] = posOf(o.key);
+    o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, { scale: M.isBoss(o.code) ? 1.12 : 1 });
+    o.holo.holo.userData.key = o.key;
+    S.setHoloDim(o.holo, !!(o.pos & 0xC));
+    if (instant) { S.showHolo(o.holo, 1); o.holo.alive = true; }
+  }
+  if (o.holo && !(isMon && up)) { const h = o.holo; o.holo = null; h.alive = false; S.tween(0.35, k => S.hideHolo(h, k)).then(() => S.dropHolo(h)); }
+  if (o.holo) S.setHoloDim(o.holo, !!(o.pos & 0xC));
+  // ATK/DEF
+  if (isMon && up && c) {
+    if (!o.label) o.label = S.makeLabel();
+    const [x, z] = posOf(o.key), s = side(o.p);
+    o.label.m.position.set(x, CT + 0.012, z + s * 0.3);
+    o.label.m.rotation.y = s < 0 ? Math.PI : 0;
+    const atkV = c.attack ?? ci.data.attack, defV = c.defense ?? ci.data.defense;
+    const up2 = c.baseAttack !== undefined && atkV > c.baseAttack, down = c.baseAttack !== undefined && atkV < c.baseAttack;
+    o.label.set(ci.data.type & T.LINK ? `${atkV}` : `${atkV} / ${defV}`, up2 ? '#7dffb0' : down ? '#ff8a9a' : '#fff');
+  } else if (o.label) { o.label.dispose(); o.label = null; }
+}
+function dropSlot(o) {
+  if (o.holo) { S.dropHolo(o.holo); o.holo = null; }
+  if (o.label) { o.label.dispose(); o.label = null; }
+  S.disposeCard(o.card);
+}
+
+/* il tavolo si allinea alla fotografia del motore */
+function reconcile(st) {
+  if (!st) return;
+  const seen = new Set();
+  for (const p of [0, 1]) for (const [loc, list] of [[L.MZONE, st[p].m], [L.SZONE, st[p].s]]) {
+    (list || []).forEach((c, seq) => {
+      const key = keyOf(p, loc, seq);
+      if (!exists(c)) return;
+      seen.add(key);
+      let o = shown.get(key);
+      if (o && o.code && c.code && o.code !== c.code) { dropSlot(o); o = null; }
+      if (!o) { shown.set(key, makeSlot(key, c)); return; }
+      if (o.pos !== c.position || (!o.code && c.code)) {
+        const r = rotFor(p, c.position, loc), r0 = o.card.rotation.clone();
+        if (c.code && c.code !== o.code) S.setFace(o.card, faceTex(c.code));
+        o.code = c.code || o.code; o.pos = c.position;
+        S.tween(0.35, k => { const e = S.easeIO(k); o.card.rotation.set(0, r0.y + (r.y - r0.y) * e, r0.z + (r.z - r0.z) * e); o.card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.2; });
+      }
+      decorate(o, c, false);
+      if (o.holo && !o.holo.alive) { const h = o.holo; h.alive = true; S.tween(0.6, k => S.showHolo(h, k)); }
+    });
+  }
+  for (const [key, o] of [...shown]) if (!seen.has(key)) { shown.delete(key); fadeOut(o); }
+  // pile
+  for (const p of [0, 1]) {
+    const s = st[p];
+    setPile(p, L.DECK, s.deck, null);
+    setPile(p, L.EXTRA, s.extra.length, null);
+    setPile(p, L.GRAVE, s.grave.length, s.grave.length ? s.grave[s.grave.length - 1].code : 0);
+    setPile(p, L.REMOVED, s.rem.length, s.rem.length ? s.rem[s.rem.length - 1].code : 0);
+  }
+  // mano dell'avversario (carte coperte, quelle rivelate scoperte)
+  const oh = st[1 - me].hand;
+  if (oppHand.length !== oh.length || oppHand.some((m, i) => m.userData.code !== (oh[i] && oh[i].isPublic ? oh[i].code : 0))) {
+    oppHand.forEach(S.disposeCard);
+    const n = oh.length;
+    oppHand = oh.map((c, k) => {
+      const pub = c && c.isPublic && c.code;
+      const m = S.makeCard(pub ? faceTex(c.code) : null);
+      m.userData.code = pub ? c.code : 0;
+      if (pub) m.userData.key = keyOf(1 - me, L.HAND, k);
+      const off = k - (n - 1) / 2, sp = Math.min(0.44, 3.2 / Math.max(1, n));
+      m.rotation.set(-Math.PI / 2 - 0.7, off * 0.05, pub ? off * -0.1 : Math.PI + off * 0.1);
+      m.position.set(off * sp, 0.42 - Math.abs(off) * 0.02, -3.25);
+      m.scale.setScalar(0.85);
+      S.get().scene.add(m);
+      return m;
+    });
+  }
+  // Magia Terreno scoperta: proiettata sulla metà del tavolo di chi la controlla
+  let fc = 0, fs = 1;
+  for (const p of [0, 1]) { const c = (st[p].s || [])[5]; if (exists(c) && c.code && !(c.position & 0xA)) { fc = c.code; fs = side(p); } }
+  if (fc !== fieldCode) { fieldCode = fc; S.setFieldProjection(fc ? artTex(fc) : null, fc ? tintOf(fc) : null, fs); }
+  hand(st);
+}
+function setPile(p, loc, n, topCode) {
+  const pile = piles.get(`${p}|${loc}`);
+  if (!pile) return;
+  pile.set(n);
+  pile.setTop(topCode ? faceTex(topCode) : null);
+}
+function fadeOut(o) {
+  if (o.label) { o.label.dispose(); o.label = null; }
+  const h = o.holo; o.holo = null;
+  if (h) { h.alive = false; S.tween(0.4, k => S.hideHolo(h, k)).then(() => S.dropHolo(h)); }
+  S.tween(0.3, k => S.setOpacity(o.card, 1 - k)).then(() => S.disposeCard(o.card));
+}
+
+/* ---------- carte che si spostano ---------- */
+const handSpot = p => side(p) > 0 ? new THREE.Vector3(0, 1.8, 4.6) : new THREE.Vector3(0, 0.5, -3.25);
+function pileTop(p, loc) {
+  const pile = piles.get(`${p}|${loc}`);
+  const [x, z] = spot(side(p), loc, 0);
+  return new THREE.Vector3(x, (pile ? pile.top() : 0) + CT, z);
+}
+async function doMove(f) {
+  const fl = f.from.location & 0x7f, tl = f.to.location & 0x7f;
+  const fOver = !!(f.from.location & 0x80), tOver = !!(f.to.location & 0x80);
+  const fp = f.from.controller, tp = f.to.controller;
+  const fromField = (fl === L.MZONE || fl === L.SZONE) && !fOver;
+  const toField = (tl === L.MZONE || tl === L.SZONE) && !tOver;
+  if (fl === L.DECK && tl === L.HAND && side(fp) > 0) return;    // pescata: la mostra la mano
+  let card = null, from;
+  if (fromField) {
+    const k = keyOf(fp, fl, f.from.sequence), o = shown.get(k);
+    if (!o) return;
+    shown.delete(k);
+    card = o.card;
+    if (o.label) { o.label.dispose(); o.label = null; }
+    const h = o.holo;
+    if (h) {
+      h.alive = false;
+      const destroyed = f.reason & 0x1, material = f.reason & (0x2 | 0x8);
+      if (destroyed) { S.burst(h.x, 1.1, h.z, 110, h.tint, 2.3, 1.1); S.shake(0.15); }
+      else if (material) S.burst(h.x, 1.0, h.z, 70, S.mixWhite(h.tint, 0.6), 1.2, 1.6);
+      await S.tween(destroyed ? 0.45 : 0.35, k2 => S.hideHolo(h, k2));
+      S.dropHolo(h);
+    } else if ((f.reason & 0x1) && fl === L.SZONE) {
+      const [x, z] = posOf(k); S.burst(x, 0.2, z, 60, tintOf(f.code), 1.6, 0.8);
+    }
+    from = card.position.clone();
+  } else {
+    if (fl === L.HAND) from = handSpot(fp);
+    else if ([L.GRAVE, L.REMOVED, L.DECK, L.EXTRA].includes(fl)) from = pileTop(fp, fl);
+    else return;
+    card = S.makeCard(f.code ? faceTex(f.code) : null);
+    card.position.copy(from);
+    card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, fl === L.DECK || (fl === L.EXTRA && !f.code) ? Math.PI : 0);
+    S.get().scene.add(card);
+  }
+  // arrivo
+  let to, rot;
+  const up = !(f.to.position & 0xA);
+  if (f.code && up) S.setFace(card, faceTex(f.code));
+  if (toField) {
+    const [x, z] = spot(side(tp), tl, f.to.sequence);
+    to = new THREE.Vector3(x, CT / 2, z); rot = rotFor(tp, f.to.position, tl);
+  } else if (tOver) {
+    const [x, z] = spot(side(tp), L.MZONE, f.to.sequence);
+    to = new THREE.Vector3(x, CT / 2 - 0.004, z); rot = { y: side(tp) < 0 ? Math.PI : 0, z: 0 };
+  } else if (tl === L.HAND) {
+    to = handSpot(tp); rot = { y: side(tp) < 0 ? Math.PI : 0, z: side(tp) < 0 ? Math.PI : 0 };
+  } else if ([L.GRAVE, L.REMOVED, L.DECK, L.EXTRA].includes(tl)) {
+    to = pileTop(tp, tl); rot = { y: side(tp) < 0 ? Math.PI : 0, z: (tl === L.DECK || tl === L.EXTRA) && !up ? Math.PI : (tl === L.DECK ? Math.PI : 0) };
+  } else { S.disposeCard(card); return; }
+  const r0 = card.rotation.clone(), from2 = card.position.clone();
+  const arc = toField && fromField ? 0.4 : 0.9;
+  await S.tween(0.55, k => {
+    const e = S.easeIO(k);
+    card.position.set(from2.x + (to.x - from2.x) * e, from2.y + (to.y - from2.y) * e + Math.sin(e * Math.PI) * arc, from2.z + (to.z - from2.z) * e);
+    card.rotation.set(r0.x * (1 - e), r0.y + (rot.y - r0.y) * e, r0.z + (rot.z - r0.z) * e);
+  });
+  if (toField) {
+    const key = keyOf(tp, tl, f.to.sequence);
+    const old = shown.get(key);
+    if (old) dropSlot(old);
+    card.userData.key = key;
+    const o = { key, p: tp, loc: tl, code: f.code, pos: f.to.position, card, holo: null, label: null };
+    shown.set(key, o);
+    if (tl === L.SZONE && up) S.addFrame(card, tintOf(f.code));
+    if (tl === L.SZONE || !up) S.burst(to.x, 0.05, to.z, 24, [0.7, 0.8, 1], 0.9, 0.4);
+    return;
+  }
+  if (tl === L.GRAVE || tl === L.REMOVED) S.burst(to.x, to.y + 0.05, to.z, 26, tl === L.REMOVED ? [0.8, 0.5, 1] : [0.7, 0.75, 1], 1, 0.6);
+  S.disposeCard(card);
+}
+
+/* ---------- evocazioni ---------- */
+async function doSummon(f) {
+  let o = shown.get(f.key);
+  const [p, loc] = parseKey(f.key);
+  if (!o) { o = makeSlot(f.key, { code: f.code, position: 1 }); shown.set(f.key, o); if (o.holo) { o.holo.alive = false; S.showHolo(o.holo, 0); } }
+  o.code = f.code;
+  if (o.pos & 0xA) o.pos = 1;
+  S.setFace(o.card, faceTex(f.code));
+  const r = rotFor(p, o.pos, loc); o.card.rotation.set(0, r.y, r.z);
+  if (!o.holo) {
+    const [x, z] = posOf(f.key);
+    o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, { scale: M.isBoss(f.code) ? 1.12 : 1 });
+    o.holo.holo.userData.key = f.key;
+    S.setHoloDim(o.holo, !!(o.pos & 0xC));
+  }
+  const h = o.holo, [x, z] = posOf(f.key), tint = tintOf(f.code);
+  const ci = M.info(f.code), t = ci ? ci.data.type : 0;
+  const big = M.isBoss(f.code) || f.how === 62;
+  if (t & T.SYNCHRO) await S.synchroRings(x, z, tint);
+  else if (t & T.XYZ) await S.vortex(x, z, tint);
+  else if (t & (T.FUSION | T.RITUAL)) { S.magicCircle(x, z, tint, 1.6); await S.wait(0.4); }
+  else if (t & T.LINK) { S.ring(x, z, tint, 2.4); await S.wait(0.3); }
+  else if (f.how === 62) { S.skyPillar(x, z, tint); await S.wait(0.35); }
+  else if (ci && ci.data.level >= 5) { S.burst(x, 2.5, z, 60, [1, 1, 1], 1.5, 0.2); S.flash(0.3); }
+  S.ring(x, z, tint, big ? 2.6 : 1.7);
+  S.burst(x, 0.05, z, big ? 140 : 70, tint, big ? 3 : 2, 0.6);
+  S.shake(big ? 0.22 : 0.1);
+  if (big) S.flash(0.5);
+  await S.tween(0.9, k => S.showHolo(h, k));
+  h.alive = true;
+}
+async function doFlip(key, code) {
+  const o = shown.get(key);
+  if (!o) return;
+  const [p] = parseKey(key);
+  o.code = code || o.code;
+  S.setFace(o.card, faceTex(o.code));
+  const loc = parseKey(key)[1], np = loc === L.MZONE && (o.pos & 0xC) ? 4 : 1;
+  const r0 = o.card.rotation.clone(), r = rotFor(p, np, loc);
+  o.pos = np;
+  await S.tween(0.45, k => { const e = S.easeIO(k); o.card.rotation.set(0, r0.y + (r.y - r0.y) * e, r0.z + (r.z - r0.z) * e); o.card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.4; });
+  const [x, z] = posOf(key);
+  S.ring(x, z, tintOf(o.code), 1.4);
+  decorate(o, null, false);
+  if (o.holo && !o.holo.alive) { const h = o.holo; await S.tween(0.5, k => S.showHolo(h, k)); h.alive = true; }
+}
+
+/* ---------- catena ---------- */
+async function doChain(f) {
+  chainShown.push({ n: f.n, code: f.code, mine: f.mine });
+  chainUI();
+  const [p, loc] = parseKey(f.key), s = side(p), tint = tintOf(f.code);
+  const o = shown.get(f.key);
+  if (o && loc === L.SZONE) {
+    const card = o.card;
+    if (o.pos & 0xA) await doFlip(f.key, f.code);
+    else if (!card.children.some(ch => ch.userData.frame)) S.addFrame(card, tint);
+    const [x, z] = posOf(f.key);
+    S.magicCircle(x, z, tint, 2.2);
+    S.ring(x, z, tint, 2); S.flash(0.35); S.shake(0.1);
+    // la carta si alza e si inclina verso chi guarda, senza ologramma
+    await S.tween(0.4, k => { const e = S.easeOut(k); card.position.y = CT / 2 + 0.4 * e; card.rotation.x = 0.85 * s * e; });
+    S.burst(x, 0.5, z, 50, tint, 1.5, 1);
+    await S.wait(0.3);
+    await S.tween(0.3, k => { const e = S.easeIO(k); card.position.y = CT / 2 + 0.4 * (1 - e); card.rotation.x = 0.85 * s * (1 - e); });
+    return;
+  }
+  if (o && o.holo) {
+    const h = o.holo, [x, z] = posOf(f.key);
+    h.mat.uniforms.uFlick.value = 0.8;
+    S.ring(x, z, tint, 2); S.burst(x, 1.2, z, 60, tint, 1.8, 1);
+    await S.tween(0.5, k => { h.glow.material.opacity = (0.55 + 0.6 * Math.sin(k * Math.PI)) * h.dim; });
+    return;
+  }
+  // dalla mano, dal Cimitero, ecc.: la carta appare sopra il campo di chi la attiva
+  const card = S.makeCard(faceTex(f.code));
+  card.position.set(0, 1.3, s * 1.1);
+  card.rotation.set(1.0, 0, 0);
+  card.scale.setScalar(1.5);
+  S.setOpacity(card, 0);
+  S.get().scene.add(card);
+  S.magicCircle(0, s * 1.1, tint, 1.6);
+  await S.tween(0.25, k => { S.setOpacity(card, k); card.position.y = 1.0 + 0.3 * S.easeOut(k); });
+  S.burst(0, 1.3, s * 1.1, 50, tint, 1.6, 1);
+  await S.wait(0.55);
+  await S.tween(0.25, k => S.setOpacity(card, 1 - k));
+  S.disposeCard(card);
+}
+function chainUI() {
+  const el = $('chain');
+  if (!el) return;
+  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}</span></div>`).join('');
+}
+async function doTarget(f) {
+  if (!f.key) return S.wait(0.1);
+  const [x, z] = posOf(f.key);
+  S.reticle(x, z, f.mine ? [0.5, 0.85, 1] : [1, 0.35, 0.4]);
+  const o = shown.get(f.key);
+  if (o && o.holo) o.holo.mat.uniforms.uFlick.value = 0.6;
+  return S.wait(0.35);
+}
+async function doNegate(f) {
+  const o = shown.get(f.key);
+  const [x, z] = f.key ? posOf(f.key) : [0, 0];
+  S.burst(x, 0.8, z, 90, [0.6, 0.85, 1], 1.8, 1);
+  S.ring(x, z, [0.6, 0.85, 1], 1.8);
+  if (o && o.holo) {
+    const h = o.holo;
+    await S.tween(0.3, k => { h.mat.uniforms.uIce.value = k; });
+    await S.wait(0.2);
+    S.tween(0.5, k => { h.mat.uniforms.uIce.value = 1 - k; });
+  } else await S.wait(0.5);
+}
+
+/* ---------- battaglia ---------- */
+async function doAttack(f) {
+  const o = shown.get(f.key);
+  if (!o || !o.holo) return;
+  const h = o.holo, s = side(f.attacker);
+  const t = f.tkey && shown.get(f.tkey);
+  const to = t && t.holo ? t.holo.base.clone() : f.tkey ? new THREE.Vector3(...(() => { const [x, z] = posOf(f.tkey); return [x, 0.6, z]; })()) : new THREE.Vector3(0, 1.1, -s * 3.0);
+  const dir = to.clone().sub(h.base).normalize();
+  if (f.tkey) { const [x, z] = posOf(f.tkey); S.reticle(x, z, [1, 0.35, 0.4], 1.4); }
+  h.hold = true;
+  await S.tween(0.3, k => { h.off.copy(dir).multiplyScalar(-0.35 * S.easeOut(k)); h.mat.uniforms.uFlick.value = 0.4 * k; });
+  atk = { h, to, dir, tkey: f.tkey, tint: h.tint, direct: !f.tkey, s };
+}
+async function doStrike() {
+  if (!atk) return;
+  const { h, to, dir } = atk;
+  const from = h.base.clone(), start = h.off.clone(), end = to.clone().sub(from).sub(dir.clone().multiplyScalar(0.55));
+  await S.tween(0.18, k => { h.off.lerpVectors(start, end, S.easeIn(k)); S.emit(from.x + h.off.x, from.y + h.off.y - 0.3, from.z + h.off.z, 0, 0.2, 0, 0.4, h.tint); });
+  const hit = from.clone().add(h.off);
+  S.flash(atk.direct ? 0.9 : 0.6); S.shake(atk.direct ? 0.45 : 0.3);
+  S.burst(hit.x, hit.y, hit.z, 150, S.mixWhite(h.tint, 0.3), 3.3, 1);
+  if (atk.tkey) { const [x, z] = posOf(atk.tkey); S.ring(x, z, [1, 0.4, 0.4], 2); const t = shown.get(atk.tkey); if (t && t.holo) t.holo.mat.uniforms.uFlick.value = 1; }
+  await atkBack();
+}
+async function atkBack() {
+  if (!atk) return;
+  const { h } = atk; atk = null;
+  const back = h.off.clone();
+  await S.tween(0.35, k => { h.off.copy(back).multiplyScalar(1 - S.easeIO(k)); h.mat.uniforms.uFlick.value = 0.4 * (1 - k); });
+  h.off.set(0, 0, 0); h.hold = false;
+}
+
+/* ---------- Life Points ---------- */
+async function lpChange(lp) {
+  const jobs = [];
+  for (const p of [0, 1]) {
+    const from = lpShown[p], to = lp[p];
+    if (from === to) continue;
+    lpShown[p] = to;
+    const s = side(p), at = S.toScreen(new THREE.Vector3(0, 0.6, s * 1.6));
+    const el = document.createElement('div');
+    el.className = 'dmg' + (to > from ? ' heal' : '');
+    el.textContent = (to > from ? '+' : '−') + Math.abs(to - from);
+    el.style.left = at.x + 'px'; el.style.top = at.y + 'px';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
+    if (to < from && from - to >= 1000) S.shake(0.2);
+    const lpEl = $(p === me ? 'lpMe' : 'lpOpp');
+    jobs.push(S.tween(0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
+  }
+  await Promise.all(jobs);
+}
+
+/* ---------- fasce dei turni e delle fasi ---------- */
+async function banner(f) {
+  const b = document.createElement('div');
+  b.className = `banner ${f.mine ? 'mine' : 'opp'}${f.turn ? ' turn' : ''}`;
+  b.innerHTML = f.turn ? `<b>Turno ${f.turn}</b><small>${f.mine ? 'Tocca a te' : "Turno dell'avversario"}</small>`
+    : `<b>${esc(M.PHASE_BANNER[f.phase] || '')}</b><small>${f.mine ? 'Il tuo turno' : 'Avversario'}</small>`;
+  document.getElementById('stage').appendChild(b);
+  setTimeout(() => b.remove(), f.turn ? 1400 : 1000);
+  hud(f);
+  return S.wait(f.turn ? 0.75 : 0.45);
+}
+let shownPhase = { turn: 0, phase: 0, mine: true };
+function hud(f) {
+  if (!D) return;
+  if (f) shownPhase = f.turn ? { turn: f.turn, phase: 0, mine: f.mine } : Object.assign({}, shownPhase, { phase: f.phase, mine: f.mine });
+  const ph = M.PHASE_NAME[shownPhase.phase] || '';
+  $('phase').innerHTML = `<b>Turno ${shownPhase.turn || D.turn}${ph ? ' · ' + esc(ph) : ''}</b><small>${shownPhase.mine ? 'Tocca a te' : "Turno dell'avversario"}</small>`;
+  if (!pending) { $('lpMe').textContent = D.lp[me]; $('lpOpp').textContent = D.lp[1 - me]; lpShown = D.lp.slice(); }
+  UIx.bar(pending > 0);
+}
+
+/* ---------- la mano (immagini da YGOPRODeck: in HTML si possono usare) ---------- */
+let handCodes = '';
+function hand(st) {
+  const el = $('hand');
+  const list = st[me].hand;
+  const sig = list.map(c => c && c.code).join(',');
+  if (sig === handCodes) return;
+  const old = handCodes ? handCodes.split(',') : [];
+  handCodes = sig;
+  el.innerHTML = list.map((c, i) => `<button class="hcard${old.length && i >= old.length ? ' new' : ''}" data-k="${keyOf(me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}">
+    <img src="${M.imgS(c.code)}" alt="${esc(M.nameOf(c.code))}" draggable="false" onerror="this.classList.add('noimg')"></button>`).join('');
+  el.style.setProperty('--n', list.length);
+}
+
+/* ---------- carte che si possono usare, bersagli, zone ---------- */
+function clearGlows() { glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
+const GLOW = { 'g-eff': [1, 0.85, 0.3], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
+export function interactive() {
+  clearGlows();
+  D = M.getDuel();
+  if (!D || D.over) { handGlow(new Map()); return; }
+  const acts = M.actionMap();
+  const glowAt = (key, tint) => {
+    const [p, loc, seq] = parseKey(key);
+    if (loc !== L.MZONE && loc !== L.SZONE) return;
+    const [x, z] = spot(side(p), loc, seq), o = shown.get(key);
+    glows.push(S.makeGlow(x, z, tint, o && loc === L.MZONE && (o.pos & 0xC) ? Math.PI / 2 : 0));
+  };
+  for (const [k, list] of acts) { const g = M.glowOf(list); if (g) glowAt(k, GLOW[g]); else glowAt(k, [0.75, 0.75, 0.9]); }
+  for (const [k, i] of M.targetSet()) glowAt(k, D.tsel && D.tsel.has(i) ? [1, 1, 1] : [1, 0.35, 0.4]);
+  for (const [k] of M.placeSet()) {
+    const [p, loc, seq] = parseKey(k), [x, z] = spot(side(p), loc, seq);
+    const picked = D.picks.some(z2 => keyOf(z2.player, z2.location, z2.sequence) === k);
+    glows.push(S.makeGlow(x, z, picked ? [1, 1, 1] : [0.4, 1, 0.75]));
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(S.CW * 1.2, S.CH * 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+    pl.rotation.x = -Math.PI / 2; pl.position.set(x, 0.02, z); pl.userData.key = k; pl.userData.zone = true;
+    S.get().scene.add(pl); zonePlanes.push(pl);
+  }
+  // pile con carte usabili (es. effetti dal Cimitero)
+  for (const [pk] of piles) {
+    const [p, loc] = pk.split('|').map(Number);
+    const list = loc === L.GRAVE ? D.state[p].grave : loc === L.REMOVED ? D.state[p].rem : loc === L.EXTRA ? D.state[p].extra : [];
+    const a = (list || []).flatMap((_, i) => acts.get(keyOf(p, loc, i)) || []);
+    if (a.length) { const [x, z] = spot(side(p), loc, 0); glows.push(S.makeGlow(x, z, GLOW[M.glowOf(a)] || [0.75, 0.75, 0.9])); }
+  }
+  handGlow(acts);
+}
+function handGlow(acts) {
+  document.querySelectorAll('#hand .hcard').forEach(b => {
+    const g = M.glowOf(acts.get(b.dataset.k));
+    b.className = 'hcard' + (g ? ' ' + g : acts.has(b.dataset.k) ? ' g-any' : '');
+  });
+}
+/* oggetti toccabili */
+export function pickables() {
+  const out = [];
+  for (const o of shown.values()) { out.push(o.card); if (o.holo && o.holo.g.visible) out.push(o.holo.holo); }
+  for (const p of piles.values()) if (p.m.visible) out.push(p.m);
+  oppHand.forEach(m => { if (m.userData.key) out.push(m); });
+  return zonePlanes.concat(out);
+}
+export const isBusy = () => pending > 0;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

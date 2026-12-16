@@ -9,14 +9,15 @@ App non ufficiale, per uso personale. Dati e immagini delle carte da
 
 ## Stato
 
-**Fase 1: motore separato.** Le regole, la CPU e i replay di Duelist Lab sono in `core/motore.js`,
-senza grafica. La pagina principale è ancora la demo grafica: il collegamento arriva con la fase 2.
+**Fase 2: partite vere in 3D.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali,
+per ora con il deck classico di prova. Mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
+La vecchia demo grafica è in `demo.html`.
 
 | Fase | Cosa | Stato |
 |---|---|---|
 | 0 | Repo, motore copiato, Three.js locale, demo grafica | fatta |
 | 1 | Separare il motore del duello dalla grafica (`duel.js` di Duelist Lab) | fatta |
-| 2 | Campo 3D collegato al motore: partite vere | da fare |
+| 2 | Campo 3D collegato al motore: partite vere | fatta |
 | 3 | Giocabile in verticale: menu al tocco, mano a ventaglio, zoom automatici | da fare |
 | 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | da fare |
 | 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | da fare |
@@ -40,7 +41,14 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 
 ## File
 
-- `index.html`: per ora la demo grafica
+- `index.html`: il gioco (schermata iniziale e duello 3D); `css/duello.css` il suo stile
+- `js/app.js`: avvio, scelte della schermata iniziale, collegamento tra motore e vista
+- `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, ologrammi, particelle, effetti)
+- `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
+- `js/scelte.js`: finestre e pulsanti per rispondere al motore (catena, bersagli, zone, posizione, …)
+- `js/carte.js`: texture delle carte; immagini da `assets/cards` e `assets/art` se ci sono, altrimenti faccia disegnata
+- `demo.html`: la demo grafica della fase 0
+- `tools/scarica-immagini.py`: scarica da YGOPRODeck le immagini delle carte per il tavolo 3D
 - `core/motore.js`: il motore del duello senza grafica. La vista si collega con `setUI({...})` (ganci: render, ask, toast, showEnd, …),
   legge gli eventi da animare in `getDuel().fx` e risponde con `answer()`
 - `core/motore-worker.js`: corsia separata dove la CPU Difficile prova le sue alternative
@@ -49,7 +57,16 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
   - `confronto.mjs`: il motore estratto gioca esattamente come `duel.js` di Duelist Lab v141 (CPU contro CPU, stesso seme)
   - `api.mjs`: un duello intero passando solo dall'API pubblica, come farà la vista
   - `browser.html`: CPU Difficile con il Worker, da aprire nel browser con un server locale
+  - `partita-3d.cjs`: un duello intero nella pagina 3D con Playwright (errori, schermate)
 - `config.js`: nomi per i dati nel browser e versione del motore copiato
 - `vendor/three.min.js`: Three.js r149 (licenza MIT, `vendor/three-LICENSE`), in locale per funzionare offline
 - `assets/demo/`: immagini delle carte usate dalla demo
+- `assets/cards/`, `assets/art/`: immagini delle carte per il tavolo 3D (per ora quelle del deck di prova)
+
+## Immagini delle carte nel 3D
+
+YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini come texture WebGL.
+Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo quelle salvate in questo sito
+(`python3 tools/scarica-immagini.py <id> …`). Le altre carte hanno una faccia disegnata con nome, Livello e ATK/DEF.
+Come avere tutte le immagini è da decidere con la fase 4 (deck dell'account).
 - `engine/`, `errata.json`, `icons/`: da Duelist Lab

@@ -2426,7 +2426,7 @@ export {
   L, T, LOC_NAME, LOC_IT, PHASE_NAME, PHASE_BANNER, PHASES, RACES, ATTRS, CHAIN_MODES, RULES_V, SELECTS,
   imgS, imgL, imgArt, info, nameOf, descText, keyOf, cardAt, exists, readState, targetLabel,
   effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,
-  isTrapMon, hiddenFor, visibleCard, statLine, predictLethal, summonKind, isBoss, isBurn, isTribute,
+  isTrapMon, zoneList, freePlaces, isExtraType, cardMatchesOpcode as cardMatches, hiddenFor, visibleCard, statLine, predictLethal, summonKind, isBoss, isBurn, isTribute,
   render, answer, step, send, togglePause, vnow, later, setTimeScale, chainMode, manualDraw, resultText, saveReplay,
   bot, proxyAnswer, aiAnswer, cpuAnswer, autoMine, bpOn, bpTitle, bpWhat, bpCan, bpCardText, BP_TXT
 };

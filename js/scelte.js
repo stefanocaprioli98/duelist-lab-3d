@@ -1,0 +1,339 @@
+/* ============================================================
+   Duelist Lab 3D · SCELTE DEL GIOCATORE
+   Le finestre e i pulsanti con cui rispondi al motore, come in Duelist Lab:
+   sì/no, effetti, catena, posizione, carte da scegliere, Tipi/Attributi, nomi di carte;
+   scheda della carta toccata (con le azioni possibili), contenuto delle pile, barra delle fasi.
+   Le scelte sul campo (bersagli e zone) si toccano direttamente sul tavolo 3D.
+   ============================================================ */
+import * as M from '../core/motore.js';
+
+const L = M.L, T = M.T;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const keyOf = (p, loc, seq) => `${p}|${loc}|${seq}`;
+let refresh = () => {};
+export function onRefresh(fn) { refresh = fn; }
+
+/* ---------- foglio che sale dal basso ---------- */
+let sheetOnClose = null;
+export function openSheet(html, opts = {}) {
+  const s = $('sheet'), b = $('backdrop');
+  s.className = 'sheet' + (opts.tall ? ' tall' : '');
+  s.innerHTML = `<div class="sheet-head"><span class="grab"></span><button class="sheet-x" aria-label="${opts.onClose ? 'Riduci e guarda il campo' : 'Chiudi'}">${opts.onClose ? '▾' : '✕'}</button></div><div class="sheet-body">${html}</div>`;
+  s.hidden = false; b.hidden = false;
+  sheetOnClose = opts.onClose || null;
+  s.querySelector('.sheet-x').onclick = closeSheet;
+  requestAnimationFrame(() => requestAnimationFrame(() => { s.classList.add('open'); b.classList.add('open'); }));
+  return s;
+}
+export function closeSheet() {
+  const s = $('sheet'), b = $('backdrop');
+  if (s.hidden) return;
+  s.classList.remove('open'); b.classList.remove('open');
+  const cb = sheetOnClose; sheetOnClose = null;
+  setTimeout(() => { if (!s.classList.contains('open')) { s.hidden = true; b.hidden = true; s.innerHTML = ''; } }, 220);
+  if (cb) cb();
+}
+export function dismissSheet() { sheetOnClose = null; closeSheet(); }
+
+export function toast(t) {
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = t;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.classList.add('out'), 2600);
+  setTimeout(() => el.remove(), 3000);
+}
+
+/* ---------- testo della carta ---------- */
+function infoHTML(code, c, where) {
+  const ci = M.info(code);
+  if (!ci) return '<p class="muted">Carta coperta.</p>';
+  const t = ci.data.type;
+  let stats = '';
+  if (t & T.MONSTER) {
+    const lvl = t & T.LINK ? `LINK-${ci.data.level}` : t & T.XYZ ? `Rango ${ci.data.level}` : `Livello ${ci.data.level}`;
+    stats = `<div class="stats">${lvl} · ${M.statLine(c, ci, t)}</div>`;
+  }
+  return `<div class="cinfo"><img src="${M.imgL(code)}" alt="" onerror="this.src='${M.imgS(code)}'">
+    <div><h2>${esc(ci.name)}</h2>${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}<p class="desc">${esc(ci.desc).replace(/\n/g, '<br>')}</p></div></div>`;
+}
+
+/* ---------- carta toccata: scheda con le azioni ---------- */
+export function openCard(k) {
+  const D = M.getDuel();
+  if (!D || !D.state) return;
+  const { p, loc, c } = M.cardAt(k);
+  if (!M.exists(c)) { const lock = M.zoneLock(p, loc, +k.split('|')[2]); if (lock) toast(lock); return; }
+  const acts = M.actionMap().get(k) || [];
+  if (p !== D.me && !c.isPublic && ((c.position & 0xA) || loc === L.HAND || !c.code) && !acts.length) return toast('Carta coperta: non puoi vederla');
+  const where = (M.LOC_NAME[loc] || '') + (p !== D.me ? ' (avversario)' : '') + ((loc === L.MZONE || loc === L.SZONE) && (c.position & 0xA) ? ' · coperta' : '');
+  showCard(c.code, c, where, acts);
+}
+function showCard(code, c, where, acts) {
+  const s = openSheet(`${infoHTML(code, c, where)}
+    ${acts && acts.length ? `<div class="acts">${acts.map((a, i) => `<button class="btn ${a.cat === 'eff' ? 'primary' : a.cat === 'atk' ? 'red' : a.cat === 'sum' ? 'blue' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`, { tall: true });
+  s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => M.answer(acts[+b.dataset.a].resp); });
+}
+
+/* ---------- pile: Cimitero, Bandite, Extra Deck ---------- */
+export function openPile(pk) {
+  const D = M.getDuel();
+  if (!D || !D.state) return;
+  const [p, loc] = pk.split('|').map(Number);
+  const S = D.state[p];
+  if (loc === L.DECK) return toast(`${p === D.me ? 'Il tuo Deck' : "Deck dell'avversario"}: ${S.deck} carte`);
+  if (loc === L.EXTRA && p !== D.me) return toast(`Extra Deck dell'avversario: ${S.extra.length} carte`);
+  const list = loc === L.GRAVE ? S.grave : loc === L.REMOVED ? S.rem : S.extra;
+  const acts = M.actionMap();
+  const title = { [L.GRAVE]: 'Cimitero', [L.REMOVED]: 'Carte bandite', [L.EXTRA]: 'Extra Deck' }[loc] + (p !== D.me ? " dell'avversario" : '');
+  if (!list.length) return toast(`${title}: vuoto`);
+  const items = list.map((c, i) => ({ c, i, k: keyOf(p, loc, i) })).reverse();
+  const s = openSheet(`<h2>${esc(title)} · ${list.length}</h2><div class="grid">${items.map(({ c, k }) => {
+    const hidden = !c.code || (p !== D.me && (c.position & 0xA) && !c.isPublic);
+    const a = acts.get(k);
+    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}" data-k="${k}">${hidden ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code))}</span></button>`;
+  }).join('')}</div>`, { tall: true });
+  s.querySelectorAll('[data-k]').forEach(b => {
+    b.onclick = () => {
+      const { c } = M.cardAt(b.dataset.k);
+      if (!c || !c.code) return;
+      showCard(c.code, c, title, acts.get(b.dataset.k) || []);
+    };
+  });
+}
+
+/* ---------- bersagli e zone sul tavolo ---------- */
+export function onTarget(k) {
+  const D = M.getDuel(), req = D.req, i = M.targetSet().get(k);
+  if (i === undefined) return false;
+  if (req.type === 26) { M.answer({ type: 7, index: i }); return true; }
+  if (D.tsel.has(i)) D.tsel.delete(i);
+  else {
+    if (D.tsel.size >= req.max) { if (req.max === 1) D.tsel.clear(); else return true; }
+    D.tsel.add(i);
+  }
+  if (req.min === req.max && D.tsel.size === req.max && (req.max === 1 || req.selects.length === req.max)) { M.targetDone(); return true; }
+  refresh();
+  return true;
+}
+export function onPlace(k) {
+  const D = M.getDuel(), z = M.placeSet().get(k);
+  if (!z) return false;
+  const i = D.picks.findIndex(x => keyOf(x.player, x.location, x.sequence) === k);
+  if (i >= 0) D.picks.splice(i, 1); else D.picks.push(z);
+  if (D.picks.length >= D.req.count) { M.answer({ type: D.req.type === 18 ? 10 : 9, places: D.picks }); return true; }
+  refresh();
+  return true;
+}
+
+/* ---------- barra in basso: fasi, suggerimenti, scelte in sospeso ---------- */
+export function bar(busy) {
+  const D = M.getDuel(), el = $('bar');
+  if (!D || !el) return;
+  const r = D.req && D.req.player === D.me ? D.req : null;
+  let html = '';
+  if (D.over) html = '';
+  else if (busy || !r) html = `<span class="hint">${D.tp === D.me ? '…' : "Turno dell'avversario…"}</span>`;
+  else if (D.mode === 'target') {
+    const n = D.tsel ? D.tsel.size : 0, multi = r.type === 15 && !(r.min === 1 && r.max === 1);
+    const okAll = r.type === 15 && n >= Math.max(1, r.min) && n <= r.max;
+    html = `<span class="hint">🎯 ${esc(D.hint || 'Tocca la carta sul campo')}${multi ? ` (${n}/${r.max})` : ''}</span>
+      <button class="btn" data-do="tlist">Lista</button>${(r.type === 15 || r.type === 26) && r.can_cancel ? '<button class="btn" data-do="tcancel">Annulla</button>' : ''}${r.type === 26 && r.can_finish ? '<button class="btn primary" data-do="tfinish">Fine</button>' : ''}${multi ? `<button class="btn primary" data-do="tok"${okAll ? '' : ' disabled'}>Conferma</button>` : ''}`;
+  } else if (D.mode === 'place') html = `<span class="hint">${esc(D.hint || 'Scegli una zona')} (${D.picks.length}/${r.count})</span><button class="btn" data-do="autoplace">Automatico</button>`;
+  else if (r.type === 11 || r.type === 10) {
+    const can = [];
+    if (r.type === 11 && r.to_bp) can.push(['bp', 'Battle Phase', 'red']);
+    if (r.type === 10 && r.to_m2) can.push(['m2', 'Main Phase 2', '']);
+    if (r.to_ep) can.push(['ep', 'Fine turno', '']);
+    html = `<span class="hint">${r.type === 10 ? 'Tocca un tuo mostro per attaccare' : 'Tocca una carta illuminata'}</span>${can.map(([d, l, c]) => `<button class="btn ${c}" data-do="${d}">${l}</button>`).join('')}`;
+  } else if (D.minimized) html = `<button class="btn primary" data-do="reopen">▲ Riprendi la scelta</button><span class="hint">${esc(D.hint || '')}</span>`;
+  el.innerHTML = html;
+  el.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => barAction(b.dataset.do); });
+}
+function barAction(what) {
+  const D = M.getDuel(), r = D && D.req;
+  if (!r) return;
+  if (D.mode === 'target') {
+    if (what === 'tlist') { D.forceList = true; ask(r); D.forceList = false; return; }
+    if (what === 'tok') return M.targetDone();
+    if (what === 'tcancel') return M.answer(r.type === 15 ? { type: 5, indicies: null } : { type: 7, index: null });
+    if (what === 'tfinish') return M.answer({ type: 7, index: null });
+  }
+  switch (what) {
+    case 'bp': return M.answer({ type: 1, action: 6, index: null });
+    case 'ep': return r.type === 10 ? M.answer({ type: 0, action: 3, index: null }) : M.answer({ type: 1, action: 7, index: null });
+    case 'm2': return M.answer({ type: 0, action: 2, index: null });
+    case 'autoplace': return M.answer({ type: r.type === 18 ? 10 : 9, places: M.freePlaces(r) });
+    case 'reopen': D.minimized = false; refresh(); return ask(r);
+  }
+}
+
+/* ---------- domande del motore (come askInner di Duelist Lab) ---------- */
+export function ask(req) {
+  const D = M.getDuel();
+  if (!D || D.req !== req) return;
+  const t = req.type;
+  const onClose = () => { if (D.req === req) { D.minimized = true; refresh(); } };
+  const hint = D.hint;
+  D.minimized = false;
+  if (t === 11 || t === 10) { refresh(); return; }            // scelte sul tavolo
+  if (t === 18 || t === 24) { D.mode = 'place'; D.picks = []; refresh(); return; }
+  if (t === 12 || t === 13) {
+    const text = t === 12 ? (M.descText(req.description, req.code, req.location) || `Usare l'effetto di «${M.nameOf(req.code)}»?`) : M.descText(req.description) || 'Confermi?';
+    const s = openSheet(`${t === 12 ? infoHTML(req.code) : ''}<h2 class="q">${esc(text)}</h2>
+      <div class="row"><button class="btn" data-yn="0">No</button><button class="btn primary" data-yn="1">Sì</button></div>`, { tall: t === 12, onClose });
+    s.querySelectorAll('[data-yn]').forEach(b => { b.onclick = () => M.answer({ type: t === 12 ? 2 : 3, yes: b.dataset.yn === '1' }); });
+    return;
+  }
+  if (t === 14 || t === 143) {
+    const opts = t === 14 ? req.options.map(o => M.descText(o) || 'Opzione') : req.options.map(o => String(o));
+    const s = openSheet(`<h2>${esc(hint || (t === 14 ? 'Scegli un effetto' : 'Scegli un numero'))}</h2>
+      <div class="list">${opts.map((o, i) => `<button class="btn" data-o="${i}">${esc(o)}</button>`).join('')}</div>`, { onClose });
+    s.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => M.answer(t === 14 ? { type: 4, index: +b.dataset.o } : { type: 19, value: +b.dataset.o }); });
+    return;
+  }
+  if (t === 16) {
+    const links = [];
+    if (D.chainBy !== null && D.chainBy !== undefined) for (let n = D.chainMax || 0; n >= 1; n--) if (D.chainLinks[n]) links.push(D.chainLinks[n]);
+    const title = req.forced ? 'Scegli quale effetto attivare' : links.length ? 'Vuoi attivare qualcosa in catena?'
+      : D.prioAsk ? 'Hai la priorità: vuoi attivare subito un effetto?' : 'Vuoi attivare qualcosa?';
+    const s = openSheet(`${links.length ? `<div class="links"><small>In catena</small>${links.map(l => `
+      <div class="lk${l.mine ? ' mine' : ''}"><i>${l.n}</i><img src="${M.imgS(l.code)}" alt=""><span><b>${esc(M.nameOf(l.code))}</b><small>${l.mine ? 'Tu' : 'Avversario'}${l.targets && l.targets.length ? ' · bersaglio: ' + esc(l.targets.join(', ')) : ''}</small></span></div>`).join('')}</div>` : ''}
+      <h2>${title}</h2>
+      <div class="list">${req.selects.map((c, i) => `<button class="opt" data-o="${i}"><img src="${M.imgS(c.code)}" alt=""><span><b>${esc(M.nameOf(c.code))}</b><small>${esc(M.descText(c.description, c.code))}</small></span></button>`).join('')}</div>
+      ${req.forced ? '' : '<div class="row"><button class="btn orange" data-no>No, continua</button></div>'}`, { onClose });
+    s.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => M.answer({ type: 8, index: +b.dataset.o }); });
+    const no = s.querySelector('[data-no]');
+    if (no) no.onclick = () => M.answer({ type: 8, index: null });
+    return;
+  }
+  if (t === 19) {
+    const P = [[1, 'Attacco scoperto'], [4, 'Difesa scoperta'], [2, 'Attacco coperto'], [8, 'Difesa coperta']].filter(([p]) => req.positions & p);
+    const s = openSheet(`${infoHTML(req.code)}<h2 class="q">In che posizione?</h2>
+      <div class="list">${P.map(([p, l]) => `<button class="btn" data-o="${p}">${l}</button>`).join('')}</div>`, { tall: true, onClose });
+    s.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => M.answer({ type: 11, position: +b.dataset.o }); });
+    return;
+  }
+  if ((t === 15 || t === 26) && !D.forceList && M.fieldPickable(req)) { D.mode = 'target'; D.tsel = new Set(); refresh(); return; }
+  if (t === 15 || t === 20 || t === 23) return askCards(req, onClose);
+  if (t === 26) return askUnselect(req, onClose);
+  if (t === 140 || t === 141) return askBits(req, onClose);
+  if (t === 142) return askAnnounce(req, onClose);
+  const auto = M.bot(req);        // tipo non gestito: risposta automatica
+  if (auto) M.answer(auto);
+}
+
+function tileHTML(c, i, on) {
+  const D = M.getDuel();
+  const facedown = c.controller !== D.me && ((c.position & 0xA) || [L.DECK, L.HAND, L.EXTRA].includes(c.location));
+  const where = (M.LOC_NAME[c.location] || '') + (c.controller !== D.me ? ' · avv.' : '');
+  const extra = c.amount !== undefined && c.amount > 0 ? ` · ${c.amount & 0xffff}${c.amount >>> 16 ? '/' + (c.amount >>> 16) : ''}` : '';
+  return `<button class="tile${on ? ' on' : ''}" data-i="${i}">${facedown || !c.code ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}
+    <span>${esc(facedown || !c.code ? 'Carta coperta' : M.nameOf(c.code))}</span><small>${esc(where + extra)}</small></button>`;
+}
+function askCards(req, onClose) {
+  const D = M.getDuel(), chosen = new Set(), isSum = req.type === 23, list = req.selects;
+  const valid = () => {
+    const n = chosen.size;
+    if (!isSum) return n >= Math.max(req.min, 1) && n <= req.max;
+    const cards = [...req.selects_must, ...[...chosen].map(i => list[i])];
+    let sums = new Set([0]);
+    for (const c of cards) {
+      const a = c.amount & 0xffff, b = c.amount >>> 16, nx = new Set();
+      for (const s of sums) { nx.add(s + a); if (b) nx.add(s + b); }
+      sums = nx;
+    }
+    if (req.max && (cards.length < req.min || cards.length > req.max)) return false;
+    return req.select_max ? [...sums].some(s => s >= req.amount) : sums.has(req.amount);
+  };
+  const title = D.hint || (isSum ? `Scegli carte per un totale di ${req.amount}` : `Scegli ${req.min === req.max ? req.min : `da ${req.min} a ${req.max}`} carta/e`);
+  const s = openSheet(`<h2>${esc(title)}</h2>
+    ${isSum && req.selects_must.length ? `<p class="muted">Già incluse: ${esc(req.selects_must.map(c => M.nameOf(c.code)).join(', '))}</p>` : ''}
+    <div class="grid"></div>
+    <div class="row">${req.can_cancel ? '<button class="btn" data-cancel>Annulla</button>' : ''}<button class="btn primary" data-ok>Conferma</button></div>`, { tall: true, onClose });
+  const draw = () => {
+    s.querySelector('.grid').innerHTML = list.map((c, i) => tileHTML(c, i, chosen.has(i))).join('');
+    const ok = s.querySelector('[data-ok]');
+    ok.disabled = !valid(); ok.textContent = `Conferma (${chosen.size})`;
+  };
+  s.querySelector('.grid').onclick = e => {
+    const b = e.target.closest('.tile');
+    if (!b) return;
+    const i = +b.dataset.i;
+    if (chosen.has(i)) chosen.delete(i);
+    else { if (!isSum && chosen.size >= req.max) { if (req.max === 1) chosen.clear(); else return; } chosen.add(i); }
+    draw();
+  };
+  s.querySelector('[data-ok]').onclick = () => {
+    const idx = [...chosen].sort((a, b) => a - b);
+    M.answer(req.type === 15 ? { type: 5, indicies: idx } : req.type === 20 ? { type: 12, indicies: idx } : { type: 14, indicies: idx });
+  };
+  const c = s.querySelector('[data-cancel]');
+  if (c) c.onclick = () => M.answer(req.type === 15 ? { type: 5, indicies: null } : { type: 12, indicies: null });
+  draw();
+}
+function askUnselect(req, onClose) {
+  const D = M.getDuel(), all = [...req.select_cards, ...req.unselect_cards];
+  const s = openSheet(`<h2>${esc(D.hint || (req.can_finish ? 'Scegli altre carte o termina' : 'Scegli una carta'))}</h2>
+    <div class="grid">${all.map((c, i) => tileHTML(c, i, i >= req.select_cards.length)).join('')}</div>
+    <div class="row">${req.can_cancel ? '<button class="btn" data-cancel>Annulla</button>' : ''}${req.can_finish ? '<button class="btn primary" data-fin>Fine</button>' : ''}</div>`, { tall: true, onClose });
+  s.querySelector('.grid').onclick = e => { const b = e.target.closest('.tile'); if (b) M.answer({ type: 7, index: +b.dataset.i }); };
+  const f = s.querySelector('[data-fin]'), c = s.querySelector('[data-cancel]');
+  if (f) f.onclick = () => M.answer({ type: 7, index: null });
+  if (c) c.onclick = () => M.answer({ type: 7, index: null });
+}
+function askBits(req, onClose) {
+  const D = M.getDuel(), isRace = req.type === 140, names = isRace ? M.RACES : M.ATTRS;
+  const avail = names.map((n, b) => ({ n, b })).filter(({ b }) => isRace ? (BigInt(req.available) >> BigInt(b)) & 1n : (req.available >> b) & 1);
+  const chosen = new Set();
+  const s = openSheet(`<h2>${esc(D.hint || (isRace ? `Dichiara ${req.count} Tipo/i` : `Dichiara ${req.count} Attributo/i`))}</h2>
+    <div class="list">${avail.map(({ n, b }) => `<button class="btn" data-b="${b}">${n}</button>`).join('')}</div>
+    <div class="row"><button class="btn primary" data-ok disabled>Conferma</button></div>`, { onClose });
+  s.querySelectorAll('[data-b]').forEach(b => {
+    b.onclick = () => {
+      const v = +b.dataset.b;
+      if (chosen.has(v)) chosen.delete(v); else if (chosen.size < req.count) chosen.add(v);
+      b.classList.toggle('primary', chosen.has(v));
+      s.querySelector('[data-ok]').disabled = chosen.size !== req.count;
+    };
+  });
+  s.querySelector('[data-ok]').onclick = () => M.answer(isRace ? { type: 16, races: [...chosen].map(b => 1n << BigInt(b)) } : { type: 17, attributes: [...chosen].map(b => 1 << b) });
+}
+function askAnnounce(req, onClose) {
+  const D = M.getDuel(), E = M.getEngine();
+  const s = openSheet(`<h2>${esc(D.hint || 'Dichiara il nome di una carta')}</h2>
+    <input class="field" id="annQ" placeholder="Nome in inglese…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="list" id="annRes"></div>`, { tall: true, onClose });
+  const inp = s.querySelector('#annQ');
+  inp.oninput = () => {
+    const v = inp.value.trim(), out = [];
+    if (v.length >= 2) {
+      const st = E.stSearch;
+      st.bind(['%' + v.split(/\s+/).join('%') + '%']);
+      while (st.step()) {
+        const ci = M.info(st.get()[0]);
+        let ok = true;
+        try { ok = !req.opcodes || !req.opcodes.length || M.cardMatches(ci.data, req.opcodes); } catch { ok = true; }
+        if (ok) out.push(ci);
+        if (out.length >= 30) break;
+      }
+      st.reset();
+    }
+    s.querySelector('#annRes').innerHTML = out.map(ci => `<button class="opt" data-id="${ci.data.code}"><img src="${M.imgS(ci.data.code)}" alt=""><span><b>${esc(ci.name)}</b></span></button>`).join('');
+    s.querySelectorAll('#annRes [data-id]').forEach(b => { b.onclick = () => M.answer({ type: 18, card: +b.dataset.id }); });
+  };
+  setTimeout(() => inp.focus(), 260);
+}
+
+/* ---------- fine del duello ---------- */
+export function showEnd(won, again, exit) {
+  const D = M.getDuel();
+  const draw = D && D.over && D.over.winner < 0;
+  const el = $('end');
+  el.innerHTML = `<div class="end-box ${draw ? '' : won ? 'won' : 'lost'}"><b>${draw ? 'Pareggio' : won ? 'Hai vinto!' : 'Hai perso'}</b>
+    <small>Turno ${D ? D.turn : ''} · LP ${D ? D.lp[D.me] : ''} a ${D ? D.lp[1 - D.me] : ''}</small>
+    <div class="row"><button class="btn primary" data-again>Rigioca</button><button class="btn" data-exit>Menu</button></div></div>`;
+  el.hidden = false;
+  el.querySelector('[data-again]').onclick = () => { el.hidden = true; again(); };
+  el.querySelector('[data-exit]').onclick = () => { el.hidden = true; exit(); };
+}
