@@ -65,7 +65,7 @@ $('zin').addEventListener('click', () => S.zoomBy(1.35));
 $('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 
 /* ---------- schermata iniziale ---------- */
-const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random') };
+const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random'), quality: opt('quality', 'auto') };
 document.querySelectorAll('#menu [data-opt]').forEach(group => {
   const name = group.dataset.opt;
   const sync = () => group.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
@@ -75,6 +75,11 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
 // il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
 initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
+// qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
+S.setQuality(choices.quality);
+const qInfo = () => { const q = S.qualityInfo(); $('qinfo').textContent = q.mode === 'auto' ? `· ora ${q.level}` : ''; };
+document.querySelector('#menu [data-opt=quality]').addEventListener('click', () => { S.setQuality(choices.quality); qInfo(); });
+qInfo();
 $('play').addEventListener('click', () => play());
 $('offline').addEventListener('click', () => prepareOffline());
 
@@ -139,6 +144,7 @@ function start(cfg) {
 }
 function again() { if (lastCfg) start(lastCfg); }
 function toMenu() {
+  qInfo();
   UIx.dismissSheet();
   M.endDuel();
   V.clearAll();
