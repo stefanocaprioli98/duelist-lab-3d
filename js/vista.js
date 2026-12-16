@@ -76,6 +76,9 @@ export function clearAll() {
   fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0;
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
+  fin = null; cine(false); $('stage').classList.remove('ko'); S.setSpeed(1);
+  for (const m of locks.values()) { S.get().scene.remove(m); m.material.dispose(); }
+  locks.clear();
 }
 
 /* ---------- gancio render del motore ---------- */
@@ -536,6 +539,7 @@ async function doAttack(f) {
   const t = f.tkey && shown.get(f.tkey);
   const to = t && t.holo ? t.holo.base.clone() : f.tkey ? new THREE.Vector3(...(() => { const [x, z] = posOf(f.tkey); return [x, 0.6, z]; })()) : new THREE.Vector3(0, 1.1, -s * 3.0);
   const dir = to.clone().sub(h.base).normalize();
+  if (f.lethal) await finisherIntro(o, h, f);
   if (f.tkey) { const [x, z] = posOf(f.tkey); S.reticle(x, z, [1, 0.35, 0.4], 1.4); }
   h.hold = true;
   await S.tween(0.3, k => { h.off.copy(dir).multiplyScalar(-0.35 * S.easeOut(k)); h.mat.uniforms.uFlick.value = 0.4 * k; });
@@ -543,6 +547,7 @@ async function doAttack(f) {
 }
 async function doStrike() {
   if (!atk) return;
+  if (fin && !fin.struck) return finisherStrike();
   const { h, to, dir } = atk;
   const from = h.base.clone(), start = h.off.clone(), end = to.clone().sub(from).sub(dir.clone().multiplyScalar(0.55));
   S.punch((from.x + to.x) / 2, (from.z + to.z) / 2, 0.84, 0.25);
@@ -554,6 +559,7 @@ async function doStrike() {
   await atkBack();
 }
 async function atkBack() {
+  if (fin && !fin.struck) endFin();
   if (!atk) return;
   const { h } = atk; atk = null;
   const back = h.off.clone();
@@ -564,6 +570,7 @@ async function atkBack() {
 /* ---------- Life Points ---------- */
 async function lpChange(lp) {
   const jobs = [];
+  let ko = -1;
   for (const p of [0, 1]) {
     const from = lpShown[p], to = lp[p];
     if (from === to) continue;
@@ -584,10 +591,104 @@ async function lpChange(lp) {
     } else S.burst(0, 0.5, s * 1.6, 40, [0.45, 1, 0.65], 1.2, 1.4);
     const lpEl = $(p === me ? 'lpMe' : 'lpOpp');
     lpEl.classList.remove('hit'); void lpEl.offsetWidth; if (!heal) { lpEl.classList.add('hit'); setTimeout(() => lpEl.classList.remove('hit'), 700); }
-    jobs.push(S.tween(0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
+    jobs.push(S.tween(to <= 0 ? 1.1 : 0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
+    if (to <= 0 && from > 0) ko = p;
   }
   await Promise.all(jobs);
+  if (ko >= 0) await finalKO(ko);
+  else if (fin && fin.struck && jobs.length) endFin();   // danno arrivato ma non letale: si chiude la scena
 }
+/* ---------- colpo finale cinematico ----------
+   1) preparazione: bande nere, interfaccia nascosta, telecamera sul mostro, energia che converge, scritta COLPO FINALE
+   2) colpo: rallentatore, scia, impatto con lampo bianco, onde d'urto e fermo immagine
+   3) K.O.: i Life Points scendono a 0, il campo perde colore, scritta VITTORIA o SCONFITTA */
+let fin = null;
+function cine(on) {
+  const g = $('game');
+  if (!g) return;
+  g.classList.toggle('cine', on);
+}
+function cineTitle(html, cls, ms) {
+  const el = document.createElement('div');
+  el.className = 'ctitle ' + cls; el.innerHTML = html;
+  $('stage').appendChild(el);
+  if (ms) setTimeout(() => el.remove(), ms);
+  return el;
+}
+async function finisherIntro(o, h, f) {
+  const mine = f.attacker === me, [x, z] = posOf(f.key), tint = h.tint;
+  fin = { mine, h, glow0: h.glow.material.opacity };
+  cine(true);
+  const card = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]];
+  cineTitle(`<small>${mine ? 'Il tuo' : "L'avversario sferra il"}</small><b>COLPO FINALE</b><em>${esc(M.nameOf(o.code))}${card && card.attack != null ? ` · ATK ${card.attack}` : ''}</em>`, mine ? 'fin mine' : 'fin opp', 2300);
+  S.focusTo(x, z, 0.52, 0.7);
+  S.magicCircle(x, z, tint, 2.1);
+  S.converge(h.base.x, h.base.y, h.base.z, tint, 1.3);
+  await S.tween(1.5, k => {
+    h.mat.uniforms.uFlick.value = 0.25 * k;
+    h.glow.material.opacity = fin.glow0 * (1 + k * 2.2);
+    if (Math.random() < 0.25) S.shake(0.02 + 0.05 * k);
+  });
+  S.ring(x, z, tint, 3.2); S.ring(x, z, S.mixWhite(tint, 0.5), 2.2); S.flash(0.45); S.shake(0.15);
+  S.burst(h.base.x, h.base.y, h.base.z, 90, S.mixWhite(tint, 0.4), 2.2, 1);
+  cine(false);   // le finestre di risposta (catene, Enhanced) devono restare usabili
+}
+async function finisherStrike() {
+  fin.struck = true;
+  cine(true);
+  const { h, to, dir } = atk, tint = h.tint;
+  const from = h.base.clone(), start = h.off.clone(), end = to.clone().sub(from).sub(dir.clone().multiplyScalar(0.55));
+  S.focusTo((from.x + to.x) / 2, (from.z + to.z) / 2, 0.62, 0.35);
+  const sp = S.getSpeed();
+  S.setSpeed(sp * 0.3);   // rallentatore
+  await S.tween(0.26, k => {
+    h.off.lerpVectors(start, end, S.easeIn(k));
+    for (let i = 0; i < 3; i++) S.emit(from.x + h.off.x + (Math.random() - 0.5) * 0.3, from.y + h.off.y - 0.2 + (Math.random() - 0.5) * 0.4, from.z + h.off.z, 0, 0.3, 0, 0.7, S.mixWhite(tint, Math.random() * 0.5));
+  });
+  S.setSpeed(sp);
+  const hit = from.clone().add(h.off);
+  S.flash(1.6); S.shake(0.8);
+  whiteout();
+  S.burst(hit.x, hit.y, hit.z, 320, S.mixWhite(tint, 0.3), 4.2, 1);
+  S.burst(hit.x, hit.y, hit.z, 160, [1, 0.95, 0.8], 2.6, 1.3);
+  S.shockwave(hit.x, hit.z, tint, 11, 1.2);
+  S.shockwave(hit.x, hit.z, [1, 1, 1], 7, 0.8, 0.08);
+  setTimeout(() => S.shockwave(hit.x, hit.z, [1, 0.35, 0.4], 14, 1.5, 0.12), 120);
+  S.skyPillar(hit.x, hit.z, S.mixWhite(tint, 0.3));
+  if (atk.tkey) { const t = shown.get(atk.tkey); if (t && t.holo) t.holo.mat.uniforms.uFlick.value = 1; }
+  await S.hitStop(260);
+  h.glow.material.opacity = fin.glow0;
+  // se i Life Points non arrivano (danno ridotto o annullato) la scena si chiude da sola
+  const f0 = fin; setTimeout(() => { if (fin === f0 && !fin.ko) endFin(); }, 6000);
+  await atkBack();
+}
+function whiteout() {
+  const w = document.createElement('div');
+  w.className = 'whiteout';
+  $('stage').appendChild(w); setTimeout(() => w.remove(), 900);
+}
+function endFin() {
+  if (!fin) return;
+  if (fin.h && fin.h.glow) fin.h.glow.material.opacity = fin.glow0;
+  fin = null;
+  cine(false);
+  S.focusRelease(0.8);
+}
+async function finalKO(loser) {
+  const won = loser !== me;
+  if (fin) fin.ko = true; else fin = { ko: true };
+  cine(true);
+  $('stage').classList.add('ko');
+  S.focusRelease(2.2);
+  const sp = S.getSpeed(); S.setSpeed(sp * 0.45);
+  cineTitle(`<b>${won ? 'VITTORIA' : 'SCONFITTA'}</b><em>${won ? "Life Points dell'avversario a 0" : 'I tuoi Life Points sono a 0'}</em>`, 'ko ' + (won ? 'won' : 'lost'), 3200);
+  if (won && !S.reduce) for (let i = 0; i < 6; i++) setTimeout(() => S.burst((Math.random() - 0.5) * 6, 0.3, (Math.random() - 0.5) * 4, 70, [[1, 0.85, 0.35], [0.5, 0.85, 1], [1, 1, 1]][i % 3], 3, 1.6), 250 + i * 260);
+  await S.wait(1.1);   // a velocità ridotta: circa 2,4 secondi veri
+  S.setSpeed(sp);
+  fin = null;
+  cine(false);
+}
+
 /* lampo rosso ai bordi dello schermo quando si subiscono danni */
 function hurt(k) {
   const v = document.createElement('div');

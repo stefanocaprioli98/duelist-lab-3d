@@ -1162,6 +1162,46 @@ export async function punch(x, z, k = 0.8, hold = 0.5) {
   if (tok !== focTok) return;
   await tween(0.55, e => { if (tok === focTok) foc.b = 1 - easeIO(e); });
 }
+/* ---------- colpo finale ---------- */
+/* inquadratura tenuta: la telecamera va verso (x, z) e resta lì finché non si chiama focusRelease() */
+export function focusTo(x, z, k = 0.6, dur = 0.5) {
+  if (reduce) return Promise.resolve();
+  const tok = ++focTok, s = { x: foc.x, z: foc.z, k: foc.k, b: foc.b };
+  if (s.b < 0.01) { s.x = x * 0.7; s.z = z; s.k = k; }
+  return tween(dur, e => {
+    if (tok !== focTok) return;
+    const q = easeIO(e);
+    foc.x = s.x + (x * 0.7 - s.x) * q; foc.z = s.z + (z - s.z) * q; foc.k = s.k + (k - s.k) * q; foc.b = s.b + (1 - s.b) * q;
+  });
+}
+export function focusRelease(dur = 0.7) {
+  const tok = ++focTok, b0 = foc.b;
+  return tween(dur, e => { if (tok === focTok) foc.b = b0 * (1 - easeIO(e)); });
+}
+/* energia che converge su un punto: scintille che arrivano da tutte le direzioni */
+export function converge(x, y, z, tint, dur = 1.2, n = 260) {
+  if (reduce) return;
+  const N = Math.round(n * partsK());
+  for (let i = 0; i < N; i++) {
+    const life = 0.35 + Math.random() * 0.3, a = Math.random() * Math.PI * 2, el = (Math.random() - 0.3) * 1.2, r = 1.5 + Math.random() * 1.5;
+    const dx = Math.cos(a) * Math.cos(el) * r, dy = Math.sin(el) * r * 0.7, dz = Math.sin(a) * Math.cos(el) * r;
+    tween(0.001, () => emit(x + dx, y + dy, z + dz, -dx / life, -dy / life, -dz / life, life, mixWhite(tint, Math.random() * 0.6)), Math.random() * dur * 0.85);
+  }
+}
+/* onda d'urto: anello piatto che si allarga su tutto il tavolo */
+export function shockwave(x, z, tint, size = 9, dur = 1.1, width = 0.2) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.5 - width, 0.5, 96), fxMat(mixWhite(tint, 0.35)));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z);
+  return temp(m, dur, k => { m.scale.setScalar(0.3 + size * easeOut(k)); m.material.opacity = (1 - k) ** 1.4; });
+}
+/* fermo immagine dell'impatto: la scena quasi si ferma per qualche istante (tempo reale) */
+export function hitStop(ms = 240) {
+  if (reduce) return Promise.resolve();
+  const s0 = speed; speed = s0 * 0.03;
+  return new Promise(r => setTimeout(() => { speed = s0; r(); }, ms));
+}
+export const getSpeed = () => speed;
+
 /* punto davanti alla telecamera: nx, ny da -1 a 1 sullo schermo, dist dalla telecamera */
 export function camPoint(nx, ny, dist) {
   const v = new THREE.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize();

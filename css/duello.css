@@ -278,3 +278,35 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 .lp b.hit{animation:lphit .45s ease-out;color:#ff7a8a}
 @keyframes lphit{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 @media (prefers-reduced-motion:reduce){.dmg{animation:rise 1.4s ease-out forwards}.hurt{animation:none;opacity:.4}}
+
+/* ---------- colpo finale cinematico ---------- */
+/* bande nere da cinema e interfaccia che sparisce */
+#game::before,#game::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:8;pointer-events:none;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+#game::before{top:0}#game::after{bottom:0}
+#game.cine::before,#game.cine::after{height:11vh}
+#game #top,#game .tools,#game #bottom,#game #chain,#game #stats{transition:opacity .35s}
+#game.cine #top,#game.cine .tools,#game.cine #bottom,#game.cine #chain,#game.cine #stats{opacity:0;pointer-events:none}
+/* scritte */
+.ctitle{position:absolute;z-index:9;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;font-family:"Chakra Petch",sans-serif}
+.ctitle b{display:block;font-weight:700;letter-spacing:.08em;line-height:1}
+.ctitle small,.ctitle em{display:block;font-style:normal;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#e8eefc;opacity:.9}
+.ctitle.fin{top:21%;animation:finIn 2.3s ease-out forwards}
+.ctitle.fin b{font-size:44px;background:linear-gradient(100deg,#fff 0%,#ffe29a 35%,#ff9a3c 60%,#fff 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 14px rgba(255,170,60,.8));animation:finShine 1.2s linear .2s 2}
+.ctitle.fin.opp b{background-image:linear-gradient(100deg,#fff 0%,#ff9aa8 35%,#ff3b55 60%,#fff 100%);filter:drop-shadow(0 0 14px rgba(255,60,80,.85))}
+.ctitle.fin::before{content:"";position:absolute;left:-10%;right:-10%;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:finSlash .5s ease-out both}
+@keyframes finIn{0%{opacity:0;transform:translateY(-50%) scale(1.6) skewX(-12deg)}12%{opacity:1;transform:translateY(-50%) scale(1) skewX(-6deg)}80%{opacity:1;transform:translateY(-50%) scale(1.04) skewX(-6deg)}100%{opacity:0;transform:translateY(-50%) scale(1.1) skewX(-6deg)}}
+@keyframes finShine{to{background-position:-220% 0}}
+@keyframes finSlash{from{transform:scaleX(0)}to{transform:scaleX(1);opacity:0}}
+.ctitle.ko{animation:koIn 3.2s ease-out forwards}
+.ctitle.ko b{font-size:58px;letter-spacing:.14em}
+.ctitle.ko.won b{color:#ffe7a3;text-shadow:0 0 18px rgba(255,190,70,.95),0 0 46px rgba(255,140,40,.6)}
+.ctitle.ko.lost b{color:#ffb0ba;text-shadow:0 0 18px rgba(255,50,70,.95),0 0 46px rgba(160,0,30,.6)}
+.ctitle.ko em{margin-top:10px}
+@keyframes koIn{0%{opacity:0;transform:translateY(-50%) scale(2.4);letter-spacing:.6em}14%{opacity:1;transform:translateY(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-50%) scale(.96)}}
+/* lampo bianco dell'impatto e campo che perde colore al K.O. */
+.whiteout{position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(circle at 50% 50%,#fff 0%,rgba(255,255,255,.85) 40%,rgba(255,240,220,.4) 100%);animation:wout .9s ease-out forwards}
+@keyframes wout{0%{opacity:1}100%{opacity:0}}
+#c{transition:filter 1.6s ease}
+#stage.ko #c{filter:saturate(.25) contrast(1.1) brightness(.85)}
+@media (prefers-reduced-motion:reduce){.ctitle.fin,.ctitle.ko{animation-duration:1.6s}.whiteout{animation-duration:.3s}}
