@@ -296,10 +296,10 @@ void main(){
 }`;
 /* Magia Terreno proiettata sul tavolo */
 const FF = `
-uniform sampler2D map; uniform vec3 uTint; uniform float uTime, uAlpha;
+uniform sampler2D map; uniform vec3 uTint; uniform float uTime, uAlpha, uSquash;
 varying vec2 vUv;
 void main(){
-  vec2 uv = vUv; uv.y = .5 + (uv.y-.5)*.42 + sin(uTime*.15)*.04;
+  vec2 uv = vUv; uv.y = .5 + (uv.y-.5)*uSquash + sin(uTime*.15)*.04;
   vec3 c = texture2D(map, uv).rgb;
   vec2 q = abs(vUv-.5)*2.;
   // Magia Terreno ben visibile: colori veri un po' più accesi, bordi sfumati solo all'esterno
@@ -408,18 +408,19 @@ export function setHoloDim(h, def) {
 /* Magia Terreno proiettata sulla metà del tavolo di chi la controlla */
 /* una per metà campo: con le regole attuali ognuno ha la sua (side 1 = tu, -1 = avversario; senza side si tolgono tutte e due) */
 const fieldProj = { 1: null, '-1': null };
-export function setFieldProjection(art, tint, side) {
+/* full: Edison, una Magia Terreno sola per tutti e due → si proietta su tutto il tavolo */
+export function setFieldProjection(art, tint, side, full = false) {
   for (const s of side ? [side] : [1, -1]) {
     const f = fieldProj[s];
     if (f) { scene.remove(f.m); f.m.material.dispose(); f.m.geometry.dispose(); fieldProj[s] = null; }
   }
   if (!art) return;
-  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: art }, uTint: { value: new THREE.Color(...tint) }, uTime: { value: 0 }, uAlpha: { value: 0 } }, vertexShader: BV, fragmentShader: FF, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.4), mat);
-  m.rotation.x = -Math.PI / 2; if (side < 0) m.rotation.z = Math.PI;
-  m.position.set(0, 0.006, side * 1.75);
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: art }, uTint: { value: new THREE.Color(...tint) }, uTime: { value: 0 }, uAlpha: { value: 0 }, uSquash: { value: full ? 0.84 : 0.42 } }, vertexShader: BV, fragmentShader: FF, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(8.2, full ? 6.8 : 3.4), mat);
+  m.rotation.x = -Math.PI / 2; if (side < 0) m.rotation.z = Math.PI;   // dritta per chi la controlla
+  m.position.set(0, 0.006, full ? 0 : side * 1.75);
   scene.add(m);
-  fieldProj[side] = { m, mat, tint, side };
+  fieldProj[side] = { m, mat, tint, side, full };
   tween(1.2, k => { mat.uniforms.uAlpha.value = k; });
 }
 
@@ -892,7 +893,7 @@ function frame() {
   }
   for (const fp of [fieldProj[1], fieldProj[-1]]) if (fp) {
     fp.mat.uniforms.uTime.value = now;
-    if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint);
+    if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.full ? (Math.random() - 0.5) * 6.4 : fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint);
   }
   for (const f of frameHooks) f(now, dt);
   stepParts(dt);
