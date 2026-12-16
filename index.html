@@ -20,8 +20,8 @@
   <!-- schermata iniziale -->
   <section id="menu" class="screen">
     <div class="menu-box">
-      <p class="kicker">Duelist Lab 3D · v0.6.7</p>
-      <h1>Duello olografico</h1>
+      <p class="kicker">Duelist Lab 3D · v0.7.1</p>
+      <h1>Scegli i deck</h1>
       <div id="decks" class="decks"></div>
       <div class="mopt"><span>Regole</span><div class="seg" data-opt="rules"><button data-v="edison">Edison (2010)</button><button data-v="modern">Attuali</button></div></div>
       <div class="mopt"><span>Modalità</span><div class="seg" data-opt="mode"><button data-v="normal">Normale</button><button data-v="test">🧪 Test mani</button><button data-v="sandbox">🔬 Sperimentale</button></div><p class="small muted" id="modeinfo"></p></div>
@@ -57,7 +57,10 @@
     <div id="stats"></div>
     <div id="chain"></div>
     <div id="thinking" hidden><i class="spin"></i> La CPU ci pensa…</div>
-    <div class="tools"><button id="zin" class="ico" aria-label="Ingrandisci il campo" title="Ingrandisci">+</button><button id="zout" class="ico" aria-label="Rimpicciolisci il campo" title="Rimpicciolisci">−</button><button id="view" class="ico" aria-label="Rimetti la visuale" title="Rimetti la visuale">⟲</button><button id="quit" class="ico" aria-label="Esci dal duello" title="Esci">✕</button></div>
+    <div class="tools"><button id="zin" class="ico" aria-label="Ingrandisci il campo" title="Ingrandisci">+</button><button id="zout" class="ico" aria-label="Rimpicciolisci il campo" title="Rimpicciolisci">−</button><button id="view" class="ico" aria-label="Rimetti la visuale" title="Rimetti la visuale">⟲</button><button id="hist" class="ico" aria-label="Cronologia del duello" title="Cronologia">🕒</button><button id="quit" class="ico" aria-label="Esci dal duello" title="Esci">✕</button></div>
+    <div id="histp" hidden role="dialog" aria-label="Cronologia del duello">
+      <div class="hp-box"><div class="hp-head"><b>🕒 Cronologia</b><button id="histx" class="ico" aria-label="Chiudi">✕</button></div><div id="histl"></div></div>
+    </div>
     <footer id="bottom">
       <div id="bpbox" hidden></div>
       <div id="bar"></div>

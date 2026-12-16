@@ -2,24 +2,28 @@
    Duelist Lab 3D · TEXTURE DELLE CARTE
    YGOPRODeck non permette al browser di usare le sue immagini in WebGL (mancano gli header CORS),
    quindi sul tavolo 3D si usano solo immagini dello stesso sito:
-   - img/art: le illustrazioni di tutte le carte, scaricate dall'automazione che pubblica il sito (non stanno nella repo);
+   - img/card: le carte intere (WebP compresso) e img/art: le illustrazioni di tutte le carte,
+     scaricate dall'automazione che pubblica il sito (non stanno nella repo);
    - assets/cards e assets/art: poche carte salvate nella repo (deck di prova e demo), con la carta intera.
-   Faccia sul tavolo: la carta intera se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF)
+   Faccia sul tavolo: la carta intera (identica a quella vera) se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF)
    con l'illustrazione vera dentro, appena arriva. Nell'interfaccia (mano, finestre) si usano le immagini di YGOPRODeck con <img>.
    ============================================================ */
 import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
 
 const T = M.T;
-let avail = new Set(), siteArt = new Set();
+let avail = new Set(), siteArt = new Set(), siteCard = new Set();
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => (j && j.art) || []).then(a => { siteArt = new Set(a); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); })
 ]);
 // se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
 const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.jpg`, import.meta.url).href
   : avail.has(id) ? new URL(`../assets/art/${id}.jpg`, import.meta.url).href : null;
+/* carta intera messa online dall'automazione (WebP compresso): la faccia sul tavolo identica a quella vera */
+const cardUrl = id => siteCard.has(id) ? new URL(`../img/card/${id}.webp`, import.meta.url).href : null;
+export const cardUrlOf = code => cardUrl(realId(code));
 /* controllo per il menu: quante illustrazioni conosce l'app e se una si carica davvero */
 export async function artCheck() {
   await ready;
@@ -69,11 +73,37 @@ function wrap(g, text, x, y, maxW, lh, maxLines) {
 }
 
 /* faccia disegnata: si usa finché non arriva l'immagine vera, o al suo posto */
+// la tela è il doppio (512×744, nitida anche da vicino con lo zoom); si disegna in coordinate 256×372
+const FK = 2;
 function drawFace(code, img) {
-  return canvasTex(256, 372, (g, w, h) => paintFace(g, w, h, code, img));
+  return canvasTex(256 * FK, 372 * FK, g => paintFace(g, 256, 372, code, img));
+}
+/* testo che entra in una riga: il carattere si rimpicciolisce finché serve */
+function fitLine(g, text, x, y, maxW, size, min, weight = 700, fam = 'Inter,sans-serif') {
+  let s = size;
+  do { g.font = `${weight} ${s}px ${fam}`; if (g.measureText(text).width <= maxW) break; s -= 0.5; } while (s > min);
+  g.fillText(text, x, y, maxW);
+}
+/* paragrafo che entra nel riquadro: il carattere si rimpicciolisce finché tutte le righe ci stanno */
+function fitPara(g, text, x, y, maxW, maxH, size, min) {
+  const words = String(text).split(/\s+/);
+  for (let s = size; s >= min; s -= 0.5) {
+    g.font = `400 ${s}px Inter,sans-serif`;
+    const lh = s * 1.17, lines = [];
+    let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line);
+    if (lines.length * lh <= maxH || s - 0.5 < min) {
+      const n = Math.min(lines.length, Math.floor(maxH / lh));
+      for (let i = 0; i < n; i++) g.fillText(i === n - 1 && n < lines.length ? lines[i] + '…' : lines[i], x, y + i * lh);
+      return;
+    }
+  }
 }
 function paintFace(g, w, h, code, img) {
   const ci = M.info(code);
+  // si ridisegna sulla stessa tela quando arriva l'illustrazione: allineamenti azzerati (prima il nome dei mostri usciva tagliato a sinistra)
+  g.setTransform(FK, 0, 0, FK, 0, 0); g.textAlign = 'left'; g.textBaseline = 'top';
   {
     const t = ci ? ci.data.type : 0, [a, b] = frameColor(t), tint = tintOf(code);
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, a); gr.addColorStop(1, b);
@@ -81,8 +111,8 @@ function paintFace(g, w, h, code, img) {
     g.fillStyle = gr; rr(g, 6, 6, w - 12, h - 12, 8); g.fill();
     const dark = (t & T.XYZ) && !(t & T.SPELL);
     g.fillStyle = dark ? '#eee' : '#14110b';
-    g.font = '700 21px Inter,sans-serif'; g.textBaseline = 'top';
-    wrap(g, ci ? ci.name : 'Carta', 16, 14, w - 32, 22, 2);
+    g.textBaseline = 'top';
+    fitLine(g, ci ? ci.name : 'Carta', 16, 18, w - 32 - ((t & T.MONSTER) ? 0 : 0), 20, 10);
     // illustrazione: sfumatura del colore dell'Attributo con un cerchio di luce
     const ix = 22, iy = 64, iw = w - 44, ih = 172;
     const ag = g.createRadialGradient(w / 2, iy + ih / 2, 8, w / 2, iy + ih / 2, ih * 0.75);
@@ -102,9 +132,16 @@ function paintFace(g, w, h, code, img) {
       g.fillStyle = dark ? '#ffd27a' : '#7a1d10'; g.font = '700 17px Inter,sans-serif'; g.textAlign = 'right';
       g.fillText(mark, w - 18, 44); g.textAlign = 'left';
     }
+    if (ci && (t & (T.SPELL | T.TRAP))) {
+      // tipo della Magia/Trappola, come sulle carte vere: [Carta Magia ∙ Rapida]
+      const sub = t & 0x10000 ? ' ∙ Rapida' : t & 0x20000 ? ' ∙ Continua' : t & 0x40000 ? ' ∙ Equipaggiamento' : t & 0x80000 ? ' ∙ Terreno' : t & 0x100000 ? ' ∙ Contro' : t & T.RITUAL ? ' ∙ Rituale' : '';
+      g.fillStyle = '#14110b'; g.textAlign = 'right';
+      fitLine(g, `[${t & T.SPELL ? 'Carta Magia' : 'Carta Trappola'}${sub}]`, w - 18, 44, w - 40, 13, 8);
+      g.textAlign = 'left';
+    }
     g.fillStyle = 'rgba(245,238,220,.94)'; g.fillRect(18, 246, w - 36, 108);
-    g.fillStyle = '#1b160e'; g.font = '400 12px Inter,sans-serif';
-    wrap(g, ci ? ci.desc.replace(/\s+/g, ' ') : '', 24, 252, w - 48, 14, (t & T.MONSTER) ? 5 : 7);
+    g.fillStyle = '#1b160e';
+    fitPara(g, ci ? ci.desc.replace(/\s+/g, ' ') : '', 24, 251, w - 48, (t & T.MONSTER) ? 74 : 98, 11.5, 6.5);
     if (ci && (t & T.MONSTER)) {
       g.font = '700 17px "Chakra Petch",sans-serif'; g.textAlign = 'right';
       g.fillText(t & T.LINK ? `ATK/${ci.data.attack}` : `ATK/${ci.data.attack}  DEF/${ci.data.defense}`, w - 24, 330);
@@ -137,14 +174,17 @@ export function faceTex(code) {
   code = +code;
   if (!code) return null;
   if (faces.has(code)) return faces.get(code);
-  const t = drawFace(code), id = realId(code), au = artUrl(id);
-  if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
-  else if (au) {
+  const t = drawFace(code), id = realId(code), au = artUrl(id), cu = cardUrl(id);
+  const framed = () => {
+    if (!au) return;
     // cornice disegnata con l'illustrazione vera: stessa tela, si ridisegna quando l'immagine arriva
     const im = new Image();
-    im.onload = () => { const c = t.image; paintFace(c.getContext('2d'), c.width, c.height, code, im); t.needsUpdate = true; };
+    im.onload = () => { const c = t.image; if (c.getContext) { paintFace(c.getContext('2d'), 256, 372, code, im); t.needsUpdate = true; } };
     im.src = au;
-  }
+  };
+  if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
+  else if (cu) loader.load(cu, x => { t.dispose(); t.image = x.image; t.needsUpdate = true; x.dispose(); }, undefined, framed);   // se la carta intera non arriva: cornice disegnata
+  else framed();
   faces.set(code, t);
   return t;
 }

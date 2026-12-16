@@ -246,3 +246,17 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 #chain .link.neg{border-color:rgba(170,225,255,.95);background:linear-gradient(90deg,rgba(150,210,255,.35),var(--panel));opacity:.8}
 #chain .link.neg span{text-decoration:line-through;text-decoration-color:#bfe8ff;text-decoration-thickness:2px}
 #chain .link.neg i{position:relative}#chain .link.neg i::after{content:'❄';position:absolute;inset:0;display:grid;place-items:center;color:#e8f7ff;background:rgba(80,160,230,.9);border-radius:inherit;font-style:normal}
+/* cronologia del duello */
+#histp{position:absolute;inset:0;z-index:7;background:rgba(3,5,12,.6);display:flex;align-items:flex-end;justify-content:center}
+#histp .hp-box{width:min(520px,100%);max-height:78dvh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + var(--safe-b));animation:pop .2s ease-out}
+#histp .hp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#histp .hp-head b{font:700 18px "Chakra Petch",sans-serif}
+#histl{overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:14px;line-height:1.35}
+#histl h4{margin:12px 0 4px;padding:3px 8px;border-radius:6px;font:700 14px "Chakra Petch",sans-serif;background:rgba(60,120,230,.3)}
+#histl h4.opp{background:rgba(200,50,90,.3)}
+#histl p{margin:0;padding:3px 8px;border-left:2px solid transparent}
+#histl p.chain{border-left-color:#ff7ac8;color:#ffd3ec}
+#histl p.dmg{color:#ff9a9a}
+#histl p.atk{color:#ffd07a}
+#histl p.big{font-weight:700;font-size:16px}
+#histl p.bpstep,#histl p.dim{color:var(--dim);font-size:12px}

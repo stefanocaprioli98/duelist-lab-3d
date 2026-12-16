@@ -6,7 +6,7 @@ import * as M from '../core/motore.js';
 import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
-import { ready as imagesReady, artUrlOf, artCheck } from './carte.js';
+import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked } from './menu.js';
@@ -159,9 +159,9 @@ async function prepareOffline() {
     // illustrazioni per il tavolo 3D (dallo stesso sito): le salva il service worker
     await imagesReady;
     await fetch('img/elenco.json').catch(() => {});   // lo salva il service worker: serve per sapere quali illustrazioni ci sono
-    const arts = [...new Set(decks.flatMap(d => d.cards))].map(artUrlOf).filter(Boolean);
+    const codes = [...new Set(decks.flatMap(d => d.cards))], arts = [...codes.map(artUrlOf), ...codes.map(cardUrlOf)].filter(Boolean);   // illustrazioni e carte intere
     for (let i = 0; i < arts.length; i += 8) {
-      progress(`Illustrazioni per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
+      progress(`Immagini per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
       await Promise.all(arts.slice(i, i + 8).map(u => fetch(u).catch(() => {})));
     }
     log.innerHTML = `<div>Pronto: ${r.cards} carte salvate su questo dispositivo.</div>` +
@@ -184,6 +184,7 @@ function start(cfg) {
 }
 function again() { if (lastCfg) start(lastCfg); }
 function toMenu() {
+  $('histp').hidden = true; clearInterval(histTimer);
   qInfo();
   UIx.dismissSheet();
   M.endDuel();
@@ -192,6 +193,28 @@ function toMenu() {
   $('menu').hidden = false;
 }
 $('quit').addEventListener('click', () => { if (confirm('Uscire dal duello?')) toMenu(); });
+/* cronologia: tutto quello che è successo nel duello, turno per turno (si aggiorna da sola mentre è aperta) */
+let histTimer = 0, histN = -1;
+function histRender() {
+  const D = M.getDuel(), el = $('histl');
+  if (!D) return;
+  if (D.log.length === histN) return;
+  const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  histN = D.log.length;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  el.innerHTML = D.log.length ? D.log.map(l => l.cls === 'turn'
+    ? `<h4 class="${/· Tu$/.test(l.text) ? 'mine' : 'opp'}">${esc(l.text)}</h4>`
+    : `<p class="${l.cls || ''}">${esc(l.text.trim())}</p>`).join('') : '<p class="dim">Non è ancora successo niente.</p>';
+  if (atEnd || histN === D.log.length && !el.dataset.seen) { el.scrollTop = el.scrollHeight; el.dataset.seen = '1'; }
+}
+$('hist').addEventListener('click', () => {
+  histN = -1; delete $('histl').dataset.seen;
+  $('histp').hidden = false; histRender();
+  clearInterval(histTimer); histTimer = setInterval(histRender, 500);
+});
+const histClose = () => { $('histp').hidden = true; clearInterval(histTimer); };
+$('histx').addEventListener('click', histClose);
+$('histp').addEventListener('click', e => { if (e.target.id === 'histp') histClose(); });
 
 /* uso offline: service worker con cache tutte "dl3d-" (vedi sw.js) */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

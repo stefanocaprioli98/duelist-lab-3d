@@ -7,7 +7,7 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '0.6.7';   // uguale a APP_VERSION in config.js
+const VERSION = '0.7.1';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'css/duello.css',
@@ -68,7 +68,7 @@ self.addEventListener('fetch', e => {
   else if (url.hostname === 'db.ygoprodeck.com') e.respondWith(networkFirst(req, API_CACHE, 8000, () => fetch(req)));
   else if (url.origin === scope.origin && url.pathname.startsWith(scope.pathname)) {
     // immagini delle carte (assets/ nella repo, img/ messe online dall'automazione): non cambiano
-    if (/^(assets|img)\//.test(url.pathname.slice(scope.pathname.length)) && /\.jpg$/.test(url.pathname)) e.respondWith(cacheFirst(req, IMG_CACHE));
+    if (/^(assets|img)\//.test(url.pathname.slice(scope.pathname.length)) && /\.(jpg|webp)$/.test(url.pathname)) e.respondWith(cacheFirst(req, IMG_CACHE));
     else e.respondWith(networkFirst(req, SHELL_CACHE, 3500, () => fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })));
   }
   // tutto il resto (Firebase per leggere i deck, ecc.) va direttamente in rete
