@@ -925,8 +925,8 @@ function onMsg(m) {
       if ((D.chainMax || 0) >= 2 && link) D.fx.push({ kind: 'resolve', n: m.chain_size, code: link.code, key: link.key, mine: link.mine, total: D.chainMax });
       break;
     }
-    case 73: D.fx.push({ kind: 'resolved', n: m.chain_size }); (D.solvedDone || (D.solvedDone = new Set())).add(m.chain_size); D.solved = Math.max(D.solved || 0, m.chain_size); break;
-    case 74: D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' }); break;
+    case 73: D.solving = 0; D.fx.push({ kind: 'resolved', n: m.chain_size }); (D.solvedDone || (D.solvedDone = new Set())).add(m.chain_size); D.solved = Math.max(D.solved || 0, m.chain_size); break;
+    case 74: D.solving = 0; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' }); break;
     case 40: D.oppEvent = D.meEvent = false; D.atkBy = null; D.turn++; D.tp = m.player; log(`Turno ${D.turn} · ${who(m.player)}`, 'turn'); D.fx.push({ kind: 'sound', name: 'turn' }); D.fx.push({ kind: 'banner', turn: D.turn, mine: m.player === D.me }); break;
     case 41:
       if (D.atkPose || D.fx.some(f => f.kind === 'attack')) D.fx.push({ kind: 'atkcancel' });   // fase finita: niente colpo in sospeso
@@ -970,14 +970,14 @@ function onMsg(m) {
     case 75: case 76: {
       const link = D.chainLinks[m.chain_size];
       log(`  …${link ? nameOf(link.code) + ': ' : ''}${m.type === 75 ? 'attivazione annullata' : 'effetto annullato'}`, 'chain');
-      // l'animazione va sulla carta che nega (l'anello che si sta risolvendo), non su quella negata
-      // l'animazione (congelamento) va sulla carta negata
+      // l'animazione va sulla carta negata; il raggio parte dalla carta che nega (l'anello che si sta risolvendo)
       if (link) {
         const key = link.key, kl = +String(key).split('|')[1];
         // posizione della carta adesso (a fine catena potrebbe essere già nel Cimitero)
         const rect = !D.sim && (kl === L.MZONE || kl === L.SZONE) ? UI.rectOfKey(key) : null;
         D.fx.push({ kind: 'negate', code: link.code, key, rect,
-          mine: link.mine, n: m.chain_size, act: m.type === 75 });
+          mine: link.mine, n: m.chain_size, act: m.type === 75,
+          by: D.solving && D.solving !== m.chain_size && D.chainLinks[D.solving] ? (({ key, code, mine }) => ({ key, code, mine }))(D.chainLinks[D.solving]) : null });
       }
       break;
     }

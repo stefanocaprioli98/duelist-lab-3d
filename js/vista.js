@@ -108,7 +108,7 @@ export const whenIdle = () => queue;
 function idle() { interactive(); hud(); }
 
 /* durata stimata degli eventi (secondi), per far aspettare il motore */
-const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 0.7, resolve: 0.3, flip: 0.65 };
+const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 1.45, resolve: 0.3, flip: 0.65 };
 
 /* ---------- eventi ---------- */
 async function play(f) {
@@ -426,7 +426,7 @@ async function doChain(f) {
 function chainUI() {
   const el = $('chain');
   if (!el) return;
-  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}</span></div>`).join('');
+  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}${l.neg ? ' neg' : ''}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}</span></div>`).join('');
 }
 async function doTarget(f) {
   if (!f.key) return S.wait(0.1);
@@ -436,17 +436,67 @@ async function doTarget(f) {
   if (o && o.holo) o.holo.mat.uniforms.uFlick.value = 0.6;
   return S.wait(0.35);
 }
+/* negate a tema ghiaccio: raggio gelido dalla carta che nega → blocco di ghiaccio che imprigiona la carta negata,
+   si crepa e va in frantumi; banner azzurro e anello della catena congelato */
+function whereIs(key, mine) {
+  const o = key && shown.get(key);
+  if (o && o.holo) return { o, at: o.holo.g.position.clone(), kind: 'holo' };
+  if (o && o.card) { const [x, z] = posOf(key); return { o, at: new THREE.Vector3(x, 0.02, z), kind: 'card' }; }
+  return { o: null, at: new THREE.Vector3(0, 1.3, side(mine ? me : 1 - me) * 1.1), kind: 'float' };
+}
 async function doNegate(f) {
-  const o = shown.get(f.key);
-  const [x, z] = f.key ? posOf(f.key) : [0, 0];
-  S.burst(x, 0.8, z, 90, [0.6, 0.85, 1], 1.8, 1);
-  S.ring(x, z, [0.6, 0.85, 1], 1.8);
-  if (o && o.holo) {
-    const h = o.holo;
-    await S.tween(0.3, k => { h.mat.uniforms.uIce.value = k; });
-    await S.wait(0.2);
-    S.tween(0.5, k => { h.mat.uniforms.uIce.value = 1 - k; });
-  } else await S.wait(0.5);
+  const t = whereIs(f.key, f.mine);
+  const l = chainShown.find(x => x.n === f.n);
+  if (l) { l.neg = true; chainUI(); }
+  // la carta negata che non è sul campo (mano, Cimitero…) appare sopra il campo di chi l'ha attivata
+  let float = null;
+  if (t.kind === 'float') {
+    float = S.makeCard(faceTex(f.code));
+    float.position.copy(t.at); float.quaternion.copy(S.camFacing()); float.scale.setScalar(1.5); S.setOpacity(float, 0);
+    S.get().scene.add(float);
+    await S.tween(0.2, k => S.setOpacity(float, k));
+  }
+  // 1. il colpo: un raggio gelido dalla carta che nega
+  const hit = t.kind === 'holo' ? t.at : t.kind === 'card' ? t.at.clone().setY(0.15) : t.at;
+  if (f.by) {
+    const b = whereIs(f.by.key, f.by.mine);
+    const from = b.kind === 'card' ? b.at.clone().setY(0.35) : b.at;
+    S.bolt(from, hit, S.ICE); S.bolt(from, hit, [1, 1, 1]);
+    for (let i = 0; i < 16; i++) { const k = i / 15; S.emit(from.x + (hit.x - from.x) * k, from.y + (hit.y - from.y) * k + Math.sin(k * Math.PI) * 0.5, from.z + (hit.z - from.z) * k, (Math.random() - 0.5) * 0.3, 0.1, (Math.random() - 0.5) * 0.3, 0.7, [0.85, 0.95, 1]); }
+    await S.wait(0.28);
+  }
+  negBanner(f);
+  // 2. il ghiaccio: la telecamera si avvicina, il blocco cresce e imprigiona la carta
+  S.punch(t.at.x, t.at.z, 0.72, 1.2);
+  const h = t.kind === 'holo' && t.o.holo;
+  const face = t.kind === 'card' ? t.o.card.material[2] : float ? float.material[2] : null;
+  if (h) { h.hold = true; S.tween(0.4, k => { h.mat.uniforms.uIce.value = k; }); }
+  if (face) S.tween(0.4, k => { face.color.setRGB(1 - 0.35 * k, 1 - 0.15 * k, 1); });
+  // il blocco (verticale) si gira verso chi guarda; quello sulla Magia/Trappola è steso come la carta
+  const cp = S.get().cam.position, toCam = Math.atan2(cp.x - t.at.x, cp.z - t.at.z);
+  let opts;
+  if (h) opts = [new THREE.Vector3(t.at.x, 0.02, t.at.z), { w: 1.25 * h.s, h: t.at.y + 0.75 * h.s, d: 0.55, yaw: toCam }];
+  else if (t.kind === 'card') opts = [t.at, { w: S.CW * 1.35, h: 0.16, d: S.CH * 1.25, flat: true, yaw: t.o.card.rotation.y }];
+  else {
+    const q = S.get().cam.quaternion.clone(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    opts = [t.at.clone().addScaledVector(up, -0.85), { w: 1.25, h: 1.7, d: 0.35, quat: q }];
+  }
+  await S.freeze(opts[0], Object.assign(opts[1], {
+    onShatter: () => {
+      if (h) { h.mat.uniforms.uFlick.value = 1; h.hold = false; S.tween(0.7, k => { h.mat.uniforms.uIce.value = 1 - k; }); }
+      if (face) S.tween(0.7, k => { face.color.setRGB(0.65 + 0.35 * k, 0.85 + 0.15 * k, 1); });
+    }
+  }));
+  if (float) { await S.tween(0.25, k => S.setOpacity(float, 1 - k)); S.disposeCard(float); }
+}
+function negBanner(f) {
+  const b = document.createElement('div');
+  b.className = 'banner neg';
+  b.dataset.ice = '1';
+  b.innerHTML = `<b>❄ ${f.act ? 'Attivazione negata' : 'Effetto negato'}</b><small>${esc(M.nameOf(f.code))}${f.by ? ' · da ' + esc(M.nameOf(f.by.code)) : ''}</small>`;
+  document.querySelectorAll('#stage .banner').forEach(o => o.remove());
+  $('stage').appendChild(b);
+  setTimeout(() => b.remove(), 1300);
 }
 
 /* ---------- battaglia ---------- */

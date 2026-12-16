@@ -240,3 +240,9 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
   box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 0 30px rgba(120,170,255,.55), 0 12px 30px rgba(0,0,0,.6);
   animation: drawin .18s ease-out; }
 @keyframes drawin { from { opacity: 0; } to { opacity: 1; } }
+/* negate a tema ghiaccio: banner azzurro gelido e anello della catena congelato */
+.banner.neg{top:30%;background:linear-gradient(90deg,transparent,rgba(70,150,220,.75),transparent)}
+.banner.neg b{font-size:22px;color:#f2fbff;text-shadow:0 0 12px rgba(160,220,255,.95)}
+#chain .link.neg{border-color:rgba(170,225,255,.95);background:linear-gradient(90deg,rgba(150,210,255,.35),var(--panel));opacity:.8}
+#chain .link.neg span{text-decoration:line-through;text-decoration-color:#bfe8ff;text-decoration-thickness:2px}
+#chain .link.neg i{position:relative}#chain .link.neg i::after{content:'❄';position:absolute;inset:0;display:grid;place-items:center;color:#e8f7ff;background:rgba(80,160,230,.9);border-radius:inherit;font-style:normal}

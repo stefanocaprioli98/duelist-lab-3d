@@ -184,6 +184,33 @@ function makeTextures() {
     }
     for (let k = 0; k < 6; k++) { g.lineWidth = 2; g.beginPath(); g.arc(...at(k * Math.PI / 3, 186), 18, 0, 7); g.stroke(); }
   });
+  /* brina: cristalli che si ramificano, per il blocco di ghiaccio del negate */
+  T.frost = canvasTex(256, 256, (g, S) => {
+    const gr = g.createRadialGradient(S / 2, S / 2, 20, S / 2, S / 2, S * 0.75);
+    gr.addColorStop(0, 'rgba(220,240,255,.25)'); gr.addColorStop(1, 'rgba(240,250,255,.85)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineCap = 'round';
+    const branch = (x, y, a, len, w) => {
+      if (len < 5) return;
+      const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+      g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+      branch(x2, y2, a + 0.6 + Math.random() * 0.3, len * 0.55, w * 0.7);
+      branch(x2, y2, a - 0.6 - Math.random() * 0.3, len * 0.55, w * 0.7);
+      branch(x2, y2, a + (Math.random() - 0.5) * 0.3, len * 0.6, w * 0.75);
+    };
+    for (let i = 0; i < 9; i++) branch(Math.random() * S, Math.random() * S, Math.random() * 7, 26 + Math.random() * 24, 2.2);
+  });
+  /* crepe del ghiaccio: si accendono un attimo prima che vada in frantumi */
+  T.cracks = canvasTex(256, 256, (g, S) => {
+    g.strokeStyle = '#fff'; g.shadowColor = '#bfe6ff'; g.shadowBlur = 6; g.lineWidth = 2.5;
+    const c = S / 2;
+    for (let i = 0; i < 9; i++) {
+      let x = c, y = c, a = i / 9 * Math.PI * 2 + Math.random() * 0.3;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { a += (Math.random() - 0.5) * 0.8; x += Math.cos(a) * 22; y += Math.sin(a) * 22; g.lineTo(x, y); }
+      g.stroke();
+    }
+  });
   /* retro delle carte: stile classico Yu-Gi-Oh!, disegnato in js/dorso.js (niente loghi ufficiali) */
   T.back = canvasTex(512, 744, paintBack);
   T.edge = canvasTex(64, 64, (g, w, h) => {
@@ -536,6 +563,79 @@ export function bolt(a, b, tint) {
     geo.attributes.position.needsUpdate = true;
     line.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3;
   });
+}
+/* negate: blocco di ghiaccio che cresce dal basso e imprigiona la carta (o l'ologramma), si crepa e va in frantumi.
+   o: { w, h, d: misure del blocco; yaw; flat: steso sul tavolo; hold: secondi da congelato; onFrozen, onShatter } */
+export const ICE = [0.62, 0.86, 1];
+export async function freeze(pos, o) {
+  const g = new THREE.Group(); g.position.copy(pos); g.rotation.y = o.yaw || 0;
+  if (o.quat) g.quaternion.copy(o.quat);   // blocco dritto davanti alla telecamera (carta che fluttua)
+  const box = new THREE.BoxGeometry(o.w, o.h, o.d); box.translate(0, o.h / 2, 0);
+  const body = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ map: T.frost, color: new THREE.Color(0.78, 0.92, 1), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const crack = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 1.05, o.h * 1.05), fxMat([0.85, 0.95, 1], { map: T.cracks, opacity: 0 }));
+  crack.position.set(0, o.h / 2, o.d / 2 + 0.01);
+  if (o.flat) { crack.rotation.x = -Math.PI / 2; crack.position.set(0, o.h + 0.01, 0); crack.geometry.dispose(); crack.geometry = new THREE.PlaneGeometry(o.w * 1.05, o.d * 1.05); }
+  g.add(body, edges, crack);
+  // punte di ghiaccio intorno alla base
+  const spikeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.94, 1), transparent: true, opacity: 0.8, depthWrite: false });
+  const spikes = [];
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2 + Math.random() * 0.3, len = 0.18 + Math.random() * 0.25;
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.045 + Math.random() * 0.03, len, 5), spikeMat);
+    m.geometry.translate(0, len / 2, 0);
+    m.position.set(Math.cos(a) * o.w * 0.55, 0, Math.sin(a) * o.d * 0.6 + (o.flat ? 0 : 0));
+    m.rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); m.scale.setScalar(0.01);
+    g.add(m); spikes.push(m);
+  }
+  // brina che si allarga sul tavolo
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 48), fxMat([0.55, 0.8, 1], { map: T.frost, opacity: 0 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(pos.x, 0.02, pos.z);
+  scene.add(g, floor);
+  // 1. cresce dal basso
+  await tween(0.4, k => {
+    const e = easeOut(k);
+    body.scale.y = edges.scale.y = Math.max(0.01, e); body.material.opacity = 0.62 * e; edges.material.opacity = 0.9 * e;
+    spikes.forEach((m, i) => m.scale.setScalar(Math.max(0.01, easeOut(Math.min(1, k * 1.6 - i * 0.04)))));
+    floor.scale.setScalar(0.3 + 1.1 * e); floor.material.opacity = 0.4 * e;
+    if (Math.random() < 0.7) emit(pos.x + (Math.random() - 0.5) * o.w, pos.y + Math.random() * o.h * e, pos.z + (Math.random() - 0.5) * 0.4, 0, 0.15, 0, 0.8, [0.85, 0.95, 1]);
+  });
+  if (o.onFrozen) o.onFrozen();
+  shake(0.1);
+  // 2. resta congelato, nevischio
+  await tween(o.hold ?? 0.45, () => { if (Math.random() < 0.5) emit(pos.x + (Math.random() - 0.5) * 1.4, pos.y + o.h + 0.6, pos.z + (Math.random() - 0.5) * 1.0, (Math.random() - 0.5) * 0.2, -0.5, 0, 1.2, [0.9, 0.97, 1]); });
+  // 3. si crepa
+  await tween(0.18, k => { crack.material.opacity = k; body.material.opacity = 0.62 + 0.2 * k; });
+  // 4. va in frantumi
+  scene.remove(g);
+  const mid = pos.clone(); mid.y += o.flat ? o.h : o.h / 2;
+  shards(mid, ICE, 55, Math.max(o.w, o.d) * 0.6);
+  burst(mid.x, mid.y, mid.z, 60, [0.85, 0.95, 1], 1.8, 1);
+  flash(0.25); shake(0.15);
+  if (o.onShatter) o.onShatter();
+  g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); });
+  await tween(0.5, k => { floor.material.opacity = 0.4 * (1 - k); });
+  scene.remove(floor); floor.geometry.dispose(); floor.material.dispose();
+}
+/* schegge di vetro/ghiaccio che volano via (ologramma che va in frantumi) */
+const shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.08, -0.09, 0), new THREE.Vector3(0.09, -0.05, 0), new THREE.Vector3(0, 0.12, 0)]);
+export function shards(pos, tint, n = 26, spread = 0.6) {
+  const mat = fxMat(mixWhite(tint, 0.5), { opacity: 1 }), list = [];
+  n = Math.round(n * partsK()); if (reduce) n = Math.round(n / 3);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(shardGeo, mat), a = Math.random() * Math.PI * 2, r = Math.random() * spread;
+    m.position.set(pos.x + Math.cos(a) * r * 0.8, pos.y + (Math.random() - 0.5) * spread * 1.2, pos.z + Math.sin(a) * r * 0.3);
+    m.scale.setScalar(0.6 + Math.random() * 1.4);
+    m.userData.v = new THREE.Vector3(Math.cos(a) * (0.6 + Math.random()), 0.6 + Math.random() * 1.2, Math.sin(a) * (0.6 + Math.random()));
+    m.userData.w = new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8);
+    scene.add(m); list.push(m);
+  }
+  let last = 0;
+  return tween(0.9, k => {
+    const dt = (k - last) * 0.9; last = k;
+    list.forEach(m => { const v = m.userData.v; v.y -= 4 * dt; m.position.addScaledVector(v, dt); m.rotation.x += m.userData.w.x * dt; m.rotation.y += m.userData.w.y * dt; });
+    mat.opacity = 1 - k * k;
+  }).then(() => { list.forEach(m => scene.remove(m)); mat.dispose(); });
 }
 /* ---------- segni permanenti sui mostri ---------- */
 /* Xyz: i materiali sono sfere di luce che girano intorno al mostro (quante sono, tante sfere) */
