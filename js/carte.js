@@ -1,18 +1,26 @@
 /* ============================================================
    Duelist Lab 3D · TEXTURE DELLE CARTE
    YGOPRODeck non permette al browser di usare le sue immagini in WebGL (mancano gli header CORS),
-   quindi sul tavolo 3D:
-   - se la carta è in assets/cards (elenco in assets/cards/elenco.json) si usa quell'immagine;
-   - altrimenti si disegna una faccia generata (cornice del tipo giusto, nome, Livello, ATK/DEF).
-   Nell'interfaccia (mano, finestre) le immagini di YGOPRODeck si usano normalmente con <img>.
+   quindi sul tavolo 3D si usano solo immagini dello stesso sito:
+   - img/art: le illustrazioni di tutte le carte, scaricate dall'automazione che pubblica il sito (non stanno nella repo);
+   - assets/cards e assets/art: poche carte salvate nella repo (deck di prova e demo), con la carta intera.
+   Faccia sul tavolo: la carta intera se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF)
+   con l'illustrazione vera dentro, appena arriva. Nell'interfaccia (mano, finestre) si usano le immagini di YGOPRODeck con <img>.
    ============================================================ */
 import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
 
 const T = M.T;
-let avail = new Set();
-export const ready = fetch(new URL('../assets/cards/elenco.json', import.meta.url))
-  .then(r => r.ok ? r.json() : []).then(a => { avail = new Set(a); }).catch(() => {});
+let avail = new Set(), siteArt = new Set();
+const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
+export const ready = Promise.all([
+  list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
+  list('../img/elenco.json', j => (j && j.art) || []).then(a => { siteArt = new Set(a); })
+]);
+const artUrl = id => siteArt.has(id) ? new URL(`../img/art/${id}.jpg`, import.meta.url).href
+  : avail.has(id) ? new URL(`../assets/art/${id}.jpg`, import.meta.url).href : null;
+/* illustrazione vera di una carta (per scaricarla in anticipo, ad esempio per l'uso offline) */
+export const artUrlOf = code => artUrl(realId(code));
 
 /* numero ufficiale della carta (le carte nuove nel motore hanno un numero provvisorio) */
 export const realId = code => { const m = /(\d+)\.jpg$/.exec(M.imgS(code)); return m ? +m[1] : +code; };
@@ -53,9 +61,12 @@ function wrap(g, text, x, y, maxW, lh, maxLines) {
 }
 
 /* faccia disegnata: si usa finché non arriva l'immagine vera, o al suo posto */
-function drawFace(code) {
+function drawFace(code, img) {
+  return canvasTex(256, 372, (g, w, h) => paintFace(g, w, h, code, img));
+}
+function paintFace(g, w, h, code, img) {
   const ci = M.info(code);
-  return canvasTex(256, 372, (g, w, h) => {
+  {
     const t = ci ? ci.data.type : 0, [a, b] = frameColor(t), tint = tintOf(code);
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, a); gr.addColorStop(1, b);
     g.fillStyle = '#15120c'; g.fillRect(0, 0, w, h);
@@ -68,10 +79,16 @@ function drawFace(code) {
     const ix = 22, iy = 64, iw = w - 44, ih = 172;
     const ag = g.createRadialGradient(w / 2, iy + ih / 2, 8, w / 2, iy + ih / 2, ih * 0.75);
     ag.addColorStop(0, css(tint.map(v => Math.min(1, v * 1.2)))); ag.addColorStop(0.5, css(tint.map(v => v * 0.45))); ag.addColorStop(1, '#05060c');
-    g.fillStyle = ag; g.fillRect(ix, iy, iw, ih);
+    if (img) {
+      // illustrazione vera, ritagliata per riempire il riquadro
+      const k = Math.max(iw / img.width, ih / img.height), sw = iw / k, sh = ih / k;
+      g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, ix, iy, iw, ih);
+    } else {
+      g.fillStyle = ag; g.fillRect(ix, iy, iw, ih);
+      g.strokeStyle = 'rgba(255,255,255,.35)';
+      for (const r of [30, 52, 74]) { g.beginPath(); g.arc(w / 2, iy + ih / 2, r, 0, 7); g.stroke(); }
+    }
     g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.strokeRect(ix, iy, iw, ih);
-    g.strokeStyle = 'rgba(255,255,255,.35)';
-    for (const r of [30, 52, 74]) { g.beginPath(); g.arc(w / 2, iy + ih / 2, r, 0, 7); g.stroke(); }
     if (ci && (t & T.MONSTER)) {
       const lv = ci.data.level, mark = t & T.LINK ? `LINK-${lv}` : t & T.XYZ ? `Rango ${lv}` : '★'.repeat(Math.min(12, lv));
       g.fillStyle = dark ? '#ffd27a' : '#7a1d10'; g.font = '700 17px Inter,sans-serif'; g.textAlign = 'right';
@@ -84,7 +101,7 @@ function drawFace(code) {
       g.font = '700 17px "Chakra Petch",sans-serif'; g.textAlign = 'right';
       g.fillText(t & T.LINK ? `ATK/${ci.data.attack}` : `ATK/${ci.data.attack}  DEF/${ci.data.defense}`, w - 24, 330);
     }
-  });
+  }
 }
 /* illustrazione disegnata per l'ologramma, se non c'è quella vera */
 function drawArt(code) {
@@ -112,16 +129,22 @@ export function faceTex(code) {
   code = +code;
   if (!code) return null;
   if (faces.has(code)) return faces.get(code);
-  const t = drawFace(code), id = realId(code);
+  const t = drawFace(code), id = realId(code), au = artUrl(id);
   if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
+  else if (au) {
+    // cornice disegnata con l'illustrazione vera: stessa tela, si ridisegna quando l'immagine arriva
+    const im = new Image();
+    im.onload = () => { const c = t.image; paintFace(c.getContext('2d'), c.width, c.height, code, im); t.needsUpdate = true; };
+    im.src = au;
+  }
   faces.set(code, t);
   return t;
 }
 export function artTex(code) {
   code = +code;
   if (arts.has(code)) return arts.get(code);
-  const t = drawArt(code), id = realId(code);
-  if (avail.has(id)) withImage(t, new URL(`../assets/art/${id}.jpg`, import.meta.url).href);
+  const t = drawArt(code), au = artUrl(realId(code));
+  if (au) withImage(t, au);
   arts.set(code, t);
   return t;
 }

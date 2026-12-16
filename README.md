@@ -64,6 +64,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `sw.js`: service worker per giocare offline
 - `vendor/firebase/`: Firebase 10.14.1 (app, auth, firestore-lite; licenza Apache-2.0), in locale
 - `vendor/fonts/`: caratteri Chakra Petch e Inter (licenza OFL), in locale
+- `.github/workflows/pubblica.yml`: pubblica il sito con le illustrazioni di tutte le carte
+- `tools/immagini-sito.py`: scarica le illustrazioni che mancano (lo usa l'automazione)
 - `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)
 - `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, ologrammi, particelle, effetti)
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
@@ -89,7 +91,14 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 ## Immagini delle carte nel 3D
 
 YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini come texture WebGL.
-Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo quelle salvate in questo sito
-(`python3 tools/scarica-immagini.py <id> …`). Le altre carte hanno una faccia disegnata con nome, Livello e ATK/DEF.
-Con i deck tuoi, sul tavolo molte carte hanno per ora la faccia disegnata: come avere tutte le immagini è ancora da decidere.
+Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo immagini dello stesso sito:
+- **`img/art/`: le illustrazioni di tutte le carte** (circa 15.000, 280 px, circa 275 MB). **Non stanno nella repo**:
+  le scarica l'automazione `.github/workflows/pubblica.yml` (con `tools/immagini-sito.py`) a ogni pubblicazione,
+  solo quelle che mancano, e le tiene da parte nella cache di GitHub. Il 2 di ogni mese aggiunge le carte nuove.
+- `assets/cards/`, `assets/art/`: le carte del deck di prova, con la carta intera (`tools/scarica-immagini.py`).
+
+Sul tavolo la carta è la carta intera se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF) con l'illustrazione vera;
+l'ologramma usa l'illustrazione. Se un'immagine manca resta la versione disegnata.
+
+**Impostazione necessaria:** Settings → Pages → Source = «GitHub Actions» (il sito lo pubblica l'automazione, non più il ramo).
 - `engine/`, `errata.json`, `icons/`: da Duelist Lab

@@ -20,7 +20,8 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.
   'assets/cards/elenco.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // l'elenco delle illustrazioni c'è solo sul sito pubblicato (lo crea l'automazione): se manca, pazienza
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL).then(() => c.add('img/elenco.json').catch(() => {}))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -66,8 +67,8 @@ self.addEventListener('fetch', e => {
   else if (url.hostname === 'images.ygoprodeck.com') e.respondWith(cacheFirst(req, IMG_CACHE));
   else if (url.hostname === 'db.ygoprodeck.com') e.respondWith(networkFirst(req, API_CACHE, 8000, () => fetch(req)));
   else if (url.origin === scope.origin && url.pathname.startsWith(scope.pathname)) {
-    // immagini delle carte nella repo: non cambiano
-    if (url.pathname.startsWith(scope.pathname + 'assets/') && /\.jpg$/.test(url.pathname)) e.respondWith(cacheFirst(req, IMG_CACHE));
+    // immagini delle carte (assets/ nella repo, img/ messe online dall'automazione): non cambiano
+    if (/^(assets|img)\//.test(url.pathname.slice(scope.pathname.length)) && /\.jpg$/.test(url.pathname)) e.respondWith(cacheFirst(req, IMG_CACHE));
     else e.respondWith(networkFirst(req, SHELL_CACHE, 3500, () => fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })));
   }
   // tutto il resto (Firebase per leggere i deck, ecc.) va direttamente in rete

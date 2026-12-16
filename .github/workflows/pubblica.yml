@@ -1,0 +1,68 @@
+# Pubblica il sito su GitHub Pages insieme alle illustrazioni di tutte le carte.
+# Le illustrazioni NON stanno nella repo: questo lavoro le scarica da YGOPRODeck (solo quelle che mancano),
+# le tiene da parte tra una pubblicazione e l'altra (cache di GitHub) e le mette online in img/.
+# Serve perché il tavolo 3D può usare solo immagini dello stesso sito (YGOPRODeck non dà il permesso CORS).
+# Impostazione necessaria: Settings → Pages → Source = "GitHub Actions".
+name: Pubblica il sito
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 2 * *'   # il 2 di ogni mese: illustrazioni delle carte uscite nel frattempo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Riprendi le illustrazioni già scaricate
+        uses: actions/cache/restore@v4
+        with:
+          path: immagini
+          key: illustrazioni-${{ github.run_id }}
+          restore-keys: illustrazioni-
+
+      - name: Scarica le illustrazioni che mancano
+        id: dl
+        continue-on-error: true   # se YGOPRODeck non risponde il sito si pubblica lo stesso, con quelle che ci sono
+        run: |
+          pip install --quiet pillow
+          python3 tools/immagini-sito.py immagini --minuti 200
+
+      - name: Metti da parte le illustrazioni
+        if: steps.dl.outputs.nuove != '' && steps.dl.outputs.nuove != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: immagini
+          key: illustrazioni-${{ github.run_id }}
+
+      - name: Prepara il sito
+        run: |
+          mkdir _site
+          rsync -a --exclude .git --exclude .github --exclude tests --exclude tools --exclude immagini --exclude _site ./ _site/
+          if [ -f immagini/elenco.json ]; then cp -r immagini _site/img; fi
+          du -sh _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Pubblica
+        id: deploy
+        uses: actions/deploy-pages@v4

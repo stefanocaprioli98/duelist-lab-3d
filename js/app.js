@@ -6,7 +6,7 @@ import * as M from '../core/motore.js';
 import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
-import { ready as imagesReady } from './carte.js';
+import { ready as imagesReady, artUrlOf } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked } from './menu.js';
@@ -110,6 +110,14 @@ async function prepareOffline() {
     const p = picked();
     const decks = [...new Map([p.mine, p.opp].map(d => [d.id, d])).values()].map(d => Object.assign(K.forEngine(d, ''), { rules: d.rules }));
     const r = await M.prepareOffline(decks, progress);
+    // illustrazioni per il tavolo 3D (dallo stesso sito): le salva il service worker
+    await imagesReady;
+    await fetch('img/elenco.json').catch(() => {});   // lo salva il service worker: serve per sapere quali illustrazioni ci sono
+    const arts = [...new Set(decks.flatMap(d => d.cards))].map(artUrlOf).filter(Boolean);
+    for (let i = 0; i < arts.length; i += 8) {
+      progress(`Illustrazioni per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
+      await Promise.all(arts.slice(i, i + 8).map(u => fetch(u).catch(() => {})));
+    }
     log.innerHTML = `<div>Pronto: ${r.cards} carte salvate su questo dispositivo.</div>` +
       (r.missingScripts ? `<div class="small muted">${r.missingScripts} carte senza file di effetto (normale per i Mostri Normali).</div>` : '') +
       (r.failedImages ? `<div class="small muted">${r.failedImages} immagini non scaricate.</div>` : '') +

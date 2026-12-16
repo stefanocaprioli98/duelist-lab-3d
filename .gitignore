@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 *.log
 tests/.cache/
+img/
+immagini/
+_site/
