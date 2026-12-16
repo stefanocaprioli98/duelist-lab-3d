@@ -615,17 +615,48 @@ function lerpPose(card, p0, q0, p1, q1, e, lift = 0) {
   card.position.lerpVectors(p0, p1, e); card.position.y += Math.sin(e * Math.PI) * lift;
   card.quaternion.slerpQuaternions(q0, q1, e);
 }
+/* immagine vera della carta pescata (YGOPRODeck: in WebGL non si può usare, in HTML sì); null se non arriva in tempo */
+function loadReal(code, ms) {
+  return new Promise(res => {
+    const im = new Image(); let done = false;
+    const end = v => { if (!done) { done = true; res(v); } };
+    im.onload = () => end(im.naturalWidth ? im : null);
+    im.onerror = () => { if (im.src !== M.imgS(code)) im.src = M.imgS(code); else end(null); };
+    im.src = M.imgL(code);
+    setTimeout(() => end(null), ms);
+  });
+}
 async function flyToHand(p, code, quick) {
   const card = S.makeCard(code ? faceTex(code) : null);
+  const real = code ? loadReal(code, 1500) : Promise.resolve(null);
   const p0 = pileTop(p, L.DECK);
   card.position.copy(p0); card.rotation.set(0, side(p) < 0 ? Math.PI : 0, Math.PI);   // coperta sul Deck
   S.get().scene.add(card);
   const q0 = card.quaternion.clone(), q1 = S.camFacing(), p1 = S.camPoint(0, 0.05, 4.3), p2 = S.camPoint(0, -0.95, 4.3);
   await S.tween(quick ? 0.4 : 0.55, k => lerpPose(card, p0, q0, p1, q1, S.easeIO(k), 0.8));
   S.burst(p1.x, p1.y, p1.z, quick ? 16 : 30, [0.75, 0.85, 1], 0.7, 0.5);
+  // in primo piano si mostra la carta vera (nitida, come in mano) al posto della faccia disegnata
+  const im = await Promise.race([real, S.wait(0.25).then(() => null)]);
+  if (im) return showReal(card, im, p1, q1, quick);
   await S.wait(quick ? 0.15 : 0.35);
   await S.tween(0.3, k => { const e = S.easeIO(k); card.position.lerpVectors(p1, p2, e); card.scale.setScalar(1 - e * 0.45); S.setOpacity(card, 1 - Math.max(0, k - 0.5) * 2); });
   S.disposeCard(card);
+}
+async function showReal(card, im, p1, q1, quick) {
+  const up = new THREE.Vector3(0, 0, 1).applyQuaternion(q1).multiplyScalar(S.CH / 2);
+  const c = S.project(p1.x, p1.y, p1.z), a = S.project(p1.x + up.x, p1.y + up.y, p1.z + up.z);
+  const h = Math.hypot(a.x - c.x, a.y - c.y) * 2, w = h * 0.686;   // proporzioni delle immagini YGOPRODeck
+  const el = document.createElement('img');
+  el.className = 'drawshow'; el.src = im.src; el.alt = '';
+  Object.assign(el.style, { left: `${c.x - w / 2}px`, top: `${c.y - h / 2}px`, width: `${w}px`, height: `${h}px` });
+  $('stage').appendChild(el);
+  S.disposeCard(card);
+  await S.wait(quick ? 0.25 : 0.55);
+  const st = $('stage').getBoundingClientRect(), hr = $('hand').getBoundingClientRect();
+  const dy = hr.top + hr.height / 2 - st.top - c.y;
+  await el.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${dy}px) scale(.42)`, opacity: 0 }],
+    { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+  el.remove();
 }
 async function flyToOpp(p, quick) {
   const card = S.makeCard(null);

@@ -234,3 +234,9 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 .bp-t small{display:block;color:var(--dim);font-size:11px}.bp-t b{font:700 15px "Chakra Petch",sans-serif}
 .bp-vs{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:3px 0}.bp-vs span{color:var(--dim)}
 .bp-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}.bp-btns .btn{min-height:38px}
+
+/* carta pescata in primo piano: immagine vera, nitida, sopra il tavolo */
+.drawshow { position: absolute; z-index: 6; pointer-events: none; border-radius: 4%;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.25), 0 0 30px rgba(120,170,255,.55), 0 12px 30px rgba(0,0,0,.6);
+  animation: drawin .18s ease-out; }
+@keyframes drawin { from { opacity: 0; } to { opacity: 1; } }
