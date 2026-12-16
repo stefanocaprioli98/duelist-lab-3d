@@ -10,6 +10,7 @@ import { ready as imagesReady, artUrlOf } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked } from './menu.js';
+import { openLab, extraCodes } from './sperimentale.js';
 
 const $ = id => document.getElementById(id);
 
@@ -29,6 +30,8 @@ M.setUI({
   closeZoom: () => {},
   cpuThinking: on => { $('thinking').hidden = !on; },
   showEnd: won => V.whenIdle().then(() => UIx.showEnd(won, again, toMenu)),
+  drawPrompt: cont => V.drawPrompt(cont),            // pescata a tocco: la carta parte quando tocchi il Deck
+  bpUI: () => V.bpUI(),                              // Duella Enhanced: riquadro del passo della battaglia
   rectOfKey: () => null
 });
 UIx.onRefresh(() => { V.interactive(); UIx.bar(V.isBusy()); });
@@ -46,6 +49,7 @@ S.onPick(V.pickables, obj => {
   const k = obj.userData.key, pile = obj.userData.pile;
   if (D.mode === 'place') { if (k) UIx.onPlace(k); return; }
   if (D.mode === 'target') { if (k && UIx.onTarget(k)) return; }
+  if (pile && V.tapDraw(pile)) return;             // pescata a tocco
   if (pile) return UIx.openPile(pile);
   if (k) {
     const w = obj.getWorldPosition(new S.THREE.Vector3());
@@ -71,11 +75,19 @@ $('zin').addEventListener('click', () => S.zoomBy(1.35));
 $('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 
 /* ---------- schermata iniziale ---------- */
-const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random'), quality: opt('quality', 'auto') };
+const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random'), quality: opt('quality', 'auto'),
+  mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode() };
 document.querySelectorAll('#menu [data-opt]').forEach(group => {
   const name = group.dataset.opt;
   const sync = () => group.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
-  group.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; choices[name] = b.dataset.v; setOpt(name, b.dataset.v); sync(); });
+  group.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    choices[name] = b.dataset.v;
+    if (name === 'draw') M.setSettings({ manualDraw: b.dataset.v === 'manual' });   // impostazioni lette dal motore
+    else if (name === 'chain') M.setSettings({ chainMode: b.dataset.v });
+    else setOpt(name, b.dataset.v);
+    sync(); infos();
+  });
   sync();
 });
 // il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
@@ -86,6 +98,11 @@ S.setQuality(choices.quality);
 const qInfo = () => { const q = S.qualityInfo(); $('qinfo').textContent = q.mode === 'auto' ? `· ora ${q.level}` : ''; };
 document.querySelector('#menu [data-opt=quality]').addEventListener('click', () => { S.setQuality(choices.quality); qInfo(); });
 qInfo();
+const MODE_INFO = { normal: '', test: "Scegli le carte della mano iniziale tua e dell'avversario.",
+  sandbox: "Prepari tutto: Life Points, mano, mostri, Magie/Trappole, Terreno, Cimitero e bandite, per te e per l'avversario. Puoi accendere anche la Duella Enhanced." };
+const CHAIN_INFO = { auto: "Ti chiede di rispondere solo quando l'avversario fa qualcosa o hai un effetto che si innesca.", always: 'Ti chiede sempre se vuoi rispondere, anche quando non succede niente.', never: 'Non ti chiede mai di rispondere: attivi solo tu, quando tocca a te.' };
+function infos() { $('modeinfo').textContent = MODE_INFO[choices.mode] || ''; $('chaininfo').textContent = CHAIN_INFO[choices.chain] || ''; }
+infos();
 $('play').addEventListener('click', () => play());
 $('offline').addEventListener('click', () => prepareOffline());
 
@@ -98,8 +115,23 @@ async function play() {
   const progress = t => { log.insertAdjacentHTML('beforeend', `<div>${t}</div>`); };
   try {
     await imagesReady;
-    const cfg0 = { rules: choices.rules, rv: M.RULES_V, ai: choices.ai, speed: 'normal', steps: false,
-      mine: K.forEngine(picked().mine, 'Tu'), opp: K.forEngine(picked().opp, 'CPU') };
+    const p = picked(), mode = choices.mode;
+    const mine = K.forEngine(p.mine, 'Tu'), opp = K.forEngine(p.opp, 'CPU');
+    let lab = null;
+    if (mode === 'test' || mode === 'sandbox') {
+      // prima servono motore e database: per sapere tipi e nomi delle carte da mettere sul campo
+      await M.loadEngine(progress);
+      $('loading').hidden = true;
+      lab = await openLab(mode, p.mine, p.opp);
+      if (!lab) { toMenu(); return; }
+      $('loading').hidden = false;
+      for (const [d, b] of [[mine, lab.mine], [opp, lab.opp]]) {
+        d.hand = b.hand.slice();
+        if (mode === 'sandbox') { d.board = b; d.cards = d.cards.concat(extraCodes(b)); }
+      }
+    }
+    const cfg0 = { rules: choices.rules, rv: M.RULES_V, ai: choices.ai, speed: choices.speed, steps: !!(lab && lab.enh), both: !!(lab && lab.both),
+      test: !!lab, sandbox: mode === 'sandbox', mine, opp };
     const { cfg, missing } = await M.prepareDuel(cfg0, progress);
     if (missing.length) UIx.toast(`Carte non trovate nel motore: ${missing.slice(0, 4).join(', ')}`);
     lastCfg = cfg;

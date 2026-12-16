@@ -9,7 +9,7 @@ App non ufficiale, per uso personale. Dati e immagini delle carte da
 
 ## Stato
 
-**Fase 5: rifiniture.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali.
+**Fase 6: Modalità Sperimentale.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali.
 Nella schermata iniziale scegli il tuo deck e quello della CPU tra:
 - il deck classico di prova;
 - i deck di Duelist Lab salvati su questo dispositivo (stesso browser: si leggono e basta);
@@ -29,6 +29,13 @@ Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatic
 Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
 La mano dell'avversario è una fila di dorsi piccoli sotto la barra in alto (le carte rivelate si toccano per leggerle);
 ogni pescata, anche quella della Draw Phase, si vede: la carta esce dal Deck, si gira davanti a te e scende nella mano.
+Nella schermata iniziale, «Modalità»:
+- **🧪 Test mani**: scegli le carte della mano iniziale tua e dell'avversario (fino a 5, le altre a caso);
+- **🔬 Sperimentale**: prepari Life Points, mano, mostri (ATK, DEF o coperti; «evocato correttamente» sì/no),
+  Magie/Trappole, Terreno, Cimitero e bandite per tutti e due, anche con carte fuori dal deck. Con **⚔️ Duella Enhanced**
+  la battaglia si ferma a ogni passo; con **🎭 Decido io per l'avversario** le sue risposte nel tuo turno le scegli tu.
+  Le situazioni si salvano per coppia di deck (`dl3d-sandbox`); quelle preparate in Duelist Lab sullo stesso dispositivo si possono caricare (solo lettura).
+In «Altre opzioni»: velocità della CPU, pescata a tocco sul Deck o automatica, risposte in catena Auto/Manuale/Mai. La CPU può anche stare ferma.
 La vecchia demo grafica è in `demo.html`.
 
 | Fase | Cosa | Stato |
@@ -39,6 +46,7 @@ La vecchia demo grafica è in `demo.html`.
 | 3 | Giocabile in verticale: menu al tocco, mano a ventaglio, zoom automatici | fatta |
 | 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | fatta |
 | 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | fatta |
+| 6 | Modalità Sperimentale e Test mani, Enhanced, Decido io per l'avversario, opzioni del duello | fatta |
 
 ## Da dove viene il motore
 

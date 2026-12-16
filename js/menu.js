@@ -48,15 +48,20 @@ function row(d, side) {
   const on = pick[side].id === d.id;
   return `<div class="dkrow${on ? ' on' : ''}">
     <button class="opt" data-id="${esc(d.id)}"><span class="dk-thumb">${d.cover ? `<img src="${art(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
-    <span><b>${esc(d.name)}</b><small>${d.counts.join('-')} carte · ${RULES_IT[d.rules]}${on ? ' · scelto' : ''}</small></span></button>
+    <span><b>${esc(d.name)}</b><small>${d.counts.join('-')} carte · ${SRC_SHORT[d.src] || ''}${on ? ' · scelto' : ''}</small></span></button>
     ${d.src === 'ydk' ? `<button class="dk-del" data-del="${esc(d.id)}" aria-label="Elimina ${esc(d.name)}" title="Elimina">✕</button>` : ''}</div>`;
 }
+/* da dove arriva il deck: scritto piccolo sotto il nome */
+const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispositivo)', account: 'account di Duelist Lab', ydk: 'file .ydk' };
 function chooser(side) {
-  const groups = [['sample', [K.SAMPLE]], ['device', K.deviceDecks()], ['account', K.accountDecks()], ['ydk', K.ydkDecks()]];
+  // deck divisi per formato: prima tutti gli Edison, poi tutti quelli con le regole attuali (in ordine alfabetico)
+  const all = K.allDecks();
+  const groups = [['edison', 'Edison (2010)'], ['modern', 'Attuali (moderno)']].map(([r, t]) => [t, all.filter(d => d.rules === r).sort((a, b) => a.name.localeCompare(b.name, 'it'))]);
   const acc = K.accountInfo();
   const html = `<h2 class="q">${side === 'mine' ? 'Il tuo deck' : 'Deck della CPU'}</h2>
-    ${groups.filter(([, l]) => l.length).map(([src, l]) => `<p class="dk-grp">${K.SRC_LABEL[src]}${src === 'account' && acc ? ` · ${esc(acc.email)}` : ''}</p>
+    ${groups.filter(([, l]) => l.length).map(([t, l]) => `<p class="dk-grp">${t} · ${l.length}</p>
       <div class="list">${l.map(d => row(d, side)).join('')}</div>`).join('')}
+    ${acc ? `<p class="small muted">Account collegato: ${esc(acc.email)}</p>` : ''}
     ${K.deviceDecks().length ? '' : '<p class="small muted">Nessun deck di Duelist Lab su questo dispositivo (si vedono solo se usi Duelist Lab nello stesso browser).</p>'}
     <div class="row">
       <button class="btn" data-a="acc">${acc ? '⟳ Aggiorna dall\'account' : '☁ Accedi all\'account di Duelist Lab'}</button>

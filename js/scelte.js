@@ -166,7 +166,7 @@ export function onPlace(k) {
 export function bar(busy) {
   const D = M.getDuel(), el = $('bar');
   if (!D || !el) return;
-  const r = D.req && D.req.player === D.me ? D.req : null;
+  const r = D.req && (D.req.player === D.me || D.askOpp === D.req) ? D.req : null;   // Sperimentale: anche le scelte dell'avversario
   let html = '';
   if (D.over) html = '';
   else if (busy || !r) html = `<span class="hint">${D.tp === D.me ? '…' : "Turno dell'avversario…"}</span>`;
@@ -206,6 +206,15 @@ function barAction(what) {
 
 /* ---------- domande del motore (come askInner di Duelist Lab) ---------- */
 export function ask(req) {
+  askInner(req);
+  // Modalità Sperimentale, "Decido io per l'avversario": si vede che la scelta è sua
+  const D = M.getDuel(), sh = $('sheet');
+  if (D && D.askOpp === req && !sh.hidden && !sh.querySelector('.ask-opp')) {
+    const body = sh.querySelector('.sheet-body');
+    if (body) body.insertAdjacentHTML('afterbegin', '<div class="ask-opp">🎭 Decidi per l\'avversario</div>');
+  }
+}
+function askInner(req) {
   const D = M.getDuel();
   if (!D || D.req !== req) return;
   const t = req.type;
@@ -261,7 +270,7 @@ export function ask(req) {
 
 function tileHTML(c, i, on) {
   const D = M.getDuel();
-  const facedown = c.controller !== D.me && ((c.position & 0xA) || [L.DECK, L.HAND, L.EXTRA].includes(c.location));
+  const facedown = !D.askOpp && c.controller !== D.me && ((c.position & 0xA) || [L.DECK, L.HAND, L.EXTRA].includes(c.location));
   const where = (M.LOC_NAME[c.location] || '') + (c.controller !== D.me ? ' · avv.' : '');
   const extra = c.amount !== undefined && c.amount > 0 ? ` · ${c.amount & 0xffff}${c.amount >>> 16 ? '/' + (c.amount >>> 16) : ''}` : '';
   return `<button class="tile${on ? ' on' : ''}" data-i="${i}">${facedown || !c.code ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}
