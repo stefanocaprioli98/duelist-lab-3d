@@ -39,11 +39,11 @@ let pad = { top: 0, bottom: 0 };
 export const get = () => ({ R, scene, cam, stage, cv });
 
 /* ---------- qualità grafica ----------
-   alta: nitidezza piena (fino a 3 pixel per punto, come gli iPhone), tutte le particelle, bagliore (bloom) e vignettatura
+   alta: 2 pixel per punto (3 costava più del doppio dei pixel e su iPhone andava a scatti), tutte le particelle, bagliore (bloom) e vignettatura
    media: 1,5 pixel per punto, particelle al 70%
    bassa: 1 pixel per punto, particelle al 45%
-   auto: parte da alta e scende da sola se il telefono non tiene almeno ~40 immagini al secondo */
-const QUALITY = { alta: { pr: 3, parts: 1, post: true }, media: { pr: 1.5, parts: 0.7 }, bassa: { pr: 1, parts: 0.45 } };
+   auto: parte da alta e scende da sola se, mentre qualcosa si muove, il telefono non tiene almeno ~48 immagini al secondo */
+const QUALITY = { alta: { pr: 2, parts: 1, post: true }, media: { pr: 1.5, parts: 0.7 }, bassa: { pr: 1, parts: 0.45 } };
 const LEVELS = ['alta', 'media', 'bassa'];
 let qMode = 'auto', qLevel = 'alta';
 const perf = { t: 0, n: 0, slow: 0 };
@@ -60,14 +60,15 @@ function applyQuality() {
   R.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qLevel].pr));
   resize();
 }
-/* misura le immagini al secondo (solo in automatico, a pagina visibile): se restano basse scende di un livello, mai su */
+/* misura le immagini al secondo (solo in automatico, a pagina visibile): se restano basse scende di un livello, mai su.
+   Si contano solo i momenti "vivi" (animazioni o tocchi): da fermo si disegna apposta a metà velocità e falserebbe la misura */
 function watchPerf(realDt) {
-  if (qMode !== 'auto' || document.hidden || realDt > 0.25) return;   // un salto lungo (app in pausa) non conta
+  if (qMode !== 'auto' || document.hidden || realDt > 0.25 || idle) return;   // un salto lungo (app in pausa) non conta
   perf.t += realDt; perf.n++;
-  if (perf.t < 4) return;
+  if (perf.t < 2.5) return;
   const fps = perf.n / perf.t;
   perf.t = perf.n = 0;
-  if (fps < 40 && !idle) {
+  if (fps < 48) {
     if (++perf.slow >= 2 && qLevel !== 'bassa') { qLevel = LEVELS[LEVELS.indexOf(qLevel) + 1]; perf.slow = 0; applyQuality(); }
   } else perf.slow = 0;
 }
@@ -284,30 +285,42 @@ function stars() {
 
 /* ---------- cielo: nebulosa che si muove piano dietro al tavolo ---------- */
 function sky() {
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } }, side: THREE.BackSide, depthWrite: false, fog: false,
-    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  // la nebulosa costa molto (rumore a più livelli per ogni pixel): la si disegna UNA volta in un'immagine 2048×1024
+  // e poi la sfera la mostra e basta, così a ogni fotogramma lo sfondo non costa quasi nulla
+  const rt = new THREE.WebGLRenderTarget(2048, 1024, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const bake = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
-uniform float uTime; varying vec3 vP;
+varying vec2 vUv;
 float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float n(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.03; a*=.5; } return s; }
 void main(){
-  vec3 p = vP*2.2 + vec3(uTime*.012, 0., uTime*.008);
+  // direzione della sfera per questo punto dell'immagine (stessa mappatura delle UV di SphereGeometry)
+  float ph = vUv.x * 6.2831853, th = (1. - vUv.y) * 3.1415927;
+  vec3 vP = vec3(-cos(ph) * sin(th), cos(th), sin(ph) * sin(th));
+  vec3 p = vP*2.2;
   float c = fbm(p + fbm(p*1.7)*1.4);
   float up = smoothstep(-.15, .7, vP.y);
   vec3 col = mix(vec3(.025,.03,.075), vec3(.16,.09,.3), smoothstep(.3,.75,c));
   col = mix(col, vec3(.05,.22,.4), smoothstep(.5,.9,fbm(p*1.3+4.)) * .8);
   col += vec3(.45,.22,.65) * pow(smoothstep(.6,.95,c), 3.) * .6;
-  col += vec3(.9,.95,1.) * pow(h(floor(vP*520.)), 900.) * 1.4;   // stelline
+  col += vec3(.9,.95,1.) * pow(h(floor(vP*330.)), 700.) * 1.4;   // stelline
   gl_FragColor = vec4(col * (.9 + .4*up), 1.);
 }` });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(45, 32, 16), mat);
-  m.renderOrder = -10;
-  scene.add(m);
-  sky.mat = mat;
+  const qs = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bake);
+  qs.add(quad);
+  const prev = R.getRenderTarget();
+  R.setRenderTarget(rt); R.render(qs, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.setRenderTarget(prev);
+  bake.dispose(); quad.geometry.dispose();
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture } }, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }` });
+  // niente renderOrder: la sfera è opaca e lontana, quindi si disegna DOPO il tavolo
+  // e colora solo i pixel rimasti scoperti (prima ricopriva tutto lo schermo e il tavolo ci ripassava sopra)
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(45, 32, 16), mat));
 }
 /* ---------- pulviscolo luminoso che fluttua sopra il tavolo ---------- */
 function dust() {
@@ -1216,7 +1229,6 @@ function frame() {
   stepShadows();
   for (const m of foilMats) m.uniforms.uTime.value = now;
   stepParts(dt);
-  if (sky.mat) sky.mat.uniforms.uTime.value = now;
   if (post && QUALITY[qLevel].post) post.render(); else R.render(scene, cam);
   requestAnimationFrame(frame);
 }
