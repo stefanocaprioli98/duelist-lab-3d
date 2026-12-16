@@ -300,9 +300,11 @@ async function doMove(f) {
     if (fl === L.HAND) from = handSpot(fp);
     else if ([L.GRAVE, L.REMOVED, L.DECK, L.EXTRA].includes(fl)) from = pileTop(fp, fl);
     else return;
-    card = S.makeCard(f.code ? faceTex(f.code) : null);
+    // carta che l'avversario mette coperta (dalla mano, dal Deck...): niente faccia e già girata, così non si vede mai cos'è
+    const secret = !!(f.to.position & 0xA) && tp !== me;
+    card = S.makeCard(f.code && !secret ? faceTex(f.code) : null);
     card.position.copy(from);
-    card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, fl === L.DECK || (fl === L.EXTRA && !f.code) ? Math.PI : 0);
+    card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, secret || fl === L.DECK || (fl === L.EXTRA && !f.code) ? Math.PI : 0);
     S.get().scene.add(card);
   }
   // arrivo

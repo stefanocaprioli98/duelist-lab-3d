@@ -349,7 +349,7 @@ function makePost() {
   const V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
   const mk = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: V, fragmentShader: frag, depthTest: false, depthWrite: false });
   const bright = mk(`uniform sampler2D t; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.78, 1., l) * .8, 1.); }`, { t: { value: null } });
+    void main(){ vec3 c = texture2D(t, vUv).rgb; float l = dot(c, vec3(.3, .59, .11)); gl_FragColor = vec4(c * smoothstep(.82, 1., l) * .6, 1.); }`, { t: { value: null } });
   const blur = mk(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
     void main(){ vec3 c = texture2D(t, vUv).rgb * .227;
       c += (texture2D(t, vUv + d*1.385).rgb + texture2D(t, vUv - d*1.385).rgb) * .316;
@@ -358,9 +358,11 @@ function makePost() {
   const final = mk(`uniform sampler2D t, b1, b2; uniform float k; varying vec2 vUv;
     void main(){ vec3 c = texture2D(t, vUv).rgb + (texture2D(b1, vUv).rgb * .8 + texture2D(b2, vUv).rgb * 1.1) * k;
       vec2 q = vUv - .5; c *= 1. - dot(q, q) * .55;
-      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0.6 } });
+      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0.32 } });
   const opt = { depthBuffer: false };
-  const main = new THREE.WebGLRenderTarget(4, 4, { samples: R.capabilities.isWebGL2 ? 4 : 0 });
+  // stencilBuffer: senza, three.js dà alla profondità solo 16 bit e su iPhone il retro delle carte coperte e il Terreno sotto
+  // "litigano" (righe nere); con lo stencil la profondità è a 24 bit
+  const main = new THREE.WebGLRenderTarget(4, 4, { samples: R.capabilities.isWebGL2 ? 4 : 0, stencilBuffer: true });
   const a1 = new THREE.WebGLRenderTarget(4, 4, opt), b1 = new THREE.WebGLRenderTarget(4, 4, opt);
   const a2 = new THREE.WebGLRenderTarget(4, 4, opt), b2 = new THREE.WebGLRenderTarget(4, 4, opt);
   const size = new THREE.Vector2();
