@@ -1,88 +1,92 @@
 /* ============================================================
    Duelist Lab 3D · RETRO DELLE CARTE
-   Disegnato qui (niente immagini ufficiali né loghi Konami): stile classico Yu-Gi-Oh!,
-   bordo nero, nuvole a vortice marroni e arancio, ovale scuro al centro con la spirale.
+   Disegnato qui nello stile del retro classico di Yu-Gi-Oh!: bordo color cuoio, fondo nero,
+   fili sottili arancio-oro che girano a vortice e un ovale nero al centro.
+   Niente immagini ufficiali e niente marchi (le scritte KONAMI e Yu-Gi-Oh! non ci sono).
    Lo usano il tavolo 3D (texture) e l'interfaccia (immagine di sfondo delle carte coperte).
    ============================================================ */
 export function paintBack(g, w, h) {
   const s = w / 256;   // il disegno è pensato a 256×372 e si adatta alla misura della tela
-  const rr = (x, y, ww, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); };
-  const cx = w / 2, cy = h / 2;
-  // bordo nero
-  g.fillStyle = '#060402'; g.fillRect(0, 0, w, h);
-  const ix = 11 * s, iy = 11 * s, iw = w - 22 * s, ih = h - 22 * s;
-  g.save();
-  rr(ix, iy, iw, ih, 6 * s); g.clip();
-  // fondo: marrone caldo al centro, quasi nero ai bordi
-  const bg = g.createRadialGradient(cx, cy, 10 * s, cx, cy, h * 0.62);
-  bg.addColorStop(0, '#b0601f'); bg.addColorStop(0.35, '#6e3511'); bg.addColorStop(0.7, '#311708'); bg.addColorStop(1, '#0e0603');
-  g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  // nuvole a vortice: bracci a spirale chiari e scuri (casuale ma sempre uguale)
-  let seed = 7;
+  const cx = w / 2, cy = h * 0.5;
+  let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let pass = 0; pass < 2; pass++) {
-    for (let arm = 0; arm < 22; arm++) {
-      const a0 = arm / 22 * Math.PI * 2 + rnd() * 0.3, k = 1.9 + rnd() * 0.5;
-      const light = pass === 1 && arm % 2 === 0;
-      g.strokeStyle = light ? `rgba(255,${150 + rnd() * 60 | 0},70,${0.07 + rnd() * 0.08})` : `rgba(10,4,0,${0.12 + rnd() * 0.12})`;
-      g.lineWidth = (light ? 5 + rnd() * 9 : 6 + rnd() * 14) * s;
-      g.lineCap = 'round';
-      g.beginPath();
-      for (let r = 40 * s; r < h * 0.75; r += 3 * s) {
-        const a = a0 + Math.log(r / (40 * s)) * k;
-        const x = cx + Math.cos(a) * r * 0.82, y = cy + Math.sin(a) * r;
-        r === 40 * s ? g.moveTo(x, y) : g.lineTo(x, y);
-      }
-      g.stroke();
-    }
+
+  // bordo color cuoio, più scuro e "bruciato" verso l'interno
+  g.fillStyle = '#b97a42'; g.fillRect(0, 0, w, h);
+  const bw = 13 * s;
+  for (let i = 0; i < 6; i++) {
+    g.strokeStyle = `rgba(90,40,10,${0.08 + i * 0.05})`; g.lineWidth = 2 * s;
+    g.strokeRect(bw - (6 - i) * 1.2 * s, bw - (6 - i) * 1.2 * s, w - 2 * bw + (6 - i) * 2.4 * s, h - 2 * bw + (6 - i) * 2.4 * s);
   }
-  // grana delle nuvole
-  for (let i = 0; i < 900; i++) {
-    const x = rnd() * w, y = rnd() * h, r = (0.6 + rnd() * 2.2) * s;
-    g.fillStyle = rnd() < 0.5 ? `rgba(255,170,90,${rnd() * 0.08})` : `rgba(0,0,0,${rnd() * 0.12})`;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  }
-  // bagliore arancio dietro l'ovale
-  const glow = g.createRadialGradient(cx, cy, 40 * s, cx, cy, 120 * s);
-  glow.addColorStop(0, 'rgba(255,150,60,.55)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
-  g.fillStyle = glow; g.fillRect(0, 0, w, h);
-  // ovale centrale
-  const rx = 62 * s, ry = 88 * s;
+  // fondo nero
   g.save();
-  g.translate(cx, cy);
-  g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-  const ov = g.createRadialGradient(0, -ry * 0.25, 4 * s, 0, 0, ry);
-  ov.addColorStop(0, '#3a1a08'); ov.addColorStop(0.55, '#140802'); ov.addColorStop(1, '#030100');
-  g.fillStyle = ov; g.fill();
-  g.clip();
-  // spirale dentro l'ovale
-  for (let arm = 0; arm < 4; arm++) {
-    g.strokeStyle = `rgba(255,${140 + arm * 15},60,${0.32 - arm * 0.05})`; g.lineWidth = (3.2 - arm * 0.5) * s;
-    g.beginPath();
-    for (let t = 0; t < 9; t += 0.04) {
-      const r = 3 * s * Math.exp(t * 0.38), a = t + arm * Math.PI / 2;
-      const x = Math.cos(a) * r * 0.72, y = Math.sin(a) * r;
-      t ? g.lineTo(x, y) : g.moveTo(x, y);
+  g.beginPath(); g.rect(bw, bw, w - 2 * bw, h - 2 * bw); g.clip();
+  g.fillStyle = '#050201'; g.fillRect(0, 0, w, h);
+
+  // un filo del vortice: spirale ovale che si allarga. L'ondulazione e i riflessi dipendono dal punto del tavolo,
+  // non dal filo: così i fili vicini scorrono paralleli come nel retro vero
+  const AX = 0.74;   // l'ovale è più stretto che alto
+  const wave = (r, a) => Math.sin(a * 3 + r / (21 * s)) * Math.max(0, r - 100 * s) * 0.14 + Math.sin(a * 8 - r / (11 * s)) * Math.max(0, r - 140 * s) * 0.08;
+  const shine = (r, a) => Math.sin(a * 4 + r / (6.5 * s) + 1.3) * (0.55 + 0.45 * Math.sin(a * 3 - r / (23 * s)));   // da -1 a 1: strisce sottili
+  function thread(r0, a0, span, grow) {
+    const pts = [];
+    for (let t = 0; t <= span; t += 0.02) {
+      const r = r0 * Math.exp(grow * t), a = a0 + t, rr2 = r + wave(r, a);
+      pts.push({ x: cx + Math.cos(a) * rr2 * AX, y: cy + Math.sin(a) * rr2, sh: shine(r, a), r });
     }
-    g.stroke();
+    return pts;
   }
+  const path = (pts, i0, i1) => { g.beginPath(); g.moveTo(pts[i0].x, pts[i0].y); for (let i = i0 + 1; i <= i1; i++) g.lineTo(pts[i].x, pts[i].y); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const threads = [];
+  for (let i = 0; i < 420; i++) {
+    const r0 = (62 + Math.pow(rnd(), 0.7) * 230) * s;
+    threads.push(thread(r0, rnd() * Math.PI * 2, 2 + rnd() * 3, 0.03 + rnd() * 0.035));
+  }
+  // 1) fili scuri, rosso bruno
+  for (const pts of threads) {
+    g.strokeStyle = `rgba(${75 + rnd() * 45 | 0},${22 + rnd() * 14 | 0},4,${0.45 + rnd() * 0.35})`;
+    g.lineWidth = (0.45 + rnd() * 0.7) * s;
+    path(pts, 0, pts.length - 1); g.stroke();
+  }
+  // 2) riflessi arancio-oro dove il "campo" di luce è alto: strisce che attraversano più fili
+  g.shadowColor = 'rgba(255,140,30,.9)';
+  for (const pts of threads) {
+    const keep = 0.42 + rnd() * 0.45;   // non tutti i fili si accendono nella stessa striscia
+    let i0 = -1;
+    for (let i = 0; i <= pts.length; i++) {
+      const on = i < pts.length && pts[i].sh > keep;
+      if (on && i0 < 0) i0 = i;
+      if (!on && i0 >= 0) {
+        if (i - i0 > 2) {
+          const hot = pts[i0].sh > 0.93;
+          g.strokeStyle = hot ? 'rgba(255,200,105,.85)' : `rgba(230,${110 + rnd() * 40 | 0},30,${0.45 + rnd() * 0.3})`;
+          g.lineWidth = (hot ? 0.95 : 0.6 + rnd() * 0.6) * s;
+          g.shadowBlur = (hot ? 4 : 2) * s;
+          path(pts, i0, i - 1); g.stroke();
+        }
+        i0 = -1;
+      }
+    }
+  }
+  g.shadowBlur = 0;
+
+  // centro: ovale nero che "inghiotte" i fili, con il bordo sfumato
+  g.save();
+  g.translate(cx, cy); g.scale(AX, 1);
+  const hole = g.createRadialGradient(0, 0, 0, 0, 0, 132 * s);
+  hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(0.55, 'rgba(0,0,0,1)'); hole.addColorStop(0.78, 'rgba(0,0,0,.55)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = hole; g.beginPath(); g.arc(0, 0, 132 * s, 0, Math.PI * 2); g.fill();
   g.restore();
-  // cornice dell'ovale: oro brunito con un filo chiaro
-  g.save(); g.translate(cx, cy);
-  const rim = g.createLinearGradient(-rx, -ry, rx, ry);
-  rim.addColorStop(0, '#f4c27a'); rim.addColorStop(0.5, '#8a4a18'); rim.addColorStop(1, '#f0b060');
-  g.strokeStyle = rim; g.lineWidth = 6 * s;
-  g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = 'rgba(255,230,180,.55)'; g.lineWidth = 1.2 * s;
-  g.beginPath(); g.ellipse(0, 0, rx - 5 * s, ry - 5 * s, 0, 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2 * s;
-  g.beginPath(); g.ellipse(0, 0, rx + 4 * s, ry + 4 * s, 0, 0, Math.PI * 2); g.stroke();
-  g.restore();
-  // ombra ai bordi
-  const vig = g.createRadialGradient(cx, cy, h * 0.3, cx, cy, h * 0.7);
-  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.55)');
+  // pochi fili sottili che entrano nel buio, come nel retro vero
+  for (let i = 0; i < 4; i++) {
+    const pts = thread((40 + rnd() * 30) * s, rnd() * 6.3, 1.4 + rnd(), 0.12);
+    g.strokeStyle = `rgba(230,150,60,${0.12 + rnd() * 0.15})`; g.lineWidth = 0.6 * s;
+    path(pts, 0, pts.length - 1); g.stroke();
+  }
+  // ombra leggera agli angoli
+  const vig = g.createRadialGradient(cx, cy, h * 0.35, cx, cy, h * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.35)');
   g.fillStyle = vig; g.fillRect(0, 0, w, h);
   g.restore();
-  // filo interno del bordo
-  g.strokeStyle = 'rgba(120,70,30,.6)'; g.lineWidth = 1.5 * s; rr(ix, iy, iw, ih, 6 * s); g.stroke();
 }
