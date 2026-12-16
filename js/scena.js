@@ -67,15 +67,16 @@ function resize() {
   cam.aspect = w / h;
   cam.clearViewOffset();
   cam.updateProjectionMatrix();
-  basePitch = w < h ? 1.0 : 0.9;
+  basePitch = w < h ? 1.17 : 0.92;   // in verticale dall'alto: lo schermo stretto limita la larghezza, la prospettiva rimpicciolirebbe il campo
   if (!dragged) pitch = basePitch;
   fit(w, h);
 }
 /* inquadratura automatica: la distanza più vicina (e il punto guardato) con cui tutto il tavolo,
    la mano dell'avversario e gli ologrammi stanno tra la barra in alto e la mano in basso */
 const FIT_PTS = [];
-for (const x of [-3.72, 3.72]) for (const z of [-2.72, 2.72]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
-FIT_PTS.push(new THREE.Vector3(-1.4, 0.55, -3.45), new THREE.Vector3(1.4, 0.55, -3.45), new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
+// angoli del tavolo (pile comprese): devono entrare tutti nello schermo
+for (const x of [-3.75, 3.75]) for (const z of [-2.72, 2.72]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
+FIT_PTS.push(new THREE.Vector3(-1.4, 0.55, -3.8), new THREE.Vector3(1.4, 0.55, -3.8), new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
 const tmpV = new THREE.Vector3();
 function fit(w, h) {
   const top = pad.top + 4, bot = h - pad.bottom - 4;
@@ -571,6 +572,25 @@ function initDrag() {
 }
 export function resetView() { yaw = 0; dragged = false; pitch = basePitch; resize(); }
 
+/* ---------- zoom automatico sulle azioni importanti ---------- */
+const foc = { x: 0, z: 0, k: 1, b: 0 }, look = new THREE.Vector3();
+let focTok = 0;
+export async function punch(x, z, k = 0.8, hold = 0.5) {
+  if (reduce) return;
+  const tok = ++focTok, b0 = foc.b;
+  foc.x = x * 0.7; foc.z = z; foc.k = k;
+  await tween(0.28, e => { if (tok === focTok) foc.b = b0 + (1 - b0) * easeOut(e); });
+  await wait(hold);
+  if (tok !== focTok) return;
+  await tween(0.55, e => { if (tok === focTok) foc.b = 1 - easeIO(e); });
+}
+/* punto 3D → pixel rispetto al palco (per le etichette HTML sopra il tavolo) */
+const pv = new THREE.Vector3();
+export function project(x, y, z) {
+  pv.set(x, y, z).project(cam);
+  return { x: (pv.x + 1) / 2 * stage.clientWidth, y: (1 - pv.y) / 2 * stage.clientHeight, ok: pv.z < 1 };
+}
+
 /* ---------- ciclo ---------- */
 export function everyFrame(fn) { frameHooks.push(fn); }
 const clock = new THREE.Clock();
@@ -584,15 +604,18 @@ function frame() {
     if (k >= 1) { tw.splice(i, 1); t.res(); }
   }
   const cy = yaw + (reduce ? 0 : Math.sin(now * 0.23) * 0.05);
-  cam.position.set(camTarget.x + dist * Math.sin(cy) * Math.cos(pitch), camTarget.y + dist * Math.sin(pitch), camTarget.z + dist * Math.cos(cy) * Math.cos(pitch));
+  // zoom automatico: il punto guardato si sposta verso l'azione e la telecamera si avvicina
+  const fb = foc.b, tx = camTarget.x + foc.x * fb, tz = camTarget.z + (foc.z - camTarget.z) * fb * 0.85, dd = dist * (1 - (1 - foc.k) * fb);
+  look.set(tx, camTarget.y, tz);
+  cam.position.set(tx + dd * Math.sin(cy) * Math.cos(pitch), camTarget.y + dd * Math.sin(pitch), tz + dd * Math.cos(cy) * Math.cos(pitch));
   if (shakeAmp > 0.001) { cam.position.x += (Math.random() - 0.5) * shakeAmp; cam.position.y += (Math.random() - 0.5) * shakeAmp; shakeAmp *= Math.pow(0.02, dt); }
-  cam.lookAt(camTarget);
+  cam.lookAt(look);
   for (const h of holos) {
     const bob = reduce ? 0 : Math.sin(now * 1.6 + h.phase) * 0.05 * h.s;
     h.g.position.set(h.x, 0.3 * h.s + (h.base.y - 0.3 * h.s) * h.lift + bob, h.z).add(h.off);
     h.g.scale.setScalar((0.35 + 0.65 * h.lift) * h.s);
     const ang = Math.atan2(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
-    h.g.rotation.set(-0.32, ang * 0.55, 0);
+    h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);   // dall'alto l'ologramma si inclina verso chi guarda
     h.mat.uniforms.uTime.value = now; h.bmat.uniforms.uTime.value = now;
     if (h.alive && !h.hold && h.mat.uniforms.uFlick.value > 0) h.mat.uniforms.uFlick.value = Math.max(0, h.mat.uniforms.uFlick.value - dt * 2);
     if (h.alive && !reduce && Math.random() < dt * h.motes * h.dim) {

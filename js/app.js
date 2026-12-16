@@ -42,7 +42,8 @@ UIx.onRefresh(() => { V.interactive(); UIx.bar(V.isBusy()); });
 
 /* ---------- scena ---------- */
 S.init($('stage'), $('c'));
-const layout = () => S.setPad($('top').offsetHeight, $('bottom').offsetHeight);
+// il ventaglio della mano può coprire un po' il bordo del tavolo: conta solo per tre quarti
+const layout = () => S.setPad($('top').offsetHeight, $('bottom').offsetHeight - $('hand').offsetHeight * 0.25);
 new ResizeObserver(layout).observe($('top'));
 new ResizeObserver(layout).observe($('bottom'));
 S.onPick(V.pickables, obj => {
@@ -52,12 +53,18 @@ S.onPick(V.pickables, obj => {
   if (D.mode === 'place') { if (k) UIx.onPlace(k); return; }
   if (D.mode === 'target') { if (k && UIx.onTarget(k)) return; }
   if (pile) return UIx.openPile(pile);
-  if (k) UIx.openCard(k);
+  if (k) {
+    const w = obj.getWorldPosition(new S.THREE.Vector3());
+    UIx.tapCard(k, S.project(w.x, 0.35, w.z));
+  }
 });
 $('hand').addEventListener('click', e => {
   const b = e.target.closest('.hcard');
-  if (b) UIx.openCard(b.dataset.k);
+  if (!b) return;
+  const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+  UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.top - st.top - 30 }, b);
 });
+new ResizeObserver(() => V.layoutHand()).observe($('hand'));
 $('backdrop').addEventListener('click', UIx.closeSheet);
 $('view').addEventListener('click', S.resetView);
 

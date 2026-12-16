@@ -31,9 +31,12 @@ require('fs').mkdirSync(out, { recursive: true });
   await p.click('#hand .g-sum, #hand .g-eff, #hand .hcard >> nth=0');
   await p.waitForTimeout(500);
   await p.screenshot({ path: out + '/2-scheda.png' });
-  const acts = await p.$$('#sheet [data-a]');
-  console.log('azioni nella scheda:', acts.length);
-  if (acts.length) { await acts[0].click(); } else await p.click('#sheet .sheet-x');
+  // con azioni compare il menu al tocco; senza, la scheda con il testo
+  await p.waitForSelector('#qmenu [data-a], #sheet .sheet-x', { timeout: 4000 }).catch(() => {});
+  const acts = await p.$$('#qmenu [data-a], #sheet [data-a]');
+  console.log('azioni nel menu:', acts.length);
+  if (acts.length) await acts[0].click();
+  else if (await p.$('#sheet .sheet-x')) await p.click('#sheet .sheet-x');
   await p.waitForTimeout(3000);
   await p.screenshot({ path: out + '/3-dopo-azione.png' });
   // giocatore automatico: quando tocca a me e la coda è vuota, risponde come la CPU Normale
