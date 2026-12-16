@@ -4,10 +4,11 @@ può usare solo immagini dello stesso sito. Le immagini NON stanno nella repo: l
 (.github/workflows/pubblica.yml), le tiene da parte tra una pubblicazione e l'altra e le mette online in img/.
 
 Uso: python3 tools/immagini-sito.py <cartella> [--max N] [--minuti M]      (servono Python 3 e Pillow)
-  <cartella>/art/<id>.jpg     illustrazione, 280 px (circa 17 KB; tutte insieme circa 250 MB)
-  <cartella>/elenco.json      {"art": [...]}: gli id disponibili (la pagina non chiede file che non ci sono)
-Solo le illustrazioni: sul tavolo la carta è una cornice disegnata (nome, Livello, ATK/DEF) con l'illustrazione vera,
-l'ologramma usa la stessa illustrazione. La carta intera si vede nella mano e nelle schede, da YGOPRODeck.
+  <cartella>/art/<id>.jpg     illustrazione, 280 px (circa 17 KB; tutte insieme circa 250 MB): per gli ologrammi
+  <cartella>/card/<id>.webp   carta intera, 360 px, WebP (circa 30 KB; tutte insieme circa 450 MB): la faccia sul tavolo
+  <cartella>/elenco.json      {"art": [...], "card": [...]}: gli id disponibili (la pagina non chiede file che non ci sono)
+Senza la carta intera il tavolo disegna una cornice (nome, Livello, ATK/DEF) con l'illustrazione vera.
+Il sito intero resta sotto il limite di GitHub Pages (1 GB).
 Scarica solo quello che manca. --max limita le carte nuove (per le prove); --minuti ferma il lavoro dopo M minuti
 (quello che manca arriva alla pubblicazione successiva). Rispetta il limite di YGOPRODeck (20 richieste al secondo)."""
 import io, json, os, sys, threading, time, urllib.request
@@ -15,7 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
-SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 280)}
+# tipo → (indirizzo, larghezza, formato, qualità)
+SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 280, 'jpg', 70),
+       'card': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 360, 'webp', 70)}
 RATE = 12          # richieste al secondo al massimo (YGOPRODeck ne permette 20)
 UA = {'User-Agent': 'duelist-lab-3d-immagini'}
 
@@ -51,10 +54,10 @@ def all_ids():
     return sorted(set(ids))
 
 def save(cid, kind, out):
-    path = os.path.join(out, kind, f'{cid}.jpg')
+    url, w, ext, q = SRC[kind]
+    path = os.path.join(out, kind, f'{cid}.{ext}')
     if os.path.exists(path):
         return True
-    url, w = SRC[kind]
     raw = get(url.format(cid))
     if not raw:
         return False
@@ -62,7 +65,8 @@ def save(cid, kind, out):
         im = Image.open(io.BytesIO(raw)).convert('RGB')
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
         tmp = path + '.tmp'
-        im.save(tmp, 'JPEG', quality=70, optimize=True, progressive=True)
+        if ext == 'webp': im.save(tmp, 'WEBP', quality=q, method=6)
+        else: im.save(tmp, 'JPEG', quality=q, optimize=True, progressive=True)
         os.replace(tmp, path)
         return True
     except Exception as e:
@@ -80,11 +84,12 @@ def main():
     ids = all_ids()
     if not ids:
         sys.exit('Elenco delle carte non disponibile')
-    have = {k: {int(f[:-4]) for f in os.listdir(os.path.join(out, k)) if f.endswith('.jpg')} for k in SRC}
+    have = {k: {int(f.split('.')[0]) for f in os.listdir(os.path.join(out, k)) if f.endswith('.' + SRC[k][2])} for k in SRC}
+    before = sum(len(v) for v in have.values())
     todo = [i for i in ids if any(i not in have[k] for k in SRC)]
     if lim is not None:
         todo = todo[:lim]
-    print(f'{len(ids)} immagini nell\'elenco, già presenti {len(have["art"])}, da scaricare {len(todo)}')
+    print(f'{len(ids)} immagini nell\'elenco, già presenti: ' + ', '.join(f'{k} {len(have[k])}' for k in SRC) + f'; carte con qualcosa da scaricare {len(todo)}')
     done = [0]
     def job(cid):
         if stop_at and time.monotonic() > stop_at:
@@ -99,10 +104,10 @@ def main():
         list(ex.map(job, todo))
     elenco = {k: sorted(i for i in have[k] if i in set(ids)) for k in SRC}
     json.dump(elenco, open(os.path.join(out, 'elenco.json'), 'w'), separators=(',', ':'))
-    print(f'pronte {len(elenco["art"])} illustrazioni')
+    print('pronte: ' + ', '.join(f'{k} {len(elenco[k])}' for k in SRC))
     if os.environ.get('GITHUB_OUTPUT'):   # per l'automazione: salvare la scorta solo se è cambiata
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-            f.write(f'nuove={sum(1 for i in todo if all(i in have[k] for k in SRC))}\n')
+            f.write(f'nuove={sum(len(v) for v in have.values()) - before}\n')
 
 if __name__ == '__main__':
     main()

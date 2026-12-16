@@ -84,7 +84,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, ologrammi, particelle, effetti)
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
 - `js/scelte.js`: finestre e pulsanti per rispondere al motore (catena, bersagli, zone, posizione, …)
-- `js/carte.js`: texture delle carte; immagini da `assets/cards` e `assets/art` se ci sono, altrimenti faccia disegnata
+- `js/carte.js`: texture delle carte; immagini da `assets/cards`, `img/card` e `img/art` se ci sono, altrimenti faccia disegnata
 - `tests/zoom-3d.cjs`: prova dello zoom a due dita con tocchi veri di Chromium
 - `demo.html`: la demo grafica della fase 0
 - `tools/scarica-immagini.py`: scarica da YGOPRODeck le immagini delle carte per il tavolo 3D
@@ -106,7 +106,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 
 YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini come texture WebGL.
 Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo immagini dello stesso sito:
-- **`img/art/`: le illustrazioni di tutte le carte** (circa 15.000, 280 px, circa 275 MB). **Non stanno nella repo**:
+- **`img/card/`: le carte intere** (circa 15.000, 360 px, WebP, circa 450 MB): la faccia delle carte sul tavolo, identica a quella vera.
+- **`img/art/`: le illustrazioni di tutte le carte** (circa 15.000, 280 px, circa 275 MB), per gli ologrammi. **Nessuna delle due sta nella repo**:
   le scarica l'automazione `.github/workflows/pubblica.yml` (con `tools/immagini-sito.py`) a ogni pubblicazione,
   solo quelle che mancano, e le tiene da parte nella cache di GitHub. Il 2 di ogni mese aggiunge le carte nuove.
 - `assets/cards/`, `assets/art/`: le carte del deck di prova, con la carta intera (`tools/scarica-immagini.py`).

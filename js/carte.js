@@ -2,24 +2,28 @@
    Duelist Lab 3D · TEXTURE DELLE CARTE
    YGOPRODeck non permette al browser di usare le sue immagini in WebGL (mancano gli header CORS),
    quindi sul tavolo 3D si usano solo immagini dello stesso sito:
-   - img/art: le illustrazioni di tutte le carte, scaricate dall'automazione che pubblica il sito (non stanno nella repo);
+   - img/card: le carte intere (WebP compresso) e img/art: le illustrazioni di tutte le carte,
+     scaricate dall'automazione che pubblica il sito (non stanno nella repo);
    - assets/cards e assets/art: poche carte salvate nella repo (deck di prova e demo), con la carta intera.
-   Faccia sul tavolo: la carta intera se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF)
+   Faccia sul tavolo: la carta intera (identica a quella vera) se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF)
    con l'illustrazione vera dentro, appena arriva. Nell'interfaccia (mano, finestre) si usano le immagini di YGOPRODeck con <img>.
    ============================================================ */
 import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
 
 const T = M.T;
-let avail = new Set(), siteArt = new Set();
+let avail = new Set(), siteArt = new Set(), siteCard = new Set();
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => (j && j.art) || []).then(a => { siteArt = new Set(a); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); })
 ]);
 // se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
 const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.jpg`, import.meta.url).href
   : avail.has(id) ? new URL(`../assets/art/${id}.jpg`, import.meta.url).href : null;
+/* carta intera messa online dall'automazione (WebP compresso): la faccia sul tavolo identica a quella vera */
+const cardUrl = id => siteCard.has(id) ? new URL(`../img/card/${id}.webp`, import.meta.url).href : null;
+export const cardUrlOf = code => cardUrl(realId(code));
 /* controllo per il menu: quante illustrazioni conosce l'app e se una si carica davvero */
 export async function artCheck() {
   await ready;
@@ -170,14 +174,17 @@ export function faceTex(code) {
   code = +code;
   if (!code) return null;
   if (faces.has(code)) return faces.get(code);
-  const t = drawFace(code), id = realId(code), au = artUrl(id);
-  if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
-  else if (au) {
+  const t = drawFace(code), id = realId(code), au = artUrl(id), cu = cardUrl(id);
+  const framed = () => {
+    if (!au) return;
     // cornice disegnata con l'illustrazione vera: stessa tela, si ridisegna quando l'immagine arriva
     const im = new Image();
-    im.onload = () => { const c = t.image; paintFace(c.getContext('2d'), 256, 372, code, im); t.needsUpdate = true; };
+    im.onload = () => { const c = t.image; if (c.getContext) { paintFace(c.getContext('2d'), 256, 372, code, im); t.needsUpdate = true; } };
     im.src = au;
-  }
+  };
+  if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
+  else if (cu) loader.load(cu, x => { t.dispose(); t.image = x.image; t.needsUpdate = true; x.dispose(); }, undefined, framed);   // se la carta intera non arriva: cornice disegnata
+  else framed();
   faces.set(code, t);
   return t;
 }

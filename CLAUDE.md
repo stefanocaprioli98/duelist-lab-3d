@@ -9,5 +9,5 @@
 - Il service worker è `sw.js`: tenere `VERSION` uguale ad `APP_VERSION` di `config.js` e l'elenco `SHELL` aggiornato con i file nuovi.
 - Librerie in locale (`vendor/`), niente CDN per il codice dell'app: deve funzionare offline.
 - Le immagini delle carte di YGOPRODeck non hanno intestazioni CORS: per usarle come texture WebGL vanno servite dallo stesso dominio.
-  Le illustrazioni di tutte le carte (`img/art/`) le mette online l'automazione `.github/workflows/pubblica.yml`: non aggiungerle alla repo.
+  Le illustrazioni e le carte intere di tutte le carte (`img/art/`, `img/card/`) le mette online l'automazione `.github/workflows/pubblica.yml`: non aggiungerle alla repo.
 - Dopo ogni modifica dire se è stata provata e come (browser automatico, telefono vero, ecc.).

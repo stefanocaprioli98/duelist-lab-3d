@@ -6,7 +6,7 @@ import * as M from '../core/motore.js';
 import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
-import { ready as imagesReady, artUrlOf, artCheck } from './carte.js';
+import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked } from './menu.js';
@@ -159,9 +159,9 @@ async function prepareOffline() {
     // illustrazioni per il tavolo 3D (dallo stesso sito): le salva il service worker
     await imagesReady;
     await fetch('img/elenco.json').catch(() => {});   // lo salva il service worker: serve per sapere quali illustrazioni ci sono
-    const arts = [...new Set(decks.flatMap(d => d.cards))].map(artUrlOf).filter(Boolean);
+    const codes = [...new Set(decks.flatMap(d => d.cards))], arts = [...codes.map(artUrlOf), ...codes.map(cardUrlOf)].filter(Boolean);   // illustrazioni e carte intere
     for (let i = 0; i < arts.length; i += 8) {
-      progress(`Illustrazioni per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
+      progress(`Immagini per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
       await Promise.all(arts.slice(i, i + 8).map(u => fetch(u).catch(() => {})));
     }
     log.innerHTML = `<div>Pronto: ${r.cards} carte salvate su questo dispositivo.</div>` +
