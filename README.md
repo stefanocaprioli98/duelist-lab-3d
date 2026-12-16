@@ -13,6 +13,8 @@ App non ufficiale, per uso personale. Dati e immagini delle carte da
 per ora con il deck classico di prova. Mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
 Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la telecamera
 zooma da sola su evocazioni, attacchi e attivazioni; ATK/DEF sono etichette leggibili sopra i mostri.
+Con due dita (o la rotella del mouse) si ingrandisce il campo; ingrandito, un dito lo sposta;
+il pulsante ⟲ o il doppio clic tornano al tavolo intero.
 La vecchia demo grafica è in `demo.html`.
 
 | Fase | Cosa | Stato |
@@ -49,6 +51,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
 - `js/scelte.js`: finestre e pulsanti per rispondere al motore (catena, bersagli, zone, posizione, …)
 - `js/carte.js`: texture delle carte; immagini da `assets/cards` e `assets/art` se ci sono, altrimenti faccia disegnata
+- `tests/zoom-3d.cjs`: prova dello zoom a due dita con tocchi veri di Chromium
 - `demo.html`: la demo grafica della fase 0
 - `tools/scarica-immagini.py`: scarica da YGOPRODeck le immagini delle carte per il tavolo 3D
 - `core/motore.js`: il motore del duello senza grafica. La vista si collega con `setUI({...})` (ganci: render, ask, toast, showEnd, …),

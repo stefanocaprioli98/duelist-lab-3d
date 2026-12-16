@@ -542,23 +542,71 @@ export function toScreen(v) {
   return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
 }
 
-/* ---------- tocco: trascina per girare, tocco per scegliere ---------- */
+/* ---------- tocco: un dito gira (o sposta, se ingrandito), due dita zoomano, tocco per scegliere ---------- */
 let pickFn = null, pickList = () => [];
 export function onPick(list, fn) { pickList = list; pickFn = fn; }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+// zoom scelto dal giocatore: uz = 1 tavolo intero, fino a ZMAX; pan = punto guardato spostato sul tavolo
+const ZMAX = 2.5, pan = { x: 0, z: 0 };
+let uz = 1;
+const panLimit = () => 1 - 1 / uz;   // più ingrandisci, più puoi spostarti
+function clampPan() {
+  const k = panLimit();
+  pan.x = Math.max(-3.4 * k, Math.min(3.4 * k, pan.x));
+  pan.z = Math.max(-2.6 * k, Math.min(2.6 * k, pan.z));
+}
+function setZoom(z, cx, cy) {
+  const old = uz;
+  uz = Math.max(1, Math.min(ZMAX, z));
+  // lo zoom resta centrato sotto le dita: il punto toccato non scappa
+  if (cx != null && old !== uz) {
+    const r = cv.getBoundingClientRect(), upp = worldPerPx(old);
+    const ox = (cx - r.left - r.width / 2) * upp, oz = (cy - r.top - r.height / 2) * upp;
+    pan.x += ox * (1 - old / uz); pan.z += oz * (1 - old / uz);
+  }
+  clampPan();
+}
+// metri di tavolo per pixel di schermo (stima: il tavolo largo 7.5 riempie lo schermo a zoom 1)
+function worldPerPx(z = uz) { return 7.5 / Math.max(200, cv.clientWidth) / z; }
+export function zoomBy(f) { setZoom(uz * f); }
+export function viewState() { return { zoom: +uz.toFixed(2), panX: +pan.x.toFixed(2), panZ: +pan.z.toFixed(2), yaw: +yaw.toFixed(2) }; }
 function initDrag() {
-  let drag = null;
-  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+  const pts = new Map();   // dita (o mouse) appoggiati
+  let drag = null, pinch = null;
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  cv.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    if (pts.size === 2) { pinch = Object.assign(two(), { z: uz }); if (drag) drag.moved = 99; }   // con due dita non si sceglie nessuna carta
+  });
   cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const t = two(), upp = worldPerPx();
+      setZoom(pinch.z * t.d / Math.max(10, pinch.d), t.x, t.y);
+      pan.x -= (t.x - pinch.x) * upp; pan.z -= (t.y - pinch.y) * upp; clampPan();   // due dita che scorrono spostano il campo
+      pinch.x = t.x; pinch.y = t.y;
+      return;
+    }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
     if (drag.moved < 8) return;
+    if (uz > 1.02) {   // ingrandito: un dito trascina il campo
+      const upp = worldPerPx();
+      pan.x -= dx * upp; pan.z -= dy * upp; clampPan();
+      return;
+    }
     yaw = Math.max(-0.7, Math.min(0.7, yaw - dx * 0.005));
     pitch = Math.max(0.55, Math.min(1.25, pitch + dy * 0.004)); dragged = true;
   });
-  cv.addEventListener('pointerup', e => {
-    if (drag && drag.moved < 8 && pickFn) {
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; }   // fine pizzico: niente tocco
+    if (e.type === 'pointerup' && drag && drag.moved < 8 && pickFn) {
       const r = cv.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
       ray.setFromCamera(ndc, cam);
@@ -566,11 +614,17 @@ function initDrag() {
       pickFn(hit ? hit.object : null, e);
     }
     drag = null;
-  });
-  cv.addEventListener('pointercancel', () => { drag = null; });
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  // rotella del mouse (e pizzico del touchpad, che arriva come rotella con ctrl)
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    setZoom(uz * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+  }, { passive: false });
   cv.addEventListener('dblclick', resetView);
 }
-export function resetView() { yaw = 0; dragged = false; pitch = basePitch; resize(); }
+export function resetView() { yaw = 0; dragged = false; pitch = basePitch; uz = 1; pan.x = 0; pan.z = 0; resize(); }
 
 /* ---------- zoom automatico sulle azioni importanti ---------- */
 const foc = { x: 0, z: 0, k: 1, b: 0 }, look = new THREE.Vector3();
@@ -605,7 +659,9 @@ function frame() {
   }
   const cy = yaw + (reduce ? 0 : Math.sin(now * 0.23) * 0.05);
   // zoom automatico: il punto guardato si sposta verso l'azione e la telecamera si avvicina
-  const fb = foc.b, tx = camTarget.x + foc.x * fb, tz = camTarget.z + (foc.z - camTarget.z) * fb * 0.85, dd = dist * (1 - (1 - foc.k) * fb);
+  const fb = foc.b * (uz > 1.3 ? 0.4 : 1);   // se hai già zoomato tu, lo zoom automatico si fa sentire meno
+  const tx = camTarget.x + pan.x + (foc.x - pan.x) * fb, tz0 = camTarget.z + pan.z, tz = tz0 + (foc.z - tz0) * fb * 0.85;
+  const dd = dist / uz * (1 - (1 - foc.k) * fb);
   look.set(tx, camTarget.y, tz);
   cam.position.set(tx + dd * Math.sin(cy) * Math.cos(pitch), camTarget.y + dd * Math.sin(pitch), tz + dd * Math.cos(cy) * Math.cos(pitch));
   if (shakeAmp > 0.001) { cam.position.x += (Math.random() - 0.5) * shakeAmp; cam.position.y += (Math.random() - 0.5) * shakeAmp; shakeAmp *= Math.pow(0.02, dt); }
