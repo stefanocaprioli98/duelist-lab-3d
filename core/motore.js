@@ -2391,13 +2391,20 @@ export const getEngine = () => E;
 /* Modalità Sperimentale: motore e database pronti prima del duello (per sapere tipi e nomi delle carte) */
 export const loadEngine = (progress = noop) => loadData(progress);
 /* carte per nome (in inglese, come nel database del motore): anche fuori dal deck */
+// si cerca in tutti i database: quello principale e quelli delle carte appena uscite (release-*.cdb)
 export function searchCards(q) {
-  if (!E || !E.stSearch || !q || q.trim().length < 2) return [];
-  const out = [];
-  E.stSearch.bind(['%' + q.trim() + '%']);
-  while (E.stSearch.step()) out.push(E.stSearch.getAsObject().id);
-  E.stSearch.reset();
-  return out;
+  if (!E || !q || q.trim().length < 2) return [];
+  const out = new Set();
+  for (const x of E.dbs || []) {
+    if (!x.stFind) {
+      try { x.stFind = x.db.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id
+        WHERE t.name LIKE ? AND d.alias = 0 AND (d.type & ${T.TOKEN}) = 0 AND t.name NOT LIKE '%(Pre-Errata)%' ORDER BY length(t.name) LIMIT 80`); } catch { continue; }
+    }
+    x.stFind.bind(['%' + q.trim() + '%']);
+    while (x.stFind.step()) out.add(x.stFind.getAsObject().id);
+    x.stFind.reset();
+  }
+  return [...out].sort((a, b) => nameOf(a).length - nameOf(b).length).slice(0, 80);
 }
 /* carica motore, database e script e converte i deck: la parte di start() di Duelist Lab senza grafica */
 export async function prepareDuel(cfg, progress = noop) {

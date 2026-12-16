@@ -19,8 +19,8 @@ const SIDE = { mine: 'Tu', opp: 'Avversario' };
 const SEC = { mz: 'Zona Mostri', sz: 'Zona Magie/Trappole', fz: 'Zona Terreno', hand: 'Mano', gy: 'Cimitero', rem: 'Carte bandite' };
 
 /* ---------- carte: nome, tipo, se serve "evocato correttamente" ---------- */
-function meta(id, names) {
-  const c = M.info(id);
+function meta(id, names, eid) {
+  const c = M.info(id) || (eid && M.info(eid));
   const t = c ? c.data.type : 0;
   const kind = !c ? 'any' : (t & M.T.MONSTER) ? 'monster' : (t & FIELD) ? 'field' : (t & M.T.SPELL) ? 'spell' : 'trap';
   const extra = !!c && M.isExtraType(t);
@@ -37,6 +37,20 @@ function fits(m, sec) {
   if (sec === 'hand') return !m.extra;
   return true;
 }
+
+/* carte appena uscite: nel motore hanno un numero provvisorio (100000000 e oltre); il numero ufficiale,
+   che serve per l'illustrazione e per la mano, si chiede a YGOPRODeck per nome */
+async function officialId(eid) {
+  const name = (M.info(eid) || {}).name;
+  if (!name) return 0;
+  try {
+    const r = await fetch('https://db.ygoprodeck.com/api/v7/cardinfo.php?name=' + encodeURIComponent(name));
+    const j = r.ok ? await r.json() : null;
+    return (j && j.data && j.data[0] && +j.data[0].id) || 0;
+  } catch { return 0; }
+}
+/* nomi delle carte prese da fuori: il motore le ritrova per nome (anche quelle col numero provvisorio) */
+export const extraNames = b => Object.fromEntries((b.pool || []).map(c => [+c.id, [c.name]]));
 
 /* ---------- salvataggi ---------- */
 const store = () => readJSON(KEY.sandbox, {});
@@ -81,7 +95,11 @@ export function openLab(mode, deckMine, deckOpp) {
   const saved = store()[key];
   const B = { mine: clean(saved && saved.mine, pools.mine), opp: clean(saved && saved.opp, pools.opp) };
   const metaOf = new Map();
-  const mOf = (s, id) => { const k = s + id; if (!metaOf.has(k)) metaOf.set(k, meta(id, decks[s].names)); return metaOf.get(k); };
+  const mOf = (s, id) => {
+    const k = s + id;
+    if (!metaOf.has(k)) { const pc = B[s].pool.find(c => +c.id === +id); metaOf.set(k, meta(id, pc ? { [id]: [pc.name] } : decks[s].names, pc && pc.eid)); }
+    return metaOf.get(k);
+  };
   const qtyOf = (s, id) => pools[s].get(+id) || (B[s].pool.some(c => +c.id === +id) ? 3 : 0);
   const free = (s, id) => qtyOf(s, id) - usedOf(B[s], id);
   const opts = M.getSettings();
@@ -147,7 +165,8 @@ export function openLab(mode, deckMine, deckOpp) {
       const ids = [...new Set([...pools[s].keys(), ...B[s].pool.map(c => +c.id)])];
       const own = ids.map(id => mOf(s, id)).filter(m => fits(m, sec) && free(s, m.id) > 0 && (!ql || m.name.toLowerCase().includes(ql)))
         .sort((a, b) => a.name.localeCompare(b.name));
-      const out = ql.length >= 2 ? M.searchCards(q).filter(id => !ids.includes(+id)).map(id => mOf(s, id)).filter(m => fits(m, sec)).slice(0, 30) : [];
+      const eids = new Set(B[s].pool.map(c => +c.eid).filter(Boolean));
+      const out = ql.length >= 2 ? M.searchCards(q).filter(id => !ids.includes(+id) && !eids.has(+id)).map(id => mOf(s, id)).filter(m => fits(m, sec)).slice(0, 30) : [];
       return { own, out };
     }
     function pickerHTML(s, sec, q) {
@@ -160,11 +179,16 @@ export function openLab(mode, deckMine, deckOpp) {
       const inp = sh.querySelector('.sbq'), list = sh.querySelector('.sbl');
       const fill = () => { list.innerHTML = pickerHTML(s, sec, inp.value); };
       inp.oninput = fill;
-      list.onclick = e => {
+      list.onclick = async e => {
         const b = e.target.closest('.sbc');
         if (!b) return;
-        const id = +b.dataset.id;
-        if (b.dataset.ext && !B[s].pool.some(c => +c.id === id)) B[s].pool.push({ id, name: mOf(s, id).name });
+        let id = +b.dataset.id;
+        if (b.dataset.ext) {
+          const name = mOf(s, id).name;
+          // numero provvisorio del motore → numero ufficiale (se la rete non risponde resta quello provvisorio, senza illustrazione)
+          if (id >= 100000000) { b.disabled = true; const off = await officialId(id); if (off) { metaOf.delete(s + off); B[s].pool.push({ id: off, eid: id, name }); id = off; } }
+          if (!B[s].pool.some(c => +c.id === id)) B[s].pool.push({ id, name });
+        }
         onPick(id);
       };
       fill();

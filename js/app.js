@@ -10,7 +10,7 @@ import { ready as imagesReady, artUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked } from './menu.js';
-import { openLab, extraCodes } from './sperimentale.js';
+import { openLab, extraCodes, extraNames } from './sperimentale.js';
 
 const $ = id => document.getElementById(id);
 
@@ -129,7 +129,7 @@ async function play() {
       $('loading').hidden = false;
       for (const [d, b] of [[mine, lab.mine], [opp, lab.opp]]) {
         d.hand = b.hand.slice();
-        if (mode === 'sandbox') { d.board = b; d.cards = d.cards.concat(extraCodes(b)); }
+        if (mode === 'sandbox') { d.board = b; d.cards = d.cards.concat(extraCodes(b)); d.names = Object.assign({}, d.names, extraNames(b)); }
       }
     }
     const cfg0 = { rules: choices.rules, rv: M.RULES_V, ai: choices.ai, speed: choices.speed, steps: !!(lab && lab.enh), both: !!(lab && lab.both),
