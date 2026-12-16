@@ -26,6 +26,9 @@ il pulsante ⟲ o il doppio clic tornano al tavolo intero.
 Ogni tipo di evocazione ha il suo effetto: Synchro (stelle quante i Livelli, poi anelli), Xyz (galassia; le sfere dei
 materiali girano intorno al mostro), Link (circuito; le frecce Link restano sul tavolo), Fusione (vortice), Rituale (fiamme),
 Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatica), Alta, Media, Bassa.
+Effetti grafici: sfondo a nebulosa con pulviscolo luminoso, alone di luce sotto gli ologrammi, carte con angoli arrotondati
+e ombra morbida, effetto foil sui mostri boss, bagliore (bloom) solo in qualità Alta. Negate a tema ghiaccio, mostri distrutti
+che vanno in frantumi, banditi risucchiati da un vortice, numeri dei danni che esplodono con scossa e bordi rossi.
 Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
 La mano dell'avversario è una fila di dorsi piccoli sotto la barra in alto (le carte rivelate si toccano per leggerle);
 ogni pescata, anche quella della Draw Phase, si vede: la carta esce dal Deck, si gira davanti a te e scende nella mano.
@@ -107,7 +110,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini come texture WebGL.
 Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo immagini dello stesso sito:
 - **`img/card/`: le carte intere** (circa 15.000, 360 px, WebP, circa 450 MB): la faccia delle carte sul tavolo, identica a quella vera.
-- **`img/art/`: le illustrazioni di tutte le carte** (circa 15.000, 280 px, circa 275 MB), per gli ologrammi. **Nessuna delle due sta nella repo**:
+- **`img/art/`: le illustrazioni di tutte le carte** (circa 15.000, 384 px, WebP, circa 360 MB), per gli ologrammi. **Nessuna delle due sta nella repo**:
   le scarica l'automazione `.github/workflows/pubblica.yml` (con `tools/immagini-sito.py`) a ogni pubblicazione,
   solo quelle che mancano, e le tiene da parte nella cache di GitHub. Il 2 di ogni mese aggiunge le carte nuove.
 - `assets/cards/`, `assets/art/`: le carte del deck di prova, con la carta intera (`tools/scarica-immagini.py`).
