@@ -12,14 +12,14 @@ import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
 
 const T = M.T;
-let avail = new Set(), siteArt = new Set(), siteCard = new Set();
+let avail = new Set(), siteArt = new Set(), siteCard = new Set(), artExt = 'webp';
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); artExt = (j.fmt && j.fmt.art) || (j.art ? 'jpg' : 'webp'); })
 ]);
 // se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
-const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.jpg`, import.meta.url).href
+const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.${artExt}`, import.meta.url).href
   : avail.has(id) ? new URL(`../assets/art/${id}.jpg`, import.meta.url).href : null;
 /* carta intera messa online dall'automazione (WebP compresso): la faccia sul tavolo identica a quella vera */
 const cardUrl = id => siteCard.has(id) ? new URL(`../img/card/${id}.webp`, import.meta.url).href : null;
@@ -27,7 +27,7 @@ export const cardUrlOf = code => cardUrl(realId(code));
 /* controllo per il menu: quante illustrazioni conosce l'app e se una si carica davvero */
 export async function artCheck() {
   await ready;
-  const url = new URL('../img/art/89631139.jpg', import.meta.url).href;
+  const url = new URL(`../img/art/89631139.${artExt}`, import.meta.url).href;
   const ok = await new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth > 0); im.onerror = () => res(false); im.src = url; });
   return { list: siteArt.size, ok };
 }

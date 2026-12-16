@@ -4,11 +4,12 @@ può usare solo immagini dello stesso sito. Le immagini NON stanno nella repo: l
 (.github/workflows/pubblica.yml), le tiene da parte tra una pubblicazione e l'altra e le mette online in img/.
 
 Uso: python3 tools/immagini-sito.py <cartella> [--max N] [--minuti M]      (servono Python 3 e Pillow)
-  <cartella>/art/<id>.jpg     illustrazione, 280 px (circa 17 KB; tutte insieme circa 250 MB): per gli ologrammi
+  <cartella>/art/<id>.webp    illustrazione, 384 px, WebP (circa 24 KB; tutte insieme circa 350 MB): per gli ologrammi
+                              (prima erano JPG a 280 px: i vecchi file si cancellano man mano che arrivano i nuovi)
   <cartella>/card/<id>.webp   carta intera, 360 px, WebP (circa 30 KB; tutte insieme circa 450 MB): la faccia sul tavolo
-  <cartella>/elenco.json      {"art": [...], "card": [...]}: gli id disponibili (la pagina non chiede file che non ci sono)
+  <cartella>/elenco.json      {"art": [...], "card": [...], "fmt": {...}}: gli id disponibili e il formato dei file
 Senza la carta intera il tavolo disegna una cornice (nome, Livello, ATK/DEF) con l'illustrazione vera.
-Il sito intero resta sotto il limite di GitHub Pages (1 GB).
+Il sito intero resta sotto il limite di GitHub Pages (1 GB): circa 860 MB.
 Scarica solo quello che manca. --max limita le carte nuove (per le prove); --minuti ferma il lavoro dopo M minuti
 (quello che manca arriva alla pubblicazione successiva). Rispetta il limite di YGOPRODeck (20 richieste al secondo)."""
 import io, json, os, sys, threading, time, urllib.request
@@ -17,7 +18,7 @@ from PIL import Image
 
 API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
 # tipo → (indirizzo, larghezza, formato, qualità)
-SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 280, 'jpg', 70),
+SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 384, 'webp', 65),
        'card': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 360, 'webp', 70)}
 RATE = 12          # richieste al secondo al massimo (YGOPRODeck ne permette 20)
 UA = {'User-Agent': 'duelist-lab-3d-immagini'}
@@ -68,6 +69,9 @@ def save(cid, kind, out):
         if ext == 'webp': im.save(tmp, 'WEBP', quality=q, method=6)
         else: im.save(tmp, 'JPEG', quality=q, optimize=True, progressive=True)
         os.replace(tmp, path)
+        old = os.path.join(out, kind, f'{cid}.jpg')   # vecchio formato: non serve più
+        if ext != 'jpg' and os.path.exists(old):
+            os.remove(old)
         return True
     except Exception as e:
         print('immagine non valida', kind, cid, e)
@@ -103,6 +107,12 @@ def main():
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(job, todo))
     elenco = {k: sorted(i for i in have[k] if i in set(ids)) for k in SRC}
+    elenco['fmt'] = {k: SRC[k][2] for k in SRC}
+    # i vecchi JPG rimasti (carte non più scaricabili) non vanno pubblicati; solo se il lavoro è finito tutto
+    for k in ([] if stop_at and time.monotonic() > stop_at else SRC):
+        if SRC[k][2] != 'jpg':
+            for f in os.listdir(os.path.join(out, k)):
+                if f.endswith('.jpg'): os.remove(os.path.join(out, k, f))
     json.dump(elenco, open(os.path.join(out, 'elenco.json'), 'w'), separators=(',', ':'))
     print('pronte: ' + ', '.join(f'{k} {len(elenco[k])}' for k in SRC))
     if os.environ.get('GITHUB_OUTPUT'):   # per l'automazione: salvare la scorta solo se è cambiata

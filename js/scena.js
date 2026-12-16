@@ -39,11 +39,11 @@ let pad = { top: 0, bottom: 0 };
 export const get = () => ({ R, scene, cam, stage, cv });
 
 /* ---------- qualità grafica ----------
-   alta: nitidezza piena (fino a 2 pixel per punto), tutte le particelle
+   alta: nitidezza piena (fino a 3 pixel per punto, come gli iPhone), tutte le particelle, bagliore (bloom) e vignettatura
    media: 1,5 pixel per punto, particelle al 70%
    bassa: 1 pixel per punto, particelle al 45%
    auto: parte da alta e scende da sola se il telefono non tiene almeno ~40 immagini al secondo */
-const QUALITY = { alta: { pr: 2, parts: 1 }, media: { pr: 1.5, parts: 0.7 }, bassa: { pr: 1, parts: 0.45 } };
+const QUALITY = { alta: { pr: 3, parts: 1, post: true }, media: { pr: 1.5, parts: 0.7 }, bassa: { pr: 1, parts: 0.45 } };
 const LEVELS = ['alta', 'media', 'bassa'];
 let qMode = 'auto', qLevel = 'alta';
 const perf = { t: 0, n: 0, slow: 0 };
@@ -91,7 +91,10 @@ export function init(stageEl, canvasEl) {
   scene.add(sun);
   makeTextures();
   stars();
+  sky();
+  dust();
   scene.add(points);
+  post = makePost(); post.setSize();
   new ResizeObserver(resize).observe(stage);
   initDrag();
   requestAnimationFrame(frame);
@@ -103,6 +106,7 @@ function resize() {
   if (!R) return;
   const w = stage.clientWidth, h = stage.clientHeight;
   R.setSize(w, h, false);
+  if (post) post.setSize();
   cam.aspect = w / h;
   cam.clearViewOffset();
   cam.updateProjectionMatrix();
@@ -158,6 +162,11 @@ function makeTextures() {
     const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  });
+  /* ombra morbida delle carte */
+  T.shadow = canvasTex(128, 160, (g, w, h) => {
+    // sfocatura con l'ombra del disegno (ctx.filter non c'è su tutti i Safari): la forma sta fuori, si vede solo l'ombra
+    g.shadowColor = '#fff'; g.shadowBlur = 16; g.shadowOffsetX = 1000; g.fillStyle = '#fff'; rr(g, 24 - 1000, 24, w - 48, h - 48, 10); g.fill();
   });
   /* cornice luminosa delle Magie/Trappole scoperte */
   T.frame = canvasTex(256, 360, (g, w, h) => {
@@ -273,6 +282,100 @@ function stars() {
   scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x8899cc, size: 0.12, fog: false })));
 }
 
+/* ---------- cielo: nebulosa che si muove piano dietro al tavolo ---------- */
+function sky() {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } }, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `
+uniform float uTime; varying vec3 vP;
+float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+float n(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.03; a*=.5; } return s; }
+void main(){
+  vec3 p = vP*2.2 + vec3(uTime*.012, 0., uTime*.008);
+  float c = fbm(p + fbm(p*1.7)*1.4);
+  float up = smoothstep(-.15, .7, vP.y);
+  vec3 col = mix(vec3(.025,.03,.075), vec3(.16,.09,.3), smoothstep(.3,.75,c));
+  col = mix(col, vec3(.05,.22,.4), smoothstep(.5,.9,fbm(p*1.3+4.)) * .8);
+  col += vec3(.45,.22,.65) * pow(smoothstep(.6,.95,c), 3.) * .6;
+  col += vec3(.9,.95,1.) * pow(h(floor(vP*520.)), 900.) * 1.4;   // stelline
+  gl_FragColor = vec4(col * (.9 + .4*up), 1.);
+}` });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(45, 32, 16), mat);
+  m.renderOrder = -10;
+  scene.add(m);
+  sky.mat = mat;
+}
+/* ---------- pulviscolo luminoso che fluttua sopra il tavolo ---------- */
+function dust() {
+  const n = 160, pos = new Float32Array(n * 3), seed = [];
+  for (let i = 0; i < n; i++) { seed.push([(Math.random() - 0.5) * 11, 0.2 + Math.random() * 3.2, (Math.random() - 0.5) * 8, Math.random() * 6]); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ map: T.glow, color: 0x9fb8ff, size: 0.07, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+  everyFrame(t => {
+    const k = Math.round(n * partsK());
+    geo.setDrawRange(0, reduce ? 0 : k);
+    for (let i = 0; i < k; i++) {
+      const [x, y, z, ph] = seed[i];
+      pos[i * 3] = x + Math.sin(t * 0.13 + ph) * 0.6; pos[i * 3 + 1] = y + Math.sin(t * 0.21 + ph * 2) * 0.35; pos[i * 3 + 2] = z + Math.cos(t * 0.11 + ph) * 0.5;
+    }
+    geo.attributes.position.needsUpdate = true;
+  });
+}
+/* ---------- bagliore (bloom) e vignettatura: la scena si disegna su una tela nascosta,
+   le parti più luminose si sfocano e si sommano sopra (come le luci vere). Solo con la grafica Alta ---------- */
+let post = null;
+function makePost() {
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  qs.add(quad);
+  const V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+  const mk = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: V, fragmentShader: frag, depthTest: false, depthWrite: false });
+  const bright = mk(`uniform sampler2D t; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.78, 1., l) * .8, 1.); }`, { t: { value: null } });
+  const blur = mk(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(t, vUv).rgb * .227;
+      c += (texture2D(t, vUv + d*1.385).rgb + texture2D(t, vUv - d*1.385).rgb) * .316;
+      c += (texture2D(t, vUv + d*3.231).rgb + texture2D(t, vUv - d*3.231).rgb) * .07;
+      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
+  const final = mk(`uniform sampler2D t, b1, b2; uniform float k; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(t, vUv).rgb + (texture2D(b1, vUv).rgb * .8 + texture2D(b2, vUv).rgb * 1.1) * k;
+      vec2 q = vUv - .5; c *= 1. - dot(q, q) * .55;
+      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0.6 } });
+  const opt = { depthBuffer: false };
+  const main = new THREE.WebGLRenderTarget(4, 4, { samples: R.capabilities.isWebGL2 ? 4 : 0 });
+  const a1 = new THREE.WebGLRenderTarget(4, 4, opt), b1 = new THREE.WebGLRenderTarget(4, 4, opt);
+  const a2 = new THREE.WebGLRenderTarget(4, 4, opt), b2 = new THREE.WebGLRenderTarget(4, 4, opt);
+  const size = new THREE.Vector2();
+  const pass = (mat, target) => { quad.material = mat; R.setRenderTarget(target); R.render(qs, qc); };
+  const blurTo = (src, tmp, w, h) => {
+    blur.uniforms.t.value = src.texture; blur.uniforms.d.value.set(1 / w, 0); pass(blur, tmp);
+    blur.uniforms.t.value = tmp.texture; blur.uniforms.d.value.set(0, 1 / h); pass(blur, src);
+  };
+  return {
+    setSize() {
+      R.getDrawingBufferSize(size);
+      const w = Math.max(4, size.x), h = Math.max(4, size.y);
+      main.setSize(w, h);
+      a1.setSize(w >> 2, h >> 2); b1.setSize(w >> 2, h >> 2);
+      a2.setSize(w >> 3, h >> 3); b2.setSize(w >> 3, h >> 3);
+    },
+    render() {
+      R.setRenderTarget(main); R.render(scene, cam);
+      bright.uniforms.t.value = main.texture; pass(bright, a1);
+      blurTo(a1, b1, a1.width, a1.height);
+      blur.uniforms.t.value = a1.texture; blur.uniforms.d.value.set(0, 0); pass(blur, a2);   // copia rimpicciolita
+      blurTo(a2, b2, a2.width, a2.height); blurTo(a2, b2, a2.width, a2.height);
+      final.uniforms.t.value = main.texture; final.uniforms.b1.value = a1.texture; final.uniforms.b2.value = a2.texture;
+      pass(final, null);
+    }
+  };
+}
+
 /* ---------- shader ---------- */
 const HV = `
 uniform sampler2D map; uniform float uDepth;
@@ -337,20 +440,88 @@ void main(){
 }`;
 
 /* ---------- carte ---------- */
-const cardGeo = new THREE.BoxGeometry(CW, CT, CH);
+/* carta con gli angoli arrotondati: un rettangolo smussato estruso per lo spessore.
+   Gruppi di materiali come la scatola di prima: 0 bordo, 2 faccia (sopra, +y), 3 dorso (sotto) */
+function roundedCardGeo() {
+  const w = CW, h = CH, r = 0.038, sh = new THREE.Shape();
+  sh.moveTo(-w / 2 + r, -h / 2); sh.lineTo(w / 2 - r, -h / 2); sh.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  sh.lineTo(w / 2, h / 2 - r); sh.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  sh.lineTo(-w / 2 + r, h / 2); sh.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  sh.lineTo(-w / 2, -h / 2 + r); sh.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: CT, bevelEnabled: false, curveSegments: 5 });
+  // le due facce piatte (prima il dorso, poi la faccia) sono nel gruppo 0: si dividono
+  const caps = g.groups[0], half = caps.count / 2, side = g.groups[1];
+  g.clearGroups();
+  g.addGroup(caps.start, half, 3); g.addGroup(caps.start + half, half, 2); g.addGroup(side.start, side.count, 0);
+  // coordinate della texture: da 0 a 1 su tutta la carta
+  const uv = g.attributes.uv, pos = g.attributes.position;
+  for (let i = 0; i < uv.count; i++) {
+    if (i < caps.start + caps.count) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+  }
+  g.translate(0, 0, -CT / 2);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+const cardGeo = roundedCardGeo();
+/* ombra morbida sul tavolo sotto ogni carta (segue la carta, sbiadisce quando si alza) */
+const shadowGeo = new THREE.PlaneGeometry(CW * 1.45, CH * 1.35);
+const shadows = new Set();
 export function makeCard(face) {
   const edge = new THREE.MeshStandardMaterial({ color: 0xd8cfb8, roughness: 0.5, transparent: true });
   const back = new THREE.MeshStandardMaterial({ map: T.back, roughness: 0.4, metalness: 0.2, transparent: true });
   const f = new THREE.MeshStandardMaterial({ map: face || T.back, roughness: 0.32, metalness: 0.15, transparent: true });
   const m = new THREE.Mesh(cardGeo, [edge, edge, f, back, edge, edge]);
   m.rotation.order = 'YXZ';
+  const sh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: T.shadow, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+  sh.rotation.order = 'YXZ'; sh.renderOrder = -1;
+  sh.userData.card = m; m.userData.shadow = sh;
+  scene.add(sh); shadows.add(sh);
   return m;
+}
+function stepShadows() {
+  for (const sh of shadows) {
+    const c = sh.userData.card;
+    if (!c.parent) { sh.visible = false; continue; }
+    const y = c.position.y, k = Math.max(0, 1 - Math.max(0, y - 0.02) * 1.3);
+    sh.visible = k > 0.01;
+    sh.position.set(c.position.x + y * 0.12, 0.004, c.position.z + y * 0.1);
+    sh.rotation.set(-Math.PI / 2, 0, 0); sh.rotation.z = -c.rotation.y;   // segue la rotazione della carta sul tavolo (Difesa)
+    sh.scale.setScalar(1 + (1 - k) * 0.4);
+    sh.material.opacity = 0.62 * k * c.material[2].opacity;
+  }
+}
+/* riflesso olografico (foil) che scorre sulla faccia quando cambia l'angolo di vista: per i boss */
+const foilGeo = new THREE.PlaneGeometry(CW * 0.97, CH * 0.97); foilGeo.rotateX(-Math.PI / 2);
+const foilMats = new Set();
+export function setFoil(card, on) {
+  const old = card.children.find(ch => ch.userData.foil);
+  if (!on) { if (old) { card.remove(old); old.material.dispose(); foilMats.delete(old.material); } return; }
+  if (old) return;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW;
+      vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1., 0., 1.); }
+      void main(){
+        vec3 v = normalize(cameraPosition - vW);
+        float ph = vUv.x*1.3 + vUv.y*.9 + v.x*2.2 + v.z*1.4 + uTime*.08;
+        float band = pow(.5 + .5*sin(ph*6.2832*1.1), 6.);
+        float sparkle = step(.985, fract(sin(dot(floor(vUv*90.), vec2(12.9898,78.233)))*43758.5453 + uTime*.3));
+        vec2 e = min(vUv, 1.-vUv); float m = smoothstep(0., .03, min(e.x, e.y));
+        gl_FragColor = vec4(hue(fract(ph*.7)) * (band*.42 + sparkle*.35) * m, 1.);
+      }` });
+  const m = new THREE.Mesh(foilGeo, mat);
+  m.position.y = CT / 2 + 0.0015; m.userData.foil = true;
+  card.add(m); foilMats.add(mat);
 }
 /* retro come immagine, per le carte coperte nell'interfaccia */
 export function backURL() { return T.back.image.toDataURL('image/jpeg', 0.85); }
 export function setFace(card, tex) { card.material[2].map = tex || T.back; card.material[2].needsUpdate = true; }
 export function disposeCard(card) {
   if (card.parent) card.parent.remove(card);
+  const sh = card.userData.shadow;
+  if (sh) { scene.remove(sh); sh.material.dispose(); shadows.delete(sh); }
+  card.children.forEach(ch => { if (ch.userData.foil) foilMats.delete(ch.material); });
   card.material.forEach(m => m.dispose());
   card.children.slice().forEach(ch => { card.remove(ch); if (ch.material) ch.material.dispose(); if (ch.geometry && ch.geometry !== cardGeo) ch.geometry.dispose(); });
 }
@@ -381,6 +552,7 @@ export function makePile(x, z, side) {
 const holoGeo = new THREE.PlaneGeometry(1.42, 1.42, 90, 90);
 const beamGeo = new THREE.CylinderGeometry(0.52, 0.36, 1.45, 48, 1, true); beamGeo.translate(0, 0.725, 0);
 export const holos = new Set();
+const poolGeo = new THREE.PlaneGeometry(2.3, 2.3); poolGeo.rotateX(-Math.PI / 2);
 export function makeHolo(art, tint, x, z, o = {}) {
   const tc = new THREE.Color(...tint);
   const mat = new THREE.ShaderMaterial({
@@ -395,13 +567,16 @@ export function makeHolo(art, tint, x, z, o = {}) {
   const beam = new THREE.Mesh(beamGeo, bmat); beam.position.set(x, 0.02, z);
   const s = o.scale ?? 1; beam.scale.set(s, s, s);
   const light = new THREE.PointLight(tc, 0, 3.2 * s); light.position.set(x, 0.9 * s, z);
-  scene.add(g, beam, light);
-  const h = { tint, x, z, g, holo, mat, glow, beam, bmat, light, s, base: new THREE.Vector3(x, o.height ?? 1.2, z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1 };
+  // riflesso sul tavolo: una pozza di luce del colore dell'ologramma
+  const pool = new THREE.Mesh(poolGeo, fxMat(tint, { map: T.glow, opacity: 0 }));
+  pool.position.set(x, 0.006, z); pool.scale.setScalar(s);
+  scene.add(g, beam, light, pool);
+  const h = { tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, o.height ?? 1.2, z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1 };
   holos.add(h);
   return h;
 }
 export function moveHolo(h, x, z) {
-  h.x = x; h.z = z; h.base.x = x; h.base.z = z;
+  h.x = x; h.z = z; h.base.x = x; h.base.z = z; h.pool.position.set(x, 0.006, z);
   h.beam.position.set(x, 0.02, z); h.light.position.set(x, 0.9 * h.s, z);
 }
 export function showHolo(h, k) {
@@ -411,6 +586,7 @@ export function showHolo(h, k) {
   h.glow.material.opacity = 0.55 * e * h.s * h.dim;
   h.bmat.uniforms.uAlpha.value = Math.sin(Math.min(1, k * 1.4) * Math.PI / 2) * h.dim;
   h.light.intensity = 1.6 * e * h.s * h.dim;
+  h.pool.material.opacity = 0.2 * e * h.dim;
 }
 export function hideHolo(h, k) {
   h.mat.uniforms.uFlick.value = 1;
@@ -418,10 +594,11 @@ export function hideHolo(h, k) {
   h.glow.material.opacity = 0.55 * (1 - k) * h.s * h.dim;
   h.bmat.uniforms.uAlpha.value = (1 - k) * h.dim;
   h.light.intensity = 1.6 * (1 - k) * h.s * h.dim;
+  h.pool.material.opacity = 0.2 * (1 - k) * h.dim;
 }
 export function dropHolo(h) {
   setOrbs(h, 0); setLinkArrows(h, 0);
-  scene.remove(h.g, h.beam, h.light); holos.delete(h);
+  scene.remove(h.g, h.beam, h.light, h.pool); holos.delete(h); h.pool.material.dispose();
   h.mat.dispose(); h.bmat.dispose(); h.glow.material.dispose();
 }
 /* posizione in Difesa: l'ologramma resta più basso e trasparente */
@@ -616,6 +793,46 @@ export async function freeze(pos, o) {
   g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); });
   await tween(0.5, k => { floor.material.opacity = 0.4 * (1 - k); });
   scene.remove(floor); floor.geometry.dispose(); floor.material.dispose();
+}
+/* distruzione: l'ologramma si spezza in tessere con i pezzi della sua illustrazione, che volano via e cadono */
+export function shatterHolo(h, n = 7) {
+  h.holo.updateMatrixWorld(true);
+  const mw = h.holo.matrixWorld, q = new THREE.Quaternion(), sc = new THREE.Vector3(), p0 = new THREE.Vector3();
+  mw.decompose(p0, q, sc);
+  const mat = new THREE.MeshBasicMaterial({ map: h.mat.uniforms.map.value, color: new THREE.Color(...mixWhite(h.tint, 0.55)), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  if (reduce) n = 4;
+  const S = 1.42, cell = S / n, list = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const geo = new THREE.PlaneGeometry(cell * 0.96, cell * 0.96), uv = geo.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (i + uv.getX(k)) / n, (j + uv.getY(k)) / n);
+    const m = new THREE.Mesh(geo, mat);
+    const lc = new THREE.Vector3(-S / 2 + (i + 0.5) * cell, -S / 2 + (j + 0.5) * cell, 0);
+    m.position.copy(lc.clone().applyMatrix4(mw)); m.quaternion.copy(q); m.scale.copy(sc);
+    const out = lc.clone().normalize().applyQuaternion(q);
+    m.userData.v = out.multiplyScalar(1.2 + Math.random() * 1.6).add(new THREE.Vector3(0, 0.6 + Math.random() * 1.4, 0));
+    m.userData.w = new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+    scene.add(m); list.push(m);
+  }
+  let last = 0;
+  return tween(1.1, k => {
+    const dt = (k - last) * 1.1; last = k;
+    for (const m of list) {
+      const v = m.userData.v; v.y -= 5 * dt;
+      m.position.addScaledVector(v, dt);
+      if (m.position.y < 0.02) { m.position.y = 0.02; v.y *= -0.3; v.x *= 0.6; v.z *= 0.6; }
+      m.rotation.x += m.userData.w.x * dt; m.rotation.y += m.userData.w.y * dt;
+    }
+    mat.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+  }).then(() => { list.forEach(m => { scene.remove(m); m.geometry.dispose(); }); mat.dispose(); });
+}
+/* bandita: la carta si dissolve in una spirale viola che sale */
+export function banishSwirl(x, y, z, tint = [0.75, 0.45, 1]) {
+  return tween(0.9, k => {
+    for (let s = 0; s < 3; s++) {
+      const a = k * 12 + s * 2.1, r = 0.55 * (1 - k * 0.6);
+      emit(x + Math.cos(a) * r, y + k * 1.6, z + Math.sin(a) * r, 0, 0.4, 0, 0.7, mixWhite(tint, Math.random() * 0.4));
+    }
+  });
 }
 /* schegge di vetro/ghiaccio che volano via (ologramma che va in frantumi) */
 const shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.08, -0.09, 0), new THREE.Vector3(0.09, -0.05, 0), new THREE.Vector3(0, 0.12, 0)]);
@@ -996,7 +1213,10 @@ function frame() {
     if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.full ? (Math.random() - 0.5) * 6.4 : fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint);
   }
   for (const f of frameHooks) f(now, dt);
+  stepShadows();
+  for (const m of foilMats) m.uniforms.uTime.value = now;
   stepParts(dt);
-  R.render(scene, cam);
+  if (sky.mat) sky.mat.uniforms.uTime.value = now;
+  if (post && QUALITY[qLevel].post) post.render(); else R.render(scene, cam);
   requestAnimationFrame(frame);
 }

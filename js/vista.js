@@ -173,6 +173,8 @@ function decorate(o, c, instant) {
   }
   if (o.holo && !(isMon && up)) { const h = o.holo; o.holo = null; h.alive = false; S.tween(0.35, k => S.hideHolo(h, k)).then(() => S.dropHolo(h)); }
   if (o.holo) S.setHoloDim(o.holo, !!(o.pos & 0xC));
+  // riflesso olografico (foil) sulla carta dei boss scoperti
+  S.setFoil(o.card, !!(isMon && up && M.isBoss(o.code)));
   // Xyz: sfere dei materiali che girano intorno; Link: frecce sul tavolo
   if (o.holo && c) {
     S.setOrbs(o.holo, (ci.data.type & T.XYZ) && c.overlayCards ? c.overlayCards.length : 0);
@@ -272,13 +274,26 @@ async function doMove(f) {
     const h = o.holo;
     if (h) {
       h.alive = false;
-      const destroyed = f.reason & 0x1, material = f.reason & (0x2 | 0x8);
-      if (destroyed) { S.burst(h.x, 1.1, h.z, 110, h.tint, 2.3, 1.1); S.shake(0.15); }
-      else if (material) S.burst(h.x, 1.0, h.z, 70, S.mixWhite(h.tint, 0.6), 1.2, 1.6);
-      await S.tween(destroyed ? 0.45 : 0.35, k2 => S.hideHolo(h, k2));
+      const destroyed = f.reason & 0x1, material = f.reason & (0x2 | 0x8), banished = tl === L.REMOVED;
+      if (destroyed) {
+        // distrutto: l'ologramma va in pezzi (tessere della sua illustrazione) con lampo e scossone
+        S.shatterHolo(h); S.burst(h.x, 1.1, h.z, 70, h.tint, 2.3, 1.1); S.shake(0.2); S.flash(0.2);
+        S.hideHolo(h, 1);
+        await S.wait(0.35);
+      } else if (banished) {
+        // bandito: si dissolve in una spirale viola che sale
+        S.banishSwirl(h.x, 0.3, h.z);
+        await S.tween(0.6, k2 => S.hideHolo(h, k2));
+      } else {
+        if (material) S.burst(h.x, 1.0, h.z, 70, S.mixWhite(h.tint, 0.6), 1.2, 1.6);
+        await S.tween(0.35, k2 => S.hideHolo(h, k2));
+      }
       S.dropHolo(h);
     } else if ((f.reason & 0x1) && fl === L.SZONE) {
       const [x, z] = posOf(k); S.burst(x, 0.2, z, 60, tintOf(f.code), 1.6, 0.8);
+      S.shards(new THREE.Vector3(x, 0.1, z), S.mixWhite(tintOf(f.code), 0.4), 22, 0.35); S.shake(0.1);
+    } else if (tl === L.REMOVED) {
+      const [x, z] = posOf(k); S.banishSwirl(x, 0.05, z);
     }
     from = card.position.clone();
   } else {
@@ -539,17 +554,31 @@ async function lpChange(lp) {
     const from = lpShown[p], to = lp[p];
     if (from === to) continue;
     lpShown[p] = to;
-    const s = side(p), at = S.toScreen(new THREE.Vector3(0, 0.6, s * 1.6));
+    const s = side(p), at = S.toScreen(new THREE.Vector3(0, 0.6, s * 1.6)), dmg = from - to, heal = to > from;
+    // il numero dei danni "esplode": più è grande il colpo, più è grande il numero, la scossa e il lampo rosso ai bordi
+    const big = Math.min(1, Math.abs(dmg) / 3000);
     const el = document.createElement('div');
-    el.className = 'dmg' + (to > from ? ' heal' : '');
-    el.textContent = (to > from ? '+' : '−') + Math.abs(to - from);
+    el.className = 'dmg' + (heal ? ' heal' : '') + (big > 0.5 ? ' big' : '');
+    el.style.setProperty('--k', (1 + big * 0.9).toFixed(2));
+    el.textContent = (heal ? '+' : '−') + Math.abs(dmg);
     el.style.left = at.x + 'px'; el.style.top = at.y + 'px';
-    document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
-    if (to < from && from - to >= 1000) S.shake(0.2);
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1600);
+    if (!heal) {
+      S.burst(0, 0.5, s * 1.6, 30 + Math.round(big * 90), [1, 0.35, 0.4], 1.5 + big * 2, 1);
+      if (dmg >= 500) S.shake(0.08 + big * 0.3);
+      hurt(big);
+    } else S.burst(0, 0.5, s * 1.6, 40, [0.45, 1, 0.65], 1.2, 1.4);
     const lpEl = $(p === me ? 'lpMe' : 'lpOpp');
+    lpEl.classList.remove('hit'); void lpEl.offsetWidth; if (!heal) { lpEl.classList.add('hit'); setTimeout(() => lpEl.classList.remove('hit'), 700); }
     jobs.push(S.tween(0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
   }
   await Promise.all(jobs);
+}
+/* lampo rosso ai bordi dello schermo quando si subiscono danni */
+function hurt(k) {
+  const v = document.createElement('div');
+  v.className = 'hurt'; v.style.setProperty('--a', (0.35 + k * 0.5).toFixed(2));
+  $('stage').appendChild(v); setTimeout(() => v.remove(), 900);
 }
 
 /* ---------- fasce dei turni e delle fasi ---------- */
