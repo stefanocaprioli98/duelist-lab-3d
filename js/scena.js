@@ -115,7 +115,7 @@ function resize() {
 const FIT_PTS = [];
 // angoli del tavolo (pile comprese): devono entrare tutti nello schermo
 for (const x of [-3.75, 3.75]) for (const z of [-2.72, 2.72]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
-FIT_PTS.push(new THREE.Vector3(-1.4, 0.55, -3.8), new THREE.Vector3(1.4, 0.55, -3.8), new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
+FIT_PTS.push(new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
 const tmpV = new THREE.Vector3();
 function fit(w, h) {
   const top = pad.top + 4, bot = h - pad.bottom - 4;
@@ -823,6 +823,15 @@ export async function punch(x, z, k = 0.8, hold = 0.5) {
   await wait(hold);
   if (tok !== focTok) return;
   await tween(0.55, e => { if (tok === focTok) foc.b = 1 - easeIO(e); });
+}
+/* punto davanti alla telecamera: nx, ny da -1 a 1 sullo schermo, dist dalla telecamera */
+export function camPoint(nx, ny, dist) {
+  const v = new THREE.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize();
+  return v.multiplyScalar(dist).add(cam.position);
+}
+/* orientamento di una carta rivolta verso la telecamera (faccia o dorso) */
+export function camFacing(back = false) {
+  return cam.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), back ? -Math.PI / 2 : Math.PI / 2));
 }
 /* punto 3D → pixel rispetto al palco (per le etichette HTML sopra il tavolo) */
 const pv = new THREE.Vector3();

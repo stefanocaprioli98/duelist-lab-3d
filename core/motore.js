@@ -938,6 +938,7 @@ function onMsg(m) {
       break;
     case 90:
       if (m.player === D.me && D.phase === 1 && D.turn > 0) D.pendingDraw = { codes: m.drawn.map(c => c.code) };
+      if (!D.sim && D.turn > 0) D.fx.push({ kind: 'draw', player: m.player, codes: m.drawn.map(c => c.code), mine: m.player === D.me });
       log(m.player === D.me ? `Peschi: ${m.drawn.map(c => nameOf(c.code)).join(', ')}` : `L'avversario pesca ${m.drawn.length}`); break;
     case 60: case 62: case 64:
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;

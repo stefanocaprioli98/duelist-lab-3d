@@ -58,6 +58,12 @@ $('hand').addEventListener('click', e => {
   const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
   UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.top - st.top - 30 }, b);
 });
+$('ohand').addEventListener('click', e => {
+  const b = e.target.closest('.oc[data-k]');
+  if (!b) return;
+  const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+  UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.bottom - st.top + 40 }, b);
+});
 new ResizeObserver(() => V.layoutHand()).observe($('hand'));
 $('backdrop').addEventListener('click', UIx.closeSheet);
 $('view').addEventListener('click', S.resetView);

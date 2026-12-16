@@ -27,6 +27,8 @@ Ogni tipo di evocazione ha il suo effetto: Synchro (stelle quante i Livelli, poi
 materiali girano intorno al mostro), Link (circuito; le frecce Link restano sul tavolo), Fusione (vortice), Rituale (fiamme),
 Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatica), Alta, Media, Bassa.
 Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
+La mano dell'avversario è una fila di dorsi piccoli sotto la barra in alto (le carte rivelate si toccano per leggerle);
+ogni pescata, anche quella della Draw Phase, si vede: la carta esce dal Deck, si gira davanti a te e scende nella mano.
 La vecchia demo grafica è in `demo.html`.
 
 | Fase | Cosa | Stato |

@@ -23,7 +23,7 @@ let D = null, me = 0;
 const side = p => (p === me ? 1 : -1);
 const shown = new Map();      // chiave della zona → { code, pos, card, holo, label, glow }
 const piles = new Map();      // "giocatore|luogo" → pila
-let oppHand = [], fieldCode = 0, lpShown = [8000, 8000];
+let oppSig = '', fieldCode = 0, lpShown = [8000, 8000];
 let queue = Promise.resolve(), pending = 0, busyUntil = 0;
 let atk = null;               // attacco dichiarato in attesa del colpo
 let chainShown = [];
@@ -68,7 +68,7 @@ export function clearAll() {
   shown.clear();
   for (const p of piles.values()) p.dispose();
   piles.clear();
-  oppHand.forEach(S.disposeCard); oppHand = [];
+  oppSig = ''; $('ohand').innerHTML = '';
   clearGlows();
   S.setFieldProjection(null);
   fieldCode = 0; atk = null; chainShown = []; busyUntil = 0;
@@ -106,12 +106,13 @@ export const whenIdle = () => queue;
 function idle() { interactive(); hud(); }
 
 /* durata stimata degli eventi (secondi), per far aspettare il motore */
-const DUR = { summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 0.7, resolve: 0.3, flip: 0.65 };
+const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 0.7, resolve: 0.3, flip: 0.65 };
 
 /* ---------- eventi ---------- */
 async function play(f) {
   switch (f.kind) {
     case 'move': return doMove(f);
+    case 'draw': return doDraw(f);
     case 'summon': return doSummon(f);
     case 'flip': return doFlip(f.key, f.code);
     case 'chain': return doChain(f);
@@ -222,25 +223,8 @@ function reconcile(st) {
     setPile(p, L.GRAVE, s.grave.length, s.grave.length ? s.grave[s.grave.length - 1].code : 0);
     setPile(p, L.REMOVED, s.rem.length, s.rem.length ? s.rem[s.rem.length - 1].code : 0);
   }
-  // mano dell'avversario (carte coperte, quelle rivelate scoperte)
-  const oh = st[1 - me].hand;
-  if (oppHand.length !== oh.length || oppHand.some((m, i) => m.userData.code !== (oh[i] && oh[i].isPublic ? oh[i].code : 0))) {
-    oppHand.forEach(S.disposeCard);
-    const n = oh.length;
-    oppHand = oh.map((c, k) => {
-      const pub = c && c.isPublic && c.code;
-      const m = S.makeCard(pub ? faceTex(c.code) : null);
-      m.userData.code = pub ? c.code : 0;
-      if (pub) m.userData.key = keyOf(1 - me, L.HAND, k);
-      // ventaglio pulito: niente rotazione di lato (le carte si compenetravano), ognuna un filo davanti alla precedente
-      const off = k - (n - 1) / 2, sp = Math.min(0.44, 3.2 / Math.max(1, n));
-      m.rotation.set(-Math.PI / 2 - 0.7, 0, pub ? off * -0.06 : Math.PI + off * 0.06);
-      m.position.set(off * sp, 0.42 - off * off * 0.006 + k * 0.004, -3.25 + k * 0.012);
-      m.scale.setScalar(0.85);
-      S.get().scene.add(m);
-      return m;
-    });
-  }
+  // mano dell'avversario: fila di carte piccole sotto la barra in alto (fuori dal 3D: con lo zoom resta ferma e pulita)
+  oppHandUI(st[1 - me].hand);
   // Magia Terreno scoperta: proiettata sulla metà del tavolo di chi la controlla
   let fc = 0, fs = 1;
   for (const p of [0, 1]) { const c = (st[p].s || [])[5]; if (exists(c) && c.code && !(c.position & 0xA)) { fc = c.code; fs = side(p); } }
@@ -539,6 +523,53 @@ function hud(f) {
   UIx.bar(pending > 0);
 }
 
+/* mano dell'avversario: dorsi piccoli a ventaglio, le carte rivelate scoperte (si toccano per leggerle) */
+function oppHandUI(list) {
+  const sig = list.map(c => (c && c.isPublic && c.code) || 0).join(',');
+  if (sig === oppSig) return;
+  const old = oppSig ? oppSig.split(',').length : 0;
+  oppSig = sig;
+  const n = list.length;
+  $('ohand').innerHTML = list.map((c, i) => {
+    const pub = c && c.isPublic && c.code, o = i - (n - 1) / 2;
+    return `<span class="oc${pub ? ' pub' : ''}${old && i >= old ? ' new' : ''}" style="--o:${o.toFixed(1)}"${pub ? ` data-k="${keyOf(1 - me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}"` : ''}>${pub ? `<img src="${M.imgS(c.code)}" alt="" draggable="false">` : ''}</span>`;
+  }).join('');
+}
+
+/* ---------- pescata: la carta esce dal Deck, si gira davanti a te e scende nella mano ---------- */
+async function doDraw(f) {
+  const n = f.codes.length;
+  for (let i = 0; i < n; i++) {
+    if (f.mine) await flyToHand(f.player, f.codes[i], n > 1);
+    else await flyToOpp(f.player, n > 1);
+  }
+}
+function lerpPose(card, p0, q0, p1, q1, e, lift = 0) {
+  card.position.lerpVectors(p0, p1, e); card.position.y += Math.sin(e * Math.PI) * lift;
+  card.quaternion.slerpQuaternions(q0, q1, e);
+}
+async function flyToHand(p, code, quick) {
+  const card = S.makeCard(code ? faceTex(code) : null);
+  const p0 = pileTop(p, L.DECK);
+  card.position.copy(p0); card.rotation.set(0, side(p) < 0 ? Math.PI : 0, Math.PI);   // coperta sul Deck
+  S.get().scene.add(card);
+  const q0 = card.quaternion.clone(), q1 = S.camFacing(), p1 = S.camPoint(0, 0.05, 4.3), p2 = S.camPoint(0, -0.95, 4.3);
+  await S.tween(quick ? 0.4 : 0.55, k => lerpPose(card, p0, q0, p1, q1, S.easeIO(k), 0.8));
+  S.burst(p1.x, p1.y, p1.z, quick ? 16 : 30, [0.75, 0.85, 1], 0.7, 0.5);
+  await S.wait(quick ? 0.15 : 0.35);
+  await S.tween(0.3, k => { const e = S.easeIO(k); card.position.lerpVectors(p1, p2, e); card.scale.setScalar(1 - e * 0.45); S.setOpacity(card, 1 - Math.max(0, k - 0.5) * 2); });
+  S.disposeCard(card);
+}
+async function flyToOpp(p, quick) {
+  const card = S.makeCard(null);
+  const p0 = pileTop(p, L.DECK);
+  card.position.copy(p0); card.rotation.set(0, Math.PI, Math.PI);
+  S.get().scene.add(card);
+  const q0 = card.quaternion.clone(), q1 = S.camFacing(true), p1 = S.camPoint(0, 0.92, 7);
+  await S.tween(quick ? 0.35 : 0.5, k => { lerpPose(card, p0, q0, p1, q1, S.easeIO(k), 0.5); card.scale.setScalar(1 - k * 0.6); S.setOpacity(card, 1 - Math.max(0, k - 0.6) * 2.5); });
+  S.disposeCard(card);
+}
+
 /* ---------- la mano (immagini da YGOPRODeck: in HTML si possono usare) ---------- */
 let handCodes = '';
 function hand(st) {
@@ -617,7 +648,6 @@ export function pickables() {
   const out = [];
   for (const o of shown.values()) { out.push(o.card); if (o.holo && o.holo.g.visible) out.push(o.holo.holo); }
   for (const p of piles.values()) if (p.m.visible) out.push(p.m);
-  oppHand.forEach(m => { if (m.userData.key) out.push(m); });
   return zonePlanes.concat(out);
 }
 export const isBusy = () => pending > 0;
