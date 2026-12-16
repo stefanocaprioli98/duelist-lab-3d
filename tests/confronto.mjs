@@ -83,7 +83,8 @@ async function play(M, rules, seed, lvl) {
     trace.push(req.type + ':' + ser(resp));
     M.send(resp);
   }
-  const out = { steps, turn: D.turn, winner: D.over ? D.over.winner : null, lp: D.lp.slice(), field: ser(M.readState()), log: ser(D.log), trace };
+  // della cronologia si confronta quante righe ha, non il testo: qui le frasi sono più ricche (nomi di chi attacca, carte posizionate)
+  const out = { steps, turn: D.turn, winner: D.over ? D.over.winner : null, lp: D.lp.slice(), field: ser(M.readState()), log: D.log.length, trace };
   try { E.core.destroyDuel(D.h); } catch {}
   M.D = null;
   if (process.env.GUASTA === '1' && M === nuovo && out.trace.length > 50) out.trace[50] = 'x';   // prova che il test se ne accorge
