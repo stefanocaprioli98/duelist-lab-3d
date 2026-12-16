@@ -38,10 +38,48 @@ let yaw = 0, pitch = 0.95, basePitch = 0.95, dragged = false, dist = 10, shakeAm
 let pad = { top: 0, bottom: 0 };
 export const get = () => ({ R, scene, cam, stage, cv });
 
+/* ---------- qualità grafica ----------
+   alta: nitidezza piena (fino a 2 pixel per punto), tutte le particelle
+   media: 1,5 pixel per punto, particelle al 70%
+   bassa: 1 pixel per punto, particelle al 45%
+   auto: parte da alta e scende da sola se il telefono non tiene almeno ~40 immagini al secondo */
+const QUALITY = { alta: { pr: 2, parts: 1 }, media: { pr: 1.5, parts: 0.7 }, bassa: { pr: 1, parts: 0.45 } };
+const LEVELS = ['alta', 'media', 'bassa'];
+let qMode = 'auto', qLevel = 'alta';
+const perf = { t: 0, n: 0, slow: 0 };
+export const partsK = () => QUALITY[qLevel].parts;
+export function setQuality(mode) {
+  qMode = mode;
+  qLevel = mode === 'auto' ? 'alta' : mode;
+  perf.t = perf.n = perf.slow = 0;
+  applyQuality();
+}
+export const qualityInfo = () => ({ mode: qMode, level: qLevel, pixelRatio: R ? R.getPixelRatio() : 0 });
+function applyQuality() {
+  if (!R) return;
+  R.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qLevel].pr));
+  resize();
+}
+/* misura le immagini al secondo (solo in automatico, a pagina visibile): se restano basse scende di un livello, mai su */
+function watchPerf(realDt) {
+  if (qMode !== 'auto' || document.hidden || realDt > 0.25) return;   // un salto lungo (app in pausa) non conta
+  perf.t += realDt; perf.n++;
+  if (perf.t < 4) return;
+  const fps = perf.n / perf.t;
+  perf.t = perf.n = 0;
+  if (fps < 40 && !idle) {
+    if (++perf.slow >= 2 && qLevel !== 'bassa') { qLevel = LEVELS[LEVELS.indexOf(qLevel) + 1]; perf.slow = 0; applyQuality(); }
+  } else perf.slow = 0;
+}
+/* risparmio batteria: senza animazioni in corso e senza tocchi da qualche secondo si disegna a 30 immagini al secondo */
+let lastInput = 0, idle = false, skipOdd = false;
+export const poke = () => { lastInput = performance.now(); };
+
 export function init(stageEl, canvasEl) {
   stage = stageEl; cv = canvasEl;
-  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+  R.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qLevel].pr));
+  for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, poke, { passive: true });
   ANISO = R.capabilities.getMaxAnisotropy();
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x060812);
@@ -353,6 +391,7 @@ export function hideHolo(h, k) {
   h.light.intensity = 1.6 * (1 - k) * h.s * h.dim;
 }
 export function dropHolo(h) {
+  setOrbs(h, 0); setLinkArrows(h, 0);
   scene.remove(h.g, h.beam, h.light); holos.delete(h);
   h.mat.dispose(); h.bmat.dispose(); h.glow.material.dispose();
 }
@@ -396,6 +435,7 @@ let pHead = 0;
 export function emit(x, y, z, vx, vy, vz, life, c, g = 0) { parts[pHead] = { x, y, z, vx, vy, vz, life, age: 0, c, g }; pHead = (pHead + 1) % NP; }
 export const mixWhite = (c, k) => [c[0] + (1 - c[0]) * k, c[1] + (1 - c[1]) * k, c[2] + (1 - c[2]) * k];
 export function burst(x, y, z, n, c, speed = 2, up = 1) {
+  n = Math.round(n * partsK());
   if (reduce) n = Math.round(n / 4);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = speed * (0.3 + Math.random());
@@ -490,6 +530,137 @@ export function bolt(a, b, tint) {
     line.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3;
   });
 }
+/* ---------- segni permanenti sui mostri ---------- */
+/* Xyz: i materiali sono sfere di luce che girano intorno al mostro (quante sono, tante sfere) */
+export function setOrbs(h, n) {
+  h.orbs = h.orbs || [];
+  while (h.orbs.length > n) { const o = h.orbs.pop(); scene.remove(o); o.material.dispose(); }
+  while (h.orbs.length < n) {
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: new THREE.Color(...mixWhite(h.tint, 0.35)), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    o.scale.setScalar(0.32 * h.s);
+    scene.add(o); h.orbs.push(o);
+  }
+}
+/* Link: frecce luminose sul tavolo nelle direzioni dei Link Marker (bit del motore: 1 ↙ 2 ↓ 4 ↘ 8 ← 32 → 64 ↖ 128 ↑ 256 ↗) */
+const ARROWS = [[1, -1, 1], [2, 0, 1], [4, 1, 1], [8, -1, 0], [32, 1, 0], [64, -1, -1], [128, 0, -1], [256, 1, -1]];
+let arrowGeo = null;
+export function setLinkArrows(h, marker, side = 1) {
+  if (h.arrows && h.arrowMarker === marker) return;
+  (h.arrows || []).forEach(a => { scene.remove(a); a.material.dispose(); });
+  h.arrows = []; h.arrowMarker = marker;
+  if (!marker) return;
+  if (!arrowGeo) {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.2); sh.lineTo(0.2, -0.09); sh.lineTo(0, -0.02); sh.lineTo(-0.2, -0.09); sh.closePath();
+    arrowGeo = new THREE.ShapeGeometry(sh);
+  }
+  for (const [bit, dx, dz] of ARROWS) {
+    if (!(marker & bit)) continue;
+    // l'avversario guarda dall'altra parte: le sue frecce sono girate
+    const ux = dx * side, uz = dz * side;
+    const a = new THREE.Mesh(arrowGeo, fxMat(mixWhite(h.tint, 0.25), { opacity: 0.9 }));
+    a.rotation.order = 'YXZ'; a.rotation.x = -Math.PI / 2; a.rotation.z = Math.atan2(-ux, -uz);
+    a.position.set(h.x + ux * (CW / 2 + 0.16), 0.03, h.z + uz * (CH / 2 + 0.16));
+    a.userData.dir = [ux, uz];
+    scene.add(a); h.arrows.push(a);
+  }
+}
+
+/* ---------- effetti delle evocazioni speciali ---------- */
+const sprite = (tint, size) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: new THREE.Color(...tint), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); o.scale.setScalar(size); return o; };
+/* Synchro: tante stelle quanti i Livelli salgono in cerchio, poi scendono a cascata dentro gli anelli */
+export function synchroStars(x, z, tint, level = 6) {
+  const n = Math.max(1, Math.min(12, level));
+  return Promise.all(Array.from({ length: n }, (_, i) => {
+    const st = sprite(mixWhite(tint, 0.6), 0.34);
+    return temp(st, 1.15, k => {
+      const a = i / n * Math.PI * 2 + k * 3;
+      const up = Math.min(1, k / 0.45), down = Math.max(0, (k - 0.5) / 0.5);
+      const r = 0.9 * (1 - down);
+      st.position.set(x + Math.cos(a) * r, 0.2 + up * 2.8 - easeIn(down) * 2.8, z + Math.sin(a) * r);
+      st.material.opacity = k < 0.9 ? 1 : (1 - k) / 0.1;
+      if (down > 0 && Math.random() < 0.6 * partsK()) emit(st.position.x, st.position.y, st.position.z, 0, 0.4, 0, 0.45, mixWhite(tint, 0.5));
+    });
+  }));
+}
+/* Xyz: galassia scura che gira sul tavolo e risucchia la luce, i materiali entrano a spirale */
+export function xyzGalaxy(x, z, tint, mats = 2) {
+  const disk = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), fxMat(tint, { map: T.circle, opacity: 0 }));
+  disk.rotation.x = -Math.PI / 2; disk.position.set(x, 0.05, z);
+  const dark = new THREE.Mesh(new THREE.CircleGeometry(1.2, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
+  dark.rotation.x = -Math.PI / 2; dark.position.set(x, 0.035, z);
+  const orbs = Array.from({ length: Math.max(1, Math.min(5, mats)) }, () => sprite(mixWhite(tint, 0.4), 0.42));
+  orbs.forEach(o => scene.add(o));
+  temp(dark, 1.5, k => { dark.material.opacity = Math.sin(k * Math.PI) * 0.75; dark.scale.setScalar(0.4 + easeOut(Math.min(1, k * 2)) * 0.8); });
+  return temp(disk, 1.5, k => {
+    disk.rotation.z = -k * 9; disk.scale.setScalar(0.5 + easeOut(Math.min(1, k * 2)) * 0.6);
+    disk.material.opacity = Math.sin(k * Math.PI) * 0.9;
+    orbs.forEach((o, i) => {
+      const a = -k * 12 + i / orbs.length * Math.PI * 2, r = 1.7 * (1 - easeIn(Math.min(1, k * 1.2)));
+      o.position.set(x + Math.cos(a) * r, 0.3 + (1 - k) * 0.9, z + Math.sin(a) * r);
+      o.material.opacity = k < 0.8 ? 1 : (1 - k) / 0.2;
+    });
+    for (let s2 = 0; s2 < 2; s2++) if (Math.random() < partsK()) {
+      const a = k * 16 + s2 * Math.PI, r = 1.4 * (1 - k);
+      emit(x + Math.cos(a) * r, 0.08, z + Math.sin(a) * r, -Math.cos(a) * 0.8, 0.2, -Math.sin(a) * 0.8, 0.45, mixWhite(tint, 0.3));
+    }
+  }).then(() => orbs.forEach(o => { scene.remove(o); o.material.dispose(); }));
+}
+/* Link: le frecce si accendono una dopo l'altra e corrono verso il centro lungo linee di luce */
+export function linkCircuit(x, z, tint, marker = 0) {
+  const dirs = ARROWS.filter(([b]) => marker & b);
+  const list = dirs.length ? dirs : ARROWS;
+  return Promise.all(list.map(([, dx, dz], i) => {
+    const len = 2.4, geo = new THREE.PlaneGeometry(0.06, len);
+    const line = new THREE.Mesh(geo, fxMat(mixWhite(tint, 0.4), { opacity: 0 }));
+    line.rotation.order = 'YXZ'; line.rotation.x = -Math.PI / 2; line.rotation.z = Math.atan2(-dx, -dz);
+    const nx = dx / Math.hypot(dx, dz), nz = dz / Math.hypot(dx, dz);
+    return temp(line, 1.0, k => {
+      const t = Math.max(0, Math.min(1, k * 1.6 - i * 0.08));
+      const d = (1 - easeOut(t)) * 1.8 + 0.5;
+      line.position.set(x + nx * (d + len / 2 - 0.5), 0.04, z + nz * (d + len / 2 - 0.5));
+      line.scale.y = 1 - t * 0.6;
+      line.material.opacity = t <= 0 ? 0 : k < 0.75 ? 1 : (1 - k) / 0.25;
+      if (t > 0 && t < 1 && Math.random() < 0.5 * partsK()) emit(x + nx * d, 0.06, z + nz * d, 0, 0.5, 0, 0.4, mixWhite(tint, 0.6));
+    });
+  }));
+}
+/* Fusion: due sfere di colori diversi si avvitano una sull'altra e si fondono in un lampo */
+export function fusionSwirl(x, z, tint) {
+  const other = [tint[2], tint[0], tint[1]];
+  const a = sprite(mixWhite(tint, 0.3), 0.6), b = sprite(mixWhite(other, 0.3), 0.6);
+  scene.add(b);
+  const pb = tween(1.1, () => {}).then(() => { scene.remove(b); b.material.dispose(); });
+  return temp(a, 1.1, k => {
+    const r = 1.2 * (1 - easeIn(k)), ang = k * 11, y = 0.6 + k * 1.2;
+    a.position.set(x + Math.cos(ang) * r, y, z + Math.sin(ang) * r);
+    b.position.set(x - Math.cos(ang) * r, y, z - Math.sin(ang) * r);
+    const o = k < 0.92 ? 1 : (1 - k) / 0.08;
+    a.material.opacity = b.material.opacity = o;
+    if (Math.random() < 0.7 * partsK()) { emit(a.position.x, y, a.position.z, 0, 0, 0, 0.5, mixWhite(tint, 0.3)); emit(b.position.x, y, b.position.z, 0, 0, 0, 0.5, mixWhite(other, 0.3)); }
+  }).then(() => pb);
+}
+/* Rituale: anello di fiamme che sale intorno alla zona */
+export function ritualFlames(x, z, tint) {
+  const fire = [1, 0.55, 0.15];
+  return tween(1.2, k => {
+    const n = Math.round(6 * partsK());
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, r = 0.95 + Math.random() * 0.15;
+      emit(x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r, -Math.cos(a) * 0.15, 1.2 + Math.random() * 1.4, -Math.sin(a) * 0.15, 0.55 + Math.random() * 0.4, Math.random() < 0.3 ? mixWhite(tint, 0.3) : fire, 0.6);
+    }
+  });
+}
+/* Pendulum: una sfera oscilla come un pendolo sopra la zona lasciando una scia ad arco */
+export function pendulumArc(x, z, tint) {
+  const o = sprite(mixWhite(tint, 0.4), 0.5);
+  return temp(o, 1.2, k => {
+    const sw = Math.sin(k * Math.PI * 3) * (1 - k * 0.6) * 1.2, len = 2.2;
+    o.position.set(x + Math.sin(sw) * len, 2.8 - Math.cos(sw) * len, z);
+    o.material.opacity = k < 0.85 ? 1 : (1 - k) / 0.15;
+    if (Math.random() < partsK()) emit(o.position.x, o.position.y, z, 0, 0, 0, 0.6, mixWhite(tint, 0.5));
+  });
+}
+
 /* cornice luminosa (Magie e Trappole scoperte): figlia della carta */
 const frameGeo = new THREE.PlaneGeometry(CW * 1.35, CH * 1.3);
 export function addFrame(card, tint) {
@@ -664,7 +835,12 @@ export function project(x, y, z) {
 export function everyFrame(fn) { frameHooks.push(fn); }
 const clock = new THREE.Clock();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05) * speed;
+  // risparmio batteria: fermo da più di 3 secondi → un'immagine sì e una no
+  idle = tw.length === 0 && performance.now() - lastInput > 3000 && foc.b === 0;
+  if (idle && (skipOdd = !skipOdd)) { requestAnimationFrame(frame); return; }
+  const realDt = clock.getDelta();
+  watchPerf(realDt);
+  const dt = Math.min(realDt, 0.05) * speed;
   now += dt;
   for (let i = tw.length - 1; i >= 0; i--) {
     const t = tw[i], k = (now - t.t0) / t.dur;
@@ -688,8 +864,14 @@ function frame() {
     const ang = Math.atan2(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
     h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);   // dall'alto l'ologramma si inclina verso chi guarda
     h.mat.uniforms.uTime.value = now; h.bmat.uniforms.uTime.value = now;
+    if (h.orbs) h.orbs.forEach((o, i) => {
+      const a = now * 1.4 + i / h.orbs.length * Math.PI * 2;
+      o.position.set(h.x + Math.cos(a) * 0.62 * h.s, 0.35 * h.s + Math.sin(now * 2 + i) * 0.08, h.z + Math.sin(a) * 0.62 * h.s);
+      o.material.opacity = 0.85 * h.lift;
+    });
+    if (h.arrows) h.arrows.forEach(a => { a.material.opacity = (0.55 + 0.35 * Math.sin(now * 3)) * h.lift; });
     if (h.alive && !h.hold && h.mat.uniforms.uFlick.value > 0) h.mat.uniforms.uFlick.value = Math.max(0, h.mat.uniforms.uFlick.value - dt * 2);
-    if (h.alive && !reduce && Math.random() < dt * h.motes * h.dim) {
+    if (h.alive && !reduce && Math.random() < dt * h.motes * h.dim * partsK()) {
       const a = Math.random() * Math.PI * 2;
       emit(h.x + Math.cos(a) * 0.42 * h.s, 0.05, h.z + Math.sin(a) * 0.42 * h.s, 0, 0.5 + Math.random() * 0.6, 0, 1.6, mixWhite(h.tint, 0.2));
     }

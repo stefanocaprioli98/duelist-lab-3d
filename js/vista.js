@@ -106,7 +106,7 @@ export const whenIdle = () => queue;
 function idle() { interactive(); hud(); }
 
 /* durata stimata degli eventi (secondi), per far aspettare il motore */
-const DUR = { summon: 1.35, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 0.7, resolve: 0.3, flip: 0.65 };
+const DUR = { summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 0.7, resolve: 0.3, flip: 0.65 };
 
 /* ---------- eventi ---------- */
 async function play(f) {
@@ -170,6 +170,11 @@ function decorate(o, c, instant) {
   }
   if (o.holo && !(isMon && up)) { const h = o.holo; o.holo = null; h.alive = false; S.tween(0.35, k => S.hideHolo(h, k)).then(() => S.dropHolo(h)); }
   if (o.holo) S.setHoloDim(o.holo, !!(o.pos & 0xC));
+  // Xyz: sfere dei materiali che girano intorno; Link: frecce sul tavolo
+  if (o.holo && c) {
+    S.setOrbs(o.holo, (ci.data.type & T.XYZ) && c.overlayCards ? c.overlayCards.length : 0);
+    S.setLinkArrows(o.holo, (ci.data.type & T.LINK) && c.link ? c.link.marker : 0, side(o.p));
+  }
   // ATK/DEF
   if (isMon && up && c) {
     if (!o.label) o.label = makeStat();
@@ -335,6 +340,8 @@ async function doMove(f) {
 }
 
 /* ---------- evocazioni ---------- */
+/* la carta com'è adesso nel motore (materiali Xyz, frecce Link) */
+function cardNow(key) { try { const r = M.cardAt(key); return r && r.c; } catch { return null; } }
 async function doSummon(f) {
   let o = shown.get(f.key);
   const [p, loc] = parseKey(f.key);
@@ -352,11 +359,15 @@ async function doSummon(f) {
   const h = o.holo, [x, z] = posOf(f.key), tint = tintOf(f.code);
   const ci = M.info(f.code), t = ci ? ci.data.type : 0;
   const big = M.isBoss(f.code) || f.how === 62;
-  if (big || (t & (T.SYNCHRO | T.XYZ | T.FUSION | T.RITUAL | T.LINK))) S.punch(x, z, 0.74, 0.9);
-  if (t & T.SYNCHRO) await S.synchroRings(x, z, tint);
-  else if (t & T.XYZ) await S.vortex(x, z, tint);
-  else if (t & (T.FUSION | T.RITUAL)) { S.magicCircle(x, z, tint, 1.6); await S.wait(0.4); }
-  else if (t & T.LINK) { S.ring(x, z, tint, 2.4); await S.wait(0.3); }
+  if (big || (t & (T.SYNCHRO | T.XYZ | T.FUSION | T.RITUAL | T.LINK))) S.punch(x, z, 0.74, 1.1);
+  // un effetto diverso per ogni tipo di evocazione
+  const c = cardNow(f.key);
+  if (t & T.SYNCHRO) { S.synchroStars(x, z, tint, ci.data.level); await S.wait(0.45); await S.synchroRings(x, z, tint); S.skyPillar(x, z, tint); }
+  else if (t & T.XYZ) await S.xyzGalaxy(x, z, tint, c && c.overlayCards ? c.overlayCards.length : 2);
+  else if (t & T.LINK) await S.linkCircuit(x, z, tint, c && c.link ? c.link.marker : ci.data.link_marker || 0);
+  else if (t & T.FUSION) { S.magicCircle(x, z, tint, 1.8); await S.fusionSwirl(x, z, tint); S.flash(0.4); }
+  else if (t & T.RITUAL) { S.magicCircle(x, z, [1, 0.5, 0.2], 1.8); await S.ritualFlames(x, z, tint); }
+  else if ((t & T.PENDULUM) && f.how === 62) await S.pendulumArc(x, z, tint);
   else if (f.how === 62) { S.skyPillar(x, z, tint); await S.wait(0.35); }
   else if (ci && ci.data.level >= 5) { S.burst(x, 2.5, z, 60, [1, 1, 1], 1.5, 0.2); S.flash(0.3); }
   S.ring(x, z, tint, big ? 2.6 : 1.7);

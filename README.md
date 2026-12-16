@@ -9,7 +9,7 @@ App non ufficiale, per uso personale. Dati e immagini delle carte da
 
 ## Stato
 
-**Fase 4: i tuoi deck, anche offline.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali.
+**Fase 5: rifiniture.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali.
 Nella schermata iniziale scegli il tuo deck e quello della CPU tra:
 - il deck classico di prova;
 - i deck di Duelist Lab salvati su questo dispositivo (stesso browser: si leggono e basta);
@@ -23,6 +23,10 @@ Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la
 zooma da sola su evocazioni, attacchi e attivazioni; ATK/DEF sono etichette leggibili sopra i mostri.
 Con due dita, i pulsanti + e − o la rotella del mouse si ingrandisce il campo; ingrandito, un dito lo sposta;
 il pulsante ⟲ o il doppio clic tornano al tavolo intero.
+Ogni tipo di evocazione ha il suo effetto: Synchro (stelle quante i Livelli, poi anelli), Xyz (galassia; le sfere dei
+materiali girano intorno al mostro), Link (circuito; le frecce Link restano sul tavolo), Fusione (vortice), Rituale (fiamme),
+Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatica), Alta, Media, Bassa.
+Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
 La vecchia demo grafica è in `demo.html`.
 
 | Fase | Cosa | Stato |
@@ -32,7 +36,7 @@ La vecchia demo grafica è in `demo.html`.
 | 2 | Campo 3D collegato al motore: partite vere | fatta |
 | 3 | Giocabile in verticale: menu al tocco, mano a ventaglio, zoom automatici | fatta |
 | 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | fatta |
-| 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | da fare |
+| 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | fatta |
 
 ## Da dove viene il motore
 
