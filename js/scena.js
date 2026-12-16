@@ -302,9 +302,11 @@ void main(){
   vec2 uv = vUv; uv.y = .5 + (uv.y-.5)*.42 + sin(uTime*.15)*.04;
   vec3 c = texture2D(map, uv).rgb;
   vec2 q = abs(vUv-.5)*2.;
-  float m = (1.-smoothstep(.55,1.,q.x)) * (1.-smoothstep(.35,1.,q.y));
-  float wave = .8 + .2*sin(vUv.x*20. + uTime*1.2) * sin(vUv.y*14. - uTime*.8);
-  gl_FragColor = vec4(mix(c, uTint, .35)*wave, m*.32*uAlpha);
+  // Magia Terreno ben visibile: colori veri un po' più accesi, bordi sfumati solo all'esterno
+  float m = (1.-smoothstep(.72,1.,q.x)) * (1.-smoothstep(.55,1.,q.y));
+  float wave = .9 + .1*sin(vUv.x*20. + uTime*1.2) * sin(vUv.y*14. - uTime*.8);
+  c = pow(c, vec3(.85)) * 1.15;
+  gl_FragColor = vec4(mix(c, uTint, .12)*wave, m*.78*uAlpha);
 }`;
 
 /* ---------- carte ---------- */
