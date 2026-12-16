@@ -29,6 +29,8 @@ Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatic
 Effetti grafici: sfondo a nebulosa con pulviscolo luminoso, alone di luce sotto gli ologrammi, carte con angoli arrotondati
 e ombra morbida, effetto foil sui mostri boss, bagliore (bloom) solo in qualità Alta. Negate a tema ghiaccio, mostri distrutti
 che vanno in frantumi, banditi risucchiati da un vortice, numeri dei danni che esplodono con scossa e bordi rossi.
+Come in Duella: nella catena, sotto ogni carta, il bersaglio dell'effetto; sotto i Life Points l'ATK totale dei mostri
+in Attacco (con «LETALE» se basta a chiudere il duello); le zone bloccate hanno una croce rossa e toccandole si legge il perché.
 Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
 La mano dell'avversario è una fila di dorsi piccoli sotto la barra in alto (le carte rivelate si toccano per leggerle);
 ogni pescata, anche quella della Draw Phase, si vede: la carta esce dal Deck, si gira davanti a te e scende nella mano.

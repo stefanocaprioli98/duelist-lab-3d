@@ -1013,7 +1013,8 @@ function onMsg(m) {
         const el = UI.locEl(c);
         const loc = c.location & 0x3ff;
         D.fx.push({ kind: 'target', key: loc === L.MZONE || loc === L.SZONE ? keyOf(c.controller, loc, c.sequence) : null,
-          rect: el ? UI.cardRect(el) : null, mine: by === D.me, hold: D.chainBy !== null && D.chainBy !== undefined, link: D.chainMax || 0, code: c.code });
+          rect: el ? UI.cardRect(el) : null, mine: by === D.me, hold: D.chainBy !== null && D.chainBy !== undefined, link: D.chainMax || 0, code: c.code,
+          label: D.chainBy !== null && D.chainBy !== undefined ? targetLabel(c) : '' });   // per l'anello della catena nel 3D
       }
       // il bersaglio si scrive anche nell'anello della catena, così si legge nella finestra "Vuoi attivare…"
       const link = D.chainBy !== null && D.chainBy !== undefined && D.chainLinks[D.chainMax];

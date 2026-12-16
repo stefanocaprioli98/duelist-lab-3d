@@ -120,7 +120,7 @@ async function play(f) {
     case 'chain': return doChain(f);
     case 'resolve': { const o = shown.get(f.key); if (o) { const [x, z] = posOf(f.key); S.ring(x, z, tintOf(f.code), 1.2); } return S.wait(0.25); }
     case 'resolved': chainShown = chainShown.filter(l => l.n < f.n); chainUI(); return;
-    case 'chainend': chainShown = []; chainUI(); return;
+    case 'chainend': chainShown = []; pendingTg.clear(); chainUI(); return;
     case 'target': return doTarget(f);
     case 'negate': return doNegate(f);
     case 'attack': return doAttack(f);
@@ -236,6 +236,7 @@ function reconcile(st) {
     if (fc !== fieldCode[s]) { fieldCode[s] = fc; S.setFieldProjection(fc ? artTex(fc) : null, fc ? tintOf(fc) : null, s, D.cfg.rules === 'edison'); }
   }
   hand(st);
+  lockUI();
 }
 function setPile(p, loc, n, topCode) {
   const pile = piles.get(`${p}|${loc}`);
@@ -400,7 +401,8 @@ async function doFlip(key, code) {
 
 /* ---------- catena ---------- */
 async function doChain(f) {
-  chainShown.push({ n: f.n, code: f.code, mine: f.mine });
+  chainShown.push({ n: f.n, code: f.code, mine: f.mine, tg: pendingTg.get(f.n) || [] });
+  pendingTg.delete(f.n);
   chainUI();
   const [p, loc] = parseKey(f.key), s = side(p), tint = tintOf(f.code);
   const o = shown.get(f.key);
@@ -443,9 +445,19 @@ async function doChain(f) {
 function chainUI() {
   const el = $('chain');
   if (!el) return;
-  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}${l.neg ? ' neg' : ''}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}</span></div>`).join('');
+  // sotto il nome, il bersaglio dell'effetto (carte coperte o in mano dell'avversario restano anonime)
+  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}${l.neg ? ' neg' : ''}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}${l.tg && l.tg.length ? `<small>→ ${esc(l.tg.join(', '))}</small>` : ''}</span></div>`).join('');
+}
+/* bersagli arrivati prima dell'anello della catena a cui appartengono */
+const pendingTg = new Map();
+function addTarget(n, label) {
+  const l = chainShown.find(x => x.n === n);
+  const list = l ? l.tg : (pendingTg.get(n) || pendingTg.set(n, []).get(n));
+  if (!list.includes(label)) list.push(label);
+  if (l) chainUI();
 }
 async function doTarget(f) {
+  if (f.link && f.label) addTarget(f.link, f.label);
   if (!f.key) return S.wait(0.1);
   const [x, z] = posOf(f.key);
   S.reticle(x, z, f.mine ? [0.5, 0.85, 1] : [1, 0.35, 0.4]);
@@ -605,7 +617,59 @@ function hud(f) {
   el.className = shownPhase.mine ? 'mine' : 'opp';
   el.innerHTML = `<b>Turno ${shownPhase.turn || D.turn}</b><span class="pills">${M.PHASES.map(([sh, name, mask]) => `<i class="${ph & mask ? 'on' : ''}" title="${name}">${sh}</i>`).join('')}</span><small>${shownPhase.mine ? 'Tocca a te' : 'Avversario'}</small>`;
   if (!pending) { $('lpMe').textContent = D.lp[me]; $('lpOpp').textContent = D.lp[1 - me]; lpShown = D.lp.slice(); }
+  atkTotal();
   UIx.bar(pending > 0);
+}
+
+/* ATK totale dei mostri in Attacco, sotto i Life Points: il tuo sempre; durante la Battle Phase dell'avversario il suo.
+   «LETALE» quando chi può attaccare ha il campo avversario vuoto e abbastanza ATK per finire il duello */
+function atkTotal() {
+  const BP = 8 | 16 | 32 | 64 | 128;
+  const st = D.state;
+  let p = -1, tot = 0, lethal = false, calm = true;
+  if (st && D.phase) {
+    const oppBattle = D.tp !== me && (D.phase & BP);
+    const q = oppBattle ? D.tp : me, foe = 1 - q;
+    const mons = (st[q].m || []).filter(c => exists(c) && c.code && (c.position & 0x1));
+    if (mons.length) {
+      p = q; tot = mons.reduce((t, c) => t + (c.attack || 0), 0);
+      const foeEmpty = !(st[foe].m || []).some(c => exists(c));
+      lethal = q === D.tp && D.turn > 1 && foeEmpty && tot >= D.lp[foe];
+      calm = !(D.phase & BP);
+    }
+  }
+  for (const [id, who] of [['atkMe', me], ['atkOpp', 1 - me]]) {
+    const el = $(id);
+    if (!el) continue;
+    const on = p === who;
+    el.hidden = !on;
+    if (on) { el.className = 'atk' + (calm ? ' calm' : '') + (lethal ? ' lethal' : ''); el.innerHTML = `⚔ ${tot}${lethal ? ' <b>LETALE</b>' : ''}`; }
+  }
+}
+
+/* zone bloccate (MSG_FIELD_DISABLED): una croce rossa tratteggiata sulla zona vuota; toccandola si legge il perché */
+const locks = new Map();
+let lockTex = null;
+function lockUI() {
+  const want = new Set();
+  if (D && D.locked) for (const p of [0, 1]) for (const loc of [L.MZONE, L.SZONE]) for (let seq = 0; seq < 5; seq++) {
+    const key = keyOf(p, loc, seq);
+    if (M.zoneLock(p, loc, seq) && !shown.has(key)) want.add(key);
+  }
+  for (const [key, m] of locks) if (!want.has(key)) { S.get().scene.remove(m); m.material.dispose(); locks.delete(key); }
+  for (const key of want) if (!locks.has(key)) {
+    lockTex = lockTex || S.canvasTex(128, 184, (g, w, h) => {
+      g.strokeStyle = 'rgba(255,80,90,.9)'; g.lineWidth = 6; g.setLineDash([12, 8]);
+      g.strokeRect(6, 6, w - 12, h - 12);
+      g.setLineDash([]); g.lineWidth = 9; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(34, 60); g.lineTo(w - 34, h - 60); g.moveTo(w - 34, 60); g.lineTo(34, h - 60); g.stroke();
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(S.CW * 1.02, S.CH * 1.02), new THREE.MeshBasicMaterial({ map: lockTex, transparent: true, opacity: 0.75, depthWrite: false }));
+    const [p, loc, seq] = parseKey(key), [x, z] = spot(side(p), loc, seq);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z);
+    m.userData.key = key;   // toccandola, scelte.js mostra il perché (M.zoneLock)
+    S.get().scene.add(m); locks.set(key, m);
+  }
 }
 
 /* mano dell'avversario: dorsi piccoli a ventaglio, le carte rivelate scoperte (si toccano per leggerle) */
@@ -827,7 +891,7 @@ export function pickables() {
   const out = [];
   for (const o of shown.values()) { out.push(o.card); if (o.holo && o.holo.g.visible) out.push(o.holo.holo); }
   for (const p of piles.values()) if (p.m.visible) out.push(p.m);
-  return zonePlanes.concat(out);
+  return zonePlanes.concat(out, [...locks.values()]);
 }
 export const isBusy = () => pending > 0;
 

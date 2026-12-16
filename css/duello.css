@@ -64,6 +64,15 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 #chain i{font-style:normal;font:700 13px "Chakra Petch";width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#a0306e}
 #chain .mine i{background:#2a64b8}
 #chain span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* bersaglio dell'effetto sotto il nome dell'anello */
+#chain span small{display:block;font-size:10.5px;color:#ffd38a;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+/* ATK totale sotto i Life Points */
+.lp .atk{display:block;font:600 11.5px/1.25 "Chakra Petch",sans-serif;font-style:normal;color:#ffb070;white-space:nowrap}
+.lp .atk[hidden]{display:none}
+.lp .atk.calm{color:#c9d3ea;opacity:.85}
+.lp .atk.lethal{color:#ff5a6a;animation:lethal 1s ease-in-out infinite alternate}
+.lp .atk b{font-size:10px;letter-spacing:.06em;margin-left:3px}
+@keyframes lethal{to{text-shadow:0 0 8px rgba(255,70,90,.9)}}
 #thinking{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(58px + var(--safe-t));background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:13px}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 
