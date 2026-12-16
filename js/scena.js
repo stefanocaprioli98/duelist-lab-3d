@@ -863,7 +863,7 @@ function frame() {
     try { t.fn(Math.min(k, 1)); } catch (e) { console.error(e); }
     if (k >= 1) { tw.splice(i, 1); t.res(); }
   }
-  const cy = yaw + (reduce ? 0 : Math.sin(now * 0.23) * 0.05);
+  const cy = yaw;   // tavolo sempre dritto (prima ondeggiava piano di ±3°: sembrava storto)
   // zoom automatico: il punto guardato si sposta verso l'azione e la telecamera si avvicina
   const fb = foc.b * (uz > 1.3 ? 0.4 : 1);   // se hai già zoomato tu, lo zoom automatico si fa sentire meno
   const tx = camTarget.x + pan.x + (foc.x - pan.x) * fb, tz0 = camTarget.z + pan.z, tz = tz0 + (foc.z - tz0) * fb * 0.85;
