@@ -67,15 +67,16 @@ function resize() {
   cam.aspect = w / h;
   cam.clearViewOffset();
   cam.updateProjectionMatrix();
-  basePitch = w < h ? 1.0 : 0.9;
+  basePitch = w < h ? 1.17 : 0.92;   // in verticale dall'alto: lo schermo stretto limita la larghezza, la prospettiva rimpicciolirebbe il campo
   if (!dragged) pitch = basePitch;
   fit(w, h);
 }
 /* inquadratura automatica: la distanza più vicina (e il punto guardato) con cui tutto il tavolo,
    la mano dell'avversario e gli ologrammi stanno tra la barra in alto e la mano in basso */
 const FIT_PTS = [];
-for (const x of [-3.72, 3.72]) for (const z of [-2.72, 2.72]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
-FIT_PTS.push(new THREE.Vector3(-1.4, 0.55, -3.45), new THREE.Vector3(1.4, 0.55, -3.45), new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
+// angoli del tavolo (pile comprese): devono entrare tutti nello schermo
+for (const x of [-3.75, 3.75]) for (const z of [-2.72, 2.72]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
+FIT_PTS.push(new THREE.Vector3(-1.4, 0.55, -3.8), new THREE.Vector3(1.4, 0.55, -3.8), new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
 const tmpV = new THREE.Vector3();
 function fit(w, h) {
   const top = pad.top + 4, bot = h - pad.bottom - 4;
@@ -541,23 +542,71 @@ export function toScreen(v) {
   return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
 }
 
-/* ---------- tocco: trascina per girare, tocco per scegliere ---------- */
+/* ---------- tocco: un dito gira (o sposta, se ingrandito), due dita zoomano, tocco per scegliere ---------- */
 let pickFn = null, pickList = () => [];
 export function onPick(list, fn) { pickList = list; pickFn = fn; }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+// zoom scelto dal giocatore: uz = 1 tavolo intero, fino a ZMAX; pan = punto guardato spostato sul tavolo
+const ZMAX = 2.5, pan = { x: 0, z: 0 };
+let uz = 1;
+const panLimit = () => 1 - 1 / uz;   // più ingrandisci, più puoi spostarti
+function clampPan() {
+  const k = panLimit();
+  pan.x = Math.max(-3.4 * k, Math.min(3.4 * k, pan.x));
+  pan.z = Math.max(-2.6 * k, Math.min(2.6 * k, pan.z));
+}
+function setZoom(z, cx, cy) {
+  const old = uz;
+  uz = Math.max(1, Math.min(ZMAX, z));
+  // lo zoom resta centrato sotto le dita: il punto toccato non scappa
+  if (cx != null && old !== uz) {
+    const r = cv.getBoundingClientRect(), upp = worldPerPx(old);
+    const ox = (cx - r.left - r.width / 2) * upp, oz = (cy - r.top - r.height / 2) * upp;
+    pan.x += ox * (1 - old / uz); pan.z += oz * (1 - old / uz);
+  }
+  clampPan();
+}
+// metri di tavolo per pixel di schermo (stima: il tavolo largo 7.5 riempie lo schermo a zoom 1)
+function worldPerPx(z = uz) { return 7.5 / Math.max(200, cv.clientWidth) / z; }
+export function zoomBy(f) { setZoom(uz * f); }
+export function viewState() { return { zoom: +uz.toFixed(2), panX: +pan.x.toFixed(2), panZ: +pan.z.toFixed(2), yaw: +yaw.toFixed(2) }; }
 function initDrag() {
-  let drag = null;
-  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); });
+  const pts = new Map();   // dita (o mouse) appoggiati
+  let drag = null, pinch = null;
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  cv.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    if (pts.size === 2) { pinch = Object.assign(two(), { z: uz }); if (drag) drag.moved = 99; }   // con due dita non si sceglie nessuna carta
+  });
   cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const t = two(), upp = worldPerPx();
+      setZoom(pinch.z * t.d / Math.max(10, pinch.d), t.x, t.y);
+      pan.x -= (t.x - pinch.x) * upp; pan.z -= (t.y - pinch.y) * upp; clampPan();   // due dita che scorrono spostano il campo
+      pinch.x = t.x; pinch.y = t.y;
+      return;
+    }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
     if (drag.moved < 8) return;
+    if (uz > 1.02) {   // ingrandito: un dito trascina il campo
+      const upp = worldPerPx();
+      pan.x -= dx * upp; pan.z -= dy * upp; clampPan();
+      return;
+    }
     yaw = Math.max(-0.7, Math.min(0.7, yaw - dx * 0.005));
     pitch = Math.max(0.55, Math.min(1.25, pitch + dy * 0.004)); dragged = true;
   });
-  cv.addEventListener('pointerup', e => {
-    if (drag && drag.moved < 8 && pickFn) {
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; }   // fine pizzico: niente tocco
+    if (e.type === 'pointerup' && drag && drag.moved < 8 && pickFn) {
       const r = cv.getBoundingClientRect();
       ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
       ray.setFromCamera(ndc, cam);
@@ -565,11 +614,36 @@ function initDrag() {
       pickFn(hit ? hit.object : null, e);
     }
     drag = null;
-  });
-  cv.addEventListener('pointercancel', () => { drag = null; });
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  // rotella del mouse (e pizzico del touchpad, che arriva come rotella con ctrl)
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    setZoom(uz * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+  }, { passive: false });
   cv.addEventListener('dblclick', resetView);
 }
-export function resetView() { yaw = 0; dragged = false; pitch = basePitch; resize(); }
+export function resetView() { yaw = 0; dragged = false; pitch = basePitch; uz = 1; pan.x = 0; pan.z = 0; resize(); }
+
+/* ---------- zoom automatico sulle azioni importanti ---------- */
+const foc = { x: 0, z: 0, k: 1, b: 0 }, look = new THREE.Vector3();
+let focTok = 0;
+export async function punch(x, z, k = 0.8, hold = 0.5) {
+  if (reduce) return;
+  const tok = ++focTok, b0 = foc.b;
+  foc.x = x * 0.7; foc.z = z; foc.k = k;
+  await tween(0.28, e => { if (tok === focTok) foc.b = b0 + (1 - b0) * easeOut(e); });
+  await wait(hold);
+  if (tok !== focTok) return;
+  await tween(0.55, e => { if (tok === focTok) foc.b = 1 - easeIO(e); });
+}
+/* punto 3D → pixel rispetto al palco (per le etichette HTML sopra il tavolo) */
+const pv = new THREE.Vector3();
+export function project(x, y, z) {
+  pv.set(x, y, z).project(cam);
+  return { x: (pv.x + 1) / 2 * stage.clientWidth, y: (1 - pv.y) / 2 * stage.clientHeight, ok: pv.z < 1 };
+}
 
 /* ---------- ciclo ---------- */
 export function everyFrame(fn) { frameHooks.push(fn); }
@@ -584,15 +658,20 @@ function frame() {
     if (k >= 1) { tw.splice(i, 1); t.res(); }
   }
   const cy = yaw + (reduce ? 0 : Math.sin(now * 0.23) * 0.05);
-  cam.position.set(camTarget.x + dist * Math.sin(cy) * Math.cos(pitch), camTarget.y + dist * Math.sin(pitch), camTarget.z + dist * Math.cos(cy) * Math.cos(pitch));
+  // zoom automatico: il punto guardato si sposta verso l'azione e la telecamera si avvicina
+  const fb = foc.b * (uz > 1.3 ? 0.4 : 1);   // se hai già zoomato tu, lo zoom automatico si fa sentire meno
+  const tx = camTarget.x + pan.x + (foc.x - pan.x) * fb, tz0 = camTarget.z + pan.z, tz = tz0 + (foc.z - tz0) * fb * 0.85;
+  const dd = dist / uz * (1 - (1 - foc.k) * fb);
+  look.set(tx, camTarget.y, tz);
+  cam.position.set(tx + dd * Math.sin(cy) * Math.cos(pitch), camTarget.y + dd * Math.sin(pitch), tz + dd * Math.cos(cy) * Math.cos(pitch));
   if (shakeAmp > 0.001) { cam.position.x += (Math.random() - 0.5) * shakeAmp; cam.position.y += (Math.random() - 0.5) * shakeAmp; shakeAmp *= Math.pow(0.02, dt); }
-  cam.lookAt(camTarget);
+  cam.lookAt(look);
   for (const h of holos) {
     const bob = reduce ? 0 : Math.sin(now * 1.6 + h.phase) * 0.05 * h.s;
     h.g.position.set(h.x, 0.3 * h.s + (h.base.y - 0.3 * h.s) * h.lift + bob, h.z).add(h.off);
     h.g.scale.setScalar((0.35 + 0.65 * h.lift) * h.s);
     const ang = Math.atan2(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
-    h.g.rotation.set(-0.32, ang * 0.55, 0);
+    h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);   // dall'alto l'ologramma si inclina verso chi guarda
     h.mat.uniforms.uTime.value = now; h.bmat.uniforms.uTime.value = now;
     if (h.alive && !h.hold && h.mat.uniforms.uFlick.value > 0) h.mat.uniforms.uFlick.value = Math.max(0, h.mat.uniforms.uFlick.value - dt * 2);
     if (h.alive && !reduce && Math.random() < dt * h.motes * h.dim) {

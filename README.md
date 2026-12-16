@@ -9,8 +9,12 @@ App non ufficiale, per uso personale. Dati e immagini delle carte da
 
 ## Stato
 
-**Fase 2: partite vere in 3D.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali,
+**Fase 3: giocabile in verticale sul telefono.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali,
 per ora con il deck classico di prova. Mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
+Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la telecamera
+zooma da sola su evocazioni, attacchi e attivazioni; ATK/DEF sono etichette leggibili sopra i mostri.
+Con due dita (o la rotella del mouse) si ingrandisce il campo; ingrandito, un dito lo sposta;
+il pulsante ⟲ o il doppio clic tornano al tavolo intero.
 La vecchia demo grafica è in `demo.html`.
 
 | Fase | Cosa | Stato |
@@ -18,7 +22,7 @@ La vecchia demo grafica è in `demo.html`.
 | 0 | Repo, motore copiato, Three.js locale, demo grafica | fatta |
 | 1 | Separare il motore del duello dalla grafica (`duel.js` di Duelist Lab) | fatta |
 | 2 | Campo 3D collegato al motore: partite vere | fatta |
-| 3 | Giocabile in verticale: menu al tocco, mano a ventaglio, zoom automatici | da fare |
+| 3 | Giocabile in verticale: menu al tocco, mano a ventaglio, zoom automatici | fatta |
 | 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | da fare |
 | 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | da fare |
 
@@ -47,6 +51,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
 - `js/scelte.js`: finestre e pulsanti per rispondere al motore (catena, bersagli, zone, posizione, …)
 - `js/carte.js`: texture delle carte; immagini da `assets/cards` e `assets/art` se ci sono, altrimenti faccia disegnata
+- `tests/zoom-3d.cjs`: prova dello zoom a due dita con tocchi veri di Chromium
 - `demo.html`: la demo grafica della fase 0
 - `tools/scarica-immagini.py`: scarica da YGOPRODeck le immagini delle carte per il tavolo 3D
 - `core/motore.js`: il motore del duello senza grafica. La vista si collega con `setUI({...})` (ganci: render, ask, toast, showEnd, …),

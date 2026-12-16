@@ -34,7 +34,43 @@ export function closeSheet() {
   setTimeout(() => { if (!s.classList.contains('open')) { s.hidden = true; b.hidden = true; s.innerHTML = ''; } }, 220);
   if (cb) cb();
 }
-export function dismissSheet() { sheetOnClose = null; closeSheet(); }
+export function dismissSheet() { sheetOnClose = null; closeSheet(); closeQuick(); }
+
+/* ---------- menu al tocco: azioni della carta vicino alla carta stessa ----------
+   Se la carta ha azioni (evoca, attiva, attacca…) compare un piccolo menu accanto, con «Dettagli» per il testo.
+   Senza azioni si apre direttamente la scheda con il testo. */
+let quickSrc = null;
+export function closeQuick() {
+  const q = $('qmenu');
+  if (q && !q.hidden) { q.hidden = true; q.innerHTML = ''; }
+  if (quickSrc) { quickSrc.classList.remove('sel'); quickSrc = null; }
+}
+export function tapCard(k, anchor, srcEl) {
+  const D = M.getDuel();
+  if (!D || !D.state) return;
+  const acts = M.actionMap().get(k) || [];
+  if (!acts.length) return openCard(k);
+  const q = $('qmenu');
+  if (quickSrc === srcEl && srcEl && !q.hidden) return closeQuick();     // secondo tocco sulla stessa carta: chiude
+  closeQuick();
+  const { c } = M.cardAt(k);
+  q.innerHTML = `<div class="qname">${esc(M.nameOf(c.code))}</div>${acts.map((a, i) => `<button class="btn ${a.cat === 'eff' ? 'primary' : a.cat === 'atk' ? 'red' : a.cat === 'sum' ? 'blue' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}<button class="btn ghost" data-info>ℹ Dettagli</button>`;
+  q.hidden = false;
+  if (srcEl) { quickSrc = srcEl; srcEl.classList.add('sel'); }
+  // sopra la carta, dentro lo schermo
+  const st = $('stage').getBoundingClientRect(), w = q.offsetWidth, h = q.offsetHeight;
+  const x = Math.max(8, Math.min(st.width - w - 8, anchor.x - w / 2));
+  let y = anchor.y - h - 12;
+  if (y < 70) y = Math.min(st.height - h - 8, anchor.y + 16);
+  q.style.left = x + 'px'; q.style.top = y + 'px';
+  q.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { closeQuick(); M.answer(acts[+b.dataset.a].resp); }; });
+  q.querySelector('[data-info]').onclick = () => { closeQuick(); openCard(k); };
+}
+document.addEventListener('pointerdown', e => {
+  const q = $('qmenu');
+  if (!q || q.hidden || q.contains(e.target) || (quickSrc && quickSrc.contains(e.target))) return;
+  closeQuick();
+}, true);
 
 export function toast(t) {
   const el = document.createElement('div');

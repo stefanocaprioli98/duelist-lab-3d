@@ -29,6 +29,25 @@ let atk = null;               // attacco dichiarato in attesa del colpo
 let chainShown = [];
 let glows = [], zonePlanes = [];
 
+/* ---------- ATK/DEF: etichette HTML sopra il tavolo (testo nitido a misura fissa, leggibile sul telefono) ---------- */
+const stats = new Set();
+function makeStat() {
+  const el = document.createElement('div');
+  el.className = 'stat';
+  $('stats').appendChild(el);
+  const l = { el, x: 0, z: 0, t: null, c: null,
+    set(t, c) { if (t !== this.t) { this.t = t; el.textContent = t; } if (c !== this.c) { this.c = c; el.className = 'stat ' + c; } },
+    dispose() { el.remove(); stats.delete(l); } };
+  stats.add(l);
+  return l;
+}
+S.everyFrame(() => {
+  for (const l of stats) {
+    const p = S.project(l.x, CT, l.z);
+    l.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`;
+  }
+});
+
 /* ---------- avvio di un duello ---------- */
 let begunFor = null;
 export function begin(duel) {
@@ -153,13 +172,12 @@ function decorate(o, c, instant) {
   if (o.holo) S.setHoloDim(o.holo, !!(o.pos & 0xC));
   // ATK/DEF
   if (isMon && up && c) {
-    if (!o.label) o.label = S.makeLabel();
+    if (!o.label) o.label = makeStat();
     const [x, z] = posOf(o.key), s = side(o.p);
-    o.label.m.position.set(x, CT + 0.012, z + s * 0.3);
-    o.label.m.rotation.y = s < 0 ? Math.PI : 0;
+    o.label.x = x; o.label.z = z + s * (o.pos & 0xC ? 0.2 : 0.3);
     const atkV = c.attack ?? ci.data.attack, defV = c.defense ?? ci.data.defense;
     const up2 = c.baseAttack !== undefined && atkV > c.baseAttack, down = c.baseAttack !== undefined && atkV < c.baseAttack;
-    o.label.set(ci.data.type & T.LINK ? `${atkV}` : `${atkV} / ${defV}`, up2 ? '#7dffb0' : down ? '#ff8a9a' : '#fff');
+    o.label.set(ci.data.type & T.LINK ? `${atkV}` : `${atkV}/${defV}`, (up2 ? 'up' : down ? 'down' : '') + (o.pos & 0xC ? ' def' : '') + (s < 0 ? ' opp' : ''));
   } else if (o.label) { o.label.dispose(); o.label = null; }
 }
 function dropSlot(o) {
@@ -333,6 +351,7 @@ async function doSummon(f) {
   const h = o.holo, [x, z] = posOf(f.key), tint = tintOf(f.code);
   const ci = M.info(f.code), t = ci ? ci.data.type : 0;
   const big = M.isBoss(f.code) || f.how === 62;
+  if (big || (t & (T.SYNCHRO | T.XYZ | T.FUSION | T.RITUAL | T.LINK))) S.punch(x, z, 0.74, 0.9);
   if (t & T.SYNCHRO) await S.synchroRings(x, z, tint);
   else if (t & T.XYZ) await S.vortex(x, z, tint);
   else if (t & (T.FUSION | T.RITUAL)) { S.magicCircle(x, z, tint, 1.6); await S.wait(0.4); }
@@ -373,6 +392,7 @@ async function doChain(f) {
     if (o.pos & 0xA) await doFlip(f.key, f.code);
     else if (!card.children.some(ch => ch.userData.frame)) S.addFrame(card, tint);
     const [x, z] = posOf(f.key);
+    S.punch(x, z, 0.82, 0.6);
     S.magicCircle(x, z, tint, 2.2);
     S.ring(x, z, tint, 2); S.flash(0.35); S.shake(0.1);
     // la carta si alza e si inclina verso chi guarda, senza ologramma
@@ -446,6 +466,7 @@ async function doStrike() {
   if (!atk) return;
   const { h, to, dir } = atk;
   const from = h.base.clone(), start = h.off.clone(), end = to.clone().sub(from).sub(dir.clone().multiplyScalar(0.55));
+  S.punch((from.x + to.x) / 2, (from.z + to.z) / 2, 0.84, 0.25);
   await S.tween(0.18, k => { h.off.lerpVectors(start, end, S.easeIn(k)); S.emit(from.x + h.off.x, from.y + h.off.y - 0.3, from.z + h.off.z, 0, 0.2, 0, 0.4, h.tint); });
   const hit = from.clone().add(h.off);
   S.flash(atk.direct ? 0.9 : 0.6); S.shake(atk.direct ? 0.45 : 0.3);
@@ -487,6 +508,7 @@ async function banner(f) {
   b.className = `banner ${f.mine ? 'mine' : 'opp'}${f.turn ? ' turn' : ''}`;
   b.innerHTML = f.turn ? `<b>Turno ${f.turn}</b><small>${f.mine ? 'Tocca a te' : "Turno dell'avversario"}</small>`
     : `<b>${esc(M.PHASE_BANNER[f.phase] || '')}</b><small>${f.mine ? 'Il tuo turno' : 'Avversario'}</small>`;
+  document.querySelectorAll('#stage .banner').forEach(o => o.remove());   // mai due fasce sovrapposte
   document.getElementById('stage').appendChild(b);
   setTimeout(() => b.remove(), f.turn ? 1400 : 1000);
   hud(f);
@@ -496,8 +518,11 @@ let shownPhase = { turn: 0, phase: 0, mine: true };
 function hud(f) {
   if (!D) return;
   if (f) shownPhase = f.turn ? { turn: f.turn, phase: 0, mine: f.mine } : Object.assign({}, shownPhase, { phase: f.phase, mine: f.mine });
-  const ph = M.PHASE_NAME[shownPhase.phase] || '';
-  $('phase').innerHTML = `<b>Turno ${shownPhase.turn || D.turn}${ph ? ' · ' + esc(ph) : ''}</b><small>${shownPhase.mine ? 'Tocca a te' : "Turno dell'avversario"}</small>`;
+  // intestazione compatta: numero del turno e le sei fasi, accesa quella in corso (blu il tuo turno, rosso l'avversario)
+  const ph = shownPhase.phase;
+  const el = $('phase');
+  el.className = shownPhase.mine ? 'mine' : 'opp';
+  el.innerHTML = `<b>Turno ${shownPhase.turn || D.turn}</b><span class="pills">${M.PHASES.map(([sh, name, mask]) => `<i class="${ph & mask ? 'on' : ''}" title="${name}">${sh}</i>`).join('')}</span><small>${shownPhase.mine ? 'Tocca a te' : 'Avversario'}</small>`;
   if (!pending) { $('lpMe').textContent = D.lp[me]; $('lpOpp').textContent = D.lp[1 - me]; lpShown = D.lp.slice(); }
   UIx.bar(pending > 0);
 }
@@ -513,7 +538,25 @@ function hand(st) {
   handCodes = sig;
   el.innerHTML = list.map((c, i) => `<button class="hcard${old.length && i >= old.length ? ' new' : ''}" data-k="${keyOf(me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}">
     <img src="${M.imgS(c.code)}" alt="${esc(M.nameOf(c.code))}" draggable="false" onerror="this.classList.add('noimg')"></button>`).join('');
-  el.style.setProperty('--n', list.length);
+  layoutHand();
+}
+/* mano a ventaglio: le carte si sovrappongono quanto serve e ruotano intorno a un punto sotto lo schermo */
+export function layoutHand() {
+  const el = $('hand'), cards = [...el.querySelectorAll('.hcard')], n = cards.length;
+  const W = el.clientWidth || 360;
+  const cw = Math.max(58, Math.min(86, W / 5.1));
+  const rot = Math.min(4, 22 / Math.max(1, n));
+  // la rotazione attorno a un punto sotto la carta (transform-origin 50% 220%) spinge le carte esterne verso fuori
+  const tilt = (n - 1) / 2 * rot * Math.PI / 180, drift = Math.sin(tilt) * cw * 1.46 * 1.7;
+  const step = n > 1 ? Math.max(0, Math.min(cw * 0.9, (W - cw * 1.15 - 2 * drift) / (n - 1))) : 0;
+  el.style.setProperty('--cw', cw + 'px');
+  cards.forEach((b, i) => {
+    const o = i - (n - 1) / 2;
+    b.style.setProperty('--x', (W / 2 + o * step - cw / 2).toFixed(1) + 'px');
+    b.style.setProperty('--r', (o * rot).toFixed(2) + 'deg');
+    b.style.setProperty('--y', (o * o * 1.6).toFixed(1) + 'px');
+    b.style.zIndex = i + 1;
+  });
 }
 
 /* ---------- carte che si possono usare, bersagli, zone ---------- */
@@ -552,7 +595,9 @@ export function interactive() {
 function handGlow(acts) {
   document.querySelectorAll('#hand .hcard').forEach(b => {
     const g = M.glowOf(acts.get(b.dataset.k));
-    b.className = 'hcard' + (g ? ' ' + g : acts.has(b.dataset.k) ? ' g-any' : '');
+    b.classList.remove('g-eff', 'g-sum', 'g-atk', 'g-any');
+    const c2 = g || (acts.has(b.dataset.k) ? 'g-any' : '');
+    if (c2) b.classList.add(c2);
   });
 }
 /* oggetti toccabili */
