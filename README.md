@@ -42,6 +42,8 @@ e Trappola Contro (⛔, timbro rosso e doppia onda) hanno un'entrata tutta loro.
 Tasto ⏩ in partita (o «Animazioni» nelle opzioni): animazioni veloci, tutto al doppio e senza cinematiche.
 «🎬 Replay» nella schermata iniziale: le ultime 20 partite rigiocate con tutte le animazioni, con pausa, una mossa avanti
 e velocità 0,5x–2x.
+La CPU aspetta che le animazioni siano davvero finite e poi fa una pausa per leggere il campo (più lunga con
+«Velocità della CPU: Lenta»); sotto la barra in alto una scritta dice cosa ha appena fatto.
 Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
 La mano dell'avversario è una fila di dorsi piccoli sotto la barra in alto (le carte rivelate si toccano per leggerle);
 ogni pescata, anche quella della Draw Phase, si vede: la carta esce dal Deck, si gira davanti a te e scende nella mano.

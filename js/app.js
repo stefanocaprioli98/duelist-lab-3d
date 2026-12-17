@@ -23,7 +23,7 @@ function setOpt(name, v) { M.setSettings({ ['start_' + name]: v }); }
 
 /* ---------- ganci del motore ---------- */
 M.setUI({
-  render: V.render,
+  render: () => { V.render(); cpuCaption(); },
   ask: req => { V.whenIdle().then(() => UIx.ask(req)); },
   toast: UIx.toast,
   dismissSheet: UIx.dismissSheet,
@@ -223,6 +223,23 @@ $('hist').addEventListener('click', () => {
 const histClose = () => { $('histp').hidden = true; clearInterval(histTimer); };
 $('histx').addEventListener('click', histClose);
 $('histp').addEventListener('click', e => { if (e.target.id === 'histp') histClose(); });
+
+/* ---------- didascalia della CPU: l'ultima mossa scritta sotto la barra in alto ---------- */
+let capT = 0, capN = 0, capD = null;
+function cpuCaption() {
+  const D = M.getDuel(), el = $('cpucap');
+  if (!D) return;
+  if (D !== capD) { capD = D; capN = D.log.length; }
+  if (D.log.length < capN) capN = D.log.length;   // «Annulla» ha tolto delle righe
+  const fresh = D.log.slice(capN); capN = D.log.length;
+  if (D.watch) return;
+  // le righe nuove scritte dalla CPU: «Avversario: evoca …», «… (Avversario)»
+  const last = fresh.filter(l => l.cls !== 'dmg' && !/LP$/.test(l.text) && /^Avversario: |\(Avversario\)$/.test(l.text)).map(l => l.text.replace(/^Avversario: /, '').replace(/ \(Avversario\)$/, '').trim());
+  if (!last.length) return;
+  el.innerHTML = `<b>CPU</b> ${escH(last[last.length - 1])}`;
+  el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(capT); capT = setTimeout(() => { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 300); }, 3200);
+}
 
 /* ---------- animazioni veloci (tasto ⏩ in partita) ---------- */
 function syncFast() {

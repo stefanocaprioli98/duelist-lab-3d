@@ -106,6 +106,7 @@ export function render() {
     M.setFxBusy(busyUntil);
   }
   pending++;
+  if (fx.some(f => f.kind !== 'sound' && f.kind !== 'phaseui')) animSince = true;
   const myD = D;
   queue = queue.then(async () => {
     if (M.getDuel() !== myD) return;
@@ -114,9 +115,24 @@ export function render() {
     reconcile(snap.state);
   }).catch(e => console.error('[vista]', e)).finally(() => {
     pending--;
-    if (!pending && M.getDuel() === myD) idle();
+    if (!pending && M.getDuel() === myD) { breath(myD); idle(); }
   });
   hud();
+}
+/* la CPU aspetta le animazioni VERE, non solo la stima: finché la coda gira il motore resta «occupato»
+   (le cinematiche, i boss e le catene lunghe durano più della stima). */
+S.everyFrame(() => { if (pending > 0 && D && !D.over) { busyUntil = Math.max(busyUntil, M.vnow() + 400); M.setFxBusy(busyUntil); } });
+/* finite le animazioni, se tocca ancora alla CPU, una pausa per leggere il campo (dipende da «Velocità della CPU») */
+const BREATH = { slow: 2000, normal: 1200, fast: 450 };
+let animSince = false;   // c'è stata almeno un'animazione vera dall'ultima pausa (un ridisegno senza eventi non conta)
+function breath(d) {
+  if (!animSince) return;
+  animSince = false;
+  if (!d || d.over || d.watch || d.sim) return;
+  const r = d.req;
+  if (r && r.player === d.me) return;   // tocca a te: nessuna attesa
+  busyUntil = M.vnow() + (BREATH[d.cfg.speed] ?? 1200) / AF();
+  M.setFxBusy(busyUntil);
 }
 /* finita la coda: carte illuminate, mano, pulsanti */
 export const whenIdle = () => queue;
