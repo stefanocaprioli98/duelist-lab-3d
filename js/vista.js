@@ -9,7 +9,7 @@
    ============================================================ */
 import * as S from './scena.js';
 import * as M from '../core/motore.js';
-import { faceTex, artTex, tintOf } from './carte.js';
+import { faceTex, artTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
 
 const { THREE, CT, spot } = S;
@@ -76,6 +76,10 @@ export function clearAll() {
   fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0;
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
+  fin = null; cine(false); $('stage').classList.remove('ko'); S.setSpeed(1); S.camFree(0.01); S.screenFx(0, 0);
+  document.querySelectorAll('.lp.gone,.lp.show').forEach(e => e.classList.remove('gone', 'show', 'krack'));
+  for (const m of locks.values()) { S.get().scene.remove(m); m.material.dispose(); }
+  locks.clear();
 }
 
 /* ---------- gancio render del motore ---------- */
@@ -536,6 +540,7 @@ async function doAttack(f) {
   const t = f.tkey && shown.get(f.tkey);
   const to = t && t.holo ? t.holo.base.clone() : f.tkey ? new THREE.Vector3(...(() => { const [x, z] = posOf(f.tkey); return [x, 0.6, z]; })()) : new THREE.Vector3(0, 1.1, -s * 3.0);
   const dir = to.clone().sub(h.base).normalize();
+  if (f.lethal) finisherArm(o, h, f);
   if (f.tkey) { const [x, z] = posOf(f.tkey); S.reticle(x, z, [1, 0.35, 0.4], 1.4); }
   h.hold = true;
   await S.tween(0.3, k => { h.off.copy(dir).multiplyScalar(-0.35 * S.easeOut(k)); h.mat.uniforms.uFlick.value = 0.4 * k; });
@@ -543,6 +548,7 @@ async function doAttack(f) {
 }
 async function doStrike() {
   if (!atk) return;
+  if (fin && !fin.struck) return ultimate();
   const { h, to, dir } = atk;
   const from = h.base.clone(), start = h.off.clone(), end = to.clone().sub(from).sub(dir.clone().multiplyScalar(0.55));
   S.punch((from.x + to.x) / 2, (from.z + to.z) / 2, 0.84, 0.25);
@@ -554,6 +560,7 @@ async function doStrike() {
   await atkBack();
 }
 async function atkBack() {
+  if (fin && !fin.struck) endFin();
   if (!atk) return;
   const { h } = atk; atk = null;
   const back = h.off.clone();
@@ -564,6 +571,7 @@ async function atkBack() {
 /* ---------- Life Points ---------- */
 async function lpChange(lp) {
   const jobs = [];
+  let ko = -1;
   for (const p of [0, 1]) {
     const from = lpShown[p], to = lp[p];
     if (from === to) continue;
@@ -575,7 +583,8 @@ async function lpChange(lp) {
     el.className = 'dmg' + (heal ? ' heal' : '') + (big > 0.5 ? ' big' : '');
     el.style.setProperty('--k', (1 + big * 0.9).toFixed(2));
     el.textContent = (heal ? '+' : '−') + Math.abs(dmg);
-    el.style.left = at.x + 'px'; el.style.top = at.y + 'px';
+    if ($('game').classList.contains('cine')) { const st = $('stage').getBoundingClientRect(); el.style.left = st.width / 2 + 'px'; el.style.top = st.height * 0.62 + 'px'; }
+    else { el.style.left = at.x + 'px'; el.style.top = at.y + 'px'; }
     document.body.appendChild(el); setTimeout(() => el.remove(), 1600);
     if (!heal) {
       S.burst(0, 0.5, s * 1.6, 30 + Math.round(big * 90), [1, 0.35, 0.4], 1.5 + big * 2, 1);
@@ -584,10 +593,177 @@ async function lpChange(lp) {
     } else S.burst(0, 0.5, s * 1.6, 40, [0.45, 1, 0.65], 1.2, 1.4);
     const lpEl = $(p === me ? 'lpMe' : 'lpOpp');
     lpEl.classList.remove('hit'); void lpEl.offsetWidth; if (!heal) { lpEl.classList.add('hit'); setTimeout(() => lpEl.classList.remove('hit'), 700); }
-    jobs.push(S.tween(0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
+    jobs.push(S.tween(to <= 0 ? 1.1 : 0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
+    if (to <= 0 && from > 0) ko = p;
   }
   await Promise.all(jobs);
+  if (ko >= 0) await finalKO(ko);
+  else if (fin && fin.struck && jobs.length) endFin();   // danno arrivato ma non letale: si chiude la scena
 }
+/* ---------- colpo finale: una "mossa finale" da cinema ----------
+   alla dichiarazione dell'attacco letale: solo tensione (mirino, battito ai bordi), l'attacco può ancora essere annullato.
+   quando il colpo va a segno:
+   1) bande nere, scena scura, telecamera dal basso davanti al mostro che cresce, aura di fiamme, fulmini, energia che converge
+   2) stacco con l'illustrazione in alta risoluzione su una fascia diagonale con linee di velocità e il nome del mostro
+   3) inquadratura da dietro le spalle: sfera di energia che si carica, sfasamento dei colori
+   4) raggio di energia verso il bersaglio, scia radiale sullo schermo
+   5) impatto: fotogrammi in bianco e nero invertiti (da anime), cupola di esplosione, onde d'urto, detriti, fermo immagine
+   6) K.O.: il riquadro dei Life Points va in frantumi, campo senza colore, telecamera che gira, VITTORIA/SCONFITTA con raggi di luce */
+let fin = null;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function cine(on, bars = on) { const g = $('game'); if (g) { g.classList.toggle('cine', on); g.classList.toggle('bars', bars); } }
+function overlay(cls, html = '', ms = 0) {
+  const el = document.createElement('div');
+  el.className = cls; el.innerHTML = html;
+  $('stage').appendChild(el);
+  if (ms) setTimeout(() => el.remove(), ms);
+  return el;
+}
+const artHD = code => M.imgArt(code);
+function finisherArm(o, h, f) {
+  const mine = f.attacker === me;
+  fin = { mine, h, code: o.code, glow0: h.glow.material.opacity, atk: (() => { const c = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]]; return c && c.attack; })() };
+  new Image().src = artHD(o.code);   // l'illustrazione grande arriva prima dello stacco
+  overlay('beat' + (mine ? ' mine' : ' opp'), '', 1600);
+  const [x, z] = posOf(f.key);
+  S.punch(x, z, 0.75, 0.5);
+}
+/* stacco con l'illustrazione */
+function cutIn() {
+  const nm = esc(M.nameOf(fin.code)), url = artHD(fin.code), alt = artUrlOf(fin.code);
+  return overlay('cutin ' + (fin.mine ? 'mine' : 'opp'), `
+    <div class="ci-stripe a"></div><div class="ci-stripe b"></div>
+    <div class="ci-band"><div class="ci-art" style="background-image:url('${url}'),url('${alt}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
+    <div class="ci-txt"><small>${fin.mine ? 'Colpo finale' : "Colpo finale dell'avversario"}</small><b>${nm}</b>${fin.atk != null ? `<em>ATK ${fin.atk}</em>` : ''}</div>`);
+}
+/* fotogrammi d'impatto da anime: bianco e nero invertiti per un istante */
+function impactFrames() {
+  if (S.reduce) return;
+  const c = $('c'), seq = ['invert(1) grayscale(1) contrast(3)', 'grayscale(1) contrast(5) brightness(1.5)', 'invert(1) grayscale(1) contrast(3)', ''];
+  c.style.transition = 'none';
+  seq.forEach((f, i) => setTimeout(() => { c.style.filter = f; if (i === seq.length - 1) setTimeout(() => { c.style.transition = ''; }, 50); }, i * 65));
+}
+function screenAt(v) { const p = S.toScreen(v), st = $('stage').getBoundingClientRect(); return [p.x / st.width, 1 - p.y / st.height]; }
+async function ultimate() {
+  fin.struck = true;
+  const { h, to } = atk, tint = h.tint, s = atk.s, P = h.base.clone(), white = S.mixWhite(tint, 0.5);
+  const dirXZ = V3(to.x - P.x, 0, to.z - P.z).normalize();
+  cine(true);
+  const dim = overlay('cdim ' + (fin.mine ? 'mine' : 'opp'));
+  const s0 = h.s;
+  h.hold = true;
+  // 1) telecamera dal basso davanti al mostro, che cresce avvolto dalle fiamme
+  const side3 = V3(-dirXZ.z, 0, dirXZ.x);
+  const front = P.clone().add(dirXZ.clone().multiplyScalar(9)).add(side3.clone().multiplyScalar(2.2)).setY(0.7);
+  S.camTo(front, V3(P.x, P.y + 0.4, P.z), 0.8, 0.95);   // da lontano con lo zoom stretto: il mostro è grande ma non deformato
+  const au = S.aura(P.x, P.z, tint, 0.8 * s0, 3.2);
+  S.converge(P.x, P.y, P.z, tint, 1.6, 340);
+  S.magicCircle(P.x, P.z, tint, 2.6);
+  const bolts = setInterval(() => { const a = Math.random() * 6.28, r = 1.2 + Math.random(); S.bigBolt(V3(P.x + Math.cos(a) * r, 0.05, P.z + Math.sin(a) * r), V3(P.x, P.y + 0.2, P.z), white); S.shake(0.05); }, 150);
+  S.tween(0.9, k => { const e = S.easeOut(k); h.face = e; h.s = s0 * (1 + 0.25 * e); au.set(0.7 * e); h.glow.material.opacity = fin.glow0 * (1 + 0.6 * e); h.mat.uniforms.uFlick.value = 0.15 * e; });
+  await S.wait(0.65);
+  // 2) stacco con l'illustrazione (la scena continua a caricarsi sotto)
+  const ci = cutIn();
+  S.camTo(front.clone().lerp(V3(P.x, P.y, P.z), 0.1), V3(P.x, P.y + 0.5, P.z), 1.4, 0.84);
+  await S.wait(1.35);
+  ci.classList.add('out'); setTimeout(() => ci.remove(), 400);
+  S.flash(0.8);
+  // 3) da dietro le spalle: la sfera di energia si carica davanti al mostro
+  const shoulder = P.clone().sub(dirXZ.clone().multiplyScalar(6.8)).add(side3.clone().multiplyScalar(3.6)).setY(P.y + 3.4);
+  const mid = V3((P.x + to.x) / 2, 0.6, (P.z + to.z) / 2);
+  await S.camTo(shoulder, mid, 0, 1.05);
+  S.camTo(shoulder.clone().add(dirXZ.clone().multiplyScalar(1.2)).setY(P.y + 3.0), mid, 0.75, 0.92);
+  const oP = P.clone().add(dirXZ.clone().multiplyScalar(0.75 * s0)).setY(P.y + 0.15);
+  const ob = S.orb(oP, tint);
+  S.converge(oP.x, oP.y, oP.z, white, 0.6, 220);
+  await S.tween(0.7, k => { const e = S.easeIn(k); ob.set(0.6 + e * 0.9, 0.15 + e * 0.75); S.screenFx(0.005 * e, 0, 0.5, 0.5); if (Math.random() < 0.5) S.shake(0.03 + 0.08 * e); });
+  clearInterval(bolts);
+  // 4) il raggio parte
+  const tP = V3(to.x, Math.max(0.35, to.y), to.z);
+  const bm = S.beam(oP, tP, tint);
+  const [sx, sy] = screenAt(tP);
+  S.shake(0.5); S.flash(0.7);
+  await S.tween(0.32, k => { const e = S.easeOut(k); bm.set(1.4, 0.1 + 0.7 * e); S.screenFx(0.008, 0.3 * e, sx, sy); for (let i = 0; i < 4; i++) S.emit(oP.x + (tP.x - oP.x) * Math.random(), oP.y + (tP.y - oP.y) * Math.random(), oP.z + (tP.z - oP.z) * Math.random(), (Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2, 0.6, white); });
+  // 5) impatto
+  impactFrames();
+  S.flash(1.8); S.shake(0.9);
+  // ripresa larga e alta da dietro il mostro: lui in primo piano, l'esplosione davanti; poi la telecamera arretra piano
+  const wide = P.clone().sub(dirXZ.clone().multiplyScalar(3.2)).add(side3.clone().multiplyScalar(2.4)).setY(5.2);
+  const wl = V3(tP.x * 0.8 + P.x * 0.2, 0.5, tP.z * 0.8 + P.z * 0.2);
+  S.camTo(wide, wl, 0, 1.0);
+  S.camTo(wide.clone().sub(dirXZ.clone().multiplyScalar(1.6)).setY(6.4), wl, 2.6, 1.05, S.easeOut);
+  S.finalBlast(tP, tint);
+  S.shockwave(tP.x, tP.z, [1, 1, 1], 8, 0.8, 0.05);
+  setTimeout(() => S.shockwave(tP.x, tP.z, tint, 15, 1.5, 0.06), 140);
+  S.burst(tP.x, tP.y, tP.z, 380, white, 4.8, 1.2);
+  S.burst(tP.x, 0.2, tP.z, 200, [1, 0.8, 0.45], 3.2, 0.9);
+  S.shards(tP, tint, 40, 1.4);
+  if (atk.tkey) { const t = shown.get(atk.tkey); if (t && t.holo) t.holo.mat.uniforms.uFlick.value = 1; }
+  S.screenFx(0.012, 0.45, sx, sy);
+  await S.hitStop(340);
+  // il raggio si spegne, il mostro torna normale
+  S.tween(0.6, k => { bm.set(1.4 * (1 - k), 0.8 * (1 - k * 0.7)); ob.set(1.5 * (1 - k), 0.9 * (1 - k)); S.screenFx(0.012 * (1 - k), 0.45 * (1 - k), sx, sy); }).then(() => { bm.dispose(); ob.dispose(); S.screenFx(0, 0); });
+  S.tween(0.8, k => { const e = S.easeIO(k); h.s = s0 * (1 + 0.25 * (1 - e)); h.face = 1 - e; au.set(0.7 * (1 - e)); h.glow.material.opacity = fin.glow0 * (1 + 0.6 * (1 - e)); }).then(() => { au.dispose(); h.s = s0; h.face = 0; h.glow.material.opacity = fin.glow0; });
+  await S.wait(0.7);
+  dim.classList.add('out'); setTimeout(() => dim.remove(), 600);
+  const f0 = fin; setTimeout(() => { if (fin === f0 && !fin.ko) endFin(); }, 6000);   // danno ridotto o annullato: la scena si chiude da sola
+  await atkBack();
+}
+function endFin() {
+  if (!fin) return;
+  if (fin.h && fin.h.glow && fin.glow0 != null) fin.h.glow.material.opacity = fin.glow0;
+  fin = null;
+  cine(false);
+  S.camFree(1.0);
+  S.screenFx(0, 0);
+}
+/* il riquadro dei Life Points va in frantumi */
+function shatterLP(el) {
+  if (!el || S.reduce) return;
+  const r = el.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2;
+  const pts = [[0, 0], [r.width * 0.4, 0], [r.width, 0], [r.width, r.height * 0.55], [r.width, r.height], [r.width * 0.55, r.height], [0, r.height], [0, r.height * 0.45]];
+  const bg = getComputedStyle(el).backgroundColor, bc = getComputedStyle(el).borderColor;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length], sh = document.createElement('i');
+    sh.className = 'lpshard';
+    Object.assign(sh.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', background: bg, boxShadow: `inset 0 0 0 1px ${bc}`,
+      clipPath: `polygon(${cx}px ${cy}px, ${p[0]}px ${p[1]}px, ${q[0]}px ${q[1]}px)` });
+    const ang = Math.atan2((p[1] + q[1]) / 2 - cy, (p[0] + q[0]) / 2 - cx);
+    sh.style.setProperty('--dx', (Math.cos(ang) * (90 + Math.random() * 120)).toFixed(0) + 'px');
+    sh.style.setProperty('--dy', (Math.sin(ang) * (90 + Math.random() * 120) + 60).toFixed(0) + 'px');
+    sh.style.setProperty('--rz', ((Math.random() - 0.5) * 540).toFixed(0) + 'deg');
+    document.body.appendChild(sh); setTimeout(() => sh.remove(), 1400);
+  });
+  el.classList.add('gone');
+}
+async function finalKO(loser) {
+  const won = loser !== me;
+  if (fin) fin.ko = true; else fin = { ko: true };
+  cine(true, false);
+  const box = $(loser === me ? 'lpMe' : 'lpOpp').parentElement;
+  box.classList.add('show', 'krack');
+  await S.wait(0.35);
+  impactFrames();
+  S.shake(0.5);
+  shatterLP(box);
+  $('stage').classList.add('ko');
+  // la telecamera gira lenta attorno al tavolo dall'alto
+  const sd = side(loser) * -1, R0 = 8.5;
+  const at = a => V3(Math.sin(a) * R0, 6.2, sd * Math.cos(a) * R0);
+  S.camTo(at(-0.35), V3(0, 0.3, 0), 0.9, 1.0).then(() => S.camTo(at(0.35), V3(0, 0.3, 0), 3.2, 1.0, k => k));
+  const rays = overlay('korays ' + (won ? 'won' : 'lost'));
+  const word = won ? 'VITTORIA' : 'SCONFITTA';
+  const title = overlay('kotitle ' + (won ? 'won' : 'lost'), `<b>${[...word].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</b><em>${won ? "Life Points dell'avversario a 0" : 'I tuoi Life Points sono a 0'}</em>`);
+  if (won && !S.reduce) for (let i = 0; i < 8; i++) setTimeout(() => S.burst((Math.random() - 0.5) * 6, 0.4, (Math.random() - 0.5) * 4, 80, [[1, 0.85, 0.35], [0.5, 0.85, 1], [1, 1, 1], [1, 0.5, 0.7]][i % 4], 3.4, 1.7), 300 + i * 280);
+  await S.wait(3.4);
+  title.classList.add('out'); rays.classList.add('out');
+  setTimeout(() => { title.remove(); rays.remove(); }, 700);
+  box.classList.remove('show', 'krack');
+  fin = null;
+  cine(false);
+  S.camFree(1.2);
+}
+
 /* lampo rosso ai bordi dello schermo quando si subiscono danni */
 function hurt(k) {
   const v = document.createElement('div');

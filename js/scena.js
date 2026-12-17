@@ -355,10 +355,14 @@ function makePost() {
       c += (texture2D(t, vUv + d*1.385).rgb + texture2D(t, vUv - d*1.385).rgb) * .316;
       c += (texture2D(t, vUv + d*3.231).rgb + texture2D(t, vUv - d*3.231).rgb) * .07;
       gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
-  const final = mk(`uniform sampler2D t, b1, b2; uniform float k; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(t, vUv).rgb + (texture2D(b1, vUv).rgb * .8 + texture2D(b2, vUv).rgb * 1.1) * k;
+  const final = mk(`uniform sampler2D t, b1, b2; uniform float k, uAb, uRad; uniform vec2 uC; varying vec2 vUv;
+    void main(){
+      vec2 d = vUv - uC;
+      vec3 c = uAb > .0005 ? vec3(texture2D(t, vUv + d * uAb).r, texture2D(t, vUv).g, texture2D(t, vUv - d * uAb).b) : texture2D(t, vUv).rgb;
+      if (uRad > .001) { vec3 acc = c; for (int i = 1; i < 10; i++) acc += texture2D(t, uC + d * (1. - uRad * float(i) / 10.)).rgb; c = acc / 10.; }
+      c += (texture2D(b1, vUv).rgb * .8 + texture2D(b2, vUv).rgb * 1.1) * k;
       vec2 q = vUv - .5; c *= 1. - dot(q, q) * .55;
-      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0.32 } });
+      gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, b1: { value: null }, b2: { value: null }, k: { value: 0.32 }, uAb: { value: 0 }, uRad: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) } });
   const opt = { depthBuffer: false };
   // stencilBuffer: senza, three.js dà alla profondità solo 16 bit e su iPhone il retro delle carte coperte e il Terreno sotto
   // "litigano" (righe nere); con lo stencil la profondità è a 24 bit
@@ -372,6 +376,7 @@ function makePost() {
     blur.uniforms.t.value = tmp.texture; blur.uniforms.d.value.set(0, 1 / h); pass(blur, src);
   };
   return {
+    fx(ab, rad, cx, cy) { final.uniforms.uAb.value = ab; final.uniforms.uRad.value = rad; final.uniforms.uC.value.set(cx, cy); },
     setSize() {
       R.getDrawingBufferSize(size);
       const w = Math.max(4, size.x), h = Math.max(4, size.y);
@@ -1162,6 +1167,188 @@ export async function punch(x, z, k = 0.8, hold = 0.5) {
   if (tok !== focTok) return;
   await tween(0.55, e => { if (tok === focTok) foc.b = 1 - easeIO(e); });
 }
+/* ---------- colpo finale ---------- */
+/* inquadratura tenuta: la telecamera va verso (x, z) e resta lì finché non si chiama focusRelease() */
+export function focusTo(x, z, k = 0.6, dur = 0.5) {
+  if (reduce) return Promise.resolve();
+  const tok = ++focTok, s = { x: foc.x, z: foc.z, k: foc.k, b: foc.b };
+  if (s.b < 0.01) { s.x = x * 0.7; s.z = z; s.k = k; }
+  return tween(dur, e => {
+    if (tok !== focTok) return;
+    const q = easeIO(e);
+    foc.x = s.x + (x * 0.7 - s.x) * q; foc.z = s.z + (z - s.z) * q; foc.k = s.k + (k - s.k) * q; foc.b = s.b + (1 - s.b) * q;
+  });
+}
+export function focusRelease(dur = 0.7) {
+  const tok = ++focTok, b0 = foc.b;
+  return tween(dur, e => { if (tok === focTok) foc.b = b0 * (1 - easeIO(e)); });
+}
+/* energia che converge su un punto: scintille che arrivano da tutte le direzioni */
+export function converge(x, y, z, tint, dur = 1.2, n = 260) {
+  if (reduce) return;
+  const N = Math.round(n * partsK());
+  for (let i = 0; i < N; i++) {
+    const life = 0.35 + Math.random() * 0.3, a = Math.random() * Math.PI * 2, el = (Math.random() - 0.3) * 1.2, r = 1.5 + Math.random() * 1.5;
+    const dx = Math.cos(a) * Math.cos(el) * r, dy = Math.sin(el) * r * 0.7, dz = Math.sin(a) * Math.cos(el) * r;
+    tween(0.001, () => emit(x + dx, y + dy, z + dz, -dx / life, -dy / life, -dz / life, life, mixWhite(tint, Math.random() * 0.6)), Math.random() * dur * 0.85);
+  }
+}
+/* onda d'urto: anello piatto che si allarga su tutto il tavolo */
+export function shockwave(x, z, tint, size = 9, dur = 1.1, width = 0.2) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.5 - width, 0.5, 96), fxMat(mixWhite(tint, 0.35)));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z);
+  return temp(m, dur, k => { m.scale.setScalar(0.3 + size * easeOut(k)); m.material.opacity = (1 - k) ** 1.4; });
+}
+/* fermo immagine dell'impatto: la scena quasi si ferma per qualche istante (tempo reale) */
+export function hitStop(ms = 240) {
+  if (reduce) return Promise.resolve();
+  const s0 = speed; speed = s0 * 0.03;
+  return new Promise(r => setTimeout(() => { speed = s0; r(); }, ms));
+}
+export const getSpeed = () => speed;
+
+/* ---------- regia da cinema per il colpo finale ---------- */
+const baseFov = 40;
+const cc = { w: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 1 };
+const cineMats = new Set();
+/* telecamera libera: va (o salta, dur 0) in pos guardando look; fov in proporzione a quella normale */
+export function camTo(pos, lookAt, dur = 0.6, fov = 1, ease = easeIO) {
+  if (reduce) return Promise.resolve();
+  if (cc.w < 0.001) { cc.pos.copy(cam.position); cc.look.copy(look); }
+  const p0 = cc.pos.clone(), l0 = cc.look.clone(), w0 = cc.w, f0 = cc.fov;
+  if (dur <= 0) { cc.pos.copy(pos); cc.look.copy(lookAt); cc.w = 1; cc.fov = fov; return Promise.resolve(); }
+  return tween(dur, k => { const e = ease(k); cc.pos.lerpVectors(p0, pos, e); cc.look.lerpVectors(l0, lookAt, e); cc.w = w0 + (1 - w0) * e; cc.fov = f0 + (fov - f0) * e; });
+}
+export function camFree(dur = 0.9) {
+  const w0 = cc.w, f0 = cc.fov;
+  return tween(dur, k => { const e = easeIO(k); cc.w = w0 * (1 - e); cc.fov = f0 + (1 - f0) * e; });
+}
+export const camPos = () => cam.position.clone();
+const NOISE = `
+float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x), f.y); }
+float fb(vec2 p){ return n2(p)*.55 + n2(p*2.1)*.3 + n2(p*4.3)*.15; }`;
+const cineMat = (frag, tint, extra = {}) => {
+  const m = new THREE.ShaderMaterial(Object.assign({
+    uniforms: { uTime: { value: now }, uA: { value: 0 }, uTint: { value: new THREE.Color(...tint) } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 w = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-w.xyz); gl_Position = projectionMatrix * w; }`,
+    fragmentShader: `uniform float uTime, uA; uniform vec3 uTint; varying vec2 vUv; varying vec3 vN, vV;${NOISE}\n${frag}`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+  }, extra));
+  cineMats.add(m);
+  return m;
+};
+const dropMesh = m => { scene.remove(m); m.geometry.dispose(); cineMats.delete(m.material); m.material.dispose(); };
+/* aura di fiamme che sale attorno all'ologramma */
+export function aura(x, z, tint, r = 0.75, hgt = 2.8) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r, hgt, 48, 1, true), cineMat(`
+void main(){
+  // lingue di fuoco: rumore che sale, solo le punte più forti si accendono, più dense ai bordi della sagoma
+  float n = fb(vec2(vUv.x * 11., vUv.y * 3.2 - uTime * 3.4)) * .65 + fb(vec2(vUv.x * 23., vUv.y * 6. - uTime * 5.)) * .35;
+  float rim = pow(1. - abs(dot(vN, vV)), 1.6);
+  float fade = pow(1. - vUv.y, 1.4) * smoothstep(0., .1, vUv.y);
+  float f = smoothstep(.5, .9, n * fade * 1.9) * (.25 + rim * 1.2);
+  gl_FragColor = vec4(mix(uTint, vec3(1.), f * .6) * f * uA * 1.3, 1.);
+}`, tint));
+  m.position.set(x, hgt / 2 - 0.05, z); scene.add(m);
+  return { m, set(a) { m.material.uniforms.uA.value = a; }, dispose() { dropMesh(m); } };
+}
+/* sfera di energia che si carica (bordo acceso, nucleo bianco che pulsa) */
+export function orb(pos, tint) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 40, 24), cineMat(`
+void main(){
+  float rim = pow(1. - abs(dot(vN, vV)), 2.);
+  float n = fb(vUv * vec2(10., 6.) + vec2(uTime * 3., -uTime * 2.));
+  vec3 c = mix(vec3(1.), uTint, rim) * (.55 + rim * 1.6 + n * .5);
+  gl_FragColor = vec4(c * uA, 1.);
+}`, tint, { side: THREE.FrontSide }));
+  m.position.copy(pos); m.scale.setScalar(0.01); scene.add(m);
+  return { m, set(a, sc) { m.material.uniforms.uA.value = a; m.scale.setScalar(Math.max(0.01, sc)); }, dispose() { dropMesh(m); } };
+}
+/* raggio di energia da a a b: nucleo bianco, bordi colorati, energia che scorre */
+export function beam(a, b, tint) {
+  const len = a.distanceTo(b);
+  const g = new THREE.CylinderGeometry(0.5, 0.5, len, 40, 1, true);
+  const m = new THREE.Mesh(g, cineMat(`
+void main(){
+  float rim = abs(dot(vN, vV));
+  float core = pow(rim, 2.5);
+  float n = fb(vec2(vUv.x * 8., vUv.y * 14. - uTime * 22.));
+  float f = core * 1.4 + n * .55 * rim;
+  vec3 c = mix(uTint * 1.2, vec3(1.), smoothstep(.5, 1., core));
+  gl_FragColor = vec4(c * f * uA, 1.);
+}`, tint));
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  m.scale.set(0.01, 1, 0.01); scene.add(m);
+  return { m, set(a2, w) { m.material.uniforms.uA.value = a2; m.scale.set(w, 1, w); }, dispose() { dropMesh(m); } };
+}
+/* ---------- esplosione del colpo finale ---------- */
+const addU = (m, o) => { Object.assign(m.material.uniforms, o); return m; };
+/* disco di fuoco steso sul tavolo: un fronte di fiamme che si allarga, il centro incandescente che si spegne */
+function fireDisc(pos, tint, size, dur) {
+  const m = addU(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cineMat(`
+uniform float uK;
+void main(){
+  vec2 p = vUv - .5; float r = length(p) * 2.; float a = atan(p.y, p.x);
+  float n = fb(vec2(a * 4., r * 5. - uTime * 4.));
+  float fr = .15 + .8 * uK;
+  float ring = smoothstep(fr - .45, fr, r) * (1. - smoothstep(fr, fr + .05 + n * .15, r));
+  float core = (1. - smoothstep(0., .18 + .25 * uK, r)) * (1. - uK);
+  float f = ring * (n * 2.4 + .3) * (1. - uK * .5) + core * 1.8;
+  vec3 c = mix(uTint, vec3(1., .95, .85), smoothstep(.5, 1.3, f));
+  gl_FragColor = vec4(c * f * uA, 1.);
+}`, tint)), { uK: { value: 0 } });
+  m.rotation.x = -Math.PI / 2; m.position.set(pos.x, 0.05, pos.z); m.scale.setScalar(size); scene.add(m);
+  return tween(dur, k => { m.material.uniforms.uK.value = easeOut(k); m.material.uniforms.uA.value = Math.min(1, k * 8) * (1 - k) ** 0.8 * 1.4; }).then(() => dropMesh(m));
+}
+/* palla di fuoco che si gonfia e si spegne */
+function fireball(pos, tint, size, dur) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 40, 20), cineMat(`
+void main(){
+  float n = fb(vUv * vec2(9., 5.) + vec2(0., -uTime * 1.6));
+  float c = abs(dot(vN, vV));
+  vec3 col = mix(uTint, vec3(1., .97, .9), smoothstep(.35, .9, n * c * 1.5));
+  gl_FragColor = vec4(col * (n * .9 + c * .6) * smoothstep(0., .6, c) * uA, 1.);
+}`, tint, { side: THREE.FrontSide }));
+  m.position.copy(pos); scene.add(m);
+  return tween(dur, k => { m.scale.setScalar(0.3 + size * easeOut(Math.min(1, k * 1.8))); m.position.y = pos.y + k * 0.8; m.material.uniforms.uA.value = (1 - k) ** 1.4 * 1.2; }).then(() => dropMesh(m));
+}
+/* stella d'impatto stile anime: nucleo bianco, raggi appuntiti di lunghezze diverse, lampo orizzontale. Sempre rivolta alla telecamera */
+function starburst(pos, tint, size, dur, seed = 0) {
+  const m = addU(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cineMat(`
+uniform float uK, uS;
+void main(){
+  vec2 p = (vUv - .5) * 2.; float r = length(p); float a = atan(p.y, p.x) / 6.2832 + .5;
+  float len = .25 + .75 * pow(n2(vec2(a * 22. + uS, 1.)), 1.5);
+  float thin = pow(n2(vec2(a * 70. + uS, 5.)), 3.);
+  float spk = thin * smoothstep(len * (.6 + .4 * uK), 0., r) * 2.2;
+  float core = exp(-r * r * (14. + 30. * uK)) * 2.;
+  float streak = exp(-abs(p.y) * 55.) * smoothstep(1., 0., abs(p.x)) * 1.5 + exp(-abs(p.x) * 70.) * smoothstep(.7, 0., abs(p.y)) * .6;
+  float f = core + spk + streak;
+  vec3 c = mix(uTint, vec3(1.), smoothstep(.3, 1.4, f));
+  gl_FragColor = vec4(c * f * uA, 1.);
+}`, tint)), { uK: { value: 0 }, uS: { value: seed } });
+  m.position.copy(pos); scene.add(m);
+  return tween(dur, k => { m.quaternion.copy(cam.quaternion); m.scale.setScalar(size * (0.35 + 0.65 * easeOut(Math.min(1, k * 3)))); m.material.uniforms.uK.value = k; m.material.uniforms.uA.value = (1 - k) ** 1.6; }).then(() => dropMesh(m));
+}
+/* esplosione del colpo finale ("nova"): fronte di fuoco sul tavolo, due stelle d'impatto, palla di fuoco, braci che salgono */
+export function finalBlast(pos, tint) {
+  const hot = mixWhite(tint, 0.25), p = pos.clone().setY(Math.max(0.6, pos.y));
+  fireDisc(pos, tint, 9, 1.7);
+  starburst(p, hot, 9, 1.6, 0);
+  setTimeout(() => starburst(p, [1, 0.75, 0.4], 6, 1.4, 7.3), 90);
+  fireball(pos, [1, 0.55, 0.25], 2.2, 1.8);
+  burst(pos.x, 0.2, pos.z, 260, [1, 0.7, 0.35], 2.2, 2.4);
+}
+/* fulmine spesso: tre linee vicine, così si vede anche sul telefono */
+export function bigBolt(a, b, tint) {
+  for (const o of [0, 0.025, -0.025]) bolt(a.clone().add(new THREE.Vector3(o, 0, o)), b.clone().add(new THREE.Vector3(-o, o, 0)), tint);
+}
+/* effetti sullo schermo (solo con il bagliore, qualità Alta): sfasamento dei colori e scia radiale verso un punto */
+export function screenFx(ab = 0, rad = 0, cx = 0.5, cy = 0.5) { if (post) post.fx(ab, rad, cx, cy); }
+
 /* punto davanti alla telecamera: nx, ny da -1 a 1 sullo schermo, dist dalla telecamera */
 export function camPoint(nx, ny, dist) {
   const v = new THREE.Vector3(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize();
@@ -1202,14 +1389,19 @@ function frame() {
   const dd = dist / uz * (1 - (1 - foc.k) * fb);
   look.set(tx, camTarget.y, tz);
   cam.position.set(tx + dd * Math.sin(cy) * Math.cos(pitch), camTarget.y + dd * Math.sin(pitch), tz + dd * Math.cos(cy) * Math.cos(pitch));
+  if (cc.w > 0.001) { cam.position.lerp(cc.pos, cc.w); look.lerp(cc.look, cc.w); }
+  if (Math.abs(cam.fov - baseFov * cc.fov) > 0.01) { cam.fov = baseFov * cc.fov; cam.updateProjectionMatrix(); }
   if (shakeAmp > 0.001) { cam.position.x += (Math.random() - 0.5) * shakeAmp; cam.position.y += (Math.random() - 0.5) * shakeAmp; shakeAmp *= Math.pow(0.02, dt); }
   cam.lookAt(look);
+  for (const m of cineMats) m.uniforms.uTime.value = now;
   for (const h of holos) {
     const bob = reduce ? 0 : Math.sin(now * 1.6 + h.phase) * 0.05 * h.s;
     h.g.position.set(h.x, 0.3 * h.s + (h.base.y - 0.3 * h.s) * h.lift + bob, h.z).add(h.off);
     h.g.scale.setScalar((0.35 + 0.65 * h.lift) * h.s);
     const ang = Math.atan2(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
-    h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);   // dall'alto l'ologramma si inclina verso chi guarda
+    h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);
+    if (h.face) { const yv = cam.position.y - h.g.position.y, dh = Math.hypot(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
+      h.g.rotation.set(h.g.rotation.x * (1 - h.face) + Math.atan2(-yv, dh) * 0.35 * h.face, h.g.rotation.y * (1 - h.face) + ang * h.face, 0); }   // dall'alto l'ologramma si inclina verso chi guarda
     h.mat.uniforms.uTime.value = now; h.bmat.uniforms.uTime.value = now;
     if (h.orbs) h.orbs.forEach((o, i) => {
       const a = now * 1.4 + i / h.orbs.length * Math.PI * 2;
