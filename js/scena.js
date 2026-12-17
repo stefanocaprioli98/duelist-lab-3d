@@ -1307,6 +1307,116 @@ void main(){
     fire.scale.setScalar(0.3 + size * 0.45 * easeOut(Math.min(1, k * 2.2))); fire.material.uniforms.uA.value = Math.max(0, 1 - k * 1.5) ** 1.5 * 1.3;
   }).then(() => { dropMesh(shell); dropMesh(fire); });
 }
+/* ---------- varianti dell'esplosione finale ---------- */
+const addU = (m, o) => { Object.assign(m.material.uniforms, o); return m; };
+/* disco di fuoco steso sul tavolo: un fronte di fiamme che si allarga, il centro incandescente che si spegne */
+function fireDisc(pos, tint, size, dur) {
+  const m = addU(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cineMat(`
+uniform float uK;
+void main(){
+  vec2 p = vUv - .5; float r = length(p) * 2.; float a = atan(p.y, p.x);
+  float n = fb(vec2(a * 4., r * 5. - uTime * 4.));
+  float fr = .15 + .8 * uK;
+  float ring = smoothstep(fr - .45, fr, r) * (1. - smoothstep(fr, fr + .05 + n * .15, r));
+  float core = (1. - smoothstep(0., .18 + .25 * uK, r)) * (1. - uK);
+  float f = ring * (n * 2.4 + .3) * (1. - uK * .5) + core * 1.8;
+  vec3 c = mix(uTint, vec3(1., .95, .85), smoothstep(.5, 1.3, f));
+  gl_FragColor = vec4(c * f * uA, 1.);
+}`, tint)), { uK: { value: 0 } });
+  m.rotation.x = -Math.PI / 2; m.position.set(pos.x, 0.05, pos.z); m.scale.setScalar(size); scene.add(m);
+  return tween(dur, k => { m.material.uniforms.uK.value = easeOut(k); m.material.uniforms.uA.value = Math.min(1, k * 8) * (1 - k) ** 0.8 * 1.4; }).then(() => dropMesh(m));
+}
+/* palla di fuoco che si gonfia e si spegne */
+function fireball(pos, tint, size, dur) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 40, 20), cineMat(`
+void main(){
+  float n = fb(vUv * vec2(9., 5.) + vec2(0., -uTime * 1.6));
+  float c = abs(dot(vN, vV));
+  vec3 col = mix(uTint, vec3(1., .97, .9), smoothstep(.35, .9, n * c * 1.5));
+  gl_FragColor = vec4(col * (n * .9 + c * .6) * smoothstep(0., .6, c) * uA, 1.);
+}`, tint, { side: THREE.FrontSide }));
+  m.position.copy(pos); scene.add(m);
+  return tween(dur, k => { m.scale.setScalar(0.3 + size * easeOut(Math.min(1, k * 1.8))); m.position.y = pos.y + k * 0.8; m.material.uniforms.uA.value = (1 - k) ** 1.4 * 1.2; }).then(() => dropMesh(m));
+}
+/* stella d'impatto stile anime: nucleo bianco, raggi appuntiti di lunghezze diverse, lampo orizzontale. Sempre rivolta alla telecamera */
+function starburst(pos, tint, size, dur, seed = 0) {
+  const m = addU(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cineMat(`
+uniform float uK, uS;
+void main(){
+  vec2 p = (vUv - .5) * 2.; float r = length(p); float a = atan(p.y, p.x) / 6.2832 + .5;
+  float len = .25 + .75 * pow(n2(vec2(a * 22. + uS, 1.)), 1.5);
+  float thin = pow(n2(vec2(a * 70. + uS, 5.)), 3.);
+  float spk = thin * smoothstep(len * (.6 + .4 * uK), 0., r) * 2.2;
+  float core = exp(-r * r * (14. + 30. * uK)) * 2.;
+  float streak = exp(-abs(p.y) * 55.) * smoothstep(1., 0., abs(p.x)) * 1.5 + exp(-abs(p.x) * 70.) * smoothstep(.7, 0., abs(p.y)) * .6;
+  float f = core + spk + streak;
+  vec3 c = mix(uTint, vec3(1.), smoothstep(.3, 1.4, f));
+  gl_FragColor = vec4(c * f * uA, 1.);
+}`, tint)), { uK: { value: 0 }, uS: { value: seed } });
+  m.position.copy(pos); scene.add(m);
+  return tween(dur, k => { m.quaternion.copy(cam.quaternion); m.scale.setScalar(size * (0.35 + 0.65 * easeOut(Math.min(1, k * 3)))); m.material.uniforms.uK.value = k; m.material.uniforms.uA.value = (1 - k) ** 1.6; }).then(() => dropMesh(m));
+}
+/* tornado di energia che sale dal punto d'impatto, ruotando */
+function tornado(pos, tint, hgt, dur) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.32, hgt, 56, 1, true), cineMat(`
+void main(){
+  float n = fb(vec2(vUv.x * 7. + vUv.y * 4. - uTime * 1.8, vUv.y * 3. - uTime * 5.));
+  float n2v = fb(vec2(vUv.x * 15. - vUv.y * 6. + uTime * 2.5, vUv.y * 7. - uTime * 8.));
+  float rim = pow(1. - abs(dot(vN, vV)), 1.3);
+  float fade = smoothstep(0., .08, vUv.y) * pow(1. - vUv.y, .7);
+  float f = smoothstep(.35, .85, n * .7 + n2v * .45) * fade * (.35 + rim * 1.3);
+  vec3 c = mix(uTint, vec3(1.), smoothstep(.4, 1., f));
+  gl_FragColor = vec4(c * f * uA * 1.6, 1.);
+}`, tint));
+  m.position.set(pos.x, hgt / 2, pos.z); scene.add(m);
+  return tween(dur, k => { const w = 0.3 + 1.1 * easeOut(Math.min(1, k * 2.5)); m.scale.set(w, 0.2 + 0.8 * easeOut(Math.min(1, k * 4)), w); m.position.y = hgt / 2 * m.scale.y; m.rotation.y = k * 3; m.material.uniforms.uA.value = Math.min(1, k * 6) * (1 - k) ** 1.2; }).then(() => dropMesh(m));
+}
+/* spuntoni di energia che esplodono dal tavolo verso l'esterno, poi si dissolvono */
+function spikes(pos, tint, n, len, dur) {
+  const mats = [], ms = [];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1, 6, 1, true), cineMat(`
+void main(){
+  float rim = pow(1. - abs(dot(vN, vV)), 1.2);
+  float n = fb(vec2(vUv.x * 4., vUv.y * 6. - uTime * 6.));
+  float f = (.18 + rim * .9 + n * .35) * (.3 + (1. - vUv.y) * .9);
+  vec3 c = mix(uTint * 1.1, vec3(1.), smoothstep(.7, 1.3, f) * .7);
+  gl_FragColor = vec4(c * f * uA, 1.);
+}`, tint));
+    const a = i / n * Math.PI * 2 + Math.random() * 0.4, tilt = 0.35 + Math.random() * 0.75, l = len * (0.5 + Math.random() * 0.6);
+    const dir = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt));
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    m.userData = { dir, l, d: Math.random() * 0.12 };
+    scene.add(m); ms.push(m); mats.push(m.material);
+  }
+  return tween(dur, k => {
+    for (const m of ms) {
+      const { dir, l, d } = m.userData, g = easeOut(Math.min(1, Math.max(0, (k - d) * 6)));
+      const L = 0.05 + l * g;
+      m.scale.set(1 + g * 0.6, L, 1 + g * 0.6);
+      m.position.set(pos.x + dir.x * L / 2, 0.02 + dir.y * L / 2, pos.z + dir.z * L / 2);
+      m.material.uniforms.uA.value = (k < 0.55 ? 1 : (1 - k) / 0.45) * 0.75;
+    }
+  }).then(() => ms.forEach(dropMesh));
+}
+/* esplosione del colpo finale, in più stili: cupola, nova, vortice, spuntoni */
+export function finalBlast(pos, tint, kind = 'nova') {
+  const hot = mixWhite(tint, 0.25), p = pos.clone().setY(Math.max(0.6, pos.y));
+  if (kind === 'cupola') { dome(pos, tint, 4.2, 1.6); skyPillar(pos.x, pos.z, [1, 1, 1]); return; }
+  fireDisc(pos, tint, 9, 1.7);
+  if (kind === 'nova') {
+    starburst(p, hot, 9, 1.6, 0);
+    setTimeout(() => starburst(p, [1, 0.75, 0.4], 6, 1.4, 7.3), 90);
+    fireball(pos, [1, 0.55, 0.25], 2.2, 1.8);
+    burst(pos.x, 0.2, pos.z, 260, [1, 0.7, 0.35], 2.2, 2.4);   // braci che salgono
+  } else if (kind === 'vortice') {
+    tornado(pos, tint, 8, 1.8);
+    starburst(p, hot, 6, 0.8, 3.1);
+  } else if (kind === 'spuntoni') {
+    spikes(pos, tint, 16, 3.2, 1.6);
+    starburst(p, hot, 6.5, 0.8, 5.7);
+  }
+}
 /* fulmine spesso: tre linee vicine, così si vede anche sul telefono */
 export function bigBolt(a, b, tint) {
   for (const o of [0, 0.025, -0.025]) bolt(a.clone().add(new THREE.Vector3(o, 0, o)), b.clone().add(new THREE.Vector3(-o, o, 0)), tint);

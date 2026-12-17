@@ -692,11 +692,9 @@ async function ultimate() {
   const wl = V3(tP.x * 0.8 + P.x * 0.2, 0.5, tP.z * 0.8 + P.z * 0.2);
   S.camTo(wide, wl, 0, 1.0);
   S.camTo(wide.clone().sub(dirXZ.clone().multiplyScalar(1.6)).setY(6.4), wl, 2.6, 1.05, S.easeOut);
-  S.dome(tP, tint, 4.2, 1.6);
-  S.shockwave(tP.x, tP.z, tint, 13, 1.3);
-  S.shockwave(tP.x, tP.z, [1, 1, 1], 8, 0.8, 0.08);
-  setTimeout(() => S.shockwave(tP.x, tP.z, [1, 0.35, 0.4], 16, 1.6, 0.14), 140);
-  S.skyPillar(tP.x, tP.z, white);
+  S.finalBlast(tP, tint, window.__dl3dBlast || 'nova');
+  S.shockwave(tP.x, tP.z, [1, 1, 1], 8, 0.8, 0.05);
+  setTimeout(() => S.shockwave(tP.x, tP.z, tint, 15, 1.5, 0.06), 140);
   S.burst(tP.x, tP.y, tP.z, 380, white, 4.8, 1.2);
   S.burst(tP.x, 0.2, tP.z, 200, [1, 0.8, 0.45], 3.2, 0.9);
   S.shards(tP, tint, 40, 1.4);
