@@ -692,7 +692,7 @@ async function ultimate() {
   const wl = V3(tP.x * 0.8 + P.x * 0.2, 0.5, tP.z * 0.8 + P.z * 0.2);
   S.camTo(wide, wl, 0, 1.0);
   S.camTo(wide.clone().sub(dirXZ.clone().multiplyScalar(1.6)).setY(6.4), wl, 2.6, 1.05, S.easeOut);
-  S.finalBlast(tP, tint, window.__dl3dBlast || 'nova');
+  S.finalBlast(tP, tint);
   S.shockwave(tP.x, tP.z, [1, 1, 1], 8, 0.8, 0.05);
   setTimeout(() => S.shockwave(tP.x, tP.z, tint, 15, 1.5, 0.06), 140);
   S.burst(tP.x, tP.y, tP.z, 380, white, 4.8, 1.2);
