@@ -28,6 +28,16 @@ let queue = Promise.resolve(), pending = 0, busyUntil = 0;
 let atk = null;               // attacco dichiarato in attesa del colpo
 let chainShown = [];
 let glows = [], zonePlanes = [];
+const TQ = 0x10000, TCOUNTER = 0x100000;   // Magia Rapida, Trappola Contro
+/* velocità delle animazioni: «veloci» = tutto 2x e niente cinematiche (colpo finale, entrata dei boss).
+   Nel replay si moltiplica per la velocità scelta (0,5x…2x) */
+let animFast = M.getSettings().anim === 'fast', rpSpeed = 1;
+const AF = () => (animFast ? 2 : 1);
+const cinema = () => !animFast && !S.reduce;
+export function applySpeed() { S.setSpeed(AF() * rpSpeed); }
+export function setAnimFast(on) { animFast = !!on; M.setSettings({ anim: on ? 'fast' : 'normal' }); applySpeed(); }
+export const isAnimFast = () => animFast;
+export function setReplaySpeed(v) { rpSpeed = v || 1; applySpeed(); }
 
 /* ---------- ATK/DEF: etichette HTML sopra il tavolo (testo nitido a misura fissa, leggibile sul telefono) ---------- */
 const stats = new Set();
@@ -76,7 +86,7 @@ export function clearAll() {
   fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0;
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
-  fin = null; cine(false); $('stage').classList.remove('ko'); S.setSpeed(1); S.camFree(0.01); S.screenFx(0, 0);
+  fin = null; cine(false); $('stage').classList.remove('ko'); S.camFree(0.01); S.screenFx(0, 0);
   document.querySelectorAll('.lp.gone,.lp.show').forEach(e => e.classList.remove('gone', 'show', 'krack'));
   for (const m of locks.values()) { S.get().scene.remove(m); m.material.dispose(); }
   locks.clear();
@@ -87,9 +97,10 @@ export function render() {
   D = M.getDuel();
   if (!D) return;
   if (D !== begunFor) begin(D);
+  if (!D.watch && rpSpeed !== 1) setReplaySpeed(1);
   const fx = D.fx.splice(0);
   const snap = { state: D.state, lp: D.lp.slice(), over: !!D.over };
-  const est = fx.reduce((s, f) => s + (DUR[f.kind] || 0), 0) + (snap.lp[0] !== lpShown[0] || snap.lp[1] !== lpShown[1] ? 0.7 : 0);
+  const est = (fx.reduce((s, f) => s + (DUR[f.kind] || 0) + (f.kind === 'summon' && cinema() && bossCode(f.code) ? 1.1 : 0), 0) + (snap.lp[0] !== lpShown[0] || snap.lp[1] !== lpShown[1] ? 0.7 : 0)) / AF();
   if (est > 0) {
     busyUntil = Math.max(busyUntil, M.vnow()) + est * 1000;
     M.setFxBusy(busyUntil);
@@ -369,7 +380,10 @@ async function doSummon(f) {
   const h = o.holo, [x, z] = posOf(f.key), tint = tintOf(f.code);
   const ci = M.info(f.code), t = ci ? ci.data.type : 0;
   const big = M.isBoss(f.code) || f.how === 62;
+  const boss = !!ci && (t & T.MONSTER) && (M.isBoss(f.code) || ci.data.level >= 7);
+  if (boss && cinema()) await bossEntrance(f, p, x, z, h, tint);
   if (big || (t & (T.SYNCHRO | T.XYZ | T.FUSION | T.RITUAL | T.LINK))) S.punch(x, z, 0.74, 1.1);
+  else if (ci && (t & T.MONSTER) && cinema()) S.punch(x, z, 0.82, 0.9);   // un po' più vicino: l'effetto dell'Attributo si vede
   // un effetto diverso per ogni tipo di evocazione
   const c = cardNow(f.key);
   if (t & T.SYNCHRO) { S.synchroStars(x, z, tint, ci.data.level); await S.wait(0.45); await S.synchroRings(x, z, tint); S.skyPillar(x, z, tint); }
@@ -381,6 +395,7 @@ async function doSummon(f) {
   else if (f.how === 62) { S.skyPillar(x, z, tint); await S.wait(0.35); }
   else if (ci && ci.data.level >= 5) { S.burst(x, 2.5, z, 60, [1, 1, 1], 1.5, 0.2); S.flash(0.3); }
   S.ring(x, z, tint, big ? 2.6 : 1.7);
+  if (ci && (t & T.MONSTER)) S.attrFx(x, z, ci.data.attribute, tint, boss ? 1.35 : 1);
   S.burst(x, 0.05, z, big ? 140 : 70, tint, big ? 3 : 2, 0.6);
   S.shake(big ? 0.22 : 0.1);
   if (big) S.flash(0.5);
@@ -415,14 +430,20 @@ async function doChain(f) {
     if (o.pos & 0xA) await doFlip(f.key, f.code);
     else if (!card.children.some(ch => ch.userData.frame)) S.addFrame(card, tint);
     const [x, z] = posOf(f.key);
-    S.punch(x, z, 0.82, 0.6);
+    const ty = (M.info(f.code) || { data: { type: 0 } }).data.type;
+    const quick = !!(ty & T.SPELL) && !!(ty & TQ), counter = !!(ty & T.TRAP) && !!(ty & TCOUNTER);
+    S.punch(x, z, quick || counter ? 0.72 : 0.8, 0.6);
     S.magicCircle(x, z, tint, 2.2);
-    S.ring(x, z, tint, 2); S.flash(0.35); S.shake(0.1);
-    // la carta si alza e si inclina verso chi guarda, senza ologramma
-    await S.tween(0.4, k => { const e = S.easeOut(k); card.position.y = CT / 2 + 0.4 * e; card.rotation.x = 0.85 * s * e; });
-    S.burst(x, 0.5, z, 50, tint, 1.5, 1);
-    await S.wait(0.3);
-    await S.tween(0.3, k => { const e = S.easeIO(k); card.position.y = CT / 2 + 0.4 * (1 - e); card.rotation.x = 0.85 * s * (1 - e); });
+    S.ring(x, z, tint, 2); S.flash(counter ? 0.6 : 0.35); S.shake(counter ? 0.3 : 0.1);
+    if (quick) quickFx(x, z, tint, p);
+    if (counter) counterFx(x, z, p);
+    // la carta si alza, si raddrizza verso chi guarda e si accende una stella di luce dietro
+    const lift = 0.9, tilt = 1.05 * s;
+    await S.tween(quick ? 0.22 : 0.35, k => { const e = S.easeOut(k); card.position.y = CT / 2 + lift * e; card.rotation.x = tilt * e; card.scale.setScalar(1 + 0.25 * e); });
+    S.flare(new THREE.Vector3(x, CT / 2 + lift, z - s * 0.08), S.mixWhite(tint, 0.3), counter ? 5 : 3.8, 0.8, f.n || 0);
+    S.burst(x, lift, z, 70, tint, 1.8, 1);
+    await S.wait(counter ? 0.55 : 0.4);
+    await S.tween(0.3, k => { const e = S.easeIO(k); card.position.y = CT / 2 + lift * (1 - e); card.rotation.x = tilt * (1 - e); card.scale.setScalar(1 + 0.25 * (1 - e)); });
     return;
   }
   if (o && o.holo) {
@@ -540,11 +561,11 @@ async function doAttack(f) {
   const t = f.tkey && shown.get(f.tkey);
   const to = t && t.holo ? t.holo.base.clone() : f.tkey ? new THREE.Vector3(...(() => { const [x, z] = posOf(f.tkey); return [x, 0.6, z]; })()) : new THREE.Vector3(0, 1.1, -s * 3.0);
   const dir = to.clone().sub(h.base).normalize();
-  if (f.lethal) finisherArm(o, h, f);
+  if (f.lethal && cinema()) finisherArm(o, h, f);
   if (f.tkey) { const [x, z] = posOf(f.tkey); S.reticle(x, z, [1, 0.35, 0.4], 1.4); }
   h.hold = true;
   await S.tween(0.3, k => { h.off.copy(dir).multiplyScalar(-0.35 * S.easeOut(k)); h.mat.uniforms.uFlick.value = 0.4 * k; });
-  atk = { h, to, dir, tkey: f.tkey, tint: h.tint, direct: !f.tkey, s };
+  atk = { h, to, dir, tkey: f.tkey, tint: h.tint, direct: !f.tkey, s, code: o.code };
 }
 async function doStrike() {
   if (!atk) return;
@@ -556,6 +577,7 @@ async function doStrike() {
   const hit = from.clone().add(h.off);
   S.flash(atk.direct ? 0.9 : 0.6); S.shake(atk.direct ? 0.45 : 0.3);
   S.burst(hit.x, hit.y, hit.z, 150, S.mixWhite(h.tint, 0.3), 3.3, 1);
+  { const ai = atk.code && M.info(atk.code); if (ai) S.attrFx(atk.direct ? hit.x : to.x, atk.direct ? hit.z : to.z, ai.data.attribute, h.tint, 0.8, true); }
   if (atk.tkey) { const [x, z] = posOf(atk.tkey); S.ring(x, z, [1, 0.4, 0.4], 2); const t = shown.get(atk.tkey); if (t && t.holo) t.holo.mat.uniforms.uFlick.value = 1; }
   await atkBack();
 }
@@ -635,6 +657,37 @@ function cutIn() {
     <div class="ci-stripe a"></div><div class="ci-stripe b"></div>
     <div class="ci-band"><div class="ci-art" style="background-image:url('${url}'),url('${alt}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
     <div class="ci-txt"><small>${fin.mine ? 'Colpo finale' : "Colpo finale dell'avversario"}</small><b>${nm}</b>${fin.atk != null ? `<em>ATK ${fin.atk}</em>` : ''}</div>`);
+}
+/* entrata dei boss (Livello 7 o più, Extra Deck, Rituali, ATK 2800+): stacco corto con l'illustrazione */
+const SUMMON_KIND = [[T.SYNCHRO, 'Evocazione Synchro'], [T.XYZ, 'Evocazione Xyz'], [T.LINK, 'Evocazione Link'], [T.FUSION, 'Evocazione Fusion'], [T.RITUAL, 'Evocazione Rituale']];
+const bossCode = code => { const ci = M.info(code); return !!ci && !!(ci.data.type & T.MONSTER) && (M.isBoss(code) || ci.data.level >= 7); };
+async function bossEntrance(f, p, x, z, h, tint) {
+  const mine = p === me, ci = M.info(f.code), t = ci.data.type;
+  const kind = (SUMMON_KIND.find(([b]) => t & b) || [0, f.how === 62 ? 'Evocazione Pendulum' : 'Evocazione'])[1];
+  const lv = t & T.LINK ? `LINK-${ci.data.level}` : t & T.XYZ ? `Rango ${ci.data.level}` : `Livello ${ci.data.level}`;
+  const el = overlay('cutin mini ' + (mine ? 'mine' : 'opp'), `
+    <div class="ci-stripe a"></div><div class="ci-stripe b"></div>
+    <div class="ci-band"><div class="ci-art" style="background-image:url('${artHD(f.code)}'),url('${artUrlOf(f.code)}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
+    <div class="ci-txt"><small>${mine ? kind : kind + " dell'avversario"}</small><b>${esc(M.nameOf(f.code))}</b><em>${lv} · ATK ${ci.data.attack < 0 ? '?' : ci.data.attack}</em></div>`);
+  S.punch(x, z, 0.7, 0.8);
+  S.flash(0.3);
+  await S.wait(1.0);
+  el.classList.add('out'); setTimeout(() => el.remove(), 260);
+  await S.wait(0.12);
+}
+/* Magia Rapida: linee di velocità, fulmini, etichetta */
+function quickFx(x, z, tint, p) {
+  overlay('stbadge quick ' + (p === me ? 'mine' : 'opp'), '<b>⚡ Magia Rapida</b>', 1100);
+  overlay('qlines', '', 650);
+  for (let i = 0; i < 3; i++) setTimeout(() => S.bigBolt(new THREE.Vector3(x + (Math.random() - 0.5) * 1.6, 4, z + (Math.random() - 0.5) * 1.2), new THREE.Vector3(x, CT, z), [0.5, 1, 0.8]), i * 90);
+}
+/* Trappola Contro: timbro rosso, doppia onda, colori sfasati per un attimo */
+function counterFx(x, z, p) {
+  overlay('stbadge counter ' + (p === me ? 'mine' : 'opp'), '<b>⛔ Contro-Trappola</b>', 1300);
+  S.shockwave(x, z, [1, 0.2, 0.3], 7, 0.9, 0.12);
+  setTimeout(() => S.shockwave(x, z, [1, 0.5, 0.6], 10, 1.1, 0.06), 150);
+  S.screenFx(0.01, 0);
+  S.tween(0.5, k => S.screenFx(0.01 * (1 - k), 0)).then(() => { if (!fin) S.screenFx(0, 0); });
 }
 /* fotogrammi d'impatto da anime: bianco e nero invertiti per un istante */
 function impactFrames() {
