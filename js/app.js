@@ -29,10 +29,15 @@ M.setUI({
   dismissSheet: UIx.dismissSheet,
   closeZoom: () => {},
   cpuThinking: on => { $('thinking').hidden = !on; },
-  showEnd: won => V.whenIdle().then(() => UIx.showEnd(won, again, toMenu)),
+  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else UIx.showEnd(won, again, toMenu); }),
   drawPrompt: cont => V.drawPrompt(cont),            // pescata a tocco: la carta parte quando tocchi il Deck
   bpUI: () => V.bpUI(),                              // Duella Enhanced: riquadro del passo della battaglia
-  rectOfKey: () => null
+  rectOfKey: () => null,
+  // replay: barra dei comandi, fine, pausa, velocità
+  replayBar: () => replayBar(),
+  pauseUI: () => replayBar(),
+  watchEnd: () => V.whenIdle().then(replayEnd),
+  speedAnims: () => { const D = M.getDuel(); V.setReplaySpeed(D && D.watch ? rpSaved() : 1); }
 });
 UIx.onRefresh(() => { V.interactive(); UIx.bar(V.isBusy()); });
 
@@ -76,7 +81,7 @@ $('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 
 /* ---------- schermata iniziale ---------- */
 const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random'), quality: opt('quality', 'auto'),
-  mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode() };
+  mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), anim: V.isAnimFast() ? 'fast' : 'normal', draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode() };
 document.querySelectorAll('#menu [data-opt]').forEach(group => {
   const name = group.dataset.opt;
   const sync = () => group.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
@@ -85,6 +90,7 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
     choices[name] = b.dataset.v;
     if (name === 'draw') M.setSettings({ manualDraw: b.dataset.v === 'manual' });   // impostazioni lette dal motore
     else if (name === 'chain') M.setSettings({ chainMode: b.dataset.v });
+    else if (name === 'anim') { V.setAnimFast(b.dataset.v === 'fast'); syncFast(); }
     else setOpt(name, b.dataset.v);
     sync(); infos();
   });
@@ -175,6 +181,7 @@ async function prepareOffline() {
   $('back').onclick = toMenu;
 }
 function start(cfg) {
+  watching(false);
   $('loading').hidden = true;
   $('game').hidden = false;
   layout();
@@ -190,6 +197,7 @@ function toMenu() {
   M.endDuel();
   V.clearAll();
   $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true;
+  watching(false);
   $('menu').hidden = false;
 }
 $('quit').addEventListener('click', () => { if (confirm('Uscire dal duello?')) toMenu(); });
@@ -215,6 +223,98 @@ $('hist').addEventListener('click', () => {
 const histClose = () => { $('histp').hidden = true; clearInterval(histTimer); };
 $('histx').addEventListener('click', histClose);
 $('histp').addEventListener('click', e => { if (e.target.id === 'histp') histClose(); });
+
+/* ---------- animazioni veloci (tasto ⏩ in partita) ---------- */
+function syncFast() {
+  const on = V.isAnimFast();
+  $('fast').classList.toggle('on', on); $('fast').setAttribute('aria-pressed', on);
+  choices.anim = on ? 'fast' : 'normal'; syncSeg('anim');
+}
+$('fast').addEventListener('click', () => { V.setAnimFast(!V.isAnimFast()); syncFast(); UIx.toast(V.isAnimFast() ? '⏩ Animazioni veloci' : 'Animazioni normali'); });
+syncFast();
+
+/* ---------- replay: le ultime 20 partite, rigiocate con tutte le animazioni ---------- */
+const RP = [0.5, 1, 1.5, 2];
+const rpSaved = () => { const v = +(M.getSettings().replaySpeed || 1); return RP.includes(v) ? v : 1; };
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let lastReplay = null;
+function watching(on) { $('game').classList.toggle('watching', on); if (!on) { $('rpbar').hidden = true; $('rpbar').innerHTML = ''; } }
+function openReplays() {
+  const list = M.loadReplays();
+  const when = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const s = UIx.openSheet(`<h2>🎬 Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni.</p>
+    ${list.length ? `<div class="rp-list">${list.map((r, i) => `<button class="rp-item ${r.result}" data-i="${i}">
+      <b>${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</b>
+      <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>`).join('')}</div>`
+      : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`, { tall: true });
+  s.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => { UIx.closeSheet(); watchReplay(list[+b.dataset.i]); }; });
+}
+$('replays').addEventListener('click', openReplays);
+async function watchReplay(r) {
+  $('end').hidden = true;
+  $('menu').hidden = true; $('game').hidden = true;
+  $('loading').hidden = false;
+  const log = $('loadlog');
+  log.innerHTML = '';
+  const progress = t => { log.insertAdjacentHTML('beforeend', `<div>${t}</div>`); };
+  try {
+    await imagesReady;
+    const { cfg } = await M.prepareDuel(Object.assign({}, r.cfg, { ai: 'off' }), progress);
+    lastReplay = r;
+    $('loading').hidden = true;
+    $('game').hidden = false;
+    layout();
+    M.endDuel();
+    V.clearAll();
+    watching(true);
+    M.startDuel(cfg, { replay: r });
+    replayBar();
+  } catch (e) {
+    console.error(e);
+    log.insertAdjacentHTML('beforeend', `<div class="err">Non sono riuscito ad aprire il replay: ${escH(e.message || e)}</div><button class="btn" id="back">Torna indietro</button>`);
+    $('back').onclick = toMenu;
+  }
+}
+function replayBar() {
+  const D = M.getDuel(), el = $('rpbar');
+  if (!D || !D.watch) return;
+  el.hidden = false;
+  const W = D.watch, sp = rpSaved(), pct = W.total ? Math.round(W.n / W.total * 100) : 100;
+  el.innerHTML = `<span class="rp-tag">🎬 Replay</span>
+    <button class="ico" data-rp="pause" aria-label="${D.paused ? 'Riprendi' : 'Pausa'}">${D.paused ? '▶' : '⏸'}</button>
+    <button class="ico" data-rp="one" aria-label="Una mossa avanti" title="Una mossa avanti">⏭</button>
+    <span class="rp-speeds">${RP.map(x => `<button class="${x === sp ? 'on' : ''}" data-rp="sp" data-s="${x}">${String(x).replace('.', ',')}x</button>`).join('')}</span>
+    <span class="rp-n">T${D.turn} · ${W.n}/${W.total}</span>
+    <span class="rp-pos"><i style="width:${pct}%"></i></span>`;
+}
+$('rpbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-rp]'), D = M.getDuel();
+  if (!b || !D || !D.watch) return;
+  if (b.dataset.rp === 'pause') M.togglePause();
+  else if (b.dataset.rp === 'one') {   // in pausa: una mossa avanti
+    if (D.over) return;
+    if (!D.paused) { M.togglePause(); return; }
+    D.watch.one = true;
+    if (D.onResume) { const f = D.onResume; D.onResume = null; f(); }
+  } else if (b.dataset.rp === 'sp') {
+    const v = +b.dataset.s;
+    M.setSettings({ replaySpeed: v });
+    M.setTimeScale(v);
+  }
+  replayBar();
+});
+function replayEnd() {
+  const D = M.getDuel();
+  if (!D || !D.watch) return;
+  const r = D.watch.rep, el = $('end');
+  replayBar();
+  el.innerHTML = `<div class="end-box ${r.result === 'won' ? 'won' : r.result === 'lost' ? 'lost' : ''}"><b>Fine del replay</b>
+    <small>${escH(r.mine)} contro ${escH(r.opp)} · ${r.result === 'stop' ? 'partita interrotta a questo punto' : M.resultText(r)}</small>
+    <div class="row"><button class="btn primary" data-again>🎬 Rivedi da capo</button><button class="btn" data-exit>Menu</button></div></div>`;
+  el.hidden = false;
+  el.querySelector('[data-again]').onclick = () => { el.hidden = true; watchReplay(lastReplay); };
+  el.querySelector('[data-exit]').onclick = () => { el.hidden = true; toMenu(); };
+}
 
 /* uso offline: service worker con cache tutte "dl3d-" (vedi sw.js) */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

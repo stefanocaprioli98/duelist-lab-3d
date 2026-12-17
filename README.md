@@ -34,6 +34,14 @@ in Attacco (con «LETALE» se basta a chiudere il duello); le zone bloccate hann
 Colpo finale: quando un attacco azzera i Life Points parte una cinematica (solo con quell'attacco): aura di fiamme,
 cut-in con l'artwork della carta, sfera di energia e raggio, impatto con esplosione «nova»; poi i Life Points dello
 sconfitto vanno in frantumi e compare VITTORIA o SCONFITTA. Se l'attacco viene fermato, la scena si chiude da sola.
+Ogni mostro evocato ha un effetto del suo Attributo: Terra (polvere e rocce), Acqua (getto e onde), Fuoco (colonna
+di fiamme), Vento (vortice), Luce (raggi), Oscurità (nebbia e fiamme viola), Divino (colonna d'oro); lo stesso, più corto,
+quando attacca. I boss (Livello 7 o più, Extra Deck, Rituali, ATK 2800+) entrano con uno stacco con la loro illustrazione.
+Le Magie e Trappole attivate si alzano verso di te con una stella di luce; Magia Rapida (⚡, linee di velocità e fulmini)
+e Trappola Contro (⛔, timbro rosso e doppia onda) hanno un'entrata tutta loro.
+Tasto ⏩ in partita (o «Animazioni» nelle opzioni): animazioni veloci, tutto al doppio e senza cinematiche.
+«🎬 Replay» nella schermata iniziale: le ultime 20 partite rigiocate con tutte le animazioni, con pausa, una mossa avanti
+e velocità 0,5x–2x.
 Da fermo il tavolo si ridisegna a metà velocità per consumare meno batteria.
 La mano dell'avversario è una fila di dorsi piccoli sotto la barra in alto (le carte rivelate si toccano per leggerle);
 ogni pescata, anche quella della Draw Phase, si vede: la carta esce dal Deck, si gira davanti a te e scende nella mano.

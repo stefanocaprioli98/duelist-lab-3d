@@ -1342,6 +1342,93 @@ export function finalBlast(pos, tint) {
   fireball(pos, [1, 0.55, 0.25], 2.2, 1.8);
   burst(pos.x, 0.2, pos.z, 260, [1, 0.7, 0.35], 2.2, 2.4);
 }
+export const flare = (pos, tint, size = 4, dur = 0.9, seed = 0) => starburst(pos, tint, size, dur, seed);
+
+/* ---------- effetti per Attributo (evocazioni e colpi) ---------- */
+/* vortice di vento: strisce che girano salendo */
+function windSwirl(x, z, tint, r, hgt, dur) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.45, hgt, 48, 1, true), cineMat(`
+void main(){
+  float s = sin(vUv.x * 6.2832 * 5. + vUv.y * 9. - uTime * 14.);
+  float st = smoothstep(.82, 1., s) + smoothstep(.9, 1., sin(vUv.x * 6.2832 * 3. - vUv.y * 5. - uTime * 9.)) * .6;
+  float rim = pow(1. - abs(dot(vN, vV)), 1.1);
+  float fade = smoothstep(0., .15, vUv.y) * smoothstep(1., .55, vUv.y);
+  gl_FragColor = vec4(mix(uTint, vec3(1.), .45) * st * fade * (.4 + rim) * uA * 1.4, 1.);
+}`, tint));
+  m.position.set(x, hgt / 2, z); scene.add(m);
+  return tween(dur, k => { m.rotation.y = -k * 5; const w = 0.6 + 0.6 * easeOut(k); m.scale.set(w, 0.4 + 0.6 * easeOut(Math.min(1, k * 2)), w); m.position.y = hgt / 2 * m.scale.y; m.material.uniforms.uA.value = Math.min(1, k * 5) * (1 - k); }).then(() => dropMesh(m));
+}
+/* colonna d'acqua: getto che sale e ricade, con riflessi che scorrono */
+function waterSpout(x, z, tint, r, hgt, dur) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r, hgt, 40, 1, true), cineMat(`
+void main(){
+  float n = fb(vec2(vUv.x * 10., vUv.y * 4. - uTime * 6.));
+  float c = fb(vec2(vUv.x * 22. + uTime, vUv.y * 9. - uTime * 9.));
+  float rim = pow(1. - abs(dot(vN, vV)), 1.5);
+  float fade = smoothstep(0., .1, vUv.y) * (1. - smoothstep(.6, 1., vUv.y));
+  float f = (smoothstep(.45, .8, n) * .7 + smoothstep(.7, .95, c) * .9 + rim * .5) * fade;
+  gl_FragColor = vec4(mix(uTint, vec3(1.), smoothstep(.6, 1.2, f)) * f * uA, 1.);
+}`, tint));
+  m.position.set(x, hgt / 2, z); scene.add(m);
+  return tween(dur, k => { const up = easeOut(Math.min(1, k * 2.5)); m.scale.set(1, Math.max(0.01, up * (1 - Math.max(0, k - 0.6) * 1.6)), 1); m.position.y = hgt / 2 * m.scale.y; m.material.uniforms.uA.value = (1 - k) ** 0.7 * 1.1; }).then(() => dropMesh(m));
+}
+/* nebbia oscura: fumo viola scuro (miscela normale, scurisce davvero) */
+function darkMist(x, z, r, dur) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 2.4, 40, 1, true), cineMat(`
+void main(){
+  float n = fb(vec2(vUv.x * 7. + uTime * .6, vUv.y * 2.5 - uTime * 1.4));
+  float fade = smoothstep(0., .15, vUv.y) * pow(1. - vUv.y, 1.2);
+  float a = smoothstep(.35, .75, n) * fade * uA;
+  gl_FragColor = vec4(mix(vec3(.05, 0., .1), vec3(.45, .1, .7), smoothstep(.6, .9, n)), a * .85);
+}`, [0, 0, 0], { blending: THREE.NormalBlending }));
+  m.position.set(x, 1.2, z); scene.add(m);
+  return tween(dur, k => { m.scale.setScalar(0.7 + 0.5 * easeOut(k)); m.rotation.y = k * 1.5; m.material.uniforms.uA.value = Math.min(1, k * 4) * (1 - k) ** 1.2; }).then(() => dropMesh(m));
+}
+/* effetto dell'Attributo: attr è il valore del database (1 Terra, 2 Acqua, 4 Fuoco, 8 Vento, 16 Luce, 32 Oscurità, 64 Divino).
+   power: 1 evocazione normale, fino a 1.6 per i boss; hit: versione corta per il colpo di un attacco */
+export function attrFx(x, z, attr, tint, power = 1, hit = false) {
+  if (reduce) return;
+  const P = power, d = hit ? 0.7 : 1.2, v = new THREE.Vector3(x, 0.6, z);
+  switch (attr) {
+    case 1:   // Terra: polvere e rocce che saltano, onda nel terreno
+      shockwave(x, z, [0.75, 0.55, 0.3], 4 * P, 0.8, 0.3);
+      burst(x, 0.1, z, Math.round(90 * P), [0.7, 0.5, 0.3], 1.6, 0.5);
+      shards(new THREE.Vector3(x, 0.2, z), [0.55, 0.4, 0.25], Math.round(22 * P), 0.7);
+      shake(0.15 * P);
+      break;
+    case 2:   // Acqua: getto, onde concentriche
+      waterSpout(x, z, [0.3, 0.7, 1], 0.55 * P, hit ? 2.2 : 3.4 * P, d);
+      for (let i = 0; i < 3; i++) setTimeout(() => shockwave(x, z, [0.45, 0.8, 1], (2.2 + i) * P, 0.9, 0.05), i * 160);
+      burst(x, 1.2, z, Math.round(80 * P), [0.6, 0.9, 1], 2.2, 1.2);
+      break;
+    case 4:   // Fuoco: colonna di fiamme, braci
+      { const a = aura(x, z, [1, 0.45, 0.12], 0.75 * P, hit ? 2.2 : 3.2 * P);
+        tween(d, k => a.set(Math.sin(k * Math.PI) * 1.4)).then(() => a.dispose()); }
+      burst(x, 0.3, z, Math.round(110 * P), [1, 0.55, 0.2], 1.8, 2.2);
+      break;
+    case 8:   // Vento: vortice di strisce, foglie di luce
+      windSwirl(x, z, [0.55, 1, 0.7], 0.9 * P, hit ? 2.2 : 3.2 * P, d);
+      burst(x, 1, z, Math.round(70 * P), [0.7, 1, 0.8], 2.6, 0.8);
+      break;
+    case 16:  // Luce: raggi di luce e colonna dal cielo
+      flare(new THREE.Vector3(x, 1.3, z), [1, 0.95, 0.75], 5.5 * P, d, 2.2);
+      if (!hit) setTimeout(() => flare(new THREE.Vector3(x, 2.2, z), [1, 0.85, 0.55], 3.5 * P, 0.8, 6.1), 140);
+      burst(x, 1.5, z, Math.round(70 * P), [1, 1, 0.85], 1.8, 0.6);
+      break;
+    case 32:  // Oscurità: nebbia viola che sale, energia risucchiata
+      darkMist(x, z, 0.9 * P, d * 1.3);
+      { const a = aura(x, z, [0.55, 0.2, 1], 0.7 * P, hit ? 2 : 2.8 * P);
+        tween(d * 1.2, k => a.set(Math.sin(k * Math.PI) * 1.1)).then(() => a.dispose()); }
+      if (!hit) converge(x, 1.2, z, [0.65, 0.3, 1], 0.9, 140);
+      burst(x, 0.8, z, Math.round(60 * P), [0.7, 0.35, 1], 1.4, 0.7);
+      break;
+    case 64:  // Divino: colonna d'oro, raggi
+      flare(new THREE.Vector3(x, 1.6, z), [1, 0.85, 0.4], 6 * P, d * 1.2, 4.4);
+      skyPillar(x, z, [1, 0.85, 0.4]);
+      burst(x, 1.5, z, Math.round(140 * P), [1, 0.85, 0.4], 2.8, 1);
+      break;
+  }
+}
 /* fulmine spesso: tre linee vicine, così si vede anche sul telefono */
 export function bigBolt(a, b, tint) {
   for (const o of [0, 0.025, -0.025]) bolt(a.clone().add(new THREE.Vector3(o, 0, o)), b.clone().add(new THREE.Vector3(-o, o, 0)), tint);

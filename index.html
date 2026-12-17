@@ -31,10 +31,12 @@
       <details class="more"><summary>Altre opzioni</summary>
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
         <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
+        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>
         <p class="small muted" id="artinfo"></p>
       </details>
       <button id="play" class="btn primary big">Duella</button>
+      <button id="replays" class="btn ghost small-btn">🎬 Replay: rivedi le ultime partite</button>
       <button id="offline" class="btn ghost small-btn">⬇ Prepara questi deck per giocare offline</button>
       <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
     </div>
@@ -57,12 +59,13 @@
     <div id="stats"></div>
     <div id="chain"></div>
     <div id="thinking" hidden><i class="spin"></i> La CPU ci pensa…</div>
-    <div class="tools"><button id="zin" class="ico" aria-label="Ingrandisci il campo" title="Ingrandisci">+</button><button id="zout" class="ico" aria-label="Rimpicciolisci il campo" title="Rimpicciolisci">−</button><button id="view" class="ico" aria-label="Rimetti la visuale" title="Rimetti la visuale">⟲</button><button id="hist" class="ico" aria-label="Cronologia del duello" title="Cronologia">🕒</button><button id="quit" class="ico" aria-label="Esci dal duello" title="Esci">✕</button></div>
+    <div class="tools"><button id="zin" class="ico" aria-label="Ingrandisci il campo" title="Ingrandisci">+</button><button id="zout" class="ico" aria-label="Rimpicciolisci il campo" title="Rimpicciolisci">−</button><button id="view" class="ico" aria-label="Rimetti la visuale" title="Rimetti la visuale">⟲</button><button id="fast" class="ico" aria-label="Animazioni veloci" title="Animazioni veloci" aria-pressed="false">⏩</button><button id="hist" class="ico" aria-label="Cronologia del duello" title="Cronologia">🕒</button><button id="quit" class="ico" aria-label="Esci dal duello" title="Esci">✕</button></div>
     <div id="histp" hidden role="dialog" aria-label="Cronologia del duello">
       <div class="hp-box"><div class="hp-head"><b>🕒 Cronologia</b><button id="histx" class="ico" aria-label="Chiudi">✕</button></div><div id="histl"></div></div>
     </div>
     <footer id="bottom">
       <div id="bpbox" hidden></div>
+      <div id="rpbar" hidden></div>
       <div id="bar"></div>
       <nav id="hand" aria-label="La tua mano"></nav>
     </footer>
