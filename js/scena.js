@@ -237,14 +237,13 @@ export function buildTable(modern) {
   if (table) { scene.remove(table); table.material.map.dispose(); table.material.dispose(); table.geometry.dispose(); }
   const tex = canvasTex(1536, 1536, (g, S) => {
     const u = S / 10, cx = S / 2;
-    const gr = g.createRadialGradient(cx, cx, 60, cx, cx, S * 0.72);
-    gr.addColorStop(0, '#1a2858'); gr.addColorStop(0.55, '#0b1230'); gr.addColorStop(1, '#03050b');
-    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    // colore unico su tutto il tavolo (niente centro più chiaro), bordi che sfumano nello sfondo
+    g.fillStyle = '#0e1738'; g.fillRect(0, 0, S, S);
     g.strokeStyle = 'rgba(120,160,255,.06)'; g.lineWidth = 1;
     for (let i = 0; i <= S; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); g.stroke(); }
     const zone = ([x, z], side, label, kind) => {
       const px = cx + x * u, py = cx + z * u, w = 0.76 * u, h = 1.04 * u;
-      const col = kind === 'x' ? '190,200,255' : side > 0 ? (kind === 's' ? '150,140,255' : '110,190,255') : (kind === 's' ? '255,120,200' : '255,110,140');
+      const col = '125,175,255';   // stesso colore per tutte le zone, tue e dell'avversario
       g.strokeStyle = `rgba(${col},.6)`; g.shadowColor = g.strokeStyle; g.shadowBlur = 18; g.lineWidth = 4;
       rr(g, px - w / 2, py - h / 2, w, h, 10); g.stroke();
       g.shadowBlur = 0;
@@ -268,8 +267,17 @@ export function buildTable(modern) {
       g.beginPath(); g.moveTo(120, cx); g.lineTo(S - 120, cx); g.stroke();
       g.beginPath(); g.arc(cx, cx, 70, 0, Math.PI * 2); g.stroke();
     }
+    // sfumatura ai bordi: il tavolo non è più un rettangolo staccato dal cielo
+    g.globalCompositeOperation = 'destination-in';
+    const m = S * 0.1;
+    for (const horiz of [true, false]) {
+      const lg = horiz ? g.createLinearGradient(0, 0, S, 0) : g.createLinearGradient(0, 0, 0, S);
+      lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(m / S, 'rgba(0,0,0,1)'); lg.addColorStop(1 - m / S, 'rgba(0,0,0,1)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = lg; g.fillRect(0, 0, S, S);
+    }
+    g.globalCompositeOperation = 'source-over';
   });
-  table = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.35 }));
+  table = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.35, transparent: true }));
   table.rotation.x = -Math.PI / 2;
   scene.add(table);
 }
