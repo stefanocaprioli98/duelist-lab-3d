@@ -442,4 +442,4 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #rpbar .rp-rec.on{border-color:#ff4d6a;color:#ffd0d8;background:rgba(255,40,80,.18)}
 #rpbar .rp-rec.on b{color:#ff4d6a;animation:recblink 1s steps(2) infinite}
 @keyframes recblink{50%{opacity:.25}}
-#game.watching #hand{pointer-events:none}
+#rpbar{position:relative;z-index:2}   /* la mano a ventaglio non copre la barra del replay */

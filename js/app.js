@@ -54,10 +54,16 @@ const layout = () => {
 };
 new ResizeObserver(layout).observe($('top'));
 new ResizeObserver(layout).observe($('bottom'));
+/* replay: toccando una carta (o una pila) il replay si ferma, così leggi con calma; ▶ lo fa ripartire */
+function rpHold() {
+  const D = M.getDuel();
+  if (D && D.watch && !D.paused && !D.over) { M.togglePause(); replayBar(); }
+}
 S.onPick(V.pickables, obj => {
   const D = M.getDuel();
   if (!D || !obj) return;
   const k = obj.userData.key, pile = obj.userData.pile;
+  if (D.watch && (pile || (k && D.state && M.exists(M.cardAt(k).c)))) rpHold();
   if (D.mode === 'place') { if (k) UIx.onPlace(k); return; }
   if (D.mode === 'target') { if (k && UIx.onTarget(k)) return; }
   if (pile && V.tapDraw(pile)) return;             // pescata a tocco
@@ -70,12 +76,14 @@ S.onPick(V.pickables, obj => {
 $('hand').addEventListener('click', e => {
   const b = e.target.closest('.hcard');
   if (!b) return;
+  rpHold();
   const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
   UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.top - st.top - 30 }, b);
 });
 $('ohand').addEventListener('click', e => {
   const b = e.target.closest('.oc[data-k]');
   if (!b) return;
+  rpHold();
   const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
   UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.bottom - st.top + 40 }, b);
 });
