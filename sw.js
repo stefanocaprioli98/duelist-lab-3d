@@ -7,11 +7,11 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '0.10.5';   // uguale a APP_VERSION in config.js
+const VERSION = '0.10.6';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'css/duello.css',
-  'js/app.js', 'js/carte.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/sperimentale.js', 'js/vista.js',
+  'js/app.js', 'js/carte.js', 'js/cronaca.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/sperimentale.js', 'js/vista.js',
   'core/motore.js', 'core/motore-worker.js',
   'engine/index.js', 'engine/chunk-6GYI7QPM.js', 'engine/chunk-L5TW24SS.js', 'engine/ocgcore.sync-QT457TNR.js', 'engine/ocgcore.sync-VACWSK37.js',
   'vendor/three.min.js', 'vendor/sqljs/sql-wasm.js', 'vendor/sqljs/sql-wasm.wasm',

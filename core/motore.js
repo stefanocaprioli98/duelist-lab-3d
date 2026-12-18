@@ -31,6 +31,7 @@ export const UI = {
   replayBar: noop, watchEnd: noop, pauseUI: noop, bpUI: noop,
   showEnd: noop,           // (vinto) fine del duello
   speedAnims: noop,        // il replay cambia velocità
+  story: noop,             // (messaggio, duello) → cronologia dettagliata, dopo che il messaggio è stato applicato
   sfx: noop,               // (nome) suono
   locEl: () => null,       // (luogo del motore) → elemento della vista, se c'è
   cardRect: () => null,    // (elemento) → rettangolo sullo schermo
@@ -905,7 +906,12 @@ function answer(resp) {
   step();
 }
 
+/* ogni messaggio del motore: prima lo stato del duello, poi (fuori dalle simulazioni della CPU) la cronologia dettagliata */
 function onMsg(m) {
+  onMsgCore(m);
+  if (!D.sim && UI.story !== noop) try { UI.story(m, D); } catch (e) { console.warn('cronologia', e); }
+}
+function onMsgCore(m) {
   switch (m.type) {
     case 1: // RETRY: risposta non valida
       D.req = D.lastReq;

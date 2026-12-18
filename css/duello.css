@@ -257,7 +257,7 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 #chain .link.neg span{text-decoration:line-through;text-decoration-color:#bfe8ff;text-decoration-thickness:2px}
 #chain .link.neg i{position:relative}#chain .link.neg i::after{content:'❄';position:absolute;inset:0;display:grid;place-items:center;color:#e8f7ff;background:rgba(80,160,230,.9);border-radius:inherit;font-style:normal}
 /* cronologia del duello */
-#histp{position:absolute;inset:0;z-index:7;background:rgba(3,5,12,.6);display:flex;align-items:flex-end;justify-content:center}
+#histp{position:absolute;inset:0;z-index:10;background:rgba(3,5,12,.6);display:flex;align-items:flex-end;justify-content:center}
 #histp .hp-box{width:min(520px,100%);max-height:78dvh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + var(--safe-b));animation:pop .2s ease-out}
 #histp .hp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 #histp .hp-head b{font:700 18px "Chakra Petch",sans-serif}
@@ -266,10 +266,24 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 #histl h4.opp{background:rgba(200,50,90,.3)}
 #histl p{margin:0;padding:3px 8px;border-left:2px solid transparent}
 #histl p.chain{border-left-color:#ff7ac8;color:#ffd3ec}
-#histl p.dmg{color:#ff9a9a}
+#histl p.dmg,#histl p.loss{color:#ff9a9a;position:static}
 #histl p.atk{color:#ffd07a}
 #histl p.big{font-weight:700;font-size:16px}
 #histl p.bpstep,#histl p.dim{color:var(--dim);font-size:12px}
+/* cronologia aperta: sopra le scritte delle animazioni; la scheda di una carta toccata nella cronologia resta sopra */
+body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden])) .sheet{z-index:12}body:has(#histp:not([hidden])) #toasts{z-index:13}
+#histl h5{margin:8px 0 2px;padding:0 8px;font:600 11px "Chakra Petch",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+#histl p{padding:4px 8px}
+#histl .c{font-style:normal;font-weight:700;cursor:pointer}
+#histl .c.mine{color:#8cc4ff}
+#histl .c.opp{color:#ff8fa8}
+#histl i.c{font-weight:500;opacity:.8;cursor:default}
+#histl small{color:var(--dim);font-size:11px;margin-left:2px}
+#histl .tg{display:block;font-size:12px;color:var(--dim);margin-top:1px}
+#histl p.sum{border-left-color:#7ac0ff}
+#histl p.neg{border-left-color:#9be7ff;color:#d4f4ff}
+#histl p.heal{color:#9cf0b0}
+#histl p.draw{color:#cfd8ee}
 /* danni che "esplodono": grandezza secondo il colpo (--k), lampo rosso ai bordi, LP che tremano */
 .dmg{font-size:calc(38px * var(--k, 1));animation:boom 1.5s cubic-bezier(.2,.8,.2,1) forwards}
 .dmg.big{color:#ff3b55;text-shadow:0 0 22px rgba(255,40,70,.95),0 0 4px #fff,0 3px 0 #000}

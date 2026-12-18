@@ -105,6 +105,8 @@ export function openCard(k) {
   const where = (M.LOC_NAME[loc] || '') + (p !== D.me ? ' (avversario)' : '') + ((loc === L.MZONE || loc === L.SZONE) && (c.position & 0xA) ? ' · coperta' : '');
   showCard(c.code, c, where, acts);
 }
+/* scheda di una carta dal solo codice (cronologia) */
+export function showCode(code) { if (M.info(code)) showCard(code, null, '', []); }
 function showCard(code, c, where, acts) {
   const s = openSheet(`${infoHTML(code, c, where)}
     ${acts && acts.length ? `<div class="acts">${acts.map((a, i) => `<button class="btn ${a.cat === 'eff' ? 'primary' : a.cat === 'atk' ? 'red' : a.cat === 'sum' ? 'blue' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`, { tall: true });

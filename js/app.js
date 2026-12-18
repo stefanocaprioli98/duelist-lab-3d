@@ -6,6 +6,7 @@ import * as M from '../core/motore.js';
 import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
+import { storyHook, storyHTML } from './cronaca.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
@@ -37,6 +38,7 @@ M.setUI({
   replayBar: () => replayBar(),
   pauseUI: () => replayBar(),
   watchEnd: () => V.whenIdle().then(replayEnd),
+  story: storyHook,                                  // cronologia dettagliata (🕒)
   speedAnims: () => { const D = M.getDuel(); V.setReplaySpeed(D && D.watch ? rpSaved() : 1); }
 });
 UIx.onRefresh(() => { V.interactive(); UIx.bar(V.isBusy()); });
@@ -205,21 +207,21 @@ function toMenu() {
 }
 $('quit').addEventListener('click', () => { if (confirm('Uscire dal duello?')) toMenu(); });
 /* cronologia: tutto quello che è successo nel duello, turno per turno (si aggiorna da sola mentre è aperta) */
-let histTimer = 0, histN = -1;
+let histTimer = 0, histLast = '';
 function histRender() {
   const D = M.getDuel(), el = $('histl');
   if (!D) return;
-  if (D.log.length === histN) return;
+  const html = storyHTML(D);                      // frasi dettagliate: "Dark Hole distrugge: A e B"
+  if (html === histLast) return;
   const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
-  histN = D.log.length;
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  el.innerHTML = D.log.length ? D.log.map(l => l.cls === 'turn'
-    ? `<h4 class="${/· Tu$/.test(l.text) ? 'mine' : 'opp'}">${esc(l.text)}</h4>`
-    : `<p class="${l.cls || ''}">${esc(l.text.trim())}</p>`).join('') : '<p class="dim">Non è ancora successo niente.</p>';
-  if (atEnd || histN === D.log.length && !el.dataset.seen) { el.scrollTop = el.scrollHeight; el.dataset.seen = '1'; }
+  histLast = html;
+  el.innerHTML = html;
+  if (atEnd || !el.dataset.seen) { el.scrollTop = el.scrollHeight; el.dataset.seen = '1'; }
 }
+/* tocchi il nome di una carta nella cronologia: si apre la sua scheda */
+$('histl').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) UIx.showCode(+b.dataset.code); });
 $('hist').addEventListener('click', () => {
-  histN = -1; delete $('histl').dataset.seen;
+  histLast = ''; delete $('histl').dataset.seen;
   $('histp').hidden = false; histRender();
   clearInterval(histTimer); histTimer = setInterval(histRender, 500);
 });

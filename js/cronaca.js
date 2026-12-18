@@ -1,0 +1,337 @@
+/* ============================================================
+   CRONOLOGIA DETTAGLIATA ("cronaca")
+   Dai messaggi del motore costruisce frasi chiare: chi fa cosa, con quale carta, su quali carte.
+   Es.: "L'avversario attiva Dark Hole" → "Dark Hole distrugge: Sangan, Jinzo".
+   Le frasi vanno in D.story (D.log resta com'era: lo usano i test e la didascalia della CPU).
+   Le carte segrete dell'avversario (mano, Deck, coperte) restano "una carta" finché non diventano pubbliche.
+   ============================================================ */
+import * as M from '../core/motore.js';
+
+const { L, T } = M;
+/* motivi degli spostamenti (reason del motore) */
+const R = { DESTROY: 0x1, RELEASE: 0x2, MATERIAL: 0x8, SUMMON: 0x10, BATTLE: 0x20, EFFECT: 0x40, COST: 0x80, RULE: 0x400,
+  SPSUMMON: 0x800, DISCARD: 0x4000, FUSION: 0x40000, SYNCHRO: 0x80000, RITUAL: 0x100000, XYZ: 0x200000, LINK: 0x10000000 };
+const FACEDOWN = 0xA;
+const PHASES = { 2: 'Standby Phase', 4: 'Main Phase 1', 8: 'Battle Phase', 256: 'Main Phase 2', 512: 'End Phase' };
+
+let D = null, lastSumReason = 0;
+
+/* riferimento a una carta: {c: codice, p: proprietario}; h = nascosta per me */
+const ref = (code, p, hidden) => hidden || !code ? { h: true, p } : { c: +code, p };
+const isMe = p => p === D.me;
+/* soggetto: "Tu attivi" / "L'avversario attiva" */
+const subj = (p, tu, lui) => isMe(p) ? `Tu ${tu}` : `L'avversario ${lui}`;
+const whoseLoc = (p, me, opp) => isMe(p) ? me : opp;
+
+/* la carta che sta agendo: l'anello che si risolve, o quello appena attivato (per i costi) */
+function source(reason) {
+  if (!D.chainLinks) return null;
+  const link = reason & R.COST ? D.chainLinks[D.chainMax] : D.solving ? D.chainLinks[D.solving] : null;
+  return link ? ref(link.code, link.mine ? D.me : 1 - D.me) : null;
+}
+
+/* aggiunge una riga. gk: righe consecutive con la stessa chiave si uniscono ("distrugge: A, B, C") */
+function add(cls, parts, obj, gk) {
+  const st = D.story || (D.story = []);
+  const last = st[st.length - 1];
+  if (gk && obj && last && last.gk === gk) { last.objs.push(obj); last.n = (last.n || 1) + 1; return last; }
+  const e = { cls, parts, objs: obj ? [obj] : [], gk };
+  st.push(e);
+  return e;
+}
+
+/* tipo di carta in breve: "Magia Rapida", "Trappola Contro", "mostro" */
+function kindOf(code) {
+  const ci = M.info(code);
+  if (!ci) return '';
+  const t = ci.data.type;
+  if (t & T.SPELL) return t & 0x10000 ? 'Magia Rapida' : t & 0x20000 ? 'Magia Continua' : t & 0x40000 ? 'Magia Equipaggiamento'
+    : t & 0x80000 ? 'Magia Terreno' : t & T.RITUAL ? 'Magia Rituale' : 'Magia';
+  if (t & T.TRAP) return t & 0x20000 ? 'Trappola Continua' : t & 0x100000 ? 'Trappola Contro' : 'Trappola';
+  return 'mostro';
+}
+/* "Liv. 4 · ATK 1800 / DEF 1200" */
+function statsOf(code) {
+  const ci = M.info(code);
+  if (!ci || !(ci.data.type & T.MONSTER)) return '';
+  const d = ci.data, t = d.type;
+  const lv = t & T.LINK ? `LINK-${d.level}` : t & T.XYZ ? `Rango ${d.level}` : `Liv. ${d.level}`;
+  return `${lv} · ATK ${d.attack}${t & T.LINK ? '' : ` / DEF ${d.defense}`}`;
+}
+/* la carta in campo (dalla fotografia del campo), con ATK/DEF attuali */
+function onField(c) {
+  const S = D.state && D.state[c.controller];
+  if (!S) return null;
+  return (c.location === L.MZONE ? S.m : c.location === L.SZONE ? S.s : [])[c.sequence] || null;
+}
+const fieldRef = c => {
+  const x = onField(c);
+  const hid = !isMe(c.controller) && (!x || !x.code || ((x.position & FACEDOWN) && !x.isPublic));
+  return ref(x && x.code, c.controller, hid);
+};
+
+/* codice della carta in un luogo pubblico (Cimitero, bandite…), dalla fotografia del campo */
+function codeAt(p, loc, seq) {
+  const S = D.state && D.state[p];
+  const list = S && { [L.GRAVE]: S.grave, [L.REMOVED]: S.rem, [L.EXTRA]: S.extra, [L.HAND]: S.hand }[loc];
+  const x = list && list[seq];
+  return x && x.code || 0;
+}
+/* la carta che si sposta è segreta per me? */
+function hiddenMove(m) {
+  if (!m.card) return true;
+  const { to } = m;
+  if (isMe(to.controller) && isMe(m.from.controller)) return false;
+  const loc = to.location;
+  if (loc === L.GRAVE || loc === L.OVERLAY) return false;
+  if (loc === L.REMOVED) return !!(to.position & FACEDOWN);
+  if (loc === L.MZONE || loc === L.SZONE) return !!(to.position & FACEDOWN) && !isMe(to.controller);
+  // mano, Deck, Extra Deck dell'avversario: segreta (si scopre se poi viene rivelata)
+  return !isMe(to.controller);
+}
+
+const LOC_FROM = { [L.DECK]: 'dal Deck', [L.HAND]: 'dalla mano', [L.GRAVE]: 'dal Cimitero', [L.REMOVED]: 'dalle carte bandite',
+  [L.EXTRA]: "dall'Extra Deck", [L.MZONE]: 'dal campo', [L.SZONE]: 'dal campo', [L.OVERLAY]: 'dai materiali' };
+
+function move(m) {
+  const { from, to } = m;
+  const f = from.location, t = to.location, r = m.reason || 0;
+  if (f === t && t !== L.MZONE && t !== L.SZONE) return;
+  if (t === L.MZONE || t === L.SZONE) {
+    if (f === L.MZONE || f === L.SZONE) {
+      if (from.controller !== to.controller) {
+        const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
+        if (src) add('', [subj(to.controller, 'prendi', 'prende'), ' il controllo di ', { objs: 1 }, ' con ', src], ref(m.card, from.controller));
+        else add('dim', [{ objs: 1 }, isMe(to.controller) ? ' torna sotto il tuo controllo' : " torna sotto il controllo dell'avversario"], ref(m.card, from.controller));
+      }
+      return;
+    }
+    if (t === L.MZONE) lastSumReason = r;    // serve all'evocazione che segue (Synchro, Fusione…)
+    return;                                  // evocazioni, attivazioni, carte posizionate: hanno la loro riga
+  }
+  if (r & 0x2000000) return;                // pescata: ha la sua riga
+  const obj = ref(m.card, from.controller, hiddenMove(m));
+  obj.code = m.card;                         // per scoprirla se poi viene rivelata
+  const src = source(r);
+    const gk = s => `${s}|${src ? src.c : ''}|${D.solving || 0}`;
+
+  if (t === L.GRAVE) {
+    if (f === L.OVERLAY) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'staccat' }, ' come materiale', ...(src ? [' per ', src] : [])], obj, gk('det'));
+    if (r & R.DESTROY) {
+      if (r & R.BATTLE) return add('loss', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'distrutt' }, ' in battaglia'], obj, gk('bat'));
+      if (src) return add('loss', [src, ' distrugge ', { objs: 1 }], obj, gk('des'));
+      return add('loss', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'distrutt' }], obj, gk('des0'));
+    }
+    if (r & R.RELEASE) {
+      if (r & R.SUMMON) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'offert' }, ' come Tributo'], obj, gk('trib'));
+      return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'offert' }, ' come Tributo', ...(src ? [r & R.COST ? ' per ' : ' da ', src] : [])], obj, gk('rel'));
+    }
+    if (r & R.MATERIAL) {
+      const k = r & R.SYNCHRO ? ' Synchro' : r & R.FUSION ? ' Fusione' : r & R.XYZ ? ' Xyz' : r & R.LINK ? ' Link' : r & R.RITUAL ? ' Rituale' : '';
+      return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'usat' }, ` come materiale${k}`], obj, gk('mat'));
+    }
+    if (r & R.DISCARD) {
+      if (r & R.COST) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'scartat' }, ...costOf(src, obj)], obj, gk('dc'));
+      return add('', src ? [src, ' fa scartare ', { objs: 1 }] : [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'scartat' }, D.phase === 512 ? ' a fine turno (massimo 6 carte in mano)' : ''], obj, gk('dis'));
+    }
+    if (r & R.COST) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'mandat' }, ` ${f === L.DECK ? 'dal Deck ' : ''}al Cimitero`, ...costOf(src, obj)], obj, gk('cost'));
+    if (src && (r & R.EFFECT)) return add('', [src, ' manda ', { objs: 1 }, ` ${f === L.DECK ? 'dal Deck ' : f === L.HAND ? 'dalla mano ' : ''}al Cimitero`], obj, gk('gy'));
+    // magie normali usate, equipaggiamenti senza mostro, regole
+    return add('dim', [{ objs: 1 }, ' ', { v: ['va', 'vanno'] }, ' al Cimitero'], obj, gk('gy0'));
+  }
+  if (t === L.REMOVED) {
+    const how = to.position & FACEDOWN ? ' (coperta)' : '';
+    if (r & R.COST) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'bandit' }, ` ${LOC_FROM[f] || ''}`, ...costOf(src, obj), how], obj, gk('bc'));
+    if (src) return add('', [src, ' bandisce ', { objs: 1 }, ` ${f === L.MZONE || f === L.SZONE ? '' : LOC_FROM[f] || ''}${how}`], obj, gk('ban'));
+    return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'bandit' }, how], obj, gk('ban0'));
+  }
+  if (t === L.HAND) {
+    const owner = to.controller;
+    if (f === L.DECK) return add('', src ? [src, ' aggiunge ', { objs: 1 }, ` dal Deck alla mano${isMe(owner) ? '' : " dell'avversario"}`]
+      : [subj(owner, 'aggiungi', 'aggiunge'), ' ', { objs: 1 }, ' dal Deck alla mano'], obj, gk('search'));
+    if (f === L.GRAVE || f === L.REMOVED) return add('', [src ? src : subj(owner, 'riprendi', 'riprende'), src ? ' fa riprendere ' : ' ', { objs: 1 }, ` ${LOC_FROM[f]}`], obj, gk('rec'));
+    return add('', src ? [src, ' fa tornare in mano ', { objs: 1 }] : [{ objs: 1 }, ' ', { v: ['torna', 'tornano'] }, ' in mano'], obj, gk('bounce'));
+  }
+  if (t === L.DECK || t === L.EXTRA) {
+    const dove = t === L.EXTRA ? "nell'Extra Deck" : 'nel Deck';
+    return add('', src ? [src, ' rimanda ', { objs: 1 }, ` ${dove}`] : [{ objs: 1 }, ' ', { v: ['torna', 'tornano'] }, ` ${dove}`], obj, gk('deck' + t));
+  }
+  if (t === L.OVERLAY) return add('', [{ objs: 1 }, ' ', { v: ['diventa', 'diventano'] }, ' materiale Xyz'], obj, gk('ov'));
+}
+
+function story(m, duel) {
+  D = duel;
+  switch (m.type) {
+    case 40: add('turn', [`Turno ${D.turn} · ${isMe(m.player) ? 'Tu' : 'Avversario'}`]).mine = isMe(m.player); break;
+    case 41: if (PHASES[m.phase]) add('phase', [PHASES[m.phase]]); break;
+    case 90: {
+      const n = m.drawn.length;
+      if (isMe(m.player)) {
+        const p = D.turn === 0 ? 'Mano iniziale: ' : 'Peschi ';
+        const e = add('draw', [p, { objs: 1 }]);
+        e.objs = m.drawn.map(c => ref(c.code, D.me));
+      } else add('draw', [D.turn === 0 ? `L'avversario pesca la mano iniziale (${n} carte)` : `L'avversario pesca ${n === 1 ? '1 carta' : n + ' carte'}`]);
+      break;
+    }
+    case 60: case 62: case 64: {
+      const c = ref(m.code, m.controller), st = statsOf(m.code);
+      let how;
+      if (m.type === 60) how = [subj(m.controller, 'evochi', 'evoca'), ' Normalmente ', c];
+      else if (m.type === 64) how = [subj(m.controller, 'scopri', 'scopre'), ' ', c, ' (Evocazione di Scoperta)'];
+      else {
+        const r = lastSumReason;
+        const k = r & R.SYNCHRO ? 'Synchro' : r & R.FUSION ? 'Fusione' : r & R.XYZ ? 'Xyz' : r & R.LINK ? 'Link' : r & R.RITUAL ? 'Rituale' : 'Speciale';
+        const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
+        how = [subj(m.controller, 'evochi', 'evoca'), ` tramite Evocazione ${k} `, c, ...(src && src.c !== m.code ? [' con l\'effetto di ', src] : [])];
+      }
+      add('sum', [...how, st ? { small: st } : '']);
+      lastSumReason = 0;
+      break;
+    }
+    case 54: {
+      const st = m.location === L.SZONE ? 'nella zona Magie & Trappole' : 'in Difesa';
+      if (isMe(m.controller) && m.code) add('dim', ['Tu posizioni coperta ', ref(m.code, D.me), ` ${st}`]);
+      else add('dim', [`L'avversario posiziona una carta coperta ${st}`]);
+      break;
+    }
+    case 53: {
+      if (m.location !== L.MZONE) break;
+      const was = m.prev_position, now = m.position;
+      if ((was & FACEDOWN) && !(now & FACEDOWN)) add('', [ref(m.code, m.controller), ' viene scoperto', now & 0x1 ? ' in Attacco' : ' in Difesa']);
+      else if (!(was & FACEDOWN) && (now & FACEDOWN)) add('', [ref(m.code, m.controller), ' viene girato coperto']);
+      else if ((was & 0x3) && (now & 0xC)) add('dim', [ref(m.code, m.controller), ' passa in posizione di Difesa']);
+      else if ((was & 0xC) && (now & 0x3)) add('dim', [ref(m.code, m.controller), ' passa in posizione di Attacco']);
+      break;
+    }
+    case 70: {
+      const c = ref(m.code, m.controller), k = kindOf(m.code);
+      const x = (m.location === L.SZONE || m.location === L.MZONE) && onField({ controller: m.controller, location: m.location, sequence: m.sequence });
+      const already = m.location === L.SZONE && x && x.code && !(x.position & FACEDOWN);   // Magia/Trappola già scoperta: si attiva un suo effetto
+      const fromWhere = m.location === L.HAND ? ' dalla mano' : m.location === L.GRAVE ? ' dal Cimitero' : m.location === L.REMOVED ? ' dalle carte bandite' : '';
+      const act = k === 'mostro' || already ? [subj(m.controller, "attivi l'effetto di", "attiva l'effetto di"), ' ', c, fromWhere]
+        : [subj(m.controller, 'attivi', 'attiva'), ' ', c, k ? { small: `(${k})` } : ''];
+      const e = add('chain', [`Catena ${m.chain_size} · `, ...act]);
+      e.link = m.chain_size;
+      break;
+    }
+    case 83: { // bersagli dell'effetto appena attivato
+      if (D.solving || !D.chainMax) break;
+      const st = D.story || [];
+      const e = [...st].reverse().find(x => x.link === D.chainMax);
+      if (!e) break;
+      for (const c of m.cards || []) {
+        const loc = c.location & 0x3ff;
+        const r = loc === L.MZONE || loc === L.SZONE ? fieldRef({ ...c, location: loc })
+          : ref(c.code || codeAt(c.controller, loc, c.sequence), c.controller, !isMe(c.controller) && (loc === L.HAND || loc === L.DECK));
+        (e.tg || (e.tg = [])).push(r);
+      }
+      break;
+    }
+    case 72: {
+      const link = D.chainLinks[m.chain_size];
+      if ((D.chainMax || 0) >= 2 && link) add('dim', [`Si risolve Catena ${m.chain_size}: `, ref(link.code, link.mine ? D.me : 1 - D.me)]);
+      break;
+    }
+    case 75: case 76: {
+      const link = D.chainLinks[m.chain_size];
+      if (!link) break;
+      const by = D.solving && D.solving !== m.chain_size && D.chainLinks[D.solving];
+      const tgt = ref(link.code, link.mine ? D.me : 1 - D.me);
+      const what = m.type === 75 ? "l'attivazione di " : "l'effetto di ";
+      add('neg', by ? [ref(by.code, by.mine ? D.me : 1 - D.me), ' nega ', what, tgt] : [what[0].toUpperCase() + what.slice(1), tgt, ' viene negato']);
+      break;
+    }
+    case 110: {
+      const a = fieldRef(m.card), x = onField(m.card);
+      const pa = x && !(x.position & FACEDOWN) && x.attack !== undefined ? { small: `ATK ${x.attack}` } : '';
+      if (m.target && m.target.location) {
+        const y = onField(m.target), t = fieldRef(m.target);
+        if (t.h) t.ht = 'un mostro coperto';
+        const pt = y && !(y.position & FACEDOWN) ? { small: y.position & 0x1 ? `ATK ${y.attack}` : `DEF ${y.defense}` } : '';
+        add('atk', [a, pa, ' attacca ', t, pt]);
+      } else add('atk', [a, pa, ' attacca direttamente']);
+      break;
+    }
+    case 91: {
+      const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
+      add('loss', [subj(m.player, 'subisci', 'subisce'), ` ${m.amount} danni `, ...(src ? ["dall'effetto di ", src] : ['in battaglia']),
+        { small: `LP ${D.lp[m.player]}` }]);
+      break;
+    }
+    case 92: {
+      const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
+      add('heal', [subj(m.player, 'guadagni', 'guadagna'), ` ${m.amount} LP`, ...(src ? [' grazie a ', src] : []), { small: `LP ${D.lp[m.player]}` }]);
+      break;
+    }
+    case 100: {
+      const src = source(R.COST);
+      add('', [subj(m.player, 'paghi', 'paga'), ` ${m.amount} LP`, ...(src ? [' per ', src] : []), { small: `LP ${D.lp[m.player]}` }]);
+      break;
+    }
+    case 93: if (m.card && m.target) add('', [fieldRef(m.card), ' viene equipaggiata a ', fieldRef(m.target)]); break;
+    case 31: { // carte rivelate: se una carta segreta appena spostata è tra queste, ora si può scrivere il nome
+      if (!isMe(m.player)) break;
+      const codes = (m.cards || []).filter(c => !isMe(c.controller)).map(c => +c.code);
+      if (!codes.length) break;
+      const st = D.story || [];
+      const left = codes.slice();
+      for (let i = st.length - 1; i >= Math.max(0, st.length - 6) && left.length; i--)
+        for (const o of st[i].objs) if (o.h && o.code && left.includes(+o.code)) { o.c = +o.code; delete o.h; left.splice(left.indexOf(+o.code), 1); }
+      if (left.length) { const e = add('', ['Carte rivelate: ', { objs: 1 }]); e.objs = left.map(c => ref(c, 1 - D.me)); }
+      break;
+    }
+    case 130: add('', [`Lancio di una moneta: ${(m.results || []).map(r => r ? 'Testa' : 'Croce').join(', ')}`]); break;
+    case 131: add('', [`Lancio di un dado: ${(m.results || []).join(', ')}`]); break;
+    case 5: add('big', [m.player === D.me ? 'Hai vinto il duello!' : m.player === 1 - D.me ? 'Hai perso il duello' : 'Pareggio']); break;
+    case 50: if (m.from && m.to && m.from.location && m.to.location) move(m); break;
+  }
+}
+
+/* "come costo di X" (niente se il costo è la carta stessa, come Kuriboh scartato per il suo effetto) */
+function costOf(src, obj) {
+  if (!src) return [' come costo'];
+  return src.c && src.c === obj.c ? [' come costo del suo effetto'] : [' come costo di ', src];
+}
+/* desinenza del participio: mostro = maschile, Magia/Trappola/carta segreta = femminile; plurale se sono più carte */
+function ending(objs) {
+  const masc = objs.some(o => !o.h && M.info(o.c) && (M.info(o.c).data.type & T.MONSTER));
+  return objs.length > 1 ? (masc ? 'i' : 'e') : masc ? 'o' : 'a';
+}
+
+/* ---------- testo HTML di una riga ---------- */
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function cardHTML(o) {
+  if (!o) return '';
+  const side = isMe(o.p) ? 'mine' : 'opp';
+  if (o.h) return `<i class="c ${side}">${o.ht || (isMe(o.p) ? 'una tua carta' : 'una carta')}</i>`;
+  return `<b class="c ${side}" data-code="${o.c}">${esc(M.nameOf(o.c))}</b>`;
+}
+function listHTML(objs) {
+  const a = objs.map(cardHTML);
+  return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+}
+function partHTML(p, e) {
+  if (p === '' || p == null) return '';
+  if (typeof p === 'string') return esc(p);
+  if (p.objs) return listHTML(e.objs);
+  if (p.small) return ` <small>${esc(p.small)}</small>`;
+  if (p.v) return p.v[e.objs.length > 1 ? 1 : 0];
+  if (p.a) return p.a + ending(e.objs);
+  return cardHTML(p);
+}
+export function storyHTML(duel) {
+  D = duel;
+  const st = D.story || [];
+  if (!st.length) return '<p class="dim">Non è ancora successo niente.</p>';
+  return st.map((e, i) => {
+    // fase senza niente dentro: non si scrive
+    if (e.cls === 'phase' && (!st[i + 1] || st[i + 1].cls === 'phase' || st[i + 1].cls === 'turn')) return '';
+    if (e.cls === 'turn') return `<h4 class="${e.mine ? 'mine' : 'opp'}">${esc(e.parts[0])}</h4>`;
+    if (e.cls === 'phase') return `<h5>${esc(e.parts[0])}</h5>`;
+    let h = e.parts.map(p => partHTML(p, e)).join('');
+    if (e.tg && e.tg.length) h += `<span class="tg">↳ bersaglio: ${listHTML(e.tg)}</span>`;
+    return `<p class="${e.cls || ''}">${h}</p>`;
+  }).join('');
+}
+
+export const storyHook = story;
