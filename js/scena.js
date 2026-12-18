@@ -1084,6 +1084,7 @@ function setZoom(z, cx, cy) {
 function worldPerPx(z = uz) { return 7.5 / Math.max(200, cv.clientWidth) / z; }
 export function zoomBy(f) { setZoom(uz * f); }
 export function viewState() { return { zoom: +uz.toFixed(2), panX: +pan.x.toFixed(2), panZ: +pan.z.toFixed(2), yaw: +yaw.toFixed(2) }; }
+const YAW_MAX = 0.2;   // circa 11°
 function initDrag() {
   const pts = new Map();   // dita (o mouse) appoggiati
   let drag = null, pinch = null, tp = null;
@@ -1114,7 +1115,12 @@ function initDrag() {
       pan.x -= dx * upp; pan.z -= dy * upp; clampPan();
       return;
     }
-    // a zoom normale un dito non fa niente: il tavolo resta dritto (prima lo ruotava e inclinava, e su telefono capitava per sbaglio)
+    // a zoom normale un dito ruota il campo, ma poco: al massimo ±11° di lato e un po' di inclinazione.
+    // Parte solo dopo 14 px di trascinamento, così un tocco su una carta non lo gira per sbaglio. ⟲ o doppio tocco lo raddrizzano.
+    if (drag.moved < 14) return;
+    yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw - dx * 0.004));
+    pitch = Math.max(basePitch - 0.1, Math.min(basePitch + 0.06, pitch + dy * 0.002));
+    dragged = true;
   });
   const up = e => {
     if (!pts.has(e.pointerId)) return;
@@ -1477,11 +1483,11 @@ function frame() {
     try { t.fn(Math.min(k, 1)); } catch (e) { console.error(e); }
     if (k >= 1) { tw.splice(i, 1); t.res(); }
   }
-  const cy = yaw;   // tavolo sempre dritto (prima ondeggiava piano di ±3°: sembrava storto)
+  const cy = yaw;   // dritto finché non lo giri tu col dito (al massimo ±11°)
   // zoom automatico: il punto guardato si sposta verso l'azione e la telecamera si avvicina
   const fb = foc.b * (uz > 1.3 ? 0.4 : 1);   // se hai già zoomato tu, lo zoom automatico si fa sentire meno
   const tx = camTarget.x + pan.x + (foc.x - pan.x) * fb, tz0 = camTarget.z + pan.z, tz = tz0 + (foc.z - tz0) * fb * 0.85;
-  const dd = dist / uz * (1 - (1 - foc.k) * fb);
+  const dd = dist / uz * (1 - (1 - foc.k) * fb) * (1 + Math.abs(cy) * 0.6 + Math.max(0, basePitch - pitch) * 0.4);   // girato o inclinato: un po' più lontano, il campo resta tutto dentro
   look.set(tx, camTarget.y, tz);
   cam.position.set(tx + dd * Math.sin(cy) * Math.cos(pitch), camTarget.y + dd * Math.sin(pitch), tz + dd * Math.cos(cy) * Math.cos(pitch));
   if (cc.w > 0.001) { cam.position.lerp(cc.pos, cc.w); look.lerp(cc.look, cc.w); }

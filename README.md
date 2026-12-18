@@ -22,7 +22,7 @@ In partita: mostri olografici, Magie/Trappole con cornice luminosa, catene, atta
 Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la telecamera
 zooma da sola su evocazioni, attacchi e attivazioni; ATK/DEF sono etichette leggibili sopra i mostri.
 Con due dita, i pulsanti + e − o la rotella del mouse si ingrandisce il campo; ingrandito, un dito lo sposta;
-il pulsante ⟲ o il doppio clic tornano al tavolo intero.
+un dito (a zoom normale) gira e inclina un po' il campo, al massimo ±11°; il pulsante ⟲ o il doppio clic tornano al tavolo intero e dritto.
 Ogni tipo di evocazione ha il suo effetto: Synchro (stelle quante i Livelli, poi anelli), Xyz (galassia; le sfere dei
 materiali girano intorno al mostro), Link (circuito; le frecce Link restano sul tavolo), Fusione (vortice), Rituale (fiamme),
 Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatica), Alta, Media, Bassa.
