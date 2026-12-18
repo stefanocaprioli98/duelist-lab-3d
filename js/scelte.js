@@ -34,7 +34,7 @@ export function closeSheet() {
   setTimeout(() => { if (!s.classList.contains('open')) { s.hidden = true; b.hidden = true; s.innerHTML = ''; } }, 220);
   if (cb) cb();
 }
-export function dismissSheet() { sheetOnClose = null; closeSheet(); closeQuick(); }
+export function dismissSheet() { sheetOnClose = null; closeSheet(); closeQuick(); closePeek(); }
 
 /* ---------- menu al tocco: azioni della carta vicino alla carta stessa ----------
    Se la carta ha azioni (evoca, attiva, attacca…) compare un piccolo menu accanto, con «Dettagli» per il testo.
@@ -270,6 +270,28 @@ function askInner(req) {
   if (auto) M.answer(auto);
 }
 
+/* ---------- scelta di carte: tocchi una carta e ne rileggi l'effetto prima di sceglierla ----------
+   La scheda si apre sopra la finestra di scelta: «Scegli» (o «Togli») la prende, ✕ chiude e torni all'elenco */
+function peek(c, on, onPick) {
+  closePeek();
+  const D = M.getDuel();
+  const where = (M.LOC_NAME[c.location] || '') + (c.controller !== D.me ? ' (avversario)' : '');
+  const el = document.createElement('div');
+  el.id = 'peek';
+  el.innerHTML = `<div class="sheet tall open peekbox" role="dialog" aria-label="Effetto della carta">
+    <div class="sheet-head"><span class="grab"></span><button class="sheet-x" aria-label="Chiudi">✕</button></div>
+    <div class="sheet-body">${infoHTML(c.code, null, where)}</div>
+    <div class="row peek-acts"><button class="btn" data-x>Chiudi</button><button class="btn primary" data-pick>${on ? 'Togli' : 'Scegli questa'}</button></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('.sheet-x').onclick = closePeek;
+  el.querySelector('[data-x]').onclick = closePeek;
+  el.onclick = e => { if (e.target === el) closePeek(); };
+  el.querySelector('[data-pick]').onclick = () => { closePeek(); onPick(); };
+}
+export function closePeek() { const el = document.getElementById('peek'); if (el) el.remove(); }
+/* una carta nascosta (coperta dell'avversario) non ha testo da leggere: si sceglie subito */
+const canPeek = (c, b) => c && c.code && M.info(c.code) && !b.querySelector('.back');
+
 function tileHTML(c, i, on) {
   const D = M.getDuel();
   const facedown = !D.askOpp && c.controller !== D.me && ((c.position & 0xA) || [L.DECK, L.HAND, L.EXTRA].includes(c.location));
@@ -295,6 +317,7 @@ function askCards(req, onClose) {
   };
   const title = D.hint || (isSum ? `Scegli carte per un totale di ${req.amount}` : `Scegli ${req.min === req.max ? req.min : `da ${req.min} a ${req.max}`} carta/e`);
   const s = openSheet(`<h2>${esc(title)}</h2>
+    <p class="muted small">Tocca una carta per rileggerne l'effetto</p>
     ${isSum && req.selects_must.length ? `<p class="muted">Già incluse: ${esc(req.selects_must.map(c => M.nameOf(c.code)).join(', '))}</p>` : ''}
     <div class="grid"></div>
     <div class="row">${req.can_cancel ? '<button class="btn" data-cancel>Annulla</button>' : ''}<button class="btn primary" data-ok>Conferma</button></div>`, { tall: true, onClose });
@@ -307,9 +330,12 @@ function askCards(req, onClose) {
     const b = e.target.closest('.tile');
     if (!b) return;
     const i = +b.dataset.i;
-    if (chosen.has(i)) chosen.delete(i);
-    else { if (!isSum && chosen.size >= req.max) { if (req.max === 1) chosen.clear(); else return; } chosen.add(i); }
-    draw();
+    const toggle = () => {
+      if (chosen.has(i)) chosen.delete(i);
+      else { if (!isSum && chosen.size >= req.max) { if (req.max === 1) chosen.clear(); else return toast(`Puoi sceglierne al massimo ${req.max}`); } chosen.add(i); }
+      draw();
+    };
+    if (canPeek(list[i], b)) peek(list[i], chosen.has(i), toggle); else toggle();
   };
   s.querySelector('[data-ok]').onclick = () => {
     const idx = [...chosen].sort((a, b) => a - b);
@@ -324,7 +350,12 @@ function askUnselect(req, onClose) {
   const s = openSheet(`<h2>${esc(D.hint || (req.can_finish ? 'Scegli altre carte o termina' : 'Scegli una carta'))}</h2>
     <div class="grid">${all.map((c, i) => tileHTML(c, i, i >= req.select_cards.length)).join('')}</div>
     <div class="row">${req.can_cancel ? '<button class="btn" data-cancel>Annulla</button>' : ''}${req.can_finish ? '<button class="btn primary" data-fin>Fine</button>' : ''}</div>`, { tall: true, onClose });
-  s.querySelector('.grid').onclick = e => { const b = e.target.closest('.tile'); if (b) M.answer({ type: 7, index: +b.dataset.i }); };
+  s.querySelector('.grid').onclick = e => {
+    const b = e.target.closest('.tile');
+    if (!b) return;
+    const i = +b.dataset.i, go = () => M.answer({ type: 7, index: i });
+    if (canPeek(all[i], b)) peek(all[i], i >= req.select_cards.length, go); else go();
+  };
   const f = s.querySelector('[data-fin]'), c = s.querySelector('[data-cancel]');
   if (f) f.onclick = () => M.answer({ type: 7, index: null });
   if (c) c.onclick = () => M.answer({ type: 7, index: null });

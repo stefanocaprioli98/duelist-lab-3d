@@ -1468,10 +1468,16 @@ export function project(x, y, z) {
 
 /* ---------- ciclo ---------- */
 export function everyFrame(fn) { frameHooks.push(fn); }
+/* dopo ogni immagine disegnata (registrazione video: si copia la tela finché l'immagine è valida) */
+const drawnHooks = [];
+export function afterDraw(fn) { drawnHooks.push(fn); return () => { const i = drawnHooks.indexOf(fn); if (i >= 0) drawnHooks.splice(i, 1); }; }
+let keepAwake = false;
+export function setKeepAwake(on) { keepAwake = !!on; }   // registrazione: niente risparmio batteria (un'immagine sì e una no)
+export function canvas() { return R && R.domElement; }
 const clock = new THREE.Clock();
 function frame() {
   // risparmio batteria: fermo da più di 3 secondi → un'immagine sì e una no
-  idle = tw.length === 0 && performance.now() - lastInput > 3000 && foc.b === 0;
+  idle = !keepAwake && tw.length === 0 && performance.now() - lastInput > 3000 && foc.b === 0;
   if (idle && (skipOdd = !skipOdd)) { requestAnimationFrame(frame); return; }
   const realDt = clock.getDelta();
   watchPerf(realDt);
@@ -1525,5 +1531,6 @@ function frame() {
   for (const m of foilMats) m.uniforms.uTime.value = now;
   stepParts(dt);
   if (post && QUALITY[qLevel].post) post.render(); else R.render(scene, cam);
+  for (const f of drawnHooks) try { f(); } catch (e) { console.error(e); }
   requestAnimationFrame(frame);
 }

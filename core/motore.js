@@ -744,7 +744,7 @@ function step(resumeSt) {
     const req = D.req;
     if (!req) { console.warn('in attesa senza richiesta'); render(); return; }
     // rigioco dopo "Annulla": le risposte registrate vengono rimandate uguali
-    if (D.replay && D.replay.length) { send(D.replay.shift()); continue; }
+    if (D.replay && D.replay.length) { D.state = readState(); send(D.replay.shift()); continue; }   // (fotografia del campo aggiornata: serve alla cronologia)
     if (D.replay) { D.replay = null; D.fx = []; D.shownLp = [...D.lp]; D.lpDisp = [...D.lp]; D.lpPend = [0, 0]; D.prevHand = new Map(); D.silent = true; D.uiPhase = D.uiTurn = D.uiTp = undefined; }
     // replay: si rigiocano le scelte registrate, una alla volta, con le animazioni
     if (D.watch) {
@@ -2561,6 +2561,46 @@ export function startDuel(cfg, { first = 'me', replay = null } = {}) {
     createDuel(cfg, first === 'random' ? (Math.random() < 0.5 ? 'me' : 'opp') : first);
     if (cfg.ai === 'hard') simWorker();
   }
+  step();
+  return D;
+}
+
+/* replay: a che turno siamo a ogni scelta registrata (per la barra). Si rigioca tutto in un duello "ombra", senza grafica */
+export function replayTurns(rep) {
+  const real = D, out = [];
+  let me = 0;
+  try {
+    createDuel(real.cfg, null, { me: rep.setup.me, seed: rep.setup.seed.map(x => BigInt(x)), orders: rep.setup.orders });
+    D.sim = true; me = D.me;
+    const q = rep.history.slice();
+    let steps = 0;
+    while (steps++ < 20000) {
+      const st = E.core.duelProcess(D.h);
+      for (const m of E.core.duelGetMessage(D.h)) onMsg(m);
+      D.fx = [];
+      if (D.over || st === OcgProcessResult.END || !q.length) break;
+      if (st !== OcgProcessResult.WAITING) continue;
+      if (!D.req) break;
+      out.push({ turn: D.turn, mine: D.tp === me });
+      send(q.shift());
+    }
+  } catch (e) { console.warn('replay: turni', e); }
+  finally { try { if (D && D !== real) E.core.destroyDuel(D.h); } catch {} D = real; }
+  return out;
+}
+/* replay: salta alla scelta n. Si riparte da capo e si rigiocano in silenzio (senza animazioni) le scelte prima di n */
+export function seekReplay(n) {
+  if (!D || !D.watch) return;
+  const W = D.watch, rep = W.rep, cfg = D.cfg, paused = !!D.paused, turns = W.turns;
+  n = Math.max(0, Math.min(W.total, Math.round(n)));
+  try { E.core.destroyDuel(D.h); } catch {}
+  D = null;
+  createDuel(cfg, null, { me: rep.setup.me, seed: rep.setup.seed.map(x => BigInt(x)), orders: rep.setup.orders });
+  D.watch = { rep, q: rep.history.slice(n), n, total: rep.history.length, turns };
+  D.replay = rep.history.slice(0, n);
+  D.paused = paused;
+  D.state = readState();
+  if (!D.replay.length) D.replay = null;
   step();
   return D;
 }

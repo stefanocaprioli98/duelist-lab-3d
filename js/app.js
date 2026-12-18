@@ -7,6 +7,7 @@ import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
 import { storyHook, storyHTML } from './cronaca.js';
+import * as VR from './video.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
@@ -196,6 +197,7 @@ function start(cfg) {
 }
 function again() { if (lastCfg) start(lastCfg); }
 function toMenu() {
+  if (VR.recording()) VR.stop();                    // uscendo la registrazione si butta
   $('histp').hidden = true; clearInterval(histTimer);
   qInfo();
   UIx.dismissSheet();
@@ -297,17 +299,50 @@ async function watchReplay(r) {
     $('back').onclick = toMenu;
   }
 }
+/* barra del replay: comandi + cursore per saltare dove vuoi (le tacche sono gli inizi dei turni) */
+let rpDrag = false;
 function replayBar() {
   const D = M.getDuel(), el = $('rpbar');
   if (!D || !D.watch) return;
   el.hidden = false;
-  const W = D.watch, sp = rpSaved(), pct = W.total ? Math.round(W.n / W.total * 100) : 100;
+  const W = D.watch, sp = rpSaved();
+  if (!W.turns) W.turns = M.replayTurns(W.rep);                  // a che turno corrisponde ogni scelta
+  if (rpDrag) return;                                               // mentre trascini il cursore non si ridisegna
+  const total = Math.max(1, W.total);
+  // tacche: dove inizia ogni turno (blu tu, rosso l'avversario)
+  const ticks = [];
+  W.turns.forEach((t, i) => { if (i && t.turn !== W.turns[i - 1].turn) ticks.push(`<i class="${t.mine ? 'mine' : 'opp'}" style="left:${(i / total * 100).toFixed(2)}%"></i>`); });
   el.innerHTML = `<span class="rp-tag">🎬 Replay</span>
     <button class="ico" data-rp="pause" aria-label="${D.paused ? 'Riprendi' : 'Pausa'}">${D.paused ? '▶' : '⏸'}</button>
     <button class="ico" data-rp="one" aria-label="Una mossa avanti" title="Una mossa avanti">⏭</button>
     <span class="rp-speeds">${RP.map(x => `<button class="${x === sp ? 'on' : ''}" data-rp="sp" data-s="${x}">${String(x).replace('.', ',')}x</button>`).join('')}</span>
-    <span class="rp-n">T${D.turn} · ${W.n}/${W.total}</span>
-    <span class="rp-pos"><i style="width:${pct}%"></i></span>`;
+    ${VR.supported() ? (VR.recording() ? `<button class="rp-rec on" data-rp="rec" aria-label="Ferma la registrazione">⏹ <b>REC</b> <span class="rp-t">${fmtT(VR.elapsed())}</span></button>`
+      : '<button class="rp-rec" data-rp="rec" aria-label="Registra un video" title="Registra un video da qui">⏺ Video</button>') : ''}
+    <span class="rp-n">Turno ${D.turn}</span>
+    <span class="rp-seek"><span class="rp-ticks">${ticks.join('')}</span>
+      <input type="range" min="0" max="${W.total}" step="1" value="${W.n}" aria-label="Posizione nel replay"></span>`;
+}
+/* trascini il cursore: si legge il turno; lo lasci: il replay salta lì */
+$('rpbar').addEventListener('input', e => {
+  if (e.target.type !== 'range') return;
+  const D = M.getDuel(); if (!D || !D.watch) return;
+  rpDrag = true;
+  const t = (D.watch.turns || [])[Math.min(+e.target.value, (D.watch.turns || []).length - 1)];
+  const lab = $('rpbar').querySelector('.rp-n');
+  if (lab) lab.textContent = t ? `→ Turno ${t.turn}` : '→ Fine';
+});
+$('rpbar').addEventListener('change', e => {
+  if (e.target.type !== 'range') return;
+  rpDrag = false;
+  seekTo(+e.target.value);
+});
+function seekTo(n) {
+  const D = M.getDuel(); if (!D || !D.watch) return;
+  $('end').hidden = true;
+  UIx.dismissSheet();
+  V.clearAll();
+  M.seekReplay(n);
+  replayBar();
 }
 $('rpbar').addEventListener('click', e => {
   const b = e.target.closest('[data-rp]'), D = M.getDuel();
@@ -318,6 +353,11 @@ $('rpbar').addEventListener('click', e => {
     if (!D.paused) { M.togglePause(); return; }
     D.watch.one = true;
     if (D.onResume) { const f = D.onResume; D.onResume = null; f(); }
+  } else if (b.dataset.rp === 'rec') {
+    if (VR.recording()) return saveVideo();
+    if (!VR.start(() => { const t = $('rpbar').querySelector('.rp-t'); if (t) t.textContent = fmtT(VR.elapsed()); })) { UIx.toast('Questo browser non sa registrare video'); return; }
+    UIx.toast('Registrazione avviata: si ferma alla fine del replay o con ⏹');
+    if (D.paused) M.togglePause();
   } else if (b.dataset.rp === 'sp') {
     const v = +b.dataset.s;
     M.setSettings({ replaySpeed: v });
@@ -325,9 +365,30 @@ $('rpbar').addEventListener('click', e => {
   }
   replayBar();
 });
+/* video del replay: fine della registrazione e finestra per salvarlo (sull'iPhone: Condividi → Salva video) */
+const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+let lastVideoUrl = null;
+async function saveVideo() {
+  const dur = VR.elapsed();
+  $('end').hidden = true;
+  const file = await VR.stop();
+  replayBar();
+  if (!file) { UIx.toast('Video vuoto: niente da salvare'); return; }
+  if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);           // il video precedente non serve più
+  const mb = (file.size / 1048576).toFixed(1), url = lastVideoUrl = URL.createObjectURL(file);
+  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+  const s = UIx.openSheet(`<h2>🎥 Video pronto</h2>
+    <p class="muted">${fmtT(dur)} · ${mb} MB · ${file.name.endsWith('mp4') ? 'MP4' : 'WebM'}</p>
+    <video src="${url}" controls playsinline muted style="width:100%;max-height:42dvh;border-radius:10px;background:#000"></video>
+    <div class="row">${canShare ? '<button class="btn primary" data-share>Salva o condividi</button>' : ''}<a class="btn${canShare ? '' : ' primary'}" href="${url}" download="${file.name}">Scarica</a></div>
+    ${canShare ? '<p class="muted small">Sull\'iPhone: «Salva o condividi» → «Salva video» lo mette nel Rullino.</p>' : ''}`, { tall: true });
+  const sh = s.querySelector('[data-share]');
+  if (sh) sh.onclick = () => navigator.share({ files: [file], title: 'Replay Duelist Lab 3D' }).catch(() => {});
+}
 function replayEnd() {
   const D = M.getDuel();
-  if (!D || !D.watch) return;
+  if (!D || !D.watch || (D.watch.q.length && !D.over)) return;   // (dopo un salto all'indietro il replay non è finito)
+  if (VR.recording()) { setTimeout(saveVideo, 1200); }          // il video finisce poco dopo l'ultima mossa
   const r = D.watch.rep, el = $('end');
   replayBar();
   el.innerHTML = `<div class="end-box ${r.result === 'won' ? 'won' : r.result === 'lost' ? 'lost' : ''}"><b>Fine del replay</b>

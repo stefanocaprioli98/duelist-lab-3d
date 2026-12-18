@@ -335,3 +335,12 @@ export function storyHTML(duel) {
 }
 
 export const storyHook = story;
+/* testo semplice di una riga (didascalie del video) */
+export function storyText(duel, e) {
+  D = duel;
+  if (!e) return '';
+  if (e.cls === 'turn' || e.cls === 'phase') return String(e.parts[0]);
+  let h = e.parts.map(p => partHTML(p, e)).join('');
+  if (e.tg && e.tg.length) h += ' → ' + listHTML(e.tg);
+  return h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}

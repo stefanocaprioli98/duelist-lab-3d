@@ -63,6 +63,7 @@ let begunFor = null;
 export function begin(duel) {
   clearAll();
   D = duel; me = D.me; begunFor = duel; handCodes = '';
+  shownPhase = { turn: D.turn, phase: D.phase, mine: D.tp === D.me };   // (replay: dopo un salto si riparte dal turno giusto)
   S.buildTable(D.cfg.rules !== 'edison');
   lpShown = D.lp.slice();
   for (const p of [0, 1]) for (const loc of [L.DECK, L.EXTRA, L.GRAVE, L.REMOVED]) {
