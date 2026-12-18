@@ -469,14 +469,14 @@ async function doChain(f) {
     await S.tween(0.5, k => { h.glow.material.opacity = (0.55 + 0.6 * Math.sin(k * Math.PI)) * h.dim; });
     return;
   }
-  // dalla mano, dal Cimitero, ecc.: la carta appare sopra il campo di chi la attiva
+  // dalla mano, dal Cimitero, ecc. (es. Ash Blossom): la carta appare sopra il campo di chi la attiva, senza cerchio magico
+  // (il cerchio resta solo per le Magie/Trappole sul terreno)
   const card = S.makeCard(faceTex(f.code));
   card.position.set(0, 1.3, s * 1.1);
   card.rotation.set(1.0, 0, 0);
   card.scale.setScalar(1.5);
   S.setOpacity(card, 0);
   S.get().scene.add(card);
-  S.magicCircle(0, s * 1.1, tint, 1.6);
   await S.tween(0.25, k => { S.setOpacity(card, k); card.position.y = 1.0 + 0.3 * S.easeOut(k); });
   S.burst(0, 1.3, s * 1.1, 50, tint, 1.6, 1);
   await S.wait(0.55);
