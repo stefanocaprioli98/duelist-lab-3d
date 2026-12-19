@@ -600,7 +600,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .db-star{position:absolute;top:2px;right:2px;font-style:normal;font-size:13px;color:#ffd65a;text-shadow:0 0 4px #000,0 0 8px rgba(255,200,80,.8)}
 .dcard.on img{outline:3px solid #ffd65a;outline-offset:1px}
 .db-grid.big .dcard{display:flex;flex-direction:column;gap:3px}.db-grid.big .dcard span{font-size:10px;line-height:1.15;color:var(--muted,#aab);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
-.db-edited{color:var(--eff)!important}.db-labinfo{font-size:13px}
+.db-labinfo{font-size:13px}
 /* tieni premuto una carta del deck: vibra e compare il "−" rosso */
 @keyframes dbjig{0%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}100%{transform:rotate(-1.6deg)}}
 .dcard.jig{animation:dbjig .26s ease-in-out infinite;z-index:2}

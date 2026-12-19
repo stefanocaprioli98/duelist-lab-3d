@@ -203,7 +203,7 @@ function renderDeckList() {
   const lab = K.labDecks();
   const row = d => `<button class="db-deck" data-id="${esc(d.id)}">
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
-      <span class="db-dtext"><b>${esc(d.name)}</b>${d.of ? '<small class="db-edited">✎ modificato da Duelist Lab</small>' : ''}<small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
+      <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
   // divisi per formato: prima Attuali, poi Edison (un gruppo vuoto non si mostra)
   const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
