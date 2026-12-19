@@ -684,6 +684,47 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   background:conic-gradient(from 160deg at 50% 0,transparent 0 6deg,rgba(150,255,245,.35) 8deg,transparent 11deg 17deg,rgba(150,230,255,.25) 19deg,transparent 22deg 27deg,rgba(150,255,245,.3) 29deg,transparent 32deg 38deg,rgba(170,200,255,.22) 40deg,transparent 43deg);
   -webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%);animation:rays 9s ease-in-out infinite alternate}
 @keyframes rays{to{transform:rotate(4deg) scaleX(1.1);opacity:.75}}
+
+/* ---- temi scuri con glow: fondo quasi nero, poca aurora, una sola luce forte che pulsa ---- */
+/* Ombra: nero assoluto, anello di luce viola al neon che respira, polvere viola */
+[data-theme=ombra]{--bg:#000;--acc:#c08bff;--line:rgba(180,120,255,.26);--panel:rgba(10,4,18,.94);--h-bg:#000000;--h-a1:#5b1fb3;--h-a2:#1a0a3a;--h-a3:#8a2be2;--h-grid:170,110,255;
+  --h-p1:#4a12a0;--h-p2:#8a2be2;--h-p3:#d18cff;--h-glow:170,90,255;--h-logo:linear-gradient(90deg,#efe0ff,#c08bff 30%,#8a2be2 55%,#efe0ff);
+  --h-duel:linear-gradient(120deg,#16052e,#4a12a0 30%,#a24dff 55%,#e4c2ff 70%,#4a12a0);--h-duelglow:170,80,255;--h-label:#a98ad6;--h-glass:rgba(10,4,20,.7);--h-glass2:rgba(12,5,24,.82);
+  --h-mode:dust;--h-fx:190 130 255,150 80 255,230 200 255,120 60 220}
+[data-theme=ombra] .home-bg::before{inset:0;margin:auto;width:min(78vmin,620px);height:min(78vmin,620px);top:-18%;border-radius:50%;
+  border:2px solid rgba(200,150,255,.55);box-shadow:0 0 40px 6px rgba(150,70,255,.55),inset 0 0 40px 6px rgba(150,70,255,.35),0 0 140px 30px rgba(110,40,220,.25);animation:ring 4.5s ease-in-out infinite alternate}
+[data-theme=ombra] .home-bg::after{background:radial-gradient(60% 45% at 50% 32%,rgba(120,50,230,.16),transparent 70%)}
+@keyframes ring{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.02)}}
+
+/* Eclissi: sole nero con la corona dorata che brilla, scintille d'oro */
+[data-theme=eclissi]{--bg:#030201;--acc:#ffc861;--line:rgba(255,190,90,.25);--panel:rgba(14,9,4,.94);--h-bg:#020100;--h-a1:#7a3d00;--h-a2:#2a1300;--h-a3:#b35c00;--h-grid:255,180,80;
+  --h-p1:#8a4a00;--h-p2:#e08a00;--h-p3:#ffd27a;--h-glow:255,170,60;--h-logo:linear-gradient(90deg,#fff4d6,#ffc861 30%,#ff8a1a 55%,#fff4d6);
+  --h-duel:linear-gradient(120deg,#1e0c00,#8a4a00 25%,#ff9a1a 50%,#ffe7a8 62%,#8a4a00 85%);--h-duelglow:255,150,40;--h-label:#d9b27a;--h-glass:rgba(16,9,2,.72);--h-glass2:rgba(18,10,3,.84);
+  --h-mode:sparks;--h-fx:255 200 110,255 160 50,255 235 180,255 120 30}
+[data-theme=eclissi] .home-bg::before{inset:auto 0 15% 0;margin:auto;width:min(46vmin,330px);height:min(46vmin,330px);border-radius:50%;background:#000;
+  box-shadow:0 0 0 2px rgba(255,236,190,.85),0 0 22px 6px rgba(255,200,90,.9),0 0 70px 22px rgba(255,140,20,.55),0 0 180px 60px rgba(255,100,0,.25);animation:corona 5s ease-in-out infinite alternate}
+[data-theme=eclissi] .home-bg::after{background:radial-gradient(70% 40% at 50% 80%,rgba(255,140,20,.12),transparent 70%)}
+@keyframes corona{to{box-shadow:0 0 0 2px rgba(255,240,200,.95),0 0 30px 9px rgba(255,210,110,.95),0 0 95px 30px rgba(255,150,30,.6),0 0 220px 80px rgba(255,100,0,.3)}}
+
+/* Cremisi: nero con una linea di luce rossa all'orizzonte e nebbia rossa in basso, braci */
+[data-theme=cremisi]{--bg:#030000;--acc:#ff4d5e;--line:rgba(255,70,90,.26);--panel:rgba(16,3,5,.94);--h-bg:#020000;--h-a1:#7a0010;--h-a2:#1e0006;--h-a3:#a8001c;--h-grid:255,60,80;
+  --h-p1:#6e000f;--h-p2:#d1001f;--h-p3:#ff5c6c;--h-glow:255,40,70;--h-logo:linear-gradient(90deg,#ffe0e3,#ff4d5e 35%,#b3001a 60%,#ffe0e3);
+  --h-duel:linear-gradient(120deg,#1a0004,#6e000f 25%,#e0102a 50%,#ff9aa4 62%,#6e000f 85%);--h-duelglow:255,30,60;--h-label:#d68a92;--h-glass:rgba(18,2,4,.72);--h-glass2:rgba(20,3,5,.84);
+  --h-mode:embers;--h-fx:255 60 70,255 110 90,200 20 40,255 170 150}
+[data-theme=cremisi] .home-bg::before{inset:auto 0 30% 0;height:2px;background:linear-gradient(90deg,transparent,#ff3a4f 20%,#ffd0d5 50%,#ff3a4f 80%,transparent);
+  box-shadow:0 0 18px 4px rgba(255,40,70,.8),0 0 80px 20px rgba(255,0,40,.35);animation:redline 3.5s ease-in-out infinite alternate}
+[data-theme=cremisi] .home-bg::after{top:auto;height:45%;background:radial-gradient(110% 80% at 50% 110%,rgba(200,0,30,.32),transparent 70%)}
+@keyframes redline{from{opacity:.6}to{opacity:1}}
+
+/* Spettro: nero verdastro, lucciole fantasma e una nebbia verde acido che sale */
+[data-theme=spettro]{--bg:#000302;--acc:#5dffb0;--line:rgba(90,255,170,.24);--panel:rgba(2,12,8,.94);--h-bg:#000201;--h-a1:#00663f;--h-a2:#001a10;--h-a3:#2b5e00;--h-grid:90,255,170;
+  --h-p1:#005c38;--h-p2:#00c272;--h-p3:#b6ff5a;--h-glow:60,255,150;--h-logo:linear-gradient(90deg,#e0fff0,#5dffb0 30%,#b6ff5a 55%,#e0fff0);
+  --h-duel:linear-gradient(120deg,#001a10,#005c38 25%,#00e083 50%,#d4ffa8 62%,#005c38 85%);--h-duelglow:40,255,140;--h-label:#86c9a6;--h-glass:rgba(2,14,9,.72);--h-glass2:rgba(3,16,10,.84);
+  --h-mode:fireflies;--h-fx:120 255 170,180 255 110,90 255 200,220 255 180}
+[data-theme=spettro] .home-bg::before{top:auto;height:60%;background:radial-gradient(90% 60% at 30% 100%,rgba(0,255,140,.2),transparent 70%),radial-gradient(70% 50% at 80% 100%,rgba(150,255,60,.14),transparent 70%);animation:mist 7s ease-in-out infinite alternate}
+@keyframes mist{to{transform:translateY(-6%) scaleX(1.08);opacity:.7}}
+/* nei temi scuri l'aurora colorata si vede appena: il buio resta buio */
+[data-theme=ombra] .home-bg .aur,[data-theme=eclissi] .home-bg .aur,[data-theme=cremisi] .home-bg .aur,[data-theme=spettro] .home-bg .aur{opacity:.16}
 @media (prefers-reduced-motion:reduce){.home-bg::before,.home-bg::after{animation:none!important}}
 
 /* scelta del tema */
@@ -702,6 +743,10 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .themes [data-v=sakura] i{background:conic-gradient(#e0307e,#ffc2e0,#9b6bff,#ffe3b0,#e0307e)}
 .themes [data-v=cyber] i{background:conic-gradient(#ff2fd0,#ffe14d,#00e5ff,#8a3bff,#ff2fd0)}
 .themes [data-v=abisso] i{background:conic-gradient(#0077b6,#00d1b8,#a998ff,#5ff2e0,#0077b6)}
+.themes [data-v=ombra] i{background:radial-gradient(circle,#000 42%,transparent 44%),conic-gradient(#4a12a0,#d18cff,#8a2be2,#16052e,#4a12a0);box-shadow:0 0 12px rgba(170,90,255,.8),inset 0 0 0 2px rgba(255,255,255,.2)}
+.themes [data-v=eclissi] i{background:radial-gradient(circle,#000 46%,#ffe7a8 49%,#ff9a1a 58%,#3a1a00 75%);box-shadow:0 0 14px rgba(255,170,40,.85),inset 0 0 0 2px rgba(255,255,255,.15)}
+.themes [data-v=cremisi] i{background:radial-gradient(circle,#000 40%,transparent 42%),conic-gradient(#6e000f,#ff5c6c,#1a0004,#d1001f,#6e000f);box-shadow:0 0 12px rgba(255,40,70,.8),inset 0 0 0 2px rgba(255,255,255,.18)}
+.themes [data-v=spettro] i{background:radial-gradient(circle,#000 40%,transparent 42%),conic-gradient(#005c38,#b6ff5a,#001a10,#00e083,#005c38);box-shadow:0 0 12px rgba(60,255,150,.75),inset 0 0 0 2px rgba(255,255,255,.18)}
 @media (prefers-reduced-motion:reduce){.themes button i{animation:none}}
 /* modalità Sperimentale: casella "👁 Carte CPU" in alto a destra */
 .oppeye{position:absolute;left:8px;top:calc(58px + var(--safe-t));z-index:4;pointer-events:auto;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;border-radius:999px;

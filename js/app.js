@@ -165,7 +165,7 @@ document.querySelector('#menu .tabbar').addEventListener('click', e => { const b
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'inferno', 'smeraldo', 'faraone', 'ghiaccio', 'sakura', 'cyber', 'abisso'];
+const THEMES = ['notte', 'inferno', 'smeraldo', 'faraone', 'ghiaccio', 'sakura', 'cyber', 'abisso', 'ombra', 'eclissi', 'cremisi', 'spettro'];
 function applyTheme() {
   const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : 'notte';
   document.documentElement.dataset.theme = t;
