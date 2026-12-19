@@ -205,11 +205,14 @@ function renderDeckList() {
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
+  // divisi per formato: prima Attuali, poi Edison (un gruppo vuoto non si mostra)
+  const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
+    .map(([r, l]) => `<div class="db-fmt-h"><span class="fmt f-${r}">${RULES[r]}</span><small class="muted">${l.length} deck</small></div><div class="db-list">${l.map(row).join('')}</div>`).join('');
   body.innerHTML = `
     <div class="db-sec-h"><h2>I miei deck</h2><span class="muted small">${mine.length}</span></div>
     <div class="row db-new"><button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button></div>
-    <div class="db-list">${mine.length ? mine.map(row).join('') : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}</div>
-    ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">solo lettura · ${lab.length}</span></div><div class="db-list">${lab.map(row).join('')}</div>` : ''}
+    ${mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
+    ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">solo lettura · ${lab.length}</span></div>${byFmt(lab)}` : ''}
     <div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`;
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');

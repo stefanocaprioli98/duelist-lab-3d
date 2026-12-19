@@ -586,3 +586,4 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .acc-row{text-align:left;padding-left:14px}
 #menu.home .small-btn{margin-top:0}
 #menu.home .seg[data-opt=mode] button{white-space:nowrap;font-size:12px;padding:0 4px}
+.db-fmt-h{display:flex;align-items:center;gap:8px;margin:12px 0 6px}.db-fmt-h .fmt{font-size:12px;padding:3px 10px}
