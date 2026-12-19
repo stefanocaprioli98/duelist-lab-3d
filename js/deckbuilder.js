@@ -262,8 +262,11 @@ function renderDeck() {
   const all = [...S.main, ...S.extra, ...S.side];
   const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;
   const iss = issues(d);
+  let starred = 0;   // la stella della copertina va su una copia sola
+  const cov = d.cover ? `<img src="${IMG_C(d.cover)}" alt="" onerror="this.remove()">` : '';
   body.innerHTML = `<div class="db-dhead">
       <button class="btn ghost" data-a="list">← Deck</button>
+      ${mine ? `<button class="db-cov" data-a="cover" title="Cambia la copertina" aria-label="Cambia la copertina">${cov}<i>🖼</i></button>` : `<span class="db-cov">${cov}</span>`}
       ${mine ? `<input class="field db-name" value="${esc(d.name)}" maxlength="60" aria-label="Nome del deck">` : `<h2>${esc(d.name)}</h2>`}
     </div>
     <div class="db-tools">
@@ -279,7 +282,7 @@ function renderDeck() {
         <div class="db-sec-h"><b>${label}</b><span class="dcount${st}">${n}<small> / ${s === 'main' ? '40–60' : max}</small></span><span class="sp"></span>
           ${mine ? `<button class="zadd" data-add="${s}" aria-label="Aggiungi carte al ${label}">＋</button>` : ''}</div>
         ${s === 'main' && n ? `<p class="small muted">${nK('monster')} mostri · ${nK('spell')} magie · ${nK('trap')} trappole</p>` : ''}
-        <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}</button>`).join('')
+        <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}${id === +d.cover && !starred++ ? '<i class="db-star" title="Copertina">★</i>' : ''}</button>`).join('')
           : `<p class="muted small">${mine ? 'Tocca ＋ per aggiungere carte.' : 'Vuoto.'}</p>`}</div></div>`;
     }).join('')}`;
   const nm = body.querySelector('.db-name');
@@ -295,6 +298,7 @@ function renderDeck() {
     else if (a.dataset.a === 'copy') copyDeck(x);
     else if (a.dataset.a === 'fmt') { x.rules = x.rules === 'edison' ? 'modern' : 'edison'; K.saveMyDeck(x); toast(`Formato: ${RULES[x.rules]}`); renderDeck(); }
     else if (a.dataset.a === 'more') moreMenu(x);
+    else if (a.dataset.a === 'cover') coverPicker();
   };
   if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') renderDeck(); }).catch(() => {});
 }
@@ -303,15 +307,32 @@ function copyDeck(d) {
   const x = K.saveMyDeck({ id: K.newDeckId(), name: d.name + ' (copia)', rules: d.rules, main: S.main, extra: S.extra, side: S.side, cover: d.cover, names: d.names, versions: d.versions });
   cur = x.id; renderDeck(); toast('Copia creata: ora puoi modificarla');
 }
+/* ---------- copertina: la carta che fa da immagine del deck (menu, elenco dei deck) ---------- */
+function setCover(id) {
+  const d = deckById(cur); if (!d || !K.isMine(d)) return;
+  d.cover = id; K.saveMyDeck(d);
+  toast(`Copertina: ${nameOf(id)}`);
+  renderDeck();
+}
+function coverPicker() {
+  const d = deckById(cur); if (!d) return;
+  const S = K.sections(d), ids = sortIds([...new Set([...S.main, ...S.extra, ...S.side])]);
+  if (!ids.length) return toast('Aggiungi prima qualche carta al deck');
+  const s = openSheet(`<h2 class="q">Scegli la copertina</h2><p class="small muted">Tocca la carta che vuoi come immagine del deck.</p>
+    <div class="db-grid big">${ids.map(id => `<button class="dcard${id === +d.cover ? ' on' : ''}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="" loading="lazy"><span>${esc(nameOf(id))}</span></button>`).join('')}</div>`, { tall: true });
+  s.querySelector('.db-grid').onclick = e => { const c = e.target.closest('[data-c]'); if (c) { closeSheet(); setCover(+c.dataset.c); } };
+}
 function moreMenu(d) {
   const mine = K.isMine(d);
   const s = openSheet(`<h2 class="q">${esc(d.name)}</h2><div class="list">
     <button class="opt" data-m="copy">✎ <span><b>Fai una copia</b><small>Un nuovo deck tuo, uguale a questo</small></span></button>
     <button class="opt" data-m="ydk">📄 <span><b>Esporta .ydk</b><small>Per EDOPro, YGOPRODeck e altri simulatori</small></span></button>
+    ${mine ? '<button class="opt" data-m="cover">🖼 <span><b>Cambia copertina</b><small>Scegli la carta che fa da immagine del deck</small></span></button>' : ''}
     ${mine ? '<button class="opt" data-m="del">🗑 <span><b>Elimina il deck</b><small>Anche dagli altri dispositivi collegati all\'account</small></span></button>' : ''}</div>`);
   s.querySelector('.list').onclick = e => {
     const b = e.target.closest('[data-m]'); if (!b) return;
     if (b.dataset.m === 'copy') { closeSheet(); copyDeck(d); }
+    else if (b.dataset.m === 'cover') coverPicker();
     else if (b.dataset.m === 'ydk') exportYdk(d);
     else if (b.dataset.m === 'del' && confirm(`Eliminare "${d.name}"?`)) { K.removeYdk(d.id); closeSheet(); cur = null; renderDeckList(); toast('Deck eliminato'); }
   };
@@ -391,6 +412,7 @@ function deckCard(s, id) {
     const list = [
       { label: '−1', run: () => { change(S2 => { S2[s].splice(S2[s].indexOf(id), 1); return `−1 ${nameOf(id)}`; }); return n > 1 ? 'stay' : ''; } },
       { label: '+1', primary: true, off: tot >= lim, run: () => { change(S2 => { S2[s].push(id); return `+1 ${nameOf(id)}`; }); return 'stay'; } },
+      { label: +deckById(cur).cover === id ? '★ Copertina' : '🖼 Copertina', off: +deckById(cur).cover === id, run: () => { setCover(id); return 'stay'; } },
       { label: to === 'side' ? '→ Side' : to === 'extra' ? '→ Extra' : '→ Main', run: () => { change(S2 => { S2[s].splice(S2[s].indexOf(id), 1); S2[to].push(id); return `${nameOf(id)} → ${to === 'side' ? 'Side' : to === 'extra' ? 'Extra' : 'Main'} Deck`; }); return n > 1 ? 'stay' : ''; } }
     ];
     list.redraw = acts;

@@ -174,12 +174,13 @@ export function sections(d) {
   const n = (d.counts && d.counts[0]) ?? d.cards.length;
   return { main: d.cards.slice(0, n), extra: d.cards.slice(n), side: [] };
 }
-/* salva (o aggiunge) uno dei tuoi deck: ricalcola le carte per il motore, i conteggi e l'immagine */
+/* salva (o aggiunge) uno dei tuoi deck: ricalcola le carte per il motore, i conteggi e l'immagine
+   (la copertina scelta resta finché la carta è nel deck, anche nel Side) */
 export function saveMyDeck(d) {
   const { main, extra, side } = sections(d);
   const all = [...main, ...extra];
   const out = Object.assign({}, d, { src: 'ydk', main, extra, side, cards: all, counts: [main.length, extra.length, side.length],
-    cover: all.includes(+d.cover) ? +d.cover : (main[0] || extra[0] || 0), updated: Date.now(), names: d.names || {}, versions: d.versions || null });
+    cover: [...all, ...side].includes(+d.cover) ? +d.cover : (main[0] || extra[0] || side[0] || 0), updated: Date.now(), names: d.names || {}, versions: d.versions || null });
   const list = ydkDecks(), i = list.findIndex(x => x.id === out.id);
   if (i >= 0) list[i] = out; else list.unshift(out);
   if (!writeJSON(KEY.deckYdk, list)) throw new Error('Spazio del browser esaurito');
