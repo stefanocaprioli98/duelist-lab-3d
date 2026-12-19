@@ -1092,7 +1092,9 @@ function hand(st) {
 export function layoutHand() {
   const el = $('hand'), cards = [...el.querySelectorAll('.hcard')], n = cards.length;
   const W = el.clientWidth || 360;
-  const cw = Math.max(58, Math.min(86, W / 5.1));
+  // PC (schermo largo e orizzontale): carte in mano più grandi, in proporzione all'altezza dello schermo
+  const wide = innerWidth >= 900 && innerWidth > innerHeight * 1.2;
+  const cw = Math.max(58, Math.min(wide ? Math.min(150, innerHeight * 0.15) : 86, W / 5.1));
   const rot = Math.min(4, 22 / Math.max(1, n));
   // la rotazione attorno a un punto sotto la carta (transform-origin 50% 220%) spinge le carte esterne verso fuori
   const tilt = (n - 1) / 2 * rot * Math.PI / 180, drift = Math.sin(tilt) * cw * 1.46 * 1.7;

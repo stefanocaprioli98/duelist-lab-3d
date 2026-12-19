@@ -124,6 +124,8 @@ FIT_PTS.push(new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, 
 const tmpV = new THREE.Vector3();
 function fit(w, h) {
   const top = pad.top + 4, bot = h - pad.bottom - 4;
+  // PC (schermo largo): il tavolo non riempie tutta la larghezza, resta un po' di respiro ai lati
+  const mx = w >= 900 && w > h * 1.2 ? Math.max(4, w * 0.12) : 4;
   if (bot - top < 120) return;
   let best = null;
   for (let d = 6; d <= 34 && !best; d += 0.2) {
@@ -137,7 +139,7 @@ function fit(w, h) {
         const px = (tmpV.x + 1) / 2 * w, py = (1 - tmpV.y) / 2 * h;
         x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
       }
-      if (x0 >= 4 && x1 <= w - 4 && y0 >= top && y1 <= bot) {
+      if (x0 >= mx && x1 <= w - mx && y0 >= top && y1 <= bot) {
         const slack = Math.abs((y0 - top) - (bot - y1));
         if (!best || slack < best.slack) best = { d, tz, slack };
       }

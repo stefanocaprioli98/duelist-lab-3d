@@ -730,3 +730,24 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   .hpage[data-page=deck]>*{max-width:900px}
 }
 .hpage>button{display:block;width:100%}   /* tasti a tutta larghezza nella colonna (su PC i tasti in linea restavano a sinistra) */
+
+/* ---------- duello su PC (schermo largo e orizzontale): interfaccia più grande ---------- */
+@media (min-width:900px) and (min-aspect-ratio:6/5){
+  #top{padding:calc(10px + var(--safe-t)) 16px 6px}
+  .lp{padding:5px 16px;min-width:130px;border-radius:14px}
+  .lp span{font-size:14px}
+  .lp b{font-size:34px}
+  .lp.me{left:16px}
+  #phase b{font-size:17px}
+  #phase small{font-size:14px}
+  .pills{gap:5px}
+  .pills i{font-size:14px;padding:6px 9px;border-radius:7px}
+  #ohand{height:66px}
+  #ohand .oc{width:42px;transform:translateX(calc(-50% + var(--o) * 28px)) rotate(calc(var(--o) * -3deg))}
+  .tools{right:16px;top:calc(80px + var(--safe-t));gap:10px}
+  .ico{width:48px;height:48px;font-size:21px}
+  #bar{min-height:46px;gap:10px}
+  #bar .hint{font-size:15px}
+  #bar .btn{min-height:46px;padding:4px 22px;font-size:17px}
+  .oppeye{top:calc(84px + var(--safe-t));left:16px;font-size:13px;padding:5px 12px 5px 8px}
+}
