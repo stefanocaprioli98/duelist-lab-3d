@@ -101,8 +101,8 @@ export function openCard(k) {
   const { p, loc, c } = M.cardAt(k);
   if (!M.exists(c)) { const lock = M.zoneLock(p, loc, +k.split('|')[2]); if (lock) toast(lock); return; }
   const acts = M.actionMap().get(k) || [];
-  // modalità Sperimentale con "👁 Mano CPU" acceso: le carte in mano alla CPU si possono leggere
-  const peekOpp = loc === L.HAND && c.code && D.cfg && D.cfg.sandbox && document.querySelector('#oppeye input')?.checked;
+  // modalità Sperimentale con "👁 Carte CPU" acceso: mano e carte coperte della CPU si possono leggere
+  const peekOpp = c.code && D.cfg && D.cfg.sandbox && document.querySelector('#oppeye input')?.checked;
   if (p !== D.me && !c.isPublic && !peekOpp && ((c.position & 0xA) || loc === L.HAND || !c.code) && !acts.length) return toast('Carta coperta: non puoi vederla');
   const where = (M.LOC_NAME[loc] || '') + (p !== D.me ? ' (avversario)' : '') + ((loc === L.MZONE || loc === L.SZONE) && (c.position & 0xA) ? ' · coperta' : '');
   showCard(c.code, c, where, acts);

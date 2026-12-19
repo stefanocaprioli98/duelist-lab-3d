@@ -170,8 +170,10 @@ function posOf(key) {
 /* rotazione della carta per la posizione: Difesa di lato, coperta capovolta */
 function rotFor(p, pos, loc = L.MZONE) {
   const s = side(p), def = loc === L.MZONE && (pos & 0xC);
-  return { y: (s < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), z: pos & 0xA ? Math.PI : 0 };
+  return { y: (s < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), z: (pos & 0xA) && !peekSide(p) ? Math.PI : 0 };
 }
+/* modalità Sperimentale con "👁 Carte CPU": le carte coperte della CPU si vedono a faccia in su (senza ologramma) */
+const peekSide = p => oppReveal && p !== me && !!(M.getDuel()?.cfg?.sandbox);
 
 /* ---------- zone del campo ---------- */
 function makeSlot(key, c) {
@@ -919,9 +921,18 @@ function lockUI() {
 }
 
 /* mano dell'avversario: dorsi piccoli a ventaglio, le carte rivelate scoperte (si toccano per leggerle) */
-/* modalità Sperimentale: interruttore "👁 Mano CPU" in alto per vedere scoperta la mano dell'avversario */
+/* modalità Sperimentale: interruttore "👁 Carte CPU" in alto: mano e carte coperte dell'avversario scoperte */
 let oppReveal = false;
-export function setOppReveal(on) { oppReveal = !!on; oppSig = ''; const D = M.getDuel(); if (D && D.state) render(); }
+export function setOppReveal(on) {
+  oppReveal = !!on; oppSig = '';
+  const D = M.getDuel(); if (!D || !D.state) return;
+  // le carte coperte della CPU già sul campo si girano (o si rigirano) subito
+  for (const o of shown.values()) if (o.p !== me && (o.pos & 0xA)) {
+    const r = rotFor(o.p, o.pos, o.loc), z0 = o.card.rotation.z;
+    S.tween(0.35, k => { const e = S.easeIO(k); o.card.rotation.z = z0 + (r.z - z0) * e; o.card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.2; });
+  }
+  render();
+}
 function oppHandUI(list) {
   const D = M.getDuel(), sb = !!(D && D.cfg && D.cfg.sandbox), show = sb && oppReveal;
   const eye = $('oppeye'); if (eye && eye.hidden === sb) eye.hidden = !sb;
