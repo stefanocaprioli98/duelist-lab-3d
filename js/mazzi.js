@@ -206,9 +206,21 @@ export const SRC_LABEL = { sample: 'Prova', device: 'Duelist Lab su questo dispo
 /* deck di Duelist Lab modificati qui: la versione modificata è un deck tuo con "of" = id dell'originale.
    L'originale (in Duelist Lab) non si tocca mai: qui viene solo nascosto e sostituito dalla tua versione. */
 export const isLab = d => d && (d.src === 'device' || d.src === 'account');
-const editedIds = () => new Set(ydkDecks().map(d => d.of).filter(Boolean));
-export function labDecks() { const ed = editedIds(); return [...deviceDecks(), ...accountDecks()].filter(d => !ed.has(d.id)); }
-export function labOriginal(id) { return [...deviceDecks(), ...accountDecks()].find(d => d.id === id) || null; }
+/* lo stesso deck di Duelist Lab può arrivare sia da questo dispositivo ("device:123") sia dall'account ("account:123"):
+   è lo stesso deck, conta il numero dopo i due punti */
+const rawId = id => String(id || '').replace(/^(device|account):/, '');
+const editedIds = () => new Set(ydkDecks().map(d => d.of).filter(Boolean).map(rawId));
+const sameCards = (a, b) => ['main', 'extra', 'side'].every(s => (a[s] || []).slice().sort().join() === (b[s] || []).slice().sort().join());
+export function labDecks() {
+  const ed = editedIds(), seen = new Set(), mine = myDecks().filter(d => !d.of);
+  return [...accountDecks(), ...deviceDecks()].filter(d => {
+    const r = rawId(d.id);
+    if (ed.has(r) || seen.has(r)) return false;                                   // modificato qui, eliminato qui, o già in elenco
+    seen.add(r);
+    return !mine.some(m => m.name === d.name && sameCards(m, d));                 // un tuo deck identico (stesso nome e carte): basta quello
+  });
+}
+export function labOriginal(id) { const r = rawId(id); return [...accountDecks(), ...deviceDecks()].find(d => rawId(d.id) === r) || null; }
 export function editLab(d) {
   const old = ydkDecks().find(x => x.of === d.id); if (old) return old;
   const S = sections(d);
@@ -228,7 +240,7 @@ export const fallbackDeck = () => allDecks()[0] || SAMPLE;   // deck di riserva:
 export function allDecks() { return [...(sampleHidden() ? [] : [SAMPLE]), ...labDecks(), ...myDecks()]; }
 export function findDeck(id) {   // un deck di Duelist Lab modificato porta alla tua versione (anche per il deck scelto nel menu)
   const all = allDecks();
-  return all.find(d => d.id === id) || all.find(d => d.of && d.of === id) || (id === SAMPLE.id && fallbackDeck() === SAMPLE ? SAMPLE : null);   // il deck di prova nascosto vale solo se non c'è nient'altro
+  return all.find(d => d.id === id) || all.find(d => d.of && rawId(d.of) === rawId(id)) || all.find(d => isLab(d) && rawId(d.id) === rawId(id)) || (id === SAMPLE.id && fallbackDeck() === SAMPLE ? SAMPLE : null);   // il deck di prova nascosto vale solo se non c'è nient'altro
 }
 export function lastPick() { return readJSON(KEY.deckPick, {}); }
 export function savePick(p) { if (JSON.stringify(p) !== JSON.stringify(lastPick())) writeJSON(KEY.deckPick, p); }   // solo se cambia (conta come modifica per l'account)

@@ -33,7 +33,7 @@ function sparks(menu, cv) {
   const g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, last = 0, mode = '';
   const P = [], S = [];
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  const size = () => { W = cv.clientWidth; H = cv.clientHeight; dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.5e6 / Math.max(1, W * H)))); cv.width = W * dpr; cv.height = H * dpr; };   // schermi grandi: al massimo ~2,5 milioni di pixel (sono bagliori sfumati, non serve di più)
   new ResizeObserver(size).observe(cv); size();
   const R = (a, b) => a + Math.random() * (b - a);
   const col = () => COLORS[Math.random() * COLORS.length | 0];

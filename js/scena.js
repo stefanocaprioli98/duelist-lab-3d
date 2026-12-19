@@ -57,9 +57,12 @@ export function setQuality(mode) {
 export const qualityInfo = () => ({ mode: qMode, level: qLevel, pixelRatio: R ? R.getPixelRatio() : 0 });
 function applyQuality() {
   if (!R) return;
-  R.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qLevel].pr));
   resize();
 }
+/* PC con schermo grande: al massimo ~3,7 milioni di pixel disegnati (come un 2560×1440), oltre non si vede la differenza
+   ma la scheda video fa molta più fatica; mai sotto 1 pixel per punto (verrebbe sfocato) */
+const MAX_PX = 3.7e6;
+const prFor = (w, h) => Math.max(1, Math.min(devicePixelRatio, QUALITY[qLevel].pr, Math.sqrt(MAX_PX / Math.max(1, w * h))));
 /* misura le immagini al secondo (solo in automatico, a pagina visibile): se restano basse scende di un livello, mai su.
    Si contano solo i momenti "vivi" (animazioni o tocchi): da fermo si disegna apposta a metà velocità e falserebbe la misura */
 function watchPerf(realDt) {
@@ -79,7 +82,7 @@ export const poke = () => { lastInput = performance.now(); };
 export function init(stageEl, canvasEl) {
   stage = stageEl; cv = canvasEl;
   R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qLevel].pr));
+  R.setPixelRatio(Math.min(devicePixelRatio, QUALITY[qLevel].pr));   // poi resize() applica anche il tetto di pixel
   for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, poke, { passive: true });
   ANISO = R.capabilities.getMaxAnisotropy();
   scene = new THREE.Scene();
@@ -106,6 +109,7 @@ export function setPad(top, bottom) { pad = { top, bottom }; resize(); }
 function resize() {
   if (!R) return;
   const w = stage.clientWidth, h = stage.clientHeight;
+  R.setPixelRatio(prFor(w, h));
   R.setSize(w, h, false);
   if (post) post.setSize();
   cam.aspect = w / h;
@@ -1479,7 +1483,15 @@ let keepAwake = false;
 export function setKeepAwake(on) { keepAwake = !!on; }   // registrazione: niente risparmio batteria (un'immagine sì e una no)
 export function canvas() { return R && R.domElement; }
 const clock = new THREE.Clock();
+const menuEl = document.getElementById('menu');
 function frame() {
+  // nel menu il campo 3D è coperto del tutto: non si disegna (prima si disegnava sotto, col bagliore, e rallentava il menu).
+  // Le animazioni in corso finiscono lo stesso, così nessuna resta a metà
+  if (menuEl && !menuEl.hidden) {
+    const d = Math.min(clock.getDelta(), 0.05) * speed; now += d;
+    for (let i = tw.length - 1; i >= 0; i--) { const t = tw[i], k = (now - t.t0) / t.dur; if (k < 0) continue; try { t.fn(Math.min(k, 1)); } catch (e) { console.error(e); } if (k >= 1) { tw.splice(i, 1); t.res(); } }
+    requestAnimationFrame(frame); return;
+  }
   // risparmio batteria: fermo da più di 3 secondi → un'immagine sì e una no
   idle = !keepAwake && tw.length === 0 && performance.now() - lastInput > 3000 && foc.b === 0;
   if (idle && (skipOdd = !skipOdd)) { requestAnimationFrame(frame); return; }

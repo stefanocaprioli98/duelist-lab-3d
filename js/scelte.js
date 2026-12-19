@@ -332,17 +332,21 @@ function askCards(req, onClose) {
     const b = e.target.closest('.tile');
     if (!b) return;
     const i = +b.dataset.i;
-    const toggle = () => {
+    const toggle = fromPeek => {
+      let added = false;
       if (chosen.has(i)) chosen.delete(i);
-      else { if (!isSum && chosen.size >= req.max) { if (req.max === 1) chosen.clear(); else return toast(`Puoi sceglierne al massimo ${req.max}`); } chosen.add(i); }
+      else { if (!isSum && chosen.size >= req.max) { if (req.max === 1) chosen.clear(); else return toast(`Puoi sceglierne al massimo ${req.max}`); } chosen.add(i); added = true; }
       draw();
+      // «Scegli questa» che completa la scelta (raggiunto il numero massimo): si conferma subito, senza ripassare da «Conferma»
+      if (fromPeek === true && added && !isSum && chosen.size === req.max && valid()) send();
     };
-    if (canPeek(list[i], b)) peek(list[i], chosen.has(i), toggle); else toggle();
+    if (canPeek(list[i], b)) peek(list[i], chosen.has(i), () => toggle(true)); else toggle();
   };
-  s.querySelector('[data-ok]').onclick = () => {
+  const send = () => {
     const idx = [...chosen].sort((a, b) => a - b);
     M.answer(req.type === 15 ? { type: 5, indicies: idx } : req.type === 20 ? { type: 12, indicies: idx } : { type: 14, indicies: idx });
   };
+  s.querySelector('[data-ok]').onclick = send;
   const c = s.querySelector('[data-cancel]');
   if (c) c.onclick = () => M.answer(req.type === 15 ? { type: 5, indicies: null } : { type: 12, indicies: null });
   draw();

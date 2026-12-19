@@ -30,8 +30,27 @@ export function initDecks(rulesCb) {
   $('decks').addEventListener('click', e => {
     const b = e.target.closest('[data-side]');
     if (b) chooser(b.dataset.side);
-    if (e.target.closest('#swap')) { pick = { mine: pick.opp, opp: pick.mine }; save(); draw(); onRules(pick.mine.rules); }
+    if (e.target.closest('#swap')) swapAnim(() => { pick = { mine: pick.opp, opp: pick.mine }; save(); draw(); onRules(pick.mine.rules); });
   });
+}
+/* ⇄ scambio dei deck con una piccola animazione: i due deck si incrociano ad arco (uno passa sopra, l'altro sotto)
+   e il tasto fa mezzo giro. Si usano le proprietà translate/scale/rotate, così non si tocca il "transform" dell'effetto 3D */
+function swapAnim(swap) {
+  const box = $('decks'), at = sel => box.querySelector(sel)?.getBoundingClientRect();
+  const was = { mine: at('.dk.mine'), opp: at('.dk.opp') };
+  swap();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !was.mine || !was.opp || !Element.prototype.animate) return;
+  const fly = (el, from, up) => {
+    const r = el.getBoundingClientRect(), dx = from.left - r.left, dy = from.top - r.top, lift = up ? -34 : 34;
+    el.animate([
+      { translate: `${dx}px ${dy}px`, scale: '1', zIndex: up ? 3 : 1 },
+      { translate: `${dx / 2}px ${dy / 2 + lift}px`, scale: up ? '1.08' : '.9', zIndex: up ? 3 : 1, offset: .5 },
+      { translate: '0 0', scale: '1', zIndex: up ? 3 : 1 }
+    ], { duration: 520, easing: 'cubic-bezier(.45,.05,.25,1)' });
+  };
+  fly(box.querySelector('.dk.mine'), was.opp, true);    // il deck che diventa tuo arriva da destra, passando sopra
+  fly(box.querySelector('.dk.opp'), was.mine, false);   // l'altro va a destra, passando sotto
+  box.querySelector('#swap')?.animate([{ rotate: '0deg', scale: '1' }, { rotate: '90deg', scale: '1.25', offset: .5 }, { rotate: '180deg', scale: '1' }], { duration: 520, easing: 'ease-in-out' });
 }
 function save() { K.savePick({ mine: pick.mine.id, opp: pick.opp.id }); }
 /* deck scelti arrivati dall'account (un altro dispositivo): si rileggono e si ridisegnano */

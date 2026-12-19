@@ -201,7 +201,7 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 /* schermate lunghe (menu con più opzioni, Modalità Sperimentale): si scorrono */
 .screen{overflow-y:auto;align-items:start;-webkit-overflow-scrolling:touch}
 .screen>.menu-box{margin-block:auto}
-details.more{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:4px 12px}
+details.more{margin:10px auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px}
 details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 0}
 .mopt p.small{margin:6px 0 0}
 
@@ -512,7 +512,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
    ============================================================ */
 #menu.home{display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--h-bg);place-items:stretch;align-items:stretch}
 .home-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.home-bg .aur{position:absolute;width:80vmax;height:80vmax;border-radius:50%;filter:blur(60px);opacity:.42;mix-blend-mode:screen;animation:aur 18s ease-in-out infinite alternate}
+.home-bg .aur{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.42;mix-blend-mode:screen;will-change:transform;animation:aur 18s ease-in-out infinite alternate}
 .aur.a1{left:-30vmax;top:-30vmax;background:radial-gradient(circle,var(--h-a1) 0,transparent 62%)}
 .aur.a2{right:-35vmax;top:5vh;background:radial-gradient(circle,var(--h-a2) 0,transparent 60%);animation-duration:23s;animation-delay:-6s}
 .aur.a3{left:-10vmax;bottom:-45vmax;background:radial-gradient(circle,var(--h-a3) 0,transparent 58%);opacity:.3;animation-duration:27s;animation-delay:-12s}
@@ -588,7 +588,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 /* sezione Deck dentro la sua scheda: niente riquadro in più */
 #menu.home .db-box{background:transparent;border:0;padding:0}
 #menu.home .db-head{position:sticky;top:-6px;margin:0 0 8px;padding:6px 0;background:linear-gradient(var(--h-bg) 70%,transparent);border:0;border-radius:0}
-#menu.home .db-deck,#menu.home .rp-item,#menu.home details.more,#menu.home .acc-row{background:var(--h-glass2);backdrop-filter:blur(8px)}
+#menu.home .db-deck,#menu.home .rp-item,#menu.home details.more,#menu.home .acc-row{background:var(--h-glass2)}   /* niente sfocatura dietro a ogni riga: con tante righe rallentava lo scorrimento */
 #menu.home .rp-item{animation:pgin .4s both;animation-delay:var(--d,0ms)}
 .acc-row{text-align:left;padding-left:14px}
 #menu.home .small-btn{margin-top:0}
