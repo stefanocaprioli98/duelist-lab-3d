@@ -851,9 +851,11 @@ async function banner(f) {
     : `<b>${esc(M.PHASE_BANNER[f.phase] || '')}</b><small>${f.mine ? 'Il tuo turno' : 'Avversario'}</small>`;
   document.querySelectorAll('#stage .banner').forEach(o => o.remove());   // mai due fasce sovrapposte
   document.getElementById('stage').appendChild(b);
-  setTimeout(() => b.remove(), f.turn ? 1400 : 1000);
+  // durata della fascia: segue «Velocità della CPU» (Lenta = si legge con calma ogni fase, Draw → Standby → Main…)
+  const hold = f.turn ? { slow: 1.3, normal: 1.0, fast: 0.75 }[D && D.cfg.speed] || 1.0 : { slow: 1.0, normal: 0.75, fast: 0.45 }[D && D.cfg.speed] || 0.75;
+  setTimeout(() => b.remove(), (hold + 0.55) * 1000 / AF());
   hud(f);
-  return S.wait(f.turn ? 0.75 : 0.45);
+  return S.wait(hold);
 }
 let shownPhase = { turn: 0, phase: 0, mine: true };
 function hud(f) {
