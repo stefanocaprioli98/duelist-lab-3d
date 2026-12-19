@@ -13,7 +13,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
-import { initHome } from './home.js';
+import { initHome, themeFx } from './home.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 
@@ -119,6 +119,7 @@ initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rul
 /* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
 C.init(changed => {
   if (changed.includes('settings')) {
+    applyTheme();
     const p = M.getSettings();
     for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
     choices.draw = M.manualDraw() ? 'manual' : 'auto'; choices.chain = M.chainMode();
@@ -159,6 +160,18 @@ export function showTab(t) {
 document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome();
+/* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
+const THEMES = ['notte', 'inferno', 'smeraldo', 'faraone', 'ghiaccio', 'sakura'];
+function applyTheme() {
+  const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : 'notte';
+  document.documentElement.dataset.theme = t;
+  $('themes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--h-bg').trim();
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
+  themeFx();
+}
+$('themes').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
+applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
 // tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.
 for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, e => e.preventDefault(), { passive: false });

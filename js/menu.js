@@ -61,7 +61,7 @@ function row(d, side) {
   return `<div class="dkrow${on ? ' on' : ''}">
     <button class="opt" data-id="${esc(d.id)}"><span class="dk-thumb">${d.cover ? `<img src="${art(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
     <span><b>${esc(d.name)}</b><small>${d.counts.join('-')} carte · ${SRC_SHORT[d.src] || ''}${on ? ' · scelto' : ''}</small></span></button>
-    ${d.src === 'ydk' ? `<button class="dk-del" data-del="${esc(d.id)}" aria-label="Elimina ${esc(d.name)}" title="Elimina">✕</button>` : ''}</div>`;
+    ${d.src !== 'ydk' || !d.hidden ? `<button class="dk-del" data-del="${esc(d.id)}" aria-label="Elimina ${esc(d.name)}" title="Elimina">✕</button>` : ''}</div>`;
 }
 /* da dove arriva il deck: scritto piccolo sotto il nome */
 const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispositivo)', account: 'account di Duelist Lab', ydk: 'i miei deck' };
@@ -85,7 +85,7 @@ function chooser(side) {
     const del = e.target.closest('[data-del]');
     if (del) {
       const d = K.findDeck(del.dataset.del);
-      if (d && confirm(`Eliminare "${d.name}" da Duelist Lab 3D?`)) { K.removeYdk(d.id); fixPicks(); chooser(side); }
+      if (d && confirm(`Eliminare "${d.name}" da Duelist Lab 3D?` + (d.src === 'ydk' && !d.of ? '' : '\nNel sito di Duelist Lab (se è un suo deck) resta.'))) { K.deleteDeck(d); fixPicks(); chooser(side); }
       return;
     }
     const o = e.target.closest('[data-id]');

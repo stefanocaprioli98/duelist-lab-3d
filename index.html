@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#060812">
+<script>/* tema scelto subito, prima che la pagina si disegni (niente lampo di colori sbagliati) */try{var t=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').theme;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DL 3D">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.15.11</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.16.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -42,6 +43,10 @@
       <div class="hpage" data-page="opts" hidden>
         <h2 class="hp-title">Impostazioni</h2>
         <button id="accrow" class="btn small-btn acc-row">👤 Account e salvataggio</button>
+        <div class="mopt"><span>Tema</span><div class="themes" id="themes">
+          <button data-v="notte"><i></i>Notte</button><button data-v="inferno"><i></i>Inferno</button><button data-v="smeraldo"><i></i>Smeraldo</button>
+          <button data-v="faraone"><i></i>Faraone</button><button data-v="ghiaccio"><i></i>Ghiaccio</button><button data-v="sakura"><i></i>Sakura</button>
+        </div></div>
         <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
         <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>

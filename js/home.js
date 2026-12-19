@@ -6,7 +6,13 @@
    Con «riduci movimento» attivo nel telefono gli effetti restano fermi.
    ============================================================ */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COLORS = [[124, 196, 255], [168, 124, 255], [255, 120, 180], [255, 210, 110]];
+let COLORS = [[124, 196, 255], [168, 124, 255], [255, 120, 180], [255, 210, 110]];
+/* colori delle scintille presi dal tema (variabile CSS --h-fx: "r g b,r g b,…") */
+export function themeFx() {
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--h-fx').trim();
+  const l = v ? v.split(',').map(t => t.trim().split(/\s+/).map(Number)).filter(c => c.length === 3 && c.every(n => n >= 0)) : [];
+  if (l.length) COLORS = l;
+}
 
 export function initHome() {
   const menu = document.getElementById('menu');
