@@ -443,3 +443,12 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #rpbar .rp-rec.on b{color:#ff4d6a;animation:recblink 1s steps(2) infinite}
 @keyframes recblink{50%{opacity:.25}}
 #rpbar{position:relative;z-index:2}   /* la mano a ventaglio non copre la barra del replay */
+
+/* account in alto a destra nella schermata iniziale */
+.accbtn{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;display:flex;align-items:center;gap:6px;max-width:58vw;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(10,14,30,.82);color:inherit;font:600 13px "Chakra Petch",sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
+#menu{padding-top:calc(58px + env(safe-area-inset-top))}   /* spazio per il pulsante dell'account */
+.accbtn.on{border-color:var(--acc)}
+.accbtn .acc-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
+.acc-card small{display:block;margin-top:2px}
+.acc-ic.big{font-size:28px}
