@@ -188,6 +188,34 @@ export function openBuilder(play) {
   refreshBan().then(ch => { if (ch) render(); });
 }
 export function closeBuilder() { closePeek(); closeSheet(); }
+
+/* ---------- PC: passando il mouse su una carta compare la carta grande accanto (solo mouse, non sul telefono) ---------- */
+const HOVER_OK = matchMedia('(hover:hover) and (pointer:fine)');
+let hov = null, hovCard = null;
+function hoverHide() { if (hov) hov.classList.remove('on'); hovCard = null; }
+function hoverShow(c) {
+  if (!hov) { hov = document.createElement('div'); hov.id = 'dbhover'; hov.innerHTML = '<img alt="">'; document.body.append(hov); }
+  hovCard = c;
+  const id = imgId(+c.dataset.c), img = hov.firstChild, small = c.querySelector('img')?.src || '';
+  if (img.dataset.id !== String(id)) { img.dataset.id = id; img.src = small; const big = new Image(); big.onload = () => { if (img.dataset.id === String(id)) img.src = big.src; }; big.src = IMG_L(id); }
+  // grandezza: il più grande possibile entro l'88% dell'altezza, massimo 420px di larghezza
+  const w = Math.min(420, innerHeight * 0.88 * 59 / 86), h = w * 86 / 59, r = c.getBoundingClientRect(), gap = 14;
+  let x = r.right + gap;
+  if (x + w > innerWidth - 8) x = r.left - gap - w;          // niente spazio a destra: va a sinistra
+  if (x < 8) x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  const y = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+  hov.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
+  hov.classList.add('on');
+}
+document.addEventListener('pointermove', e => {   // move (non over): dopo uno scroll ricompare appena muovi il mouse
+  if (!HOVER_OK.matches || e.pointerType !== 'mouse') return;
+  const c = e.target.closest?.('.dcard');
+  if (c && c.dataset.c && (c.closest('#dbx') || c.closest('#sheet'))) { if (c !== hovCard) hoverShow(c); }
+  else if (hovCard) hoverHide();
+});
+for (const ev of ['pointerdown', 'wheel', 'keydown']) document.addEventListener(ev, hoverHide, { passive: true, capture: true });
+document.addEventListener('scroll', hoverHide, { passive: true, capture: true });
+document.addEventListener('mouseleave', hoverHide);
 function render() {
   const el = $('dbx'); if (!el.firstChild) return;
   el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));

@@ -757,3 +757,8 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   #bar .btn{min-height:46px;padding:4px 22px;font-size:17px}
   .oppeye{top:calc(84px + var(--safe-t));left:16px;font-size:13px;padding:5px 12px 5px 8px}
 }
+
+/* PC: carta grande quando passi col mouse su una carta del deck building */
+#dbhover{position:fixed;z-index:30;pointer-events:none;opacity:0;transform:scale(.96);transition:opacity .12s,transform .12s;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
+#dbhover.on{opacity:1;transform:none}
+#dbhover img{display:block;width:100%;aspect-ratio:59/86;border-radius:10px;background:#141a36}
