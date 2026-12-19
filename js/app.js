@@ -158,6 +158,11 @@ export function showTab(t) {
 document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome();
+// niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
+// tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.
+for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,[contenteditable]')) e.preventDefault(); });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('canvas')) e.preventDefault(); }, { passive: false });
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
