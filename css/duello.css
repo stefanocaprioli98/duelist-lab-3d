@@ -601,3 +601,11 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .dcard.on img{outline:3px solid #ffd65a;outline-offset:1px}
 .db-grid.big .dcard{display:flex;flex-direction:column;gap:3px}.db-grid.big .dcard span{font-size:10px;line-height:1.15;color:var(--muted,#aab);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
 .db-edited{color:var(--eff)!important}.db-labinfo{font-size:13px}
+/* tieni premuto una carta del deck: vibra e compare il "−" rosso */
+@keyframes dbjig{0%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}100%{transform:rotate(-1.6deg)}}
+.dcard.jig{animation:dbjig .26s ease-in-out infinite;z-index:2}
+.dcard.jig img{box-shadow:0 0 0 2px rgba(255,93,115,.75),0 6px 16px rgba(0,0,0,.5)}
+.db-minus{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#ff3b4f;color:#fff;font:700 20px/24px Inter,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.55),0 0 0 2px #fff;z-index:3;cursor:pointer}
+.db-minus::after{content:"";position:absolute;inset:-10px}
+@media (prefers-reduced-motion:reduce){.dcard.jig{animation:none}}
+.db-grid .dcard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

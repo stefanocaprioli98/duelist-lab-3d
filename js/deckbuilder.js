@@ -291,11 +291,12 @@ function renderDeck() {
   if (nm) nm.onchange = () => { const x = own(); x.name = nm.value.trim() || x.name; K.saveMyDeck(x); toast('Nome salvato'); };
   body.onclick = e => {
     const a = e.target.closest('[data-a]'), add = e.target.closest('[data-add]'), c = e.target.closest('[data-c]');
+    if (jigTap(e)) return;   // tocco dopo la pressione lunga, sul "−" o per annullare
     if (c) return deckCard(c.dataset.s, +c.dataset.c);
     if (add) return addSheet(add.dataset.add);
     if (!a) return;
     const x = deckById(cur);
-    if (a.dataset.a === 'list') { cur = null; renderDeckList(); }
+    if (a.dataset.a === 'list') { cur = null; jig = null; renderDeckList(); }
     else if (a.dataset.a === 'play') { onPlay(x); closeBuilder(); toast(`Il tuo deck: ${x.name}`); }
     else if (a.dataset.a === 'copy') copyDeck(x);
     else if (a.dataset.a === 'orig') restoreOriginal(x);
@@ -303,8 +304,58 @@ function renderDeck() {
     else if (a.dataset.a === 'more') moreMenu(x);
     else if (a.dataset.a === 'cover') coverPicker();
   };
+  if (mine) holdToRemove(body); else jig = null;
+  jigShow();
   if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') renderDeck(); }).catch(() => {});
 }
+/* ---------- tieni premuto una carta: vibra e compare il "−" rosso per toglierla ----------
+   il "−" toglie una copia (se ne restano, la carta continua a vibrare); un tocco fuori dalla carta annulla */
+let jig = null, jigSkip = false;   // jig = { s, id } della carta che vibra; jigSkip = il prossimo tocco nel deck non apre niente
+const HOLD_MS = 450;
+function jigShow() {
+  const body = $('dbbody'); if (!body) return;
+  body.querySelectorAll('.dcard.jig').forEach(x => { x.classList.remove('jig'); x.querySelector('.db-minus')?.remove(); });
+  if (!jig) return;
+  const el = body.querySelector(`.db-sec .dcard[data-s="${jig.s}"][data-c="${jig.id}"]`);
+  if (!el) { jig = null; return; }
+  el.classList.add('jig');
+  el.insertAdjacentHTML('beforeend', `<i class="db-minus" role="button" aria-label="Togli una copia di ${esc(nameOf(jig.id))}">−</i>`);
+}
+function jigTap(e) {
+  if (jigSkip) { jigSkip = false; e.preventDefault(); return true; }
+  if (!jig) return false;
+  if (e.target.closest('.db-minus')) {
+    const { s, id } = jig;
+    change(S2 => { const i = S2[s].indexOf(id); if (i >= 0) S2[s].splice(i, 1); return `−1 ${nameOf(id)}`; });
+    return true;
+  }
+  return !!e.target.closest('.dcard.jig');   // tocco sulla carta che vibra: non apre la scheda
+}
+function holdToRemove(body) {
+  if (body.dataset.hold) return;   // i gestori restano su #dbbody anche quando il deck si ridisegna
+  body.dataset.hold = '1';
+  let t = 0, start = null;
+  const stop = () => { clearTimeout(t); t = 0; start = null; };
+  body.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.db-sec .dcard');
+    if (!c || !cur || !canEdit(deckById(cur)) || e.target.closest('.db-minus')) return;
+    start = { x: e.clientX, y: e.clientY };
+    t = setTimeout(() => {
+      t = 0; jig = { s: c.dataset.s, id: +c.dataset.c }; jigSkip = true; jigShow();
+      try { navigator.vibrate && navigator.vibrate(12); } catch {}
+    }, HOLD_MS);
+  });
+  body.addEventListener('pointermove', e => { if (t && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) body.addEventListener(ev, () => { if (t) stop(); });
+  // un tocco ovunque fuori dalla carta che vibra la ferma (come "annulla")
+  document.addEventListener('pointerdown', e => {
+    jigSkip = false;   // se dopo la pressione lunga il telefono non ha mandato il "click", non deve restare in sospeso
+    if (!jig || e.target.closest('.dcard.jig')) return;
+    jig = null; jigShow();
+    if (body.contains(e.target)) jigSkip = true;   // nel deck quel tocco serve solo ad annullare
+  }, true);
+}
+
 /* si può modificare: i tuoi deck e quelli di Duelist Lab (al primo cambio diventano una tua versione modificata) */
 const canEdit = d => K.isMine(d) || K.isLab(d);
 function own() {
