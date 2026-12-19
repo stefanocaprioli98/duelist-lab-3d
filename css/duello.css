@@ -235,6 +235,9 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 .sbc{display:flex;align-items:center;gap:10px;text-align:left;padding:4px;border-radius:8px;border:1px solid transparent;background:rgba(255,255,255,.03);color:var(--ink);cursor:pointer;font:14px Inter,sans-serif}
 .sbc:active{border-color:var(--acc)}.sbc img{width:34px;aspect-ratio:59/86;border-radius:3px;flex:none}.sbc small{color:var(--dim)}
 .sbcur{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}.sbcur>img{width:84px;aspect-ratio:59/86;border-radius:5px;flex:none}
+.sbread{position:relative;flex:none;padding:0;border:0;background:none;cursor:pointer;border-radius:5px}.sbread img{display:block;width:84px;aspect-ratio:59/86;border-radius:5px}
+.sbread i{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:var(--panel);border:1px solid var(--line)}
+.sbdesc{margin:0;font-size:12.5px;line-height:1.4;color:var(--dim);white-space:pre-line;max-height:26vh;overflow:auto;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .sbcur>div{flex:1;display:flex;flex-direction:column;gap:8px}.sbcur .seg button{min-height:36px;font-size:13px}
 .sbchips{display:flex;flex-wrap:wrap;gap:4px}.sbchips button{padding:0;border:0;background:none;cursor:pointer}.sbchips img{width:46px;aspect-ratio:59/86;border-radius:3px;display:block}
 .sheet h3{font-size:14px;color:var(--dim);margin:10px 0 2px}

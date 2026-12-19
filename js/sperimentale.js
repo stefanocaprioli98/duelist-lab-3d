@@ -6,7 +6,7 @@
    ============================================================ */
 import * as M from '../core/motore.js';
 import { KEY, DUELIST_LAB } from '../config.js';
-import { openSheet, closeSheet, toast } from './scelte.js';
+import { openSheet, closeSheet, toast, readCard, closePeek } from './scelte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -110,7 +110,7 @@ export function openLab(mode, deckMine, deckOpp) {
   $('menu').hidden = true;
   root.hidden = false;
   return new Promise(resolve => {
-    const done = v => { closeSheet(); root.hidden = true; root.innerHTML = ''; resolve(v); };
+    const done = v => { closeSheet(); closePeek(); root.hidden = true; root.innerHTML = ''; resolve(v); };
     const changed = () => { save(key, B); draw(); };
     const img = (s, id) => `<img src="${M.imgS(id)}" alt="${esc(mOf(s, id).name)}" loading="lazy" draggable="false">`;
 
@@ -203,7 +203,8 @@ export function openLab(mode, deckMine, deckOpp) {
         const x = get(), m = x && mOf(s, x.id);
         const pos = sec === 'mz' ? [[1, 'Attacco'], [4, 'Difesa'], [8, 'Coperto']] : sec === 'sz' ? [[1, 'Scoperta'], [0xA, 'Coperta']] : [];
         const sh = openSheet(`<h2>${title}</h2>
-          ${x ? `<div class="sbcur">${img(s, x.id)}<div><b>${esc(m.name)}</b>
+          ${x ? `<div class="sbcur"><button class="sbread" data-read="${x.id}" aria-label="Leggi la carta">${img(s, x.id)}<i>📖</i></button><div><b>${esc(m.name)}</b>
+            ${M.info(x.id) ? `<p class="sbdesc">${esc(M.info(x.id).desc)}</p><button class="btn ghost small-btn" data-read="${x.id}">📖 Apri la carta</button>` : ''}
             ${pos.length ? `<div class="seg">${pos.map(([v, l]) => `<button data-pos="${v}" class="${(x.pos || (sec === 'mz' ? 1 : 0xA)) === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
             ${sec === 'mz' && m.proc ? `<button class="sbsw${x.np ? '' : ' on'}" id="sbNp"><span><b>Evocato correttamente</b><small>Se è OFF non si può rianimare (come un mostro evocato senza la sua procedura).</small></span><em>${x.np ? 'NO' : 'SÌ'}</em></button>` : ''}
             <button class="btn" id="sbDel">Togli dalla zona</button></div></div><h3>Cambia carta</h3>` : ''}
@@ -211,6 +212,7 @@ export function openLab(mode, deckMine, deckOpp) {
         sh.querySelectorAll('[data-pos]').forEach(b => { b.onclick = () => { set(Object.assign({}, get(), { pos: +b.dataset.pos })); render(); }; });
         const np = sh.querySelector('#sbNp'); if (np) np.onclick = () => { set(Object.assign({}, get(), { np: !get().np })); render(); };
         const del = sh.querySelector('#sbDel'); if (del) del.onclick = () => { set(null); closeSheet(); };
+        sh.querySelectorAll('[data-read]').forEach(b => { b.onclick = () => readCard(+b.dataset.read); });
         bindPicker(sh, s, sec, id => {
           const old = get();
           const pos = sec === 'mz' ? (old && old.pos) || 1 : sec === 'sz' ? (old && old.pos) || 0xA : 1;
@@ -226,9 +228,13 @@ export function openLab(mode, deckMine, deckOpp) {
       const render = () => {
         const l = B[s][sec];
         const sh = openSheet(`<h2>${SEC[sec]} · ${SIDE[s]} <small class="muted">${l.length}/${max}</small></h2>
-          ${l.length ? `<p class="small muted">Tocca una carta per toglierla.</p><div class="sbchips">${l.map((x, k) => `<button data-k="${k}">${img(s, gid(x))}</button>`).join('')}</div>` : ''}
+          ${l.length ? `<p class="small muted">Tocca una carta per rileggerla o toglierla.</p><div class="sbchips">${l.map((x, k) => `<button data-k="${k}">${img(s, gid(x))}</button>`).join('')}</div>` : ''}
           ${l.length < max ? '<h3>Aggiungi</h3><input class="sbq" type="search" placeholder="Cerca per nome" autocomplete="off"><div class="sbl"></div>' : '<p class="small muted">Pieno.</p>'}`, { tall: true });
-        sh.querySelectorAll('.sbchips [data-k]').forEach(b => { b.onclick = () => { l.splice(+b.dataset.k, 1); changed(); render(); }; });
+        // tocco: si apre la carta (rileggi l'effetto) con «Togli»; se non c'è il testo si toglie subito come prima
+        sh.querySelectorAll('.sbchips [data-k]').forEach(b => { b.onclick = () => {
+          const k = +b.dataset.k, id = gid(l[k]), drop = () => { l.splice(k, 1); changed(); render(); };
+          if (M.info(id)) readCard(id, [{ label: 'Togli', fn: drop }]); else drop();
+        }; });
         if (l.length < max) bindPicker(sh, s, sec, id => { l.push(sec === 'rem' ? { id, pos: 1 } : id); changed(); render(); });
       };
       render();

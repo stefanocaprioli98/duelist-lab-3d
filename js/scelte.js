@@ -290,6 +290,23 @@ function peek(c, on, onPick) {
   el.onclick = e => { if (e.target === el) closePeek(); };
   el.querySelector('[data-pick]').onclick = () => { closePeek(); onPick(); };
 }
+/* rileggere una carta senza chiudere la finestra sotto (es. Modalità Sperimentale): scheda sopra, «Chiudi» torna dov'eri.
+   acts: tasti in più, es. [{ label: 'Togli', fn }] */
+export function readCard(code, acts = []) {
+  if (!M.info(code)) return;
+  closePeek();
+  const el = document.createElement('div');
+  el.id = 'peek';
+  el.innerHTML = `<div class="sheet tall open peekbox" role="dialog" aria-label="Carta">
+    <div class="sheet-head"><span class="grab"></span><button class="sheet-x" aria-label="Chiudi">✕</button></div>
+    <div class="sheet-body">${infoHTML(code, null, '')}</div>
+    <div class="row peek-acts"><button class="btn" data-x>Chiudi</button>${acts.map((a, i) => `<button class="btn${a.primary ? ' primary' : ''}" data-k="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('.sheet-x').onclick = closePeek;
+  el.querySelector('[data-x]').onclick = closePeek;
+  el.onclick = e => { if (e.target === el) closePeek(); };
+  el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { closePeek(); acts[+b.dataset.k].fn(); }; });
+}
 export function closePeek() { const el = document.getElementById('peek'); if (el) el.remove(); }
 /* una carta nascosta (coperta dell'avversario) non ha testo da leggere: si sceglie subito */
 const canPeek = (c, b) => c && c.code && M.info(c.code) && !b.querySelector('.back');
