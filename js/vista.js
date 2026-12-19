@@ -919,15 +919,20 @@ function lockUI() {
 }
 
 /* mano dell'avversario: dorsi piccoli a ventaglio, le carte rivelate scoperte (si toccano per leggerle) */
+/* modalità Sperimentale: interruttore "👁 Mano CPU" in alto per vedere scoperta la mano dell'avversario */
+let oppReveal = false;
+export function setOppReveal(on) { oppReveal = !!on; oppSig = ''; const D = M.getDuel(); if (D && D.state) render(); }
 function oppHandUI(list) {
-  const sig = list.map(c => (c && c.isPublic && c.code) || 0).join(',');
+  const D = M.getDuel(), sb = !!(D && D.cfg && D.cfg.sandbox), show = sb && oppReveal;
+  const eye = $('oppeye'); if (eye && eye.hidden === sb) eye.hidden = !sb;
+  const sig = (show ? 'v:' : '') + list.map(c => (c && (c.isPublic || show) && c.code) || 0).join(',');
   if (sig === oppSig) return;
-  const old = oppSig ? oppSig.split(',').length : 0;
+  const old = oppSig ? oppSig.replace(/^v:/, '').split(',').length : 0;
   oppSig = sig;
   const n = list.length;
   $('ohand').innerHTML = list.map((c, i) => {
-    const pub = c && c.isPublic && c.code, o = i - (n - 1) / 2;
-    return `<span class="oc${pub ? ' pub' : ''}${old && i >= old ? ' new' : ''}" style="--o:${o.toFixed(1)}"${pub ? ` data-k="${keyOf(1 - me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}"` : ''}>${pub ? `<img src="${M.imgS(c.code)}" alt="" draggable="false">` : ''}</span>`;
+    const pub = c && (c.isPublic || show) && c.code, o = i - (n - 1) / 2;
+    return `<span class="oc${pub ? ' pub' : ''}${pub && !c.isPublic ? ' peek' : ''}${old && i >= old ? ' new' : ''}" style="--o:${o.toFixed(1)}"${pub ? ` data-k="${keyOf(1 - me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}"` : ''}>${pub ? `<img src="${M.imgS(c.code)}" alt="" draggable="false">` : ''}</span>`;
   }).join('');
 }
 

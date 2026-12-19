@@ -83,6 +83,10 @@ $('hand').addEventListener('click', e => {
   const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
   UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.top - st.top - 30 }, b);
 });
+// modalità Sperimentale: casella per mostrare/nascondere la mano della CPU (la scelta resta per i duelli successivi)
+{ const cb = document.querySelector('#oppeye input');
+  cb.checked = !!M.getSettings().sbShowOpp; V.setOppReveal(cb.checked);
+  cb.addEventListener('change', () => { M.setSettings({ sbShowOpp: cb.checked }); V.setOppReveal(cb.checked); }); }
 $('ohand').addEventListener('click', e => {
   const b = e.target.closest('.oc[data-k]');
   if (!b) return;

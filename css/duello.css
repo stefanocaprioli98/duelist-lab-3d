@@ -703,3 +703,9 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .themes [data-v=cyber] i{background:conic-gradient(#ff2fd0,#ffe14d,#00e5ff,#8a3bff,#ff2fd0)}
 .themes [data-v=abisso] i{background:conic-gradient(#0077b6,#00d1b8,#a998ff,#5ff2e0,#0077b6)}
 @media (prefers-reduced-motion:reduce){.themes button i{animation:none}}
+/* modalità Sperimentale: casella "👁 Mano CPU" in alto a destra */
+.oppeye{position:absolute;left:8px;top:calc(58px + var(--safe-t));z-index:4;pointer-events:auto;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;border-radius:999px;
+  background:rgba(8,12,28,.72);border:1px solid var(--line);font:600 11px Inter,sans-serif;color:var(--dim);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.oppeye input{width:15px;height:15px;margin:0;accent-color:var(--acc)}
+.oppeye:has(input:checked){color:var(--ink);border-color:var(--acc)}
+#ohand .oc.peek{box-shadow:0 0 0 1px rgba(124,196,255,.9),0 0 8px rgba(124,196,255,.6)}
