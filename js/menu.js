@@ -15,6 +15,8 @@ const RULES_IT = { edison: 'Edison', modern: 'Attuali' };
 let pick = { mine: K.SAMPLE, opp: K.SAMPLE };
 let onRules = () => {};
 export function picked() { return pick; }
+/* dalla sezione Deck: «Gioca con questo deck» */
+export function setPick(side, d) { pick[side] = d; save(); draw(); if (side === 'mine') onRules(d.rules); }
 
 /* rules(regole) viene chiamato quando cambia il tuo deck: le regole seguono il formato del deck */
 export function initDecks(rulesCb) {
@@ -62,7 +64,7 @@ function row(d, side) {
     ${d.src === 'ydk' ? `<button class="dk-del" data-del="${esc(d.id)}" aria-label="Elimina ${esc(d.name)}" title="Elimina">✕</button>` : ''}</div>`;
 }
 /* da dove arriva il deck: scritto piccolo sotto il nome */
-const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispositivo)', account: 'account di Duelist Lab', ydk: 'file .ydk' };
+const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispositivo)', account: 'account di Duelist Lab', ydk: 'i miei deck' };
 function chooser(side) {
   // deck divisi per formato: prima tutti gli Edison, poi tutti quelli con le regole attuali (in ordine alfabetico)
   const all = K.allDecks();

@@ -11,7 +11,8 @@ import * as VR from './video.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
-import { initDecks, picked, reloadPicks } from './menu.js';
+import { initDecks, picked, reloadPicks, setPick } from './menu.js';
+import { openBuilder } from './deckbuilder.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 
@@ -140,6 +141,7 @@ infos();
 // illustrazioni del tavolo: si vede subito se sul telefono arrivano (utile se gli ologrammi restano senza immagine)
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
+$('builder').addEventListener('click', () => openBuilder(d => setPick('mine', d)));
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;

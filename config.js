@@ -18,6 +18,8 @@ export const KEY = {
   deckYdk: PREFIX + 'deck-ydk',           // deck importati da file .ydk
   deckPick: PREFIX + 'deck-pick',         // ultimi deck scelti (tuo e avversario)
   sandbox: PREFIX + 'sandbox',            // situazioni della Modalità Sperimentale e di Test mani, per coppia di deck
+  cards: PREFIX + 'cards',                // carte già viste nella sezione Deck (nomi e testi da YGOPRODeck)
+  banlist: PREFIX + 'banlist',            // banlist Attuali (YGOPRODeck), aggiornata ogni 3 giorni
   cloud: PREFIX + 'cloud'                 // stato del salvataggio nell'account (quando è cambiato cosa, deck .ydk tolti)
 };
 

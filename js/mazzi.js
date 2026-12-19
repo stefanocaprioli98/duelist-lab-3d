@@ -50,6 +50,7 @@ export function fromDuelistLab(d, src) {
     id: src + ':' + d.id, name: String(d.name || 'Deck senza nome'), src,
     rules: d.format === 'edison' ? 'edison' : 'modern',
     cards, names, versions: d.versions && Object.keys(d.versions).length ? d.versions : null,
+    main: list('main'), extra: list('extra'), side: list('side'),
     cover: coverOf(d), counts: [list('main').length, list('extra').length, list('side').length],
     updated: +d.updated || 0
   };
@@ -155,8 +156,9 @@ export function addYdk(text, fileName, rules = 'modern') {
   const cards = [...sec.main, ...sec.extra];
   if (!cards.length) throw new Error('File .ydk vuoto o non valido');
   const d = {
-    id: 'ydk:' + Date.now().toString(36), name: String(fileName || 'Deck importato').replace(/\.ydk$/i, '').slice(0, 60), src: 'ydk',
-    rules, cards, names: {}, versions: null, cover: sec.main[0] || cards[0], counts: [sec.main.length, sec.extra.length, sec.side.length],
+    id: newDeckId(), name: String(fileName || 'Deck importato').replace(/\.ydk$/i, '').slice(0, 60), src: 'ydk',
+    rules, cards, names: {}, versions: null, main: sec.main, extra: sec.extra, side: sec.side,
+    cover: sec.main[0] || cards[0], counts: [sec.main.length, sec.extra.length, sec.side.length],
     updated: Date.now()
   };
   const list = ydkDecks();
@@ -164,10 +166,30 @@ export function addYdk(text, fileName, rules = 'modern') {
   if (!writeJSON(KEY.deckYdk, list)) throw new Error('Spazio del browser esaurito');
   return d;
 }
+/* ---------- i tuoi deck (file .ydk importati e deck creati o copiati nella sezione Deck) ----------
+   Main, Extra e Side separati; "cards" (Main + Extra) e "counts" sono quelli che usa il motore. */
+export const newDeckId = () => 'ydk:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+export function sections(d) {
+  if (Array.isArray(d.main)) return { main: d.main.slice(), extra: (d.extra || []).slice(), side: (d.side || []).slice() };
+  const n = (d.counts && d.counts[0]) ?? d.cards.length;
+  return { main: d.cards.slice(0, n), extra: d.cards.slice(n), side: [] };
+}
+/* salva (o aggiunge) uno dei tuoi deck: ricalcola le carte per il motore, i conteggi e l'immagine */
+export function saveMyDeck(d) {
+  const { main, extra, side } = sections(d);
+  const all = [...main, ...extra];
+  const out = Object.assign({}, d, { src: 'ydk', main, extra, side, cards: all, counts: [main.length, extra.length, side.length],
+    cover: all.includes(+d.cover) ? +d.cover : (main[0] || extra[0] || 0), updated: Date.now(), names: d.names || {}, versions: d.versions || null });
+  const list = ydkDecks(), i = list.findIndex(x => x.id === out.id);
+  if (i >= 0) list[i] = out; else list.unshift(out);
+  if (!writeJSON(KEY.deckYdk, list)) throw new Error('Spazio del browser esaurito');
+  return out;
+}
+export const isMine = d => d && d.src === 'ydk';
 export function removeYdk(id) { writeJSON(KEY.deckYdk, ydkDecks().filter(d => d.id !== id)); }
 
 /* ---------- tutto insieme ---------- */
-export const SRC_LABEL = { sample: 'Prova', device: 'Duelist Lab su questo dispositivo', account: 'Account di Duelist Lab', ydk: 'File .ydk' };
+export const SRC_LABEL = { sample: 'Prova', device: 'Duelist Lab su questo dispositivo', account: 'Account di Duelist Lab', ydk: 'I miei deck' };
 export function allDecks() { return [SAMPLE, ...deviceDecks(), ...accountDecks(), ...ydkDecks()]; }
 export function findDeck(id) { return allDecks().find(d => d.id === id) || null; }
 export function lastPick() { return readJSON(KEY.deckPick, {}); }

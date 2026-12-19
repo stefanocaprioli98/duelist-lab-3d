@@ -1,0 +1,476 @@
+/* ============================================================
+   Duelist Lab 3D · SEZIONE DECK E CARTE (come in Duelist Lab)
+   - «Deck»: i tuoi deck (creati qui, copiati o importati da .ydk) si creano e si modificano;
+     quelli di Duelist Lab e il deck di prova si guardano e basta, con «Copia e modifica».
+   - «Carte»: ricerca in tutto il database (nome in italiano o inglese, filtri per tipo, attributo,
+     livello, ATK…), con la scheda della carta e il suo stato nelle banlist Attuali ed Edison.
+   Carte, testi in italiano e banlist arrivano da YGOPRODeck; le carte già viste restano nel browser
+   (dl3d-cards) e la banlist si aggiorna ogni 3 giorni (dl3d-banlist).
+   I tuoi deck stanno in dl3d-deck-ydk: con l'accesso fatto si salvano anche nell'account (cloud.js).
+   ============================================================ */
+import { KEY } from '../config.js';
+import * as K from './mazzi.js';
+import { openSheet, closeSheet, toast } from './scelte.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
+const IMG = id => `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
+const IMG_L = id => `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
+const IMG_C = id => `https://images.ygoprodeck.com/images/cards_cropped/${id}.jpg`;
+const RULES = { modern: 'Attuali', edison: 'Edison' };
+const SECS = [['main', 'Main Deck', 40, 60], ['extra', 'Extra Deck', 0, 15], ['side', 'Side Deck', 0, 15]];
+const readJSON = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+/* ---------- nomi in italiano (come in Duelist Lab) ---------- */
+const MON_TYPES = {
+  normal: 'Normal Monster,Normal Tuner Monster',
+  effect: 'Effect Monster,Flip Effect Monster,Tuner Monster,Spirit Monster,Union Effect Monster,Gemini Monster,Toon Monster',
+  ritual: 'Ritual Monster,Ritual Effect Monster,Pendulum Effect Ritual Monster',
+  fusion: 'Fusion Monster,Pendulum Effect Fusion Monster',
+  synchro: 'Synchro Monster,Synchro Tuner Monster,Synchro Pendulum Effect Monster',
+  xyz: 'XYZ Monster,XYZ Pendulum Effect Monster',
+  link: 'Link Monster',
+  pendulum: 'Pendulum Effect Monster,Pendulum Normal Monster,Pendulum Tuner Effect Monster,Pendulum Effect Fusion Monster,Synchro Pendulum Effect Monster,XYZ Pendulum Effect Monster,Pendulum Effect Ritual Monster,Pendulum Flip Effect Monster'
+};
+const ALL_MON = [...new Set(Object.values(MON_TYPES).join(',').split(','))].join(',');
+const MON_TYPE_IT = [['normal', 'Normale'], ['effect', 'Effetto'], ['ritual', 'Rituale'], ['fusion', 'Fusione'], ['synchro', 'Synchro'], ['xyz', 'Xyz'], ['link', 'Link'], ['pendulum', 'Pendulum']];
+const ATTR_IT = [['DARK', 'OSCURITÀ'], ['LIGHT', 'LUCE'], ['EARTH', 'TERRA'], ['WATER', 'ACQUA'], ['FIRE', 'FUOCO'], ['WIND', 'VENTO'], ['DIVINE', 'DIVINO']];
+const RACE_IT = [['Aqua', 'Acqua'], ['Beast', 'Bestia'], ['Beast-Warrior', 'Bestia-Guerriero'], ['Cyberse', 'Cyberso'], ['Dinosaur', 'Dinosauro'],
+  ['Divine-Beast', 'Divinità-Bestia'], ['Dragon', 'Drago'], ['Fairy', 'Fata'], ['Fiend', 'Demone'], ['Fish', 'Pesce'], ['Illusion', 'Illusione'],
+  ['Insect', 'Insetto'], ['Machine', 'Macchina'], ['Plant', 'Pianta'], ['Psychic', 'Psichico'], ['Pyro', 'Pyro'], ['Reptile', 'Rettile'],
+  ['Rock', 'Roccia'], ['Sea Serpent', 'Serpente Marino'], ['Spellcaster', 'Incantatore'], ['Thunder', 'Tuono'], ['Warrior', 'Guerriero'],
+  ['Winged Beast', 'Bestia Alata'], ['Wyrm', 'Wyrm'], ['Zombie', 'Zombie']];
+const SPELL_IT = [['Normal', 'Normale'], ['Quick-Play', 'Rapida'], ['Continuous', 'Continua'], ['Equip', 'Equipaggiamento'], ['Field', 'Terreno'], ['Ritual', 'Rituale']];
+const TRAP_IT = [['Normal', 'Normale'], ['Continuous', 'Continua'], ['Counter', 'Contro-Trappola']];
+const it = (list, v) => (list.find(x => x[0] === v) || [, v])[1];
+
+/* ---------- carte: cache nel browser ---------- */
+const CARD_MAX = 4000;
+const cards = new Map(Object.entries(readJSON(KEY.cards, {})).map(([k, v]) => [+k, v]));
+let saveT = 0;
+function saveCards() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    const list = [...cards].slice(-CARD_MAX);
+    if (!writeJSON(KEY.cards, Object.fromEntries(list)))      // spazio pieno: si tengono meno carte
+      writeJSON(KEY.cards, Object.fromEntries(list.slice(-1000)));
+  }, 800);
+}
+/* forma breve di una carta di YGOPRODeck (n/d inglese, ni/di italiano) */
+function keep(raw, lang) {
+  const id = +raw.id, o = cards.get(id) || {};
+  const im = (raw.card_images || [])[0];
+  Object.assign(o, { f: raw.frameType || o.f || '', t: raw.type || o.t || '', r: raw.race ?? o.r, a: raw.attribute ?? o.a,
+    atk: raw.atk ?? o.atk, def: raw.def ?? o.def, lv: raw.level ?? o.lv, lk: raw.linkval ?? o.lk, sc: raw.scale ?? o.sc,
+    img: im && +im.id !== id ? +im.id : o.img });
+  if (lang === 'it') { o.ni = raw.name; o.di = raw.desc; } else { o.n = raw.name; o.d = raw.desc; }
+  cards.delete(id); cards.set(id, o);              // in fondo: le più usate restano
+  return id;
+}
+export const card = id => cards.get(+id) || null;
+const nameOf = id => { const c = card(id); return c ? c.ni || c.n || '#' + id : '#' + id; };
+const kindOf = c => !c ? 'monster' : /spell/.test(c.f) ? 'spell' : /trap/.test(c.f) ? 'trap' : 'monster';
+const isExtra = c => !!c && /fusion|synchro|xyz|link/.test(c.f);
+const imgId = id => (card(id) && card(id).img) || id;
+
+async function api(params) {
+  const r = await fetch(API + '?' + params);
+  const j = await r.json().catch(() => ({}));
+  return Array.isArray(j.data) ? j.data : [];
+}
+/* carte che mancano nella cache: si scaricano a gruppi (inglese + italiano) */
+const loading = new Set();
+export async function ensureCards(ids) {
+  const miss = [...new Set(ids.map(Number))].filter(id => id && !cards.has(id) && !loading.has(id));
+  if (!miss.length) return false;
+  miss.forEach(id => loading.add(id));
+  try {
+    for (let i = 0; i < miss.length; i += 50) {
+      const part = miss.slice(i, i + 50).join(',');
+      const [en, itl] = await Promise.allSettled([api('id=' + part), api('id=' + part + '&language=it')]);
+      if (en.status === 'fulfilled') en.value.forEach(c => keep(c, 'en'));
+      if (itl.status === 'fulfilled') itl.value.forEach(c => keep(c, 'it'));
+    }
+    saveCards();
+    return true;
+  } finally { miss.forEach(id => loading.delete(id)); }
+}
+
+/* ---------- ricerca (nome in italiano o inglese + filtri), 60 carte per pagina ---------- */
+const PAGE = 60;
+const active = f => !!(f.cat || f.attr || f.race || f.level || f.atk || f.mtype || f.stype);
+function filterParams(f) {
+  if (!active(f)) return '';
+  const P = [], add = (k, v) => P.push(`${k}=${encodeURIComponent(v)}`);
+  if (f.cat === 'spell' || f.cat === 'trap') { add('type', f.cat === 'spell' ? 'Spell Card' : 'Trap Card'); if (f.stype) add('race', f.stype); }
+  else {
+    add('type', f.mtype ? MON_TYPES[f.mtype] : ALL_MON);
+    if (f.attr) add('attribute', f.attr);
+    if (f.race) add('race', f.race);
+    if (f.level) add(f.mtype === 'link' ? 'link' : 'level', f.level);
+    if (f.atk) add('atk', 'gte' + f.atk);
+  }
+  return '&' + P.join('&');
+}
+async function search(q, f, rules, offset = 0) {
+  // spazi e simboli diventano un jolly: "occhi blu" trova "Drago Bianco Occhi Blu", "ash blossom" trova "Ash Blossom & Joyous Spring"
+  const pattern = q.trim().split(/[\s\-_'’.,:;&!?"()/]+/).filter(Boolean).join('%');
+  if (!pattern && !active(f)) return [];
+  const base = `${pattern ? `fname=${encodeURIComponent(pattern)}&` : 'sort=name&'}num=${PAGE}&offset=${offset}${filterParams(f)}${rules === 'edison' ? '&format=edison' : ''}`;
+  const langs = pattern ? ['it', 'en'] : ['en'];
+  const res = await Promise.allSettled(langs.map(l => api(base + (l === 'it' ? '&language=it' : ''))));
+  if (res.every(r => r.status === 'rejected')) throw new Error('Serve la connessione a internet');
+  const ids = [];
+  res.forEach((r, i) => { if (r.status === 'fulfilled') for (const c of r.value) { const id = keep(c, langs[i]); if (!ids.includes(id)) ids.push(id); } });
+  // nome e testo nell'altra lingua (con i soli filtri la ricerca è in inglese: l'italiano si chiede dopo)
+  for (const [lang, miss] of [['it', ids.filter(id => !card(id).ni)], ['en', ids.filter(id => !card(id).n)]]) {
+    if (!miss.length) continue;
+    try { (await api('id=' + miss.slice(0, 120).join(',') + (lang === 'it' ? '&language=it' : ''))).forEach(c => keep(c, lang)); } catch {}
+  }
+  saveCards();
+  return ids;
+}
+
+/* ---------- banlist: Attuali da YGOPRODeck (ogni 3 giorni), Edison fissa (marzo 2010) ---------- */
+const EDISON_BAN = {3078576:0,4031928:0,8131171:0,12580477:0,17375316:0,17484499:0,18144506:0,18144507:0,21593977:0,23557835:0,28566710:0,31560081:0,32646477:0,33184167:0,34124316:0,34206604:0,34853266:0,35316708:0,40737112:0,41482598:0,42829885:0,44763025:0,44910027:0,45986603:0,46411259:0,53129443:0,55144522:0,56570271:0,57728570:0,57728571:0,57953380:0,61740673:0,63519819:0,69015963:0,69243953:0,70828912:0,72989439:0,74191942:0,78010363:0,78706415:0,79571449:0,82301904:0,83555666:0,83555667:0,83764718:0,83764719:0,85602018:0,423585:1,1475311:1,2009101:1,2295440:1,3136426:1,3659803:1,4906301:1,5318639:1,7391448:1,7902349:1,8124921:1,9596126:1,14878871:1,14878872:1,15800838:1,16226786:1,17078030:1,19613556:1,22046459:1,23171610:1,23205979:1,26202165:1,27174286:1,28297833:1,29843091:1,31305911:1,32723153:1,32807846:1,33396948:1,33420078:1,33508719:1,36468556:1,37520316:1,40044918:1,40044919:1,41420027:1,41470137:1,42703248:1,43040603:1,44095762:1,44330098:1,44519536:1,45809008:1,46052429:1,46652477:1,48976825:1,50321796:1,53582587:1,58577036:1,60682203:1,62279055:1,64697231:1,65192027:1,67723438:1,70903634:1,72302403:1,72892473:1,73580471:1,73580472:1,73915051:1,77565204:1,80344569:1,81439173:1,81439174:1,84290642:1,85087012:1,85742772:1,87910978:1,92826944:1,94886282:1,95503687:1,96782886:1,97077563:1,98777036:1,9411399:2,12538374:2,15341821:2,29401950:2,37742478:2,48686504:2,51452091:2,56747793:2,57774843:2,63665875:2,70095154:2,70095155:2,72426662:2,75500286:2,80604091:2,80604092:2,82732705:2,91351370:2,91623717:2,93016201:2,98494543:2};
+let ban = readJSON(KEY.banlist, null);
+async function refreshBan() {
+  if (ban && Date.now() - ban.t < 3 * 864e5) return false;
+  try {
+    const m = {};
+    for (const c of await api('banlist=tcg')) {
+      const st = c.banlist_info && c.banlist_info.ban_tcg, n = st === 'Forbidden' ? 0 : st === 'Limited' ? 1 : st === 'Semi-Limited' ? 2 : null;
+      if (n == null) continue;
+      m[c.id] = n; for (const im of c.card_images || []) m[im.id] = n;
+    }
+    if (!Object.keys(m).length) return false;
+    ban = { t: Date.now(), m }; writeJSON(KEY.banlist, ban);
+    return true;
+  } catch { return false; }
+}
+const limit = (id, rules) => rules === 'edison' ? (EDISON_BAN[id] ?? 3) : (ban && ban.m[id] != null ? ban.m[id] : 3);
+const BAN_TXT = ['Proibita', 'Limitata', 'Semi-Limitata', 'Libera'];
+const banBadge = (id, rules) => { const l = limit(id, rules); return l < 3 ? `<i class="ban b${l}" title="${BAN_TXT[l]}">${l === 0 ? '✕' : l}</i>` : ''; };
+
+/* ---------- controlli del deck ---------- */
+function issues(d) {
+  const S = K.sections(d), out = [], tot = new Map();
+  for (const [s] of SECS) for (const id of S[s]) tot.set(id, (tot.get(id) || 0) + 1);
+  for (const [id, n] of tot) { const l = limit(id, d.rules); if (n > l) out.push(`${nameOf(id)}: ${n} ${n === 1 ? 'copia' : 'copie'} — ${l === 0 ? 'Proibita' : 'max ' + l}`); }
+  const m = S.main.length;
+  if (m < 40) out.push(`Main Deck: ${m} carte (servono almeno 40)`);
+  if (m > 60) out.push(`Main Deck: ${m} carte (massimo 60)`);
+  if (S.extra.length > 15) out.push(`Extra Deck: ${S.extra.length} carte (massimo 15)`);
+  if (S.side.length > 15) out.push(`Side Deck: ${S.side.length} carte (massimo 15)`);
+  return out;
+}
+const sortIds = ids => ids.slice().sort((a, b) => {
+  const ca = card(a), cb = card(b), o = { monster: 0, spell: 1, trap: 2 };
+  return (o[kindOf(ca)] - o[kindOf(cb)]) || nameOf(a).localeCompare(nameOf(b), 'it') || a - b;
+});
+
+/* ============================================================
+   SCHERMATA
+   ============================================================ */
+let tab = 'decks', cur = null, onPlay = () => {}, searchState = { q: '', f: {}, rules: 'modern', ids: [], more: false, busy: false };
+export function openBuilder(play) {
+  if (play) onPlay = play;
+  $('menu').hidden = true;
+  const el = $('dbx');
+  el.hidden = false;
+  el.innerHTML = `<div class="db-box">
+    <header class="db-head"><button class="btn ghost db-back" data-x>← Menu</button>
+      <div class="seg db-tabs"><button data-tab="decks">🃏 Deck</button><button data-tab="cards">🔎 Carte</button></div></header>
+    <div id="dbbody"></div></div>`;
+  el.querySelector('[data-x]').onclick = closeBuilder;
+  el.querySelector('.db-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; cur = null; render(); } };
+  render();
+  refreshBan().then(ch => { if (ch) render(); });
+}
+export function closeBuilder() {
+  closePeek(); closeSheet();
+  $('dbx').hidden = true; $('dbx').innerHTML = '';
+  $('menu').hidden = false;
+}
+function render() {
+  const el = $('dbx'); if (el.hidden) return;
+  el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'cards') return renderCardsTab();
+  if (cur) return renderDeck();
+  renderDeckList();
+}
+
+/* ---------- elenco dei deck ---------- */
+function renderDeckList() {
+  const body = $('dbbody');
+  const mine = K.ydkDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const lab = [...K.deviceDecks(), ...K.accountDecks()];
+  const row = d => `<button class="db-deck" data-id="${esc(d.id)}">
+      <span class="db-thumb">${d.cover ? `<img src="${IMG_C(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+      <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
+      ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
+  body.innerHTML = `
+    <div class="db-sec-h"><h2>I miei deck</h2><span class="muted small">${mine.length}</span></div>
+    <div class="row db-new"><button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button></div>
+    <div class="db-list">${mine.length ? mine.map(row).join('') : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}</div>
+    ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">solo lettura · ${lab.length}</span></div><div class="db-list">${lab.map(row).join('')}</div>` : ''}
+    <div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`;
+  body.onclick = e => {
+    const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
+    if (r) { cur = r.dataset.id; renderDeck(); $('dbx').scrollTop = 0; }
+    else if (a && a.dataset.a === 'new') newDeck();
+    else if (a && a.dataset.a === 'ydk') importYdk();
+  };
+  ensureCards([...mine, ...lab].map(d => d.cover)).catch(() => {});
+}
+function newDeck() {
+  const s = openSheet(`<h2 class="q">Nuovo deck</h2>
+    <input class="field" id="dbname" placeholder="Nome del deck" value="Deck ${K.ydkDecks().length + 1}" maxlength="60">
+    <p class="small muted">Formato</p><div class="seg" id="dbfmt"><button data-r="modern" class="on">Attuali</button><button data-r="edison">Edison (2010)</button></div>
+    <div class="row"><button class="btn primary" data-ok>Crea</button></div>`);
+  let rules = 'modern';
+  s.querySelector('#dbfmt').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; rules = b.dataset.r; s.querySelectorAll('#dbfmt button').forEach(x => x.classList.toggle('on', x === b)); };
+  s.querySelector('[data-ok]').onclick = () => {
+    const name = s.querySelector('#dbname').value.trim() || 'Nuovo deck';
+    const d = K.saveMyDeck({ id: K.newDeckId(), name, rules, main: [], extra: [], side: [] });
+    closeSheet(); cur = d.id; renderDeck();
+  };
+}
+function importYdk() {
+  const inp = document.createElement('input');
+  inp.type = 'file';   // niente filtro: su iPhone i .ydk altrimenti non si possono scegliere
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const text = await f.text().catch(() => '');
+    if (!K.parseYdk(text).main.length) return toast('Il file non sembra un .ydk valido');
+    const s = openSheet(`<h2 class="q">${esc(f.name)}</h2><p class="small muted">Con quali regole si gioca questo deck?</p>
+      <div class="row"><button class="btn" data-r="edison">Edison (2010)</button><button class="btn" data-r="modern">Attuali</button></div>`);
+    s.querySelector('.row').onclick = e => {
+      const b = e.target.closest('[data-r]'); if (!b) return;
+      try { const d = K.addYdk(text, f.name, b.dataset.r); closeSheet(); toast('Deck importato'); cur = d.id; renderDeck(); }
+      catch (err) { toast(err.message); }
+    };
+  };
+  inp.click();
+}
+
+/* ---------- un deck ---------- */
+const deckById = id => K.findDeck(id);
+function renderDeck() {
+  const d = deckById(cur), body = $('dbbody');
+  if (!d) { cur = null; return renderDeckList(); }
+  const mine = K.isMine(d), S = K.sections(d);
+  const all = [...S.main, ...S.extra, ...S.side];
+  const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;
+  const iss = issues(d);
+  body.innerHTML = `<div class="db-dhead">
+      <button class="btn ghost" data-a="list">← Deck</button>
+      ${mine ? `<input class="field db-name" value="${esc(d.name)}" maxlength="60" aria-label="Nome del deck">` : `<h2>${esc(d.name)}</h2>`}
+    </div>
+    <div class="db-tools">
+      ${mine ? `<button class="fmtbtn" data-a="fmt" title="Cambia formato"><span class="fmt f-${d.rules}">${RULES[d.rules]}</span></button>` : `<span class="fmt f-${d.rules}">${RULES[d.rules]}</span>`}
+      <button class="btn primary" data-a="play">▶ Gioca con questo deck</button>
+      <button class="btn" data-a="more" aria-label="Altre azioni">⋯</button>
+    </div>
+    ${mine ? '' : `<div class="db-ro">${d.src === 'sample' ? 'Deck di prova' : 'Deck di Duelist Lab'}: qui si guarda e basta. <button class="btn" data-a="copy">✎ Copia e modifica</button></div>`}
+    ${iss.length ? `<div class="db-warn"><b>⚠ Non valido per il formato ${RULES[d.rules]}</b>${iss.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+    ${SECS.map(([s, label, min, max]) => {
+      const n = S[s].length, st = n > max || (s === 'main' && n < min) ? ' bad' : '';
+      return `<div class="db-sec" data-sec="${s}">
+        <div class="db-sec-h"><b>${label}</b><span class="dcount${st}">${n}<small> / ${s === 'main' ? '40–60' : max}</small></span><span class="sp"></span>
+          ${mine ? `<button class="zadd" data-add="${s}" aria-label="Aggiungi carte al ${label}">＋</button>` : ''}</div>
+        ${s === 'main' && n ? `<p class="small muted">${nK('monster')} mostri · ${nK('spell')} magie · ${nK('trap')} trappole</p>` : ''}
+        <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}</button>`).join('')
+          : `<p class="muted small">${mine ? 'Tocca ＋ per aggiungere carte.' : 'Vuoto.'}</p>`}</div></div>`;
+    }).join('')}`;
+  const nm = body.querySelector('.db-name');
+  if (nm) nm.onchange = () => { const x = deckById(cur); x.name = nm.value.trim() || x.name; K.saveMyDeck(x); toast('Nome salvato'); };
+  body.onclick = e => {
+    const a = e.target.closest('[data-a]'), add = e.target.closest('[data-add]'), c = e.target.closest('[data-c]');
+    if (c) return deckCard(c.dataset.s, +c.dataset.c);
+    if (add) return addSheet(add.dataset.add);
+    if (!a) return;
+    const x = deckById(cur);
+    if (a.dataset.a === 'list') { cur = null; renderDeckList(); }
+    else if (a.dataset.a === 'play') { onPlay(x); closeBuilder(); toast(`Il tuo deck: ${x.name}`); }
+    else if (a.dataset.a === 'copy') copyDeck(x);
+    else if (a.dataset.a === 'fmt') { x.rules = x.rules === 'edison' ? 'modern' : 'edison'; K.saveMyDeck(x); toast(`Formato: ${RULES[x.rules]}`); renderDeck(); }
+    else if (a.dataset.a === 'more') moreMenu(x);
+  };
+  if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') renderDeck(); }).catch(() => {});
+}
+function copyDeck(d) {
+  const S = K.sections(d);
+  const x = K.saveMyDeck({ id: K.newDeckId(), name: d.name + ' (copia)', rules: d.rules, main: S.main, extra: S.extra, side: S.side, cover: d.cover, names: d.names, versions: d.versions });
+  cur = x.id; renderDeck(); toast('Copia creata: ora puoi modificarla');
+}
+function moreMenu(d) {
+  const mine = K.isMine(d);
+  const s = openSheet(`<h2 class="q">${esc(d.name)}</h2><div class="list">
+    <button class="opt" data-m="copy">✎ <span><b>Fai una copia</b><small>Un nuovo deck tuo, uguale a questo</small></span></button>
+    <button class="opt" data-m="ydk">📄 <span><b>Esporta .ydk</b><small>Per EDOPro, YGOPRODeck e altri simulatori</small></span></button>
+    ${mine ? '<button class="opt" data-m="del">🗑 <span><b>Elimina il deck</b><small>Anche dagli altri dispositivi collegati all\'account</small></span></button>' : ''}</div>`);
+  s.querySelector('.list').onclick = e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    if (b.dataset.m === 'copy') { closeSheet(); copyDeck(d); }
+    else if (b.dataset.m === 'ydk') exportYdk(d);
+    else if (b.dataset.m === 'del' && confirm(`Eliminare "${d.name}"?`)) { K.removeYdk(d.id); closeSheet(); cur = null; renderDeckList(); toast('Deck eliminato'); }
+  };
+}
+function exportYdk(d) {
+  const S = K.sections(d);
+  const text = ['#created by Duelist Lab 3D', '#main', ...S.main, '#extra', ...S.extra, '!side', ...S.side, ''].join('\n');
+  const file = new File([text], (d.name.replace(/[^\w\- ]+/g, '').trim() || 'deck') + '.ydk', { type: 'text/plain' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: d.name }).catch(() => {}); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+/* modifiche ai tuoi deck */
+function change(fn) {
+  const d = deckById(cur); if (!d || !K.isMine(d)) return;
+  const S = K.sections(d);
+  const msg = fn(S, d);
+  K.saveMyDeck(Object.assign(d, S));
+  if (msg) toast(msg);
+  renderDeck();
+}
+const copies = (S, id) => S.main.concat(S.extra, S.side).filter(x => x === id).length;
+function addCard(id, s) {
+  const d = deckById(cur), c = card(id);
+  if (!d) return;
+  const S = K.sections(d), lim = limit(id, d.rules), n = copies(S, id);
+  if (n >= lim) { toast(lim === 0 ? `${nameOf(id)} è Proibita in ${RULES[d.rules]}` : `${nameOf(id)}: massimo ${lim} ${lim === 1 ? 'copia' : 'copie'}`); return false; }
+  let where = s;
+  if (s !== 'side') where = isExtra(c) ? 'extra' : 'main';   // i mostri Fusione/Synchro/Xyz/Link vanno nell'Extra
+  change(S2 => { S2[where].push(id); return `+1 ${nameOf(id)}${where !== s ? ' → Extra Deck' : ''}`; });
+  return true;
+}
+
+/* ---------- scheda di una carta (sopra tutto, anche sopra la ricerca) ---------- */
+function closePeek() { const el = $('dbpeek'); if (el) el.remove(); }
+function cardHTML(id, rules) {
+  const c = card(id) || {};
+  const kind = kindOf(c), sub = [];
+  if (kind === 'monster') {
+    const mt = MON_TYPE_IT.filter(([k]) => MON_TYPES[k].split(',').includes(c.t)).map(x => x[1]).join(' ');
+    sub.push(`Mostro${mt ? ' ' + mt : ''}`); if (c.a) sub.push(it(ATTR_IT, c.a)); if (c.r) sub.push(it(RACE_IT, c.r));
+    if (c.lk) sub.push('Link ' + c.lk); else if (c.lv) sub.push((/xyz/.test(c.f) ? 'Rango ' : 'Livello ') + c.lv);
+  } else sub.push(`${kind === 'spell' ? 'Magia' : 'Trappola'} ${it(kind === 'spell' ? SPELL_IT : TRAP_IT, c.r) || ''}`.trim());
+  const stats = kind === 'monster' ? `ATK ${c.atk ?? '?'}${c.lk ? '' : ` / DEF ${c.def ?? '?'}`}${c.sc != null ? ` · Scala ${c.sc}` : ''}` : '';
+  const b = r => { const l = limit(id, r); return `<span class="banst b${l}">${RULES[r]}: ${BAN_TXT[l]}</span>`; };
+  return `<div class="db-card"><img src="${IMG_L(imgId(id))}" alt="" onerror="this.src='${IMG(imgId(id))}'">
+    <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
+    <p class="small"><b>${esc(sub.join(' · '))}</b>${stats ? '<br>' + stats : ''}</p>
+    <p class="db-bans">${b(rules || 'modern')} ${b(rules === 'edison' ? 'modern' : 'edison')}</p></div></div>
+    <p class="db-desc">${esc(c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>`;
+}
+function peek(id, rules, acts) {
+  closePeek();
+  const el = document.createElement('div');
+  el.id = 'dbpeek';
+  const draw = () => {
+    el.innerHTML = `<div class="sheet tall open peekbox" role="dialog" aria-label="Carta">
+      <div class="sheet-head"><span class="grab"></span><button class="sheet-x" aria-label="Chiudi">✕</button></div>
+      <div class="sheet-body">${cardHTML(id, rules)}</div>
+      <div class="row peek-acts">${(acts || []).map((a, i) => `<button class="btn${a.primary ? ' primary' : ''}" data-i="${i}"${a.off ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}<button class="btn" data-x>Chiudi</button></div></div>`;
+    el.querySelector('.sheet-x').onclick = closePeek;
+    el.querySelector('[data-x]').onclick = closePeek;
+    el.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const a = acts[+b.dataset.i]; if (a.run() !== 'stay') closePeek(); else if (acts.redraw) { acts = acts.redraw(); draw(); } }; });
+  };
+  el.onclick = e => { if (e.target === el) closePeek(); };
+  draw();
+  document.body.appendChild(el);
+  if (!card(id) || !card(id).d && !card(id).di) ensureCards([id]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
+}
+function deckCard(s, id) {
+  const d = deckById(cur), mine = K.isMine(d);
+  if (!mine) return peek(id, d.rules, []);
+  const acts = () => {
+    const S = K.sections(deckById(cur)), n = S[s].filter(x => x === id).length, tot = copies(S, id), lim = limit(id, d.rules);
+    const to = s === 'side' ? (isExtra(card(id)) ? 'extra' : 'main') : 'side';
+    const list = [
+      { label: '−1', run: () => { change(S2 => { S2[s].splice(S2[s].indexOf(id), 1); return `−1 ${nameOf(id)}`; }); return n > 1 ? 'stay' : ''; } },
+      { label: '+1', primary: true, off: tot >= lim, run: () => { change(S2 => { S2[s].push(id); return `+1 ${nameOf(id)}`; }); return 'stay'; } },
+      { label: to === 'side' ? '→ Side' : to === 'extra' ? '→ Extra' : '→ Main', run: () => { change(S2 => { S2[s].splice(S2[s].indexOf(id), 1); S2[to].push(id); return `${nameOf(id)} → ${to === 'side' ? 'Side' : to === 'extra' ? 'Extra' : 'Main'} Deck`; }); return n > 1 ? 'stay' : ''; } }
+    ];
+    list.redraw = acts;
+    return list;
+  };
+  peek(id, d.rules, acts());
+}
+
+/* ---------- ricerca: nella scheda «Carte» e quando aggiungi carte a un deck ---------- */
+function searchUI(st, mount, onCard, badge) {
+  const f = st.f;
+  const sel = (name, label, opts, v) => `<select class="field db-sel" data-f="${name}" aria-label="${label}"><option value="">${label}</option>${opts.map(([k, t]) => `<option value="${esc(k)}"${String(v) === String(k) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const lv = Array.from({ length: f.mtype === 'link' ? 6 : 13 }, (_, i) => [f.mtype === 'link' ? i + 1 : i, f.mtype === 'link' ? 'Link ' + (i + 1) : (f.mtype === 'xyz' ? 'Rango ' : 'Livello ') + i]);
+  mount.innerHTML = `<div class="db-search">
+    <input class="field" type="search" data-q placeholder="Cerca per nome (italiano o inglese)…" value="${esc(st.q)}" enterkeyhint="search" autocapitalize="off" spellcheck="false">
+    <div class="db-filters">
+      ${sel('cat', 'Tutte le carte', [['monster', 'Mostri'], ['spell', 'Magie'], ['trap', 'Trappole']], f.cat)}
+      ${f.cat === 'spell' ? sel('stype', 'Ogni Magia', SPELL_IT, f.stype) : f.cat === 'trap' ? sel('stype', 'Ogni Trappola', TRAP_IT, f.stype) : f.cat === 'monster' ? `
+        ${sel('mtype', 'Ogni mostro', MON_TYPE_IT, f.mtype)}${sel('attr', 'Attributo', ATTR_IT, f.attr)}${sel('race', 'Tipo', RACE_IT, f.race)}
+        ${sel('level', f.mtype === 'link' ? 'Link' : 'Livello', lv, f.level)}${sel('atk', 'ATK', [500, 1000, 1500, 2000, 2500, 3000].map(v => [v, 'ATK ≥ ' + v]), f.atk)}` : ''}
+      ${st.fixedRules ? '' : sel('rules', 'Formato', [['modern', 'Attuali'], ['edison', 'Edison (2010)']], st.rules).replace('<option value="">Formato</option>', '')}
+    </div>
+    <p class="small muted db-hint">${st.hint || ''}</p>
+    <div class="db-results"></div></div>`;
+  const res = mount.querySelector('.db-results');
+  const show = () => {
+    if (st.err) { res.innerHTML = `<p class="small err">${esc(st.err)}</p>`; return; }
+    if (!st.ids.length) { res.innerHTML = st.busy ? '<p class="small muted">Cerco…</p>' : st.q || active(st.f) ? '<p class="small muted">Nessuna carta trovata.</p>' : '<p class="small muted">Scrivi un nome o scegli un filtro.</p>'; return; }
+    res.innerHTML = `<div class="db-grid big">${st.ids.map(id => `<button class="dcard" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, st.rules)}${badge ? badge(id) : ''}<span>${esc(nameOf(id))}</span></button>`).join('')}</div>
+      ${st.more ? `<div class="row"><button class="btn" data-more>${st.busy ? 'Carico…' : 'Altre carte'}</button></div>` : ''}`;
+  };
+  const run = async (more = false) => {
+    const token = (st.token = (st.token || 0) + 1);
+    st.busy = true; st.err = ''; if (!more) st.ids = []; show();
+    try {
+      const ids = await search(st.q, st.f, st.rules, more ? st.ids.length : 0);
+      if (token !== st.token) return;
+      st.ids = more ? [...new Set([...st.ids, ...ids])] : ids; st.more = ids.length >= PAGE;
+    } catch (e) { if (token === st.token) st.err = e.message; }
+    if (token === st.token) { st.busy = false; show(); }
+  };
+  let t = 0;
+  mount.querySelector('[data-q]').oninput = e => { st.q = e.target.value; clearTimeout(t); t = setTimeout(run, 450); };
+  mount.querySelector('[data-q]').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(t); e.target.blur(); run(); } };
+  mount.querySelector('.db-filters').onchange = e => {
+    const k = e.target.dataset.f; if (!k) return;
+    if (k === 'rules') st.rules = e.target.value || 'modern';
+    else { st.f[k] = e.target.value; if (k === 'cat') st.f = { cat: e.target.value }; if (k === 'mtype') st.f.level = ''; }
+    st.ids = []; st.token = (st.token || 0) + 1;   // ricerca nuova: quella vecchia non scrive più
+    searchUI(st, mount, onCard, badge);            // ridisegna i filtri e cerca
+  };
+  res.onclick = e => { const c = e.target.closest('[data-c]'); if (c) return onCard(+c.dataset.c, show); if (e.target.closest('[data-more]') && !st.busy) run(true); };
+  show();
+  if (!st.ids.length && (st.q || active(st.f))) run();
+}
+function renderCardsTab() {
+  const body = $('dbbody');
+  body.innerHTML = '<div id="dbsearch"></div>';
+  searchState.hint = 'Tocca una carta per leggere l\'effetto e lo stato nelle banlist.';
+  searchUI(searchState, $('dbsearch'), id => peek(id, searchState.rules, []));
+}
+const addState = {};
+function addSheet(s) {
+  const d = deckById(cur);
+  const label = SECS.find(x => x[0] === s)[1];
+  const st = addState[d.rules + s] || (addState[d.rules + s] = { q: '', f: {}, ids: [] });
+  st.rules = d.rules; st.fixedRules = true;
+  st.hint = d.rules === 'edison' ? 'Formato Edison: solo carte uscite fino al 2010. Tocca una carta per leggerla e aggiungerla.' : 'Tocca una carta per leggerla e aggiungerla.';
+  const sh = openSheet(`<h2 class="q">Aggiungi al ${label}</h2><div id="dbadd"></div>`, { tall: true });
+  const count = id => { const n = copies(K.sections(deckById(cur)), id); return n ? `<i class="db-n">×${n}</i>` : ''; };
+  searchUI(st, sh.querySelector('#dbadd'), (id, show) => {
+    const acts = () => {
+      const n = copies(K.sections(deckById(cur)), id), lim = limit(id, d.rules);
+      const list = [{ label: n ? `＋ Aggiungi (già ${n})` : '＋ Aggiungi', primary: true, off: n >= lim, run: () => { addCard(id, s); show(); return 'stay'; } }];
+      list.redraw = acts;
+      return list;
+    };
+    peek(id, d.rules, acts());
+  }, count);
+}
