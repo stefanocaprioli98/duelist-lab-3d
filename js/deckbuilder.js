@@ -310,14 +310,15 @@ function renderDeck() {
 }
 /* ---------- tieni premuto una carta: vibra e compare il "−" rosso per toglierla ----------
    il "−" toglie una copia (se ne restano, la carta continua a vibrare); un tocco fuori dalla carta annulla */
-let jig = null, jigSkip = false;   // jig = { s, id } della carta che vibra; jigSkip = il prossimo tocco nel deck non apre niente
+let jig = null, jigSkip = false;   // jig = { s, id, k } della carta che vibra (k = quale copia, se ce ne sono più uguali); jigSkip = il prossimo tocco nel deck non apre niente
 const HOLD_MS = 450;
 function jigShow() {
   const body = $('dbbody'); if (!body) return;
   body.querySelectorAll('.dcard.jig').forEach(x => { x.classList.remove('jig'); x.querySelector('.db-minus')?.remove(); });
   if (!jig) return;
-  const el = body.querySelector(`.db-sec .dcard[data-s="${jig.s}"][data-c="${jig.id}"]`);
-  if (!el) { jig = null; return; }
+  const same = body.querySelectorAll(`.db-sec .dcard[data-s="${jig.s}"][data-c="${jig.id}"]`);
+  if (!same.length) { jig = null; return; }
+  const el = same[Math.min(jig.k || 0, same.length - 1)];   // la copia premuta (se era l'ultima e ne è sparita una, la precedente)
   el.classList.add('jig');
   el.insertAdjacentHTML('beforeend', `<i class="db-minus" role="button" aria-label="Togli una copia di ${esc(nameOf(jig.id))}">−</i>`);
 }
@@ -341,7 +342,9 @@ function holdToRemove(body) {
     if (!c || !cur || !canEdit(deckById(cur)) || e.target.closest('.db-minus')) return;
     start = { x: e.clientX, y: e.clientY };
     t = setTimeout(() => {
-      t = 0; jig = { s: c.dataset.s, id: +c.dataset.c }; jigSkip = true; jigShow();
+      t = 0;
+      const same = [...body.querySelectorAll(`.db-sec .dcard[data-s="${c.dataset.s}"][data-c="${c.dataset.c}"]`)];
+      jig = { s: c.dataset.s, id: +c.dataset.c, k: Math.max(0, same.indexOf(c)) }; jigSkip = true; jigShow();
       try { navigator.vibrate && navigator.vibrate(12); } catch {}
     }, HOLD_MS);
   });
