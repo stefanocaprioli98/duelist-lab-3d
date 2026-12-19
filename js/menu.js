@@ -6,7 +6,7 @@
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import * as C from './cloud.js';
-import { openSheet, closeSheet, toast } from './scelte.js';
+import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,7 +163,7 @@ C.onStatus(() => { accBtn(); const p = document.querySelector('.sheet .acc-sync'
 const hhmm = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function syncLine() {
   const c = C.info();
-  if (c.status === 'sync') return '⟳ Salvo…';
+  if (c.status === 'sync') return LOADING + 'Salvo…';
   if (c.status === 'err') return `<span class="err">⚠ ${esc(c.errMsg)}</span>`;
   return c.last ? `✓ Tutto salvato · ${esc(hhmm(c.last))}` : '';
 }
@@ -219,7 +219,7 @@ function accountForm(side, mode = 'login') {
       ${create ? '' : '<button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>'}
     </form>`);
   const f = s.querySelector('#accf'), msg = s.querySelector('#accmsg');
-  const say = (t, err) => { msg.className = 'small ' + (err ? 'err' : 'muted'); msg.textContent = t; };
+  const say = (t, err) => { msg.className = 'small ' + (err ? 'err' : 'muted'); msg.innerHTML = (!err && /…$/.test(t) ? LOADING : '') + esc(t); };   // «Accedo…», «Salvo…»: con l'animazione
   s.querySelector('[data-a=switch]').onclick = () => accountForm(side, create ? 'login' : 'create');
   const reset = s.querySelector('[data-a=reset]');
   if (reset) reset.onclick = async () => {

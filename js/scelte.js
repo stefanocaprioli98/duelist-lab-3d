@@ -9,6 +9,8 @@ import * as M from '../core/motore.js';
 
 const L = M.L, T = M.T;
 const $ = id => document.getElementById(id);
+/* piccola animazione di attesa: tre cartine che si girano una dopo l'altra (colori del tema) */
+export const LOADING = '<span class="ldmini" aria-hidden="true"><i></i><i></i><i></i></span>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const keyOf = (p, loc, seq) => `${p}|${loc}|${seq}`;
 let refresh = () => {};
@@ -173,7 +175,7 @@ export function bar(busy) {
   const r = D.req && (D.req.player === D.me || D.askOpp === D.req) ? D.req : null;   // Sperimentale: anche le scelte dell'avversario
   let html = '';
   if (D.over) html = '';
-  else if (busy || !r) html = `<span class="hint">${D.tp === D.me ? '…' : "Turno dell'avversario…"}</span>`;
+  else if (busy || !r) html = `<span class="hint">${LOADING}${D.tp === D.me ? '' : "Turno dell'avversario…"}</span>`;
   else if (D.mode === 'target') {
     const n = D.tsel ? D.tsel.size : 0, multi = r.type === 15 && !(r.min === 1 && r.max === 1);
     const okAll = r.type === 15 && n >= Math.max(1, r.min) && n <= r.max;

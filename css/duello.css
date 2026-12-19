@@ -823,3 +823,32 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .firstpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 10px}
 .firstpick .btn{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:84px;padding:12px 6px;font-size:15px}
 .firstpick .btn small{font-size:11px;font-weight:500;opacity:.75}
+
+/* ---------- animazioni di caricamento (colori del tema) ----------
+   grande (#loading: avvio del duello, replay, gioco offline): due anelli che girano, due luci in orbita,
+   tre carte che si aprono a ventaglio mentre quella in mezzo fa una giravolta; piccola (.ldmini): tre cartine in fila */
+#loading{background:radial-gradient(60% 45% at 50% 42%,rgba(var(--h-glow),.16),transparent 70%),radial-gradient(circle at 50% 40%,rgba(10,16,40,.55),rgba(3,5,12,.94))}
+.ld-box{text-align:center;background:var(--h-glass2,var(--panel));border-color:rgba(var(--h-grid),.25)}
+.ld-box:has(#back) .loader{display:none}   /* errore o «Pronto»: l'animazione si ferma */
+.loader{position:relative;width:150px;height:150px;margin:2px auto 8px}
+.loader .ld-glow{position:absolute;inset:22px;border-radius:50%;background:radial-gradient(circle,rgba(var(--h-glow),.6),transparent 66%);animation:ldglow 1.6s ease-in-out infinite alternate}
+.loader .ld-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--h-p3);border-right-color:var(--h-p2);filter:drop-shadow(0 0 6px rgba(var(--h-glow),.9));animation:sp 1.4s linear infinite}
+.loader .ld-ring.b{inset:13px;border-width:2px;border-top-color:transparent;border-right-color:transparent;border-bottom-color:var(--h-p1);border-left-color:var(--h-p2);animation-duration:2.2s;animation-direction:reverse}
+.loader .ld-orb{position:absolute;inset:-5px;animation:sp 3.2s linear infinite}
+.loader .ld-orb i{position:absolute;left:50%;top:0;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px rgba(var(--h-glow),.95)}
+.loader .ld-orb i+i{top:auto;bottom:0;width:5px;height:5px;margin-left:-2.5px}
+.loader .ld-cards{position:absolute;left:50%;top:50%;width:44px;height:64px;margin:-32px 0 0 -22px;perspective:500px}
+.loader .ld-cards b{position:absolute;inset:0;border-radius:5px;border:2px solid rgba(255,255,255,.4);
+  background:radial-gradient(ellipse 34% 26% at 50% 50%,rgba(255,255,255,.7),rgba(255,255,255,0) 72%),linear-gradient(135deg,var(--h-p1),var(--h-p2) 55%,var(--h-p3));
+  box-shadow:0 0 14px rgba(var(--h-glow),.75),inset 0 0 0 3px rgba(0,0,0,.25);animation:ldl 1.6s cubic-bezier(.5,0,.3,1) infinite}
+.loader .ld-cards b:nth-child(3){animation-name:ldr}
+.loader .ld-cards b:nth-child(2){z-index:2;animation-name:ldf}
+@keyframes ldl{0%,100%{transform:none}35%,65%{transform:translateX(-26px) rotate(-20deg)}}
+@keyframes ldr{0%,100%{transform:none}35%,65%{transform:translateX(26px) rotate(20deg)}}
+@keyframes ldf{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-12px) rotateY(180deg) scale(1.12)}100%{transform:translateY(0) rotateY(360deg)}}
+@keyframes ldglow{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.08)}}
+#loadlog{margin-top:4px}
+.ldmini{display:inline-flex;gap:3px;margin-right:7px;vertical-align:-1px;perspective:60px}
+.ldmini i{width:8px;height:11px;border-radius:2px;background:linear-gradient(135deg,var(--h-p1),var(--h-p3));box-shadow:0 0 5px rgba(var(--h-glow),.75);animation:ldm 1.1s ease-in-out infinite}
+.ldmini i:nth-child(2){animation-delay:.15s}.ldmini i:nth-child(3){animation-delay:.3s}
+@keyframes ldm{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-3px) rotateY(180deg);opacity:1}}

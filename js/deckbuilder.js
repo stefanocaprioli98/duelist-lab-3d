@@ -11,7 +11,7 @@
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
-import { openSheet, closeSheet, toast } from './scelte.js';
+import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -620,9 +620,9 @@ function searchUI(st, mount, onCard, badge) {
   const res = mount.querySelector('.db-results');
   const show = () => {
     if (st.err) { res.innerHTML = `<p class="small err">${esc(st.err)}</p>`; return; }
-    if (!st.ids.length) { res.innerHTML = st.busy ? '<p class="small muted">Cerco…</p>' : st.q || active(st.f) ? '<p class="small muted">Nessuna carta trovata.</p>' : '<p class="small muted">Scrivi un nome o scegli un filtro.</p>'; return; }
+    if (!st.ids.length) { res.innerHTML = st.busy ? `<p class="small muted ldline">${LOADING}Cerco…</p>` : st.q || active(st.f) ? '<p class="small muted">Nessuna carta trovata.</p>' : '<p class="small muted">Scrivi un nome o scegli un filtro.</p>'; return; }
     res.innerHTML = `<div class="db-grid big">${st.ids.map(id => `<button class="dcard" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, st.rules)}${badge ? badge(id) : ''}<span>${esc(nameOf(id))}</span></button>`).join('')}</div>
-      ${st.more ? `<div class="row"><button class="btn" data-more>${st.busy ? 'Carico…' : 'Altre carte'}</button></div>` : ''}`;
+      ${st.more ? `<div class="row"><button class="btn" data-more>${st.busy ? LOADING + 'Carico…' : 'Altre carte'}</button></div>` : ''}`;
   };
   const run = async (more = false) => {
     const token = (st.token = (st.token || 0) + 1);
