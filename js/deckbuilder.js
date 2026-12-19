@@ -10,6 +10,7 @@
    ============================================================ */
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
+import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast } from './scelte.js';
 
 const $ = id => document.getElementById(id);
@@ -225,11 +226,23 @@ function render() {
 }
 
 /* ---------- elenco dei deck ---------- */
+/* ordine scelto da te (⇅ Ordina, trascinando): elenco di id salvato nelle impostazioni (si sincronizza con l'account).
+   I deck che non sono ancora nell'elenco (nuovi) vanno in cima, nell'ordine di sempre */
+let ordering = false;
+const deckOrder = () => { const o = M.getSettings().deckOrder; return Array.isArray(o) ? o : []; };
+function sortByOrder(list) {
+  const pos = new Map(deckOrder().map((id, i) => [id, i]));
+  return list.map((d, i) => [d, pos.has(d.id) ? pos.get(d.id) : -1e6 + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+}
+function saveOrderFromDom(body) {
+  const ids = [...body.querySelectorAll('.db-deck[data-id]')].map(b => b.dataset.id);
+  M.setSettings({ deckOrder: [...ids, ...deckOrder().filter(id => !ids.includes(id))].slice(0, 500) });
+}
 function renderDeckList() {
   const body = $('dbbody');
-  const mine = K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const lab = K.labDecks();
-  const row = d => `<button class="db-deck" data-id="${esc(d.id)}">
+  const mine = sortByOrder(K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)));
+  const lab = sortByOrder(K.labDecks());
+  const row = d => `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
@@ -238,17 +251,73 @@ function renderDeckList() {
     .map(([r, l]) => `<div class="db-fmt-h"><span class="fmt f-${r}">${RULES[r]}</span><small class="muted">${l.length} deck</small></div><div class="db-list">${l.map(row).join('')}</div>`).join('');
   body.innerHTML = `
     <div class="db-sec-h"><h2>I miei deck</h2><span class="muted small">${mine.length}</span></div>
-    <div class="row db-new"><button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button></div>
+    <div class="row db-new">${ordering ? '<button class="btn primary" data-a="orddone">✓ Fine</button><button class="btn" data-a="ordreset">↺ Ordine iniziale</button>'
+      : '<button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button><button class="btn" data-a="order">⇅ Ordina</button>'}</div>
+    ${ordering ? '<p class="muted small db-ordhint">Trascina i deck dove vuoi (anche con il dito). Si spostano dentro lo stesso gruppo.</p>' : ''}
     ${mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
     ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${lab.length}</span></div>${byFmt(lab)}` : ''}
     ${K.sampleHidden() ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
+  body.classList.toggle('db-ordering', ordering);
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
+    if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }
+    if (a && a.dataset.a === 'orddone') { ordering = false; return renderDeckList(); }
+    if (a && a.dataset.a === 'ordreset') { M.setSettings({ deckOrder: [] }); toast('Ordine iniziale'); return renderDeckList(); }
+    if (ordering) return;   // mentre ordini, toccare un deck non lo apre
     if (r) { cur = r.dataset.id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }
     else if (a && a.dataset.a === 'new') newDeck();
     else if (a && a.dataset.a === 'ydk') importYdk();
   };
   ensureCards([...mine, ...lab].map(d => d.cover)).catch(() => {});
+  if (ordering) dragToOrder(body);
+}
+/* trascinamento (mouse e dito): il deck preso segue il puntatore, gli altri del gruppo si spostano per fargli posto.
+   Vicino al bordo dello schermo la pagina scorre da sola. Al rilascio l'ordine si salva */
+function dragToOrder(body) {
+  if (body.dataset.drag) return; body.dataset.drag = '1';
+  let it = null, grabY = 0, lastY = 0, raf = 0;
+  const scroller = () => body.closest('.hpage');
+  const place = () => {
+    if (!it) return;
+    it.style.transform = '';
+    const top = it.getBoundingClientRect().top;
+    it.style.transform = `translateY(${lastY - grabY - top}px) scale(1.03)`;
+  };
+  const move = y => {
+    lastY = y;
+    const list = it.parentElement, sibs = [...list.children].filter(x => x !== it && x.classList.contains('db-deck'));
+    for (const s of sibs) {
+      const r = s.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const before = it.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING;
+      if (before && y < mid) { list.insertBefore(it, s); break; }
+      if (!before && y > mid) { list.insertBefore(it, s.nextSibling); }
+    }
+    place();
+  };
+  const auto = () => {   // scorrimento automatico vicino ai bordi
+    if (!it) return;
+    const sc = scroller(), edge = 70, h = innerHeight;
+    const v = lastY < edge ? -(edge - lastY) / 5 : lastY > h - edge - 80 ? (lastY - (h - edge - 80)) / 5 : 0;
+    if (v && sc) { sc.scrollTop += v; move(lastY); }
+    raf = requestAnimationFrame(auto);
+  };
+  body.addEventListener('pointerdown', e => {
+    if (!ordering || it) return;
+    const b = e.target.closest('.db-deck'); if (!b) return;
+    e.preventDefault();
+    it = b; grabY = e.clientY - b.getBoundingClientRect().top; lastY = e.clientY;
+    it.classList.add('dragging'); body.classList.add('db-dragging');
+    try { it.setPointerCapture(e.pointerId); } catch {}
+    place(); raf = requestAnimationFrame(auto);
+  });
+  body.addEventListener('pointermove', e => { if (it) { e.preventDefault(); move(e.clientY); } });
+  const end = () => {
+    if (!it) return;
+    cancelAnimationFrame(raf);
+    it.classList.remove('dragging'); it.style.transform = ''; body.classList.remove('db-dragging');
+    it = null; saveOrderFromDom(body);
+  };
+  body.addEventListener('pointerup', end); body.addEventListener('pointercancel', end);
 }
 function newDeck() {
   const s = openSheet(`<h2 class="q">Nuovo deck</h2>

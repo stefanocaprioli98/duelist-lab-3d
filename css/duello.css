@@ -807,3 +807,11 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #dbhover{position:fixed;z-index:30;pointer-events:none;opacity:0;transform:scale(.96);transition:opacity .12s,transform .12s;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
 #dbhover.on{opacity:1;transform:none}
 #dbhover img{display:block;width:100%;aspect-ratio:59/86;border-radius:10px;background:#141a36}
+
+/* Deck → ⇅ Ordina: trascini i deck nell'ordine che vuoi */
+.db-ordering .db-deck{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;border-style:dashed}
+.db-ordering .db-deck.dragging{position:relative;z-index:5;cursor:grabbing;border-style:solid;border-color:var(--acc);box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 18px rgba(var(--h-glow,110,120,255),.45);background:var(--h-glass2,#0b1026)}
+.db-dragging .db-deck:not(.dragging){transition:transform .15s}
+.db-grip{flex:none;width:26px;text-align:center;font-size:20px;line-height:1;color:var(--dim);order:9;margin-left:auto}
+.db-ordering .db-dtext{flex:1}
+.db-ordhint{margin:-2px 0 6px}

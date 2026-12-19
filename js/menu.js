@@ -4,6 +4,7 @@
    divisi per provenienza, con l'accesso all'account di Duelist Lab e l'import dei file .ydk.
    ============================================================ */
 import * as K from './mazzi.js';
+import * as M from '../core/motore.js';
 import * as C from './cloud.js';
 import { openSheet, closeSheet, toast } from './scelte.js';
 
@@ -84,10 +85,12 @@ function row(d, side) {
 }
 /* da dove arriva il deck: scritto piccolo sotto il nome */
 const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispositivo)', account: 'account di Duelist Lab', ydk: 'i miei deck' };
+/* ordine scelto in Deck → ⇅ Ordina (gli altri dopo, in ordine alfabetico) */
+const ordIdx = d => { const o = M.getSettings().deckOrder || [], i = o.indexOf(d.id); return i < 0 ? 1e6 : i; };
 function chooser(side) {
   // deck divisi per formato: prima tutti gli Edison, poi tutti quelli con le regole attuali (in ordine alfabetico)
   const all = K.allDecks();
-  const groups = [['edison', 'Edison (2010)'], ['modern', 'Attuali (moderno)']].map(([r, t]) => [t, all.filter(d => d.rules === r).sort((a, b) => a.name.localeCompare(b.name, 'it'))]);
+  const groups = [['edison', 'Edison (2010)'], ['modern', 'Attuali (moderno)']].map(([r, t]) => [t, all.filter(d => d.rules === r).sort((a, b) => ordIdx(a) - ordIdx(b) || a.name.localeCompare(b.name, 'it'))]);
   const acc = K.accountInfo();
   const html = `<h2 class="q">${side === 'mine' ? 'Il tuo deck' : 'Deck della CPU'}</h2>
     ${groups.filter(([, l]) => l.length).map(([t, l]) => `<p class="dk-grp">${t} · ${l.length}</p>
