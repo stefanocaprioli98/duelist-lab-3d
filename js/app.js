@@ -184,7 +184,22 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.tar
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
+/* «Chi inizia?» dopo aver premuto DUELLA (in Sperimentale e Test mani: dopo aver preparato le carte).
+   Risponde 'me' | 'opp' | 'random', oppure null se chiudi la finestra (si torna indietro). Il tasto acceso è l'ultima scelta */
+function askFirst() {
+  return new Promise(res => {
+    let done = false;
+    const end = v => { if (done) return; done = true; res(v); };
+    const opts = [['me', '🙋 Io', 'Inizi tu'], ['opp', '🤖 Oppo', 'Inizia la CPU'], ['random', '🎲 Roll The Dice', 'Lo decide il dado']];
+    const s = UIx.openSheet(`<h2 class="q">Chi inizia?</h2>
+      <div class="firstpick">${opts.map(([v, l, d]) => `<button class="btn${choices.first === v ? ' primary' : ''}" data-f="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`, { onClose: () => end(null) });
+    const x = s.querySelector('.sheet-x'); if (x) { x.textContent = '✕'; x.setAttribute('aria-label', 'Chiudi'); }
+    s.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { choices.first = b.dataset.f; setOpt('first', choices.first); end(choices.first); UIx.closeSheet(); }; });
+  });
+}
 async function play() {
+  const mode0 = choices.mode;
+  if (mode0 !== 'test' && mode0 !== 'sandbox' && !(await askFirst())) return;   // partita normale: si sceglie subito
   $('menu').hidden = true;
   $('loading').hidden = false;
   const log = $('loadlog');
@@ -199,8 +214,12 @@ async function play() {
       // prima servono motore e database: per sapere tipi e nomi delle carte da mettere sul campo
       await M.loadEngine(progress);
       $('loading').hidden = true;
-      lab = await openLab(mode, p.mine, p.opp);
-      if (!lab) { toMenu(); return; }
+      // dopo aver preparato le carte si sceglie chi inizia; chiudendo la scelta si torna alle carte
+      for (;;) {
+        lab = await openLab(mode, p.mine, p.opp);
+        if (!lab) { toMenu(); return; }
+        if (await askFirst()) break;
+      }
       $('loading').hidden = false;
       for (const [d, b] of [[mine, lab.mine], [opp, lab.opp]]) {
         d.hand = b.hand.slice();
