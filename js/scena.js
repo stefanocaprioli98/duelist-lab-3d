@@ -146,6 +146,8 @@ function fit(w, h) {
     }
   }
   if (!best) best = { d: 24, tz: 0.3 };
+  // PC: la telecamera parte un po' più lontana (tavolo più piccolo, più respiro); per avvicinarti usi la rotella
+  if (mx > 4) best.d *= 1.2;
   dist = best.d; camTarget.z = best.tz;
   scene.fog.near = dist + 3; scene.fog.far = dist + 18;
 }
