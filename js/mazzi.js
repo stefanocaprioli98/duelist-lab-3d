@@ -101,6 +101,12 @@ export async function loadAccount(email, pass) {
     A.signOut(auth).catch(() => {});   // la copia è salvata: la sessione non serve più
   }
 }
+/* password dimenticata: Firebase manda un'email con il link per sceglierne una nuova (deck e account non cambiano) */
+export async function resetPassword(email) {
+  const { A, auth } = await firebase();
+  try { await A.sendPasswordResetEmail(auth, String(email || '').trim()); }
+  catch (e) { throw new Error(AUTH_ERR[e.code] || 'Invio non riuscito: ' + (e.code || e.message)); }
+}
 export function forgetAccount() { try { localStorage.removeItem(KEY.deckAccount); } catch {} }
 
 /* ---------- 3) file .ydk (EDOPro, YGOPRODeck, Duelist Lab…) ---------- */

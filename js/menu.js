@@ -144,8 +144,16 @@ function accountForm(side) {
       <input class="field" type="password" name="pass" autocomplete="current-password" placeholder="Password" required>
       <p id="accmsg" class="small" role="status"></p>
       <div class="row"><button type="button" class="btn ghost" data-a="back">Indietro</button><button class="btn primary">Leggi i miei deck</button></div>
+      <button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>
     </form>`);
   const f = s.querySelector('#accf'), msg = s.querySelector('#accmsg');
+  s.querySelector('[data-a=reset]').onclick = async () => {
+    const email = f.email.value.trim();
+    if (!email) { msg.className = 'small err'; msg.textContent = 'Scrivi prima la tua email qui sopra'; f.email.focus(); return; }
+    msg.className = 'small muted'; msg.textContent = 'Invio l\'email…';
+    try { await K.resetPassword(email); msg.className = 'small muted'; msg.textContent = 'Ti ho mandato un\'email per scegliere una password nuova (controlla anche lo spam)'; }
+    catch (err) { msg.className = 'small err'; msg.textContent = err.message; }
+  };
   s.querySelector('[data-a=back]').onclick = () => side ? chooser(side) : K.accountInfo() ? accountPanel() : closeSheet();
   f.addEventListener('submit', async e => {
     e.preventDefault();

@@ -452,3 +452,4 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .acc-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
 .acc-card small{display:block;margin-top:2px}
 .acc-ic.big{font-size:28px}
+.linkbtn{display:block;margin:10px auto 0;background:none;border:0;color:var(--acc);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
