@@ -70,11 +70,23 @@ export function deviceDecks() {
    Combo e deck di Duelist Lab si leggono e basta; dei deck letti si tiene una copia in dl3d-deck-account
    (così si gioca anche offline). Lo stesso account si può creare anche da qui: vale anche per Duelist Lab. */
 let fb = null;
+const RELOAD_FLAG = 'dl3d-fb-reload';   // sessionStorage: la pagina è già stata ricaricata una volta per questo
 export async function firebase() {
   if (fb) return fb;
-  const [A0, A, F] = await Promise.all([
-    import('../vendor/firebase/firebase-app.js'), import('../vendor/firebase/firebase-auth.js'), import('../vendor/firebase/firebase-firestore-lite.js')
-  ]);
+  let A0, A, F;
+  try {
+    [A0, A, F] = await Promise.all([
+      import('../vendor/firebase/firebase-app.js'), import('../vendor/firebase/firebase-auth.js'), import('../vendor/firebase/firebase-firestore-lite.js')
+    ]);
+    try { sessionStorage.removeItem(RELOAD_FLAG); } catch {}
+  } catch (e) {
+    // Safari ("Importing a module script failed"): se un file non arriva (rete lenta, aggiornamento del sito a metà)
+    // si ricorda l'errore finché la pagina resta aperta e ogni nuovo tentativo fallisce. Si ricarica la pagina una volta.
+    let again = false;
+    try { again = !sessionStorage.getItem(RELOAD_FLAG); if (again) sessionStorage.setItem(RELOAD_FLAG, '1'); } catch {}
+    if (again) { location.reload(); await new Promise(() => {}); }
+    throw new Error('Non riesco a caricare l\'accesso all\'account: controlla la connessione, poi chiudi e riapri il sito');
+  }
   const app = A0.getApps().find(a => a.name === 'dl3d') || A0.initializeApp(DUELIST_LAB.firebase, 'dl3d');
   const auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.inMemoryPersistence] });
   fb = { A, F, auth, db: F.getFirestore(app) };
