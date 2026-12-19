@@ -175,27 +175,21 @@ const sortIds = ids => ids.slice().sort((a, b) => {
    SCHERMATA
    ============================================================ */
 let tab = 'decks', cur = null, onPlay = () => {}, searchState = { q: '', f: {}, rules: 'modern', ids: [], more: false, busy: false };
+/* la sezione sta nella scheda «🃏 Deck» della schermata principale: si disegna una volta e resta com'era */
 export function openBuilder(play) {
   if (play) onPlay = play;
-  $('menu').hidden = true;
   const el = $('dbx');
-  el.hidden = false;
+  if (el.firstChild) return render();
   el.innerHTML = `<div class="db-box">
-    <header class="db-head"><button class="btn ghost db-back" data-x>← Menu</button>
-      <div class="seg db-tabs"><button data-tab="decks">🃏 Deck</button><button data-tab="cards">🔎 Carte</button></div></header>
+    <header class="db-head"><div class="seg db-tabs"><button data-tab="decks">🃏 I deck</button><button data-tab="cards">🔎 Carte</button></div></header>
     <div id="dbbody"></div></div>`;
-  el.querySelector('[data-x]').onclick = closeBuilder;
   el.querySelector('.db-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; cur = null; render(); } };
   render();
   refreshBan().then(ch => { if (ch) render(); });
 }
-export function closeBuilder() {
-  closePeek(); closeSheet();
-  $('dbx').hidden = true; $('dbx').innerHTML = '';
-  $('menu').hidden = false;
-}
+export function closeBuilder() { closePeek(); closeSheet(); }
 function render() {
-  const el = $('dbx'); if (el.hidden) return;
+  const el = $('dbx'); if (!el.firstChild) return;
   el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (tab === 'cards') return renderCardsTab();
   if (cur) return renderDeck();
@@ -219,7 +213,7 @@ function renderDeckList() {
     <div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`;
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
-    if (r) { cur = r.dataset.id; renderDeck(); $('dbx').scrollTop = 0; }
+    if (r) { cur = r.dataset.id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }
     else if (a && a.dataset.a === 'new') newDeck();
     else if (a && a.dataset.a === 'ydk') importYdk();
   };

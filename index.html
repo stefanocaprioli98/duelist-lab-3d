@@ -18,34 +18,51 @@
   <div id="flash"></div>
 
   <!-- schermata iniziale -->
-  <section id="menu" class="screen">
-    <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
-    <div class="menu-box">
-      <p class="kicker">Duelist Lab 3D · v0.14.0</p>
-      <h1>Scegli i deck</h1>
-      <div id="decks" class="decks"></div>
-      <div class="mopt"><span>Regole</span><div class="seg" data-opt="rules"><button data-v="edison">Edison (2010)</button><button data-v="modern">Attuali</button></div></div>
-      <div class="mopt"><span>Modalità</span><div class="seg" data-opt="mode"><button data-v="normal">Normale</button><button data-v="test">🧪 Test mani</button><button data-v="sandbox">🔬 Sperimentale</button></div><p class="small muted" id="modeinfo"></p></div>
-      <div class="mopt"><span>CPU</span><div class="seg" data-opt="ai"><button data-v="off">Ferma</button><button data-v="easy">Facile</button><button data-v="normal">Normale</button><button data-v="hard">Difficile</button></div></div>
-      <div class="mopt"><span>Inizia</span><div class="seg" data-opt="first"><button data-v="me">Tu</button><button data-v="opp">CPU</button><button data-v="random">A caso</button></div></div>
-      <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
-      <details class="more"><summary>Altre opzioni</summary>
+  <section id="menu" class="screen home">
+    <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
+    <header class="home-top">
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.14.0</small></div>
+      <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
+    </header>
+    <main class="home-pages">
+      <!-- ⚔ Gioca: solo quello che serve per partire -->
+      <div class="hpage" data-page="play">
+        <div id="decks" class="decks"></div>
+        <div class="mopt"><span>Formato</span><div class="seg" data-opt="rules"><button data-v="edison">Edison (2010)</button><button data-v="modern">Attuali</button></div></div>
+        <div class="mopt"><span>CPU</span><div class="seg" data-opt="ai"><button data-v="off">Ferma</button><button data-v="easy">Facile</button><button data-v="normal">Normale</button><button data-v="hard">Difficile</button></div></div>
+        <div class="mopt"><span>Inizia</span><div class="seg" data-opt="first"><button data-v="me">Tu</button><button data-v="opp">CPU</button><button data-v="random">A caso</button></div></div>
+        <div class="mopt"><span>Modalità</span><div class="seg" data-opt="mode"><button data-v="normal">Normale</button><button data-v="test">🧪 Test mani</button><button data-v="sandbox">🔬 Sperimentale</button></div><p class="small muted" id="modeinfo"></p></div>
+        <button id="play" class="btn primary big duel-btn"><span>⚔ DUELLA</span></button>
+      </div>
+      <!-- 🃏 Deck e carte (deckbuilder.js) -->
+      <div class="hpage" data-page="deck" hidden><div id="dbx"></div></div>
+      <!-- 🎬 Replay -->
+      <div class="hpage" data-page="replay" hidden><div id="rplist"></div></div>
+      <!-- ⚙ Impostazioni: quelle che si scelgono una volta -->
+      <div class="hpage" data-page="opts" hidden>
+        <h2 class="hp-title">Impostazioni</h2>
+        <button id="accrow" class="btn small-btn acc-row">👤 Account e salvataggio</button>
+        <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
+        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
         <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
-        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>
-        <p class="small muted" id="artinfo"></p>
-      </details>
-      <button id="play" class="btn primary big">Duella</button>
-      <button id="builder" class="btn small-btn">🃏 Deck e carte: crea, modifica, cerca</button>
-      <button id="replays" class="btn ghost small-btn">🎬 Replay: rivedi le ultime partite</button>
-      <button id="offline" class="btn ghost small-btn">⬇ Prepara questi deck per giocare offline</button>
-      <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
-    </div>
+        <div class="mopt"><span>Gioco offline</span><button id="offline" class="btn small-btn">⬇ Prepara i deck scelti per giocare senza internet</button></div>
+        <details class="more"><summary>Informazioni</summary>
+          <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
+          <p class="small muted" id="artinfo"></p>
+        </details>
+      </div>
+    </main>
+    <nav class="tabbar" aria-label="Sezioni">
+      <button data-tab="play" class="on"><i>⚔</i><span>Gioca</span></button>
+      <button data-tab="deck"><i>🃏</i><span>Deck</span></button>
+      <button data-tab="replay"><i>🎬</i><span>Replay</span></button>
+      <button data-tab="opts"><i>⚙</i><span>Impostazioni</span></button>
+    </nav>
   </section>
 
   <section id="sbx" class="screen" hidden></section>
-  <section id="dbx" class="screen" hidden></section>
 
   <section id="loading" class="screen" hidden>
     <div class="menu-box"><i class="spin"></i><div id="loadlog"></div></div>

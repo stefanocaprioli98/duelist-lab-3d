@@ -13,6 +13,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
+import { initHome } from './home.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 
@@ -127,6 +128,8 @@ C.init(changed => {
     S.setQuality(choices.quality); qInfo();
   }
   reloadPicks();
+  if (homeTab === 'replay') renderReplays();
+  if (homeTab === 'deck') openBuilder();
 });
 // qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
 S.setQuality(choices.quality);
@@ -141,7 +144,20 @@ infos();
 // illustrazioni del tavolo: si vede subito se sul telefono arrivano (utile se gli ologrammi restano senza immagine)
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
-$('builder').addEventListener('click', () => openBuilder(d => setPick('mine', d)));
+/* ---------- schermata principale: 4 schede con la barra in basso ---------- */
+let homeTab = 'play';
+export function showTab(t) {
+  homeTab = t;
+  document.querySelectorAll('#menu .hpage').forEach(p => { const on = p.dataset.page === t; p.hidden = !on; if (on) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); } });
+  document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
+  if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
+  else UIx.closeSheet();
+  if (t === 'replay') renderReplays();
+  if (t === 'opts') qInfo();
+}
+document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
+$('accrow').addEventListener('click', () => $('accbtn').click());
+initHome();
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
@@ -287,17 +303,17 @@ const rpSaved = () => { const v = +(M.getSettings().replaySpeed || 1); return RP
 const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let lastReplay = null;
 function watching(on) { $('game').classList.toggle('watching', on); if (!on) { $('rpbar').hidden = true; $('rpbar').innerHTML = ''; } }
-function openReplays() {
-  const list = M.loadReplays();
+/* scheda «🎬 Replay»: le ultime 20 partite */
+function renderReplays() {
+  const list = M.loadReplays(), el = $('rplist');
   const when = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const s = UIx.openSheet(`<h2>🎬 Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni.</p>
-    ${list.length ? `<div class="rp-list">${list.map((r, i) => `<button class="rp-item ${r.result}" data-i="${i}">
+  el.innerHTML = `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video.</p>
+    ${list.length ? `<div class="rp-list">${list.map((r, i) => `<button class="rp-item ${r.result}" data-i="${i}" style="--d:${Math.min(i, 12) * 40}ms">
       <b>${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</b>
       <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>`).join('')}</div>`
-      : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`, { tall: true });
-  s.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => { UIx.closeSheet(); watchReplay(list[+b.dataset.i]); }; });
+      : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`;
+  el.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => watchReplay(list[+b.dataset.i]); });
 }
-$('replays').addEventListener('click', openReplays);
 async function watchReplay(r) {
   $('end').hidden = true;
   $('menu').hidden = true; $('game').hidden = true;
