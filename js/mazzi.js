@@ -191,8 +191,22 @@ export function removeYdk(id) { writeJSON(KEY.deckYdk, ydkDecks().filter(d => d.
 
 /* ---------- tutto insieme ---------- */
 export const SRC_LABEL = { sample: 'Prova', device: 'Duelist Lab su questo dispositivo', account: 'Account di Duelist Lab', ydk: 'I miei deck' };
-export function allDecks() { return [SAMPLE, ...deviceDecks(), ...accountDecks(), ...ydkDecks()]; }
-export function findDeck(id) { return allDecks().find(d => d.id === id) || null; }
+/* deck di Duelist Lab modificati qui: la versione modificata è un deck tuo con "of" = id dell'originale.
+   L'originale (in Duelist Lab) non si tocca mai: qui viene solo nascosto e sostituito dalla tua versione. */
+export const isLab = d => d && (d.src === 'device' || d.src === 'account');
+const editedIds = () => new Set(ydkDecks().map(d => d.of).filter(Boolean));
+export function labDecks() { const ed = editedIds(); return [...deviceDecks(), ...accountDecks()].filter(d => !ed.has(d.id)); }
+export function labOriginal(id) { return [...deviceDecks(), ...accountDecks()].find(d => d.id === id) || null; }
+export function editLab(d) {
+  const old = ydkDecks().find(x => x.of === d.id); if (old) return old;
+  const S = sections(d);
+  return saveMyDeck({ id: newDeckId(), of: d.id, name: d.name, rules: d.rules, main: S.main, extra: S.extra, side: S.side, cover: d.cover, names: d.names, versions: d.versions });
+}
+export function allDecks() { return [SAMPLE, ...labDecks(), ...ydkDecks()]; }
+export function findDeck(id) {   // un deck di Duelist Lab modificato porta alla tua versione (anche per il deck scelto nel menu)
+  const all = allDecks();
+  return all.find(d => d.id === id) || all.find(d => d.of && d.of === id) || null;
+}
 export function lastPick() { return readJSON(KEY.deckPick, {}); }
 export function savePick(p) { if (JSON.stringify(p) !== JSON.stringify(lastPick())) writeJSON(KEY.deckPick, p); }   // solo se cambia (conta come modifica per l'account)
 /* configurazione per il motore (come la passa Duelist Lab) */

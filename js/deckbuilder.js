@@ -200,10 +200,10 @@ function render() {
 function renderDeckList() {
   const body = $('dbbody');
   const mine = K.ydkDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const lab = [...K.deviceDecks(), ...K.accountDecks()];
+  const lab = K.labDecks();
   const row = d => `<button class="db-deck" data-id="${esc(d.id)}">
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
-      <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
+      <span class="db-dtext"><b>${esc(d.name)}</b>${d.of ? '<small class="db-edited">✎ modificato da Duelist Lab</small>' : ''}<small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
   // divisi per formato: prima Attuali, poi Edison (un gruppo vuoto non si mostra)
   const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
@@ -212,7 +212,7 @@ function renderDeckList() {
     <div class="db-sec-h"><h2>I miei deck</h2><span class="muted small">${mine.length}</span></div>
     <div class="row db-new"><button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button></div>
     ${mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
-    ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">solo lettura · ${lab.length}</span></div>${byFmt(lab)}` : ''}
+    ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${lab.length}</span></div>${byFmt(lab)}` : ''}
     <div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`;
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
@@ -258,7 +258,7 @@ const deckById = id => K.findDeck(id);
 function renderDeck() {
   const d = deckById(cur), body = $('dbbody');
   if (!d) { cur = null; return renderDeckList(); }
-  const mine = K.isMine(d), S = K.sections(d);
+  const mine = canEdit(d), S = K.sections(d);
   const all = [...S.main, ...S.extra, ...S.side];
   const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;
   const iss = issues(d);
@@ -274,7 +274,9 @@ function renderDeck() {
       <button class="btn primary" data-a="play">▶ Gioca con questo deck</button>
       <button class="btn" data-a="more" aria-label="Altre azioni">⋯</button>
     </div>
-    ${mine ? '' : `<div class="db-ro">${d.src === 'sample' ? 'Deck di prova' : 'Deck di Duelist Lab'}: qui si guarda e basta. <button class="btn" data-a="copy">✎ Copia e modifica</button></div>`}
+    ${mine ? '' : `<div class="db-ro">Deck di prova: qui si guarda e basta. <button class="btn" data-a="copy">✎ Copia e modifica</button></div>`}
+    ${K.isLab(d) ? '<div class="db-ro db-labinfo">✎ Puoi modificarlo qui. Le modifiche valgono in Duelist Lab 3D: il deck nell\'altro sito resta com\'è.</div>' : ''}
+    ${d.of ? `<div class="db-ro db-labinfo">✎ Versione modificata da te di un deck di Duelist Lab (l'originale non cambia).${K.labOriginal(d.of) ? ' <button class="btn" data-a="orig">↺ Torna all\'originale</button>' : ''}</div>` : ''}
     ${iss.length ? `<div class="db-warn"><b>⚠ Non valido per il formato ${RULES[d.rules]}</b>${iss.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
     ${SECS.map(([s, label, min, max]) => {
       const n = S[s].length, st = n > max || (s === 'main' && n < min) ? ' bad' : '';
@@ -286,7 +288,7 @@ function renderDeck() {
           : `<p class="muted small">${mine ? 'Tocca ＋ per aggiungere carte.' : 'Vuoto.'}</p>`}</div></div>`;
     }).join('')}`;
   const nm = body.querySelector('.db-name');
-  if (nm) nm.onchange = () => { const x = deckById(cur); x.name = nm.value.trim() || x.name; K.saveMyDeck(x); toast('Nome salvato'); };
+  if (nm) nm.onchange = () => { const x = own(); x.name = nm.value.trim() || x.name; K.saveMyDeck(x); toast('Nome salvato'); };
   body.onclick = e => {
     const a = e.target.closest('[data-a]'), add = e.target.closest('[data-add]'), c = e.target.closest('[data-c]');
     if (c) return deckCard(c.dataset.s, +c.dataset.c);
@@ -296,11 +298,29 @@ function renderDeck() {
     if (a.dataset.a === 'list') { cur = null; renderDeckList(); }
     else if (a.dataset.a === 'play') { onPlay(x); closeBuilder(); toast(`Il tuo deck: ${x.name}`); }
     else if (a.dataset.a === 'copy') copyDeck(x);
-    else if (a.dataset.a === 'fmt') { x.rules = x.rules === 'edison' ? 'modern' : 'edison'; K.saveMyDeck(x); toast(`Formato: ${RULES[x.rules]}`); renderDeck(); }
+    else if (a.dataset.a === 'orig') restoreOriginal(x);
+    else if (a.dataset.a === 'fmt') { const x = own(); x.rules = x.rules === 'edison' ? 'modern' : 'edison'; K.saveMyDeck(x); toast(`Formato: ${RULES[x.rules]}`); renderDeck(); }
     else if (a.dataset.a === 'more') moreMenu(x);
     else if (a.dataset.a === 'cover') coverPicker();
   };
   if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') renderDeck(); }).catch(() => {});
+}
+/* si può modificare: i tuoi deck e quelli di Duelist Lab (al primo cambio diventano una tua versione modificata) */
+const canEdit = d => K.isMine(d) || K.isLab(d);
+function own() {
+  const d = deckById(cur); if (!d) return null;
+  if (K.isMine(d)) return d;
+  if (!K.isLab(d)) return null;
+  const x = K.editLab(d); cur = x.id;   // il riquadro nel deck spiega che è una versione modificata
+  return x;
+}
+function restoreOriginal(d) {
+  const o = K.labOriginal(d.of); if (!o) return;
+  if (!confirm(`Buttare le modifiche e tornare al "${o.name}" di Duelist Lab?`)) return;
+  const pk = K.lastPick(), np = {};   // se era il deck scelto nel menu, resta scelto l'originale
+  for (const k of Object.keys(pk)) np[k] = pk[k] === d.id ? o.id : pk[k];
+  K.savePick(np);
+  K.removeYdk(d.id); cur = o.id; renderDeck(); toast('Tornato all\'originale di Duelist Lab');
 }
 function copyDeck(d) {
   const S = K.sections(d);
@@ -309,7 +329,7 @@ function copyDeck(d) {
 }
 /* ---------- copertina: la carta che fa da immagine del deck (menu, elenco dei deck) ---------- */
 function setCover(id) {
-  const d = deckById(cur); if (!d || !K.isMine(d)) return;
+  const d = own(); if (!d) return;
   d.cover = id; K.saveMyDeck(d);
   toast(`Copertina: ${nameOf(id)}`);
   renderDeck();
@@ -323,16 +343,18 @@ function coverPicker() {
   s.querySelector('.db-grid').onclick = e => { const c = e.target.closest('[data-c]'); if (c) { closeSheet(); setCover(+c.dataset.c); } };
 }
 function moreMenu(d) {
-  const mine = K.isMine(d);
+  const mine = canEdit(d), del = K.isMine(d) && !(d.of && K.labOriginal(d.of));
   const s = openSheet(`<h2 class="q">${esc(d.name)}</h2><div class="list">
     <button class="opt" data-m="copy">✎ <span><b>Fai una copia</b><small>Un nuovo deck tuo, uguale a questo</small></span></button>
     <button class="opt" data-m="ydk">📄 <span><b>Esporta .ydk</b><small>Per EDOPro, YGOPRODeck e altri simulatori</small></span></button>
     ${mine ? '<button class="opt" data-m="cover">🖼 <span><b>Cambia copertina</b><small>Scegli la carta che fa da immagine del deck</small></span></button>' : ''}
-    ${mine ? '<button class="opt" data-m="del">🗑 <span><b>Elimina il deck</b><small>Anche dagli altri dispositivi collegati all\'account</small></span></button>' : ''}</div>`);
+    ${d.of && K.labOriginal(d.of) ? '<button class="opt" data-m="orig">↺ <span><b>Torna all\'originale</b><small>Butta le tue modifiche e rimetti il deck di Duelist Lab</small></span></button>' : ''}
+    ${del ? '<button class="opt" data-m="del">🗑 <span><b>Elimina il deck</b><small>Anche dagli altri dispositivi collegati all\'account</small></span></button>' : ''}</div>`);
   s.querySelector('.list').onclick = e => {
     const b = e.target.closest('[data-m]'); if (!b) return;
     if (b.dataset.m === 'copy') { closeSheet(); copyDeck(d); }
     else if (b.dataset.m === 'cover') coverPicker();
+    else if (b.dataset.m === 'orig') { closeSheet(); restoreOriginal(d); }
     else if (b.dataset.m === 'ydk') exportYdk(d);
     else if (b.dataset.m === 'del' && confirm(`Eliminare "${d.name}"?`)) { K.removeYdk(d.id); closeSheet(); cur = null; renderDeckList(); toast('Deck eliminato'); }
   };
@@ -348,7 +370,7 @@ function exportYdk(d) {
 
 /* modifiche ai tuoi deck */
 function change(fn) {
-  const d = deckById(cur); if (!d || !K.isMine(d)) return;
+  const d = own(); if (!d) return;
   const S = K.sections(d);
   const msg = fn(S, d);
   K.saveMyDeck(Object.assign(d, S));
@@ -404,7 +426,7 @@ function peek(id, rules, acts) {
   if (!card(id) || !card(id).d && !card(id).di) ensureCards([id]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
 }
 function deckCard(s, id) {
-  const d = deckById(cur), mine = K.isMine(d);
+  const d = deckById(cur), mine = canEdit(d);
   if (!mine) return peek(id, d.rules, []);
   const acts = () => {
     const S = K.sections(deckById(cur)), n = S[s].filter(x => x === id).length, tot = copies(S, id), lim = limit(id, d.rules);

@@ -152,6 +152,7 @@ export function showTab(t) {
   document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
   else UIx.closeSheet();
+  if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
   if (t === 'replay') renderReplays();
   if (t === 'opts') qInfo();
 }
