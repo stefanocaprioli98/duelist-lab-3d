@@ -11,7 +11,8 @@ import * as VR from './video.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
-import { initDecks, picked } from './menu.js';
+import { initDecks, picked, reloadPicks } from './menu.js';
+import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 
 const $ = id => document.getElementById(id);
@@ -113,6 +114,19 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
 // il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
 initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
+/* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
+C.init(changed => {
+  if (changed.includes('settings')) {
+    const p = M.getSettings();
+    for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
+    choices.draw = M.manualDraw() ? 'manual' : 'auto'; choices.chain = M.chainMode();
+    if (p.anim && (p.anim === 'fast') !== V.isAnimFast()) { V.setAnimFast(p.anim === 'fast'); syncFast(); }
+    choices.anim = V.isAnimFast() ? 'fast' : 'normal';
+    Object.keys(choices).forEach(syncSeg); infos();
+    S.setQuality(choices.quality); qInfo();
+  }
+  reloadPicks();
+});
 // qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
 S.setQuality(choices.quality);
 const qInfo = () => { const q = S.qualityInfo(); $('qinfo').textContent = q.mode === 'auto' ? `· ora ${q.level}` : ''; };

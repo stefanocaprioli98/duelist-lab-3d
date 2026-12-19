@@ -17,10 +17,12 @@ export const KEY = {
   deckAccount: PREFIX + 'deck-account',   // copia dei deck letti dall'account di Duelist Lab (per giocare offline)
   deckYdk: PREFIX + 'deck-ydk',           // deck importati da file .ydk
   deckPick: PREFIX + 'deck-pick',         // ultimi deck scelti (tuo e avversario)
-  sandbox: PREFIX + 'sandbox'             // situazioni della Modalità Sperimentale e di Test mani, per coppia di deck
+  sandbox: PREFIX + 'sandbox',            // situazioni della Modalità Sperimentale e di Test mani, per coppia di deck
+  cloud: PREFIX + 'cloud'                 // stato del salvataggio nell'account (quando è cambiato cosa, deck .ydk tolti)
 };
 
-/* Duelist Lab: SOLO LETTURA. Chiave dei suoi dati sul dispositivo e progetto Firebase del suo account. */
+/* Duelist Lab: SOLO LETTURA. Chiave dei suoi dati sul dispositivo e progetto Firebase del suo account.
+   Nell'account Duelist Lab 3D scrive solo nella sua sezione users/<id>/dl3d (combo e deck di Duelist Lab non si toccano). */
 export const DUELIST_LAB = {
   dataKey: 'combolab.data.v1',
   settingsKey: 'combolab.settings.v1',     // solo lettura: situazioni della Modalità Sperimentale

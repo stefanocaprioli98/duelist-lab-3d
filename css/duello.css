@@ -448,6 +448,11 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .accbtn{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;display:flex;align-items:center;gap:6px;max-width:58vw;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(10,14,30,.82);color:inherit;font:600 13px "Chakra Petch",sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
 #menu{padding-top:calc(58px + env(safe-area-inset-top))}   /* spazio per il pulsante dell'account */
 .accbtn.on{border-color:var(--acc)}
+.accbtn.warn{border-color:#e0a040}
+.accbtn .acc-st{font-size:12px;opacity:.9}
+.acc-st.st-ok{color:#5fd38a}.acc-st.st-sync{color:var(--acc)}.acc-st.st-err{color:#e0a040}
+.acc-switch{text-align:center;margin:10px 0 0}
+.linkbtn.inline{display:inline;margin:0}
 .accbtn .acc-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
 .acc-card small{display:block;margin-top:2px}

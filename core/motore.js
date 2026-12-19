@@ -52,8 +52,10 @@ let settings = (() => { try { return JSON.parse(localStorage.getItem(KEY.setting
 export function getSettings() { return settings; }
 export function setSettings(patch) {
   settings = Object.assign({}, settings, patch);
-  try { localStorage.setItem(KEY.settings, JSON.stringify(settings)); } catch {}
+  try { localStorage.setItem(KEY.settings, JSON.stringify(settings)); savedEv(KEY.settings); } catch {}
 }
+/* avvisa cloud.js (salvataggio nell'account); in Node, nei test, non c'è e non succede niente */
+function savedEv(k) { try { globalThis.dispatchEvent && globalThis.dispatchEvent(new CustomEvent('dl3d-save', { detail: k })); } catch {} }
 
 
 const RAW = 'https://raw.githubusercontent.com/ProjectIgnis';
@@ -2461,7 +2463,7 @@ const REPLAY_KEY = KEY.replays, REPLAY_MAX = 20;
 export function loadReplays() { try { return JSON.parse(localStorage.getItem(REPLAY_KEY)) || []; } catch { return []; } }
 function storeReplays(list) {
   for (let n = list.length; n > 0; n--) {
-    try { localStorage.setItem(REPLAY_KEY, JSON.stringify(list.slice(0, n))); return true; } catch {}   // spazio pieno: si tolgono i più vecchi
+    try { localStorage.setItem(REPLAY_KEY, JSON.stringify(list.slice(0, n))); savedEv(REPLAY_KEY); return true; } catch {}   // spazio pieno: si tolgono i più vecchi
   }
   return false;
 }

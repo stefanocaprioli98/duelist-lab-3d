@@ -5,7 +5,8 @@
    - i deck di Duelist Lab salvati su questo dispositivo (stesso sito: si leggono e basta)
    - i deck dell'account di Duelist Lab (accesso con email e password, SOLO LETTURA)
    - i file .ydk importati
-   Duelist Lab non viene mai modificato: niente scritture nelle sue chiavi né nel suo account.
+   Duelist Lab non viene mai modificato: niente scritture nelle sue chiavi, né nelle sue combo e nei suoi deck online.
+   (I dati di Duelist Lab 3D vanno nell'account in una sezione tutta loro, users/<id>/dl3d: vedi cloud.js)
    ============================================================ */
 import { KEY, DUELIST_LAB } from '../config.js';
 
@@ -23,7 +24,9 @@ export const SAMPLE = {
 };
 
 const readJSON = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
-const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); saved(k); return true; } catch { return false; } };
+/* avvisa cloud.js che un dato è cambiato (per salvarlo anche nell'account) */
+export const saved = k => { try { globalThis.dispatchEvent && globalThis.dispatchEvent(new CustomEvent('dl3d-save', { detail: k })); } catch {} };
 
 /* ---------- conversione dal formato di Duelist Lab ---------- */
 const SECTIONS = ['main', 'extra', 'side'];
@@ -59,20 +62,28 @@ export function deviceDecks() {
   return data.decks.map(d => fromDuelistLab(d, 'device')).filter(Boolean).sort((a, b) => b.updated - a.updated);
 }
 
-/* ---------- 2) account di Duelist Lab (Firebase, sola lettura) ----------
-   App Firebase con un nome tutto suo ("dl3d") e accesso tenuto solo in memoria:
-   non tocca l'accesso di Duelist Lab e non salva password o sessioni nel browser.
-   Dei deck letti si tiene una copia in dl3d-deck-account, così si gioca anche offline. */
+/* ---------- 2) account di Duelist Lab (Firebase) ----------
+   App Firebase con un nome tutto suo ("dl3d"): non tocca l'accesso di Duelist Lab sullo stesso sito.
+   L'accesso resta attivo tra una visita e l'altra (Firebase tiene il suo "gettone" in IndexedDB,
+   firebaseLocalStorageDb, alla voce dell'app "dl3d"); la password non viene mai salvata.
+   Combo e deck di Duelist Lab si leggono e basta; dei deck letti si tiene una copia in dl3d-deck-account
+   (così si gioca anche offline). Lo stesso account si può creare anche da qui: vale anche per Duelist Lab. */
 let fb = null;
-async function firebase() {
+export async function firebase() {
   if (fb) return fb;
   const [A0, A, F] = await Promise.all([
     import('../vendor/firebase/firebase-app.js'), import('../vendor/firebase/firebase-auth.js'), import('../vendor/firebase/firebase-firestore-lite.js')
   ]);
   const app = A0.getApps().find(a => a.name === 'dl3d') || A0.initializeApp(DUELIST_LAB.firebase, 'dl3d');
-  const auth = A.initializeAuth(app, { persistence: A.inMemoryPersistence });
+  const auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.inMemoryPersistence] });
   fb = { A, F, auth, db: F.getFirestore(app) };
   return fb;
+}
+/* utente collegato adesso (null se nessuno), quando Firebase ha finito di controllare */
+export async function authUser() {
+  const { A, auth } = await firebase();
+  await auth.authStateReady();
+  return auth.currentUser;
 }
 export function accountDecks() { return (readJSON(KEY.deckAccount, null) || {}).decks || []; }
 export function accountInfo() { const a = readJSON(KEY.deckAccount, null); return a ? { email: a.email, when: a.when, n: (a.decks || []).length } : null; }
@@ -81,14 +92,26 @@ const AUTH_ERR = {
   'auth/wrong-password': 'Password sbagliata',
   'auth/user-not-found': 'Nessun account con questa email',
   'auth/invalid-email': 'Email non valida',
+  'auth/email-already-in-use': 'Esiste già un account con questa email: usa «Accedi»',
+  'auth/weak-password': 'Password troppo debole: almeno 6 caratteri',
   'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto',
   'auth/network-request-failed': 'Serve la connessione a internet'
 };
-export async function loadAccount(email, pass) {
-  const { A, F, auth, db } = await firebase();
-  let user;
-  try { user = (await A.signInWithEmailAndPassword(auth, email.trim(), pass)).user; }
-  catch (e) { throw new Error(AUTH_ERR[e.code] || 'Accesso non riuscito: ' + (e.code || e.message)); }
+const authMsg = (e, what) => new Error(AUTH_ERR[e.code] || what + ': ' + (e.code || e.message));
+/* accesso (o nuovo account con create = true), poi lettura dei deck di Duelist Lab */
+export async function loadAccount(email, pass, create = false) {
+  const { A, auth } = await firebase();
+  try {
+    if (create) await A.createUserWithEmailAndPassword(auth, email.trim(), pass);
+    else await A.signInWithEmailAndPassword(auth, email.trim(), pass);
+  } catch (e) { throw authMsg(e, create ? 'Creazione non riuscita' : 'Accesso non riuscito'); }
+  return refreshAccountDecks();
+}
+/* rilegge i deck di Duelist Lab con l'accesso già fatto */
+export async function refreshAccountDecks() {
+  const { F, auth, db } = await firebase();
+  const user = auth.currentUser;
+  if (!user) throw new Error('Accedi di nuovo');
   try {
     const snap = await F.getDocs(F.collection(db, 'users', user.uid, 'decks'));
     const decks = snap.docs.map(doc => fromDuelistLab(Object.assign({ id: doc.id }, doc.data()), 'account')).filter(Boolean)
@@ -97,15 +120,19 @@ export async function loadAccount(email, pass) {
     return decks;
   } catch (e) {
     throw new Error(e.code === 'permission-denied' ? 'L\'account non permette di leggere i deck' : 'Lettura dei deck non riuscita: ' + (e.code || e.message));
-  } finally {
-    A.signOut(auth).catch(() => {});   // la copia è salvata: la sessione non serve più
   }
 }
 /* password dimenticata: Firebase manda un'email con il link per sceglierne una nuova (deck e account non cambiano) */
 export async function resetPassword(email) {
   const { A, auth } = await firebase();
   try { await A.sendPasswordResetEmail(auth, String(email || '').trim()); }
-  catch (e) { throw new Error(AUTH_ERR[e.code] || 'Invio non riuscito: ' + (e.code || e.message)); }
+  catch (e) { throw authMsg(e, 'Invio non riuscito'); }
+}
+/* esci: si chiude l'accesso e si toglie la copia dei deck di Duelist Lab (i tuoi deck .ydk, replay e impostazioni restano qui) */
+export async function logout() {
+  forgetAccount();
+  if (!fb) return;
+  await fb.A.signOut(fb.auth).catch(() => {});
 }
 export function forgetAccount() { try { localStorage.removeItem(KEY.deckAccount); } catch {} }
 
@@ -144,7 +171,7 @@ export const SRC_LABEL = { sample: 'Prova', device: 'Duelist Lab su questo dispo
 export function allDecks() { return [SAMPLE, ...deviceDecks(), ...accountDecks(), ...ydkDecks()]; }
 export function findDeck(id) { return allDecks().find(d => d.id === id) || null; }
 export function lastPick() { return readJSON(KEY.deckPick, {}); }
-export function savePick(p) { writeJSON(KEY.deckPick, p); }
+export function savePick(p) { if (JSON.stringify(p) !== JSON.stringify(lastPick())) writeJSON(KEY.deckPick, p); }   // solo se cambia (conta come modifica per l'account)
 /* configurazione per il motore (come la passa Duelist Lab) */
 export function forEngine(d, who) {
   return { name: who, cards: d.cards.slice(), names: d.names || {}, versions: d.versions || undefined };

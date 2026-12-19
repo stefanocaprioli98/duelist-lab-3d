@@ -4,6 +4,7 @@
    divisi per provenienza, con l'accesso all'account di Duelist Lab e l'import dei file .ydk.
    ============================================================ */
 import * as K from './mazzi.js';
+import * as C from './cloud.js';
 import { openSheet, closeSheet, toast } from './scelte.js';
 
 const $ = id => document.getElementById(id);
@@ -31,6 +32,13 @@ export function initDecks(rulesCb) {
   });
 }
 function save() { K.savePick({ mine: pick.mine.id, opp: pick.opp.id }); }
+/* deck scelti arrivati dall'account (un altro dispositivo): si rileggono e si ridisegnano */
+export function reloadPicks() {
+  const last = K.lastPick();
+  pick.mine = K.findDeck(last.mine) || K.SAMPLE;
+  pick.opp = K.findDeck(last.opp) || pick.mine;
+  draw(); accBtn();
+}
 
 function tile(side) {
   const d = pick[side];
@@ -66,7 +74,7 @@ function chooser(side) {
     ${acc ? `<p class="small muted">Account collegato: ${esc(maskEmail(acc.email))}</p>` : ''}
     ${K.deviceDecks().length ? '' : '<p class="small muted">Nessun deck di Duelist Lab su questo dispositivo (si vedono solo se usi Duelist Lab nello stesso browser).</p>'}
     <div class="row">
-      <button class="btn" data-a="acc">${acc ? '⟳ Aggiorna dall\'account' : '☁ Accedi all\'account di Duelist Lab'}</button>
+      <button class="btn" data-a="acc">${C.info().user ? '⟳ Aggiorna dall\'account' : '☁ Accedi all\'account'}</button>
       <button class="btn" data-a="ydk">📄 Importa file .ydk</button>
     </div>
     ${acc ? '<div class="row"><button class="btn ghost" data-a="forget">Togli i deck dell\'account da questo dispositivo</button></div>' : ''}`;
@@ -89,7 +97,10 @@ function chooser(side) {
     }
     const a = e.target.closest('[data-a]');
     if (!a) return;
-    if (a.dataset.a === 'acc') accountForm(side);
+    if (a.dataset.a === 'acc') {
+      if (!C.info().user) return accountForm(side);
+      K.refreshAccountDecks().then(d => { fixPicks(); toast(`${d.length} deck letti dall'account`); chooser(side); }).catch(err => toast(err.message));
+    }
     else if (a.dataset.a === 'ydk') importYdk(side);
     else if (a.dataset.a === 'forget' && confirm('Togliere da questo dispositivo la copia dei deck dell\'account? (Su Duelist Lab non cambia niente)')) {
       K.forgetAccount(); fixPicks(); accBtn(); chooser(side);
@@ -98,8 +109,10 @@ function chooser(side) {
 }
 /* un deck scelto che non c'è più torna quello di prova */
 function fixPicks() {
-  for (const side of ['mine', 'opp']) if (!K.findDeck(pick[side].id)) pick[side] = K.SAMPLE;
-  save(); draw();
+  let gone = false;   // si salva solo se un deck scelto è sparito davvero (sennò conterebbe come una tua modifica)
+  for (const side of ['mine', 'opp']) if (!K.findDeck(pick[side].id)) { pick[side] = K.SAMPLE; gone = true; }
+  if (gone) save();
+  draw();
 }
 
 /* ---------- pulsante dell'account in alto a destra nella schermata iniziale ----------
@@ -111,62 +124,105 @@ export function maskEmail(email) {
   const dot = dom.lastIndexOf('.'), name = dot > 0 ? dom.slice(0, dot) : dom, tld = dot > 0 ? dom.slice(dot) : '';
   return `${u}@${name.slice(0, 1)}${'*'.repeat(Math.min(Math.max(name.length - 1, 2), 6))}${tld}`;
 }
+const ST_ICON = { ok: '✓', sync: '⟳', err: '⚠' };
 function accBtn() {
-  const acc = K.accountInfo(), b = $('accbtn');
+  const acc = K.accountInfo(), c = C.info(), b = $('accbtn');
   if (!b) return;
-  b.classList.toggle('on', !!acc);
-  b.innerHTML = acc ? `<span class="acc-ic">👤</span><span class="acc-n">${esc(maskEmail(acc.email))}</span>` : '<span class="acc-ic">👤</span><span class="acc-n">Accedi</span>';
+  const email = c.user ? c.user.email : acc && acc.email;
+  b.classList.toggle('on', !!c.user);
+  b.classList.toggle('warn', !!email && (!c.user || c.status === 'err'));
+  b.innerHTML = email
+    ? `<span class="acc-ic">👤</span><span class="acc-n">${esc(maskEmail(email))}</span>${c.user ? `<span class="acc-st st-${c.status}" title="Salvataggio nell'account">${ST_ICON[c.status] || ''}</span>` : '<span class="acc-st st-err">⚠</span>'}`
+    : '<span class="acc-ic">👤</span><span class="acc-n">Accedi</span>';
+}
+C.onStatus(() => { accBtn(); const p = document.querySelector('.sheet .acc-sync'); if (p) p.innerHTML = syncLine(); });
+const hhmm = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function syncLine() {
+  const c = C.info();
+  if (c.status === 'sync') return '⟳ Salvo…';
+  if (c.status === 'err') return `<span class="err">⚠ ${esc(c.errMsg)}</span>`;
+  return c.last ? `✓ Tutto salvato · ${esc(hhmm(c.last))}` : '';
 }
 function accountPanel() {
-  const acc = K.accountInfo();
-  if (!acc) return accountForm(null);
-  const when = new Date(acc.when).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const s = openSheet(`<h2 class="q">Account di Duelist Lab</h2>
-    <div class="acc-card"><span class="acc-ic big">👤</span><div><b>${esc(maskEmail(acc.email))}</b>
-      <small class="muted">${acc.n} deck letti · aggiornati ${esc(when)}</small></div></div>
-    <p class="small muted">I deck vengono solo letti: su Duelist Lab non cambia niente.</p>
-    <div class="row"><button class="btn primary" data-a="upd">⟳ Aggiorna i deck</button><button class="btn ghost" data-a="out">Esci</button></div>`);
-  s.querySelector('[data-a=upd]').onclick = () => accountForm(null);
-  s.querySelector('[data-a=out]').onclick = () => {
-    if (!confirm('Uscire? Si toglie da questo dispositivo la copia dei deck dell\'account (su Duelist Lab non cambia niente)')) return;
-    K.forgetAccount(); fixPicks(); accBtn(); closeSheet(); toast('Uscito dall\'account');
+  const acc = K.accountInfo(), c = C.info();
+  if (!c.user) {
+    if (!acc) return accountForm(null);
+    // accesso fatto con la versione di prima (solo lettura dei deck): per salvare i dati serve rifarlo
+    const s = openSheet(`<h2 class="q">Account di Duelist Lab</h2>
+      <div class="acc-card"><span class="acc-ic big">👤</span><div><b>${esc(maskEmail(acc.email))}</b>
+        <small class="muted">${acc.n} deck letti · ${esc(hhmm(acc.when))}</small></div></div>
+      <p class="small">⚠ Accedi di nuovo: così deck .ydk, replay e impostazioni si salvano nell'account e li ritrovi su ogni dispositivo.</p>
+      <div class="row"><button class="btn primary" data-a="in">Accedi</button><button class="btn ghost" data-a="out">Esci</button></div>`);
+    s.querySelector('[data-a=in]').onclick = () => accountForm(null);
+    s.querySelector('[data-a=out]').onclick = () => { K.forgetAccount(); fixPicks(); accBtn(); closeSheet(); toast('Uscito dall\'account'); };
+    return;
+  }
+  const s = openSheet(`<h2 class="q">Il tuo account</h2>
+    <div class="acc-card"><span class="acc-ic big">👤</span><div><b>${esc(maskEmail(c.user.email))}</b>
+      <small class="muted">${acc ? `${acc.n} deck di Duelist Lab · letti ${esc(hhmm(acc.when))}` : 'Deck di Duelist Lab non ancora letti'}</small></div></div>
+    <p class="small">☁ Salvati nell'account: <b>deck .ydk, replay e impostazioni</b>. Accedi con la stessa email e password su un altro dispositivo e li ritrovi lì.</p>
+    <p class="small muted acc-sync">${syncLine()}</p>
+    <p class="small muted">Combo e deck di Duelist Lab vengono solo letti: lì non cambia niente.</p>
+    <div class="row"><button class="btn primary" data-a="upd">⟳ Sincronizza ora</button><button class="btn ghost" data-a="out">Esci</button></div>`);
+  s.querySelector('[data-a=upd]').onclick = async e => {
+    e.target.disabled = true;
+    const [ok] = await Promise.all([C.sync(), K.refreshAccountDecks().then(() => fixPicks()).catch(err => toast(err.message))]);
+    e.target.disabled = false;
+    if (ok) toast('Account aggiornato');
+    accountPanel();
+  };
+  s.querySelector('[data-a=out]').onclick = async () => {
+    if (!confirm('Uscire dall\'account? Deck .ydk, replay e impostazioni restano anche su questo dispositivo; si toglie solo la copia dei deck di Duelist Lab.')) return;
+    await C.logout(); fixPicks(); accBtn(); closeSheet(); toast('Uscito dall\'account');
   };
 }
 
-/* ---------- accesso all'account (sola lettura) ---------- */
-function accountForm(side) {
-  const acc = K.accountInfo();
-  const s = openSheet(`<h2 class="q">Account di Duelist Lab</h2>
-    <p class="small muted">Stessa email e password di Duelist Lab. I deck vengono solo <b>letti</b> e salvati su questo dispositivo
-      per giocare anche offline: il tuo account e Duelist Lab non vengono modificati. La password non viene salvata.</p>
+/* ---------- accesso o nuovo account ----------
+   Stesso account di Duelist Lab: con un account creato qui si entra anche lì (e viceversa). */
+function accountForm(side, mode = 'login') {
+  const acc = K.accountInfo(), create = mode === 'create';
+  const s = openSheet(`<h2 class="q">${create ? 'Crea un account' : 'Accedi'}</h2>
+    <p class="small muted">${create
+      ? 'Scegli email e password: ti servono per ritrovare deck .ydk, replay e impostazioni su ogni dispositivo. Lo stesso account vale anche per Duelist Lab.'
+      : 'Stessa email e password di Duelist Lab. Deck .ydk, replay e impostazioni si salvano nell\'account; i deck di Duelist Lab vengono solo letti. La password non viene salvata.'}</p>
     <form id="accf" class="accf">
-      <input class="field" type="email" name="email" autocomplete="username" placeholder="Email" value="${esc(acc ? acc.email : '')}" required>
-      <input class="field" type="password" name="pass" autocomplete="current-password" placeholder="Password" required>
+      <input class="field" type="email" name="email" autocomplete="${create ? 'email' : 'username'}" autocapitalize="off" spellcheck="false" placeholder="Email" value="${esc(acc ? acc.email : '')}" required>
+      <input class="field" type="password" name="pass" autocomplete="${create ? 'new-password' : 'current-password'}" placeholder="Password${create ? ' (almeno 6 caratteri)' : ''}" required>
+      ${create ? '<input class="field" type="password" name="pass2" autocomplete="new-password" placeholder="Ripeti la password" required>' : ''}
       <p id="accmsg" class="small" role="status"></p>
-      <div class="row"><button type="button" class="btn ghost" data-a="back">Indietro</button><button class="btn primary">Leggi i miei deck</button></div>
-      <button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>
+      <div class="row"><button type="button" class="btn ghost" data-a="back">Indietro</button><button class="btn primary">${create ? 'Crea account' : 'Accedi'}</button></div>
+      <p class="small muted acc-switch">${create ? 'Hai già un account?' : 'Non hai un account?'} <button type="button" class="linkbtn inline" data-a="switch">${create ? 'Accedi' : 'Creane uno'}</button></p>
+      ${create ? '' : '<button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>'}
     </form>`);
   const f = s.querySelector('#accf'), msg = s.querySelector('#accmsg');
-  s.querySelector('[data-a=reset]').onclick = async () => {
+  const say = (t, err) => { msg.className = 'small ' + (err ? 'err' : 'muted'); msg.textContent = t; };
+  s.querySelector('[data-a=switch]').onclick = () => accountForm(side, create ? 'login' : 'create');
+  const reset = s.querySelector('[data-a=reset]');
+  if (reset) reset.onclick = async () => {
     const email = f.email.value.trim();
-    if (!email) { msg.className = 'small err'; msg.textContent = 'Scrivi prima la tua email qui sopra'; f.email.focus(); return; }
-    msg.className = 'small muted'; msg.textContent = 'Invio l\'email…';
-    try { await K.resetPassword(email); msg.className = 'small muted'; msg.textContent = 'Ti ho mandato un\'email per scegliere una password nuova (controlla anche lo spam)'; }
-    catch (err) { msg.className = 'small err'; msg.textContent = err.message; }
+    if (!email) { say('Scrivi prima la tua email qui sopra', true); f.email.focus(); return; }
+    say('Invio l\'email…');
+    try { await K.resetPassword(email); say('Ti ho mandato un\'email per scegliere una password nuova (controlla anche lo spam)'); }
+    catch (err) { say(err.message, true); }
   };
-  s.querySelector('[data-a=back]').onclick = () => side ? chooser(side) : K.accountInfo() ? accountPanel() : closeSheet();
+  s.querySelector('[data-a=back]').onclick = () => side ? chooser(side) : K.accountInfo() || C.info().user ? accountPanel() : closeSheet();
   f.addEventListener('submit', async e => {
     e.preventDefault();
+    if (create && f.pass.value.length < 6) return say('La password deve avere almeno 6 caratteri', true);
+    if (create && f.pass.value !== f.pass2.value) { f.pass2.focus(); return say('Le due password non coincidono', true); }
     const btn = f.querySelector('.primary');
-    btn.disabled = true; msg.className = 'small muted'; msg.textContent = 'Leggo i deck…';
+    btn.disabled = true; say(create ? 'Creo l\'account…' : 'Accedo…');
     try {
-      const decks = await K.loadAccount(f.email.value, f.pass.value);
+      const decks = await K.loadAccount(f.email.value, f.pass.value, create);
       fixPicks();
-      toast(decks.length ? `${decks.length} deck letti dall'account` : 'Nessun deck Yu-Gi-Oh! nell\'account');
+      say('Salvo i dati nell\'account…');
+      await C.loggedIn();
+      toast(create ? 'Account creato: i tuoi dati ora si salvano anche lì'
+        : decks.length ? `Accesso fatto · ${decks.length} deck letti da Duelist Lab` : 'Accesso fatto');
       accBtn();
       if (side) chooser(side); else accountPanel();
     } catch (err) {
-      msg.className = 'small err'; msg.textContent = err.message; btn.disabled = false;
+      say(err.message, true); btn.disabled = false;
     }
   });
 }
