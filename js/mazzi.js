@@ -202,7 +202,16 @@ export function editLab(d) {
   const S = sections(d);
   return saveMyDeck({ id: newDeckId(), of: d.id, name: d.name, rules: d.rules, main: S.main, extra: S.extra, side: S.side, cover: d.cover, names: d.names, versions: d.versions });
 }
-export function allDecks() { return [SAMPLE, ...labDecks(), ...ydkDecks()]; }
+/* deck eliminati: i tuoi spariscono; quelli di Duelist Lab restano nell'altro sito e qui si nascondono
+   con un segnaposto { of, hidden: true } (si sincronizza con l'account come gli altri tuoi deck) */
+export const myDecks = () => ydkDecks().filter(d => !d.hidden);
+export function deleteDeck(d) {
+  if (isMine(d) && !d.of) return removeYdk(d.id);
+  const of = d.of || d.id;
+  if (!isMine(d) && !isLab(d)) return;
+  saveMyDeck({ id: isMine(d) ? d.id : newDeckId(), of, hidden: true, name: d.name, rules: d.rules, main: [], extra: [], side: [] });
+}
+export function allDecks() { return [SAMPLE, ...labDecks(), ...myDecks()]; }
 export function findDeck(id) {   // un deck di Duelist Lab modificato porta alla tua versione (anche per il deck scelto nel menu)
   const all = allDecks();
   return all.find(d => d.id === id) || all.find(d => d.of && d.of === id) || null;
