@@ -568,7 +568,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 @keyframes vs{50%{box-shadow:0 0 0 6px rgba(255,200,120,.12),0 0 38px rgba(255,140,60,.95)}}
 
 /* DUELLA */
-.duel-btn{position:relative;overflow:hidden;margin:14px auto 6px!important;min-height:62px!important;border:0!important;border-radius:16px!important;font:800 22px "Chakra Petch",sans-serif!important;letter-spacing:.14em;
+.duel-btn{position:relative;display:block;overflow:hidden;margin:14px auto 6px!important;min-height:62px!important;border:0!important;border-radius:16px!important;font:800 22px "Chakra Petch",sans-serif!important;letter-spacing:.14em;
   background:var(--h-duel)!important;background-size:250% 100%!important;animation:duel 4s ease-in-out infinite alternate,pulse 2.2s ease-in-out infinite;
   box-shadow:0 10px 30px rgba(var(--h-duelglow),.35),0 0 0 1px rgba(255,255,255,.15) inset;text-shadow:0 2px 8px rgba(0,0,0,.45)}
 .duel-btn span{position:relative;z-index:1}
@@ -645,7 +645,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   --h-mode:dust;--h-fx:255 214 120,255 240 180,90 200 255,230 170 60}
 [data-theme=faraone] .home-bg::before{opacity:.13;background:repeating-linear-gradient(45deg,#ffd36b 0 1px,transparent 1px 22px),repeating-linear-gradient(-45deg,#ffd36b 0 1px,transparent 1px 22px);
   -webkit-mask-image:radial-gradient(80% 60% at 50% 40%,#000,transparent);mask-image:radial-gradient(80% 60% at 50% 40%,#000,transparent)}
-[data-theme=faraone] .home-bg::after{inset:auto 0 4% 0;margin:auto;width:70vmin;height:70vmin;border-radius:50%;left:0;right:0;opacity:.5;
+[data-theme=faraone] .home-bg::after{inset:auto 0 4% 0;margin:auto;width:min(70vmin,560px);height:min(70vmin,560px);border-radius:50%;left:0;right:0;opacity:.5;
   background:radial-gradient(circle,rgba(255,226,140,.9) 0,rgba(232,170,40,.55) 25%,rgba(200,120,0,.18) 45%,transparent 68%);mix-blend-mode:screen;animation:sunp 6s ease-in-out infinite alternate}
 @keyframes sunp{to{opacity:.7;transform:scale(1.06)}}
 
@@ -662,7 +662,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   --h-p1:#e0307e;--h-p2:#ff7eb6;--h-p3:#9b6bff;--h-glow:255,120,190;--h-logo:linear-gradient(90deg,#fff0f7,#ffb3d9 25%,#ff6fae 45%,#c9a2ff 68%,#ffe3b0 85%,#fff0f7);
   --h-duel:linear-gradient(120deg,#6a1450,#e0307e 25%,#ffc2e0 50%,#9b6bff 75%,#e0307e);--h-duelglow:255,90,170;--h-label:#f3b9d6;--h-glass:rgba(38,10,30,.55);--h-glass2:rgba(40,12,32,.7);
   --h-mode:petals;--h-fx:255 183 213,255 150 196,255 214 232,240 170 255}
-[data-theme=sakura] .home-bg::before{inset:6% -10% auto auto;width:62vmin;height:62vmin;border-radius:50%;
+[data-theme=sakura] .home-bg::before{inset:6% -10% auto auto;width:min(62vmin,440px);height:min(62vmin,440px);border-radius:50%;
   background:radial-gradient(circle at 42% 40%,#fff5fa 0,#ffd3e8 38%,#ff9cc8 62%,rgba(255,120,180,.0) 72%);opacity:.38;filter:blur(1px);box-shadow:0 0 90px 30px rgba(255,140,200,.25)}
 
 /* Cyber: tramonto synthwave a righe, griglia neon, scie al neon, righe da schermo */
@@ -670,7 +670,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   --h-p1:#ff2fd0;--h-p2:#8a3bff;--h-p3:#00e5ff;--h-glow:255,60,220;--h-logo:linear-gradient(90deg,#00f0ff,#8af 25%,#ff2fd0 50%,#ffe14d 75%,#00f0ff);
   --h-duel:linear-gradient(120deg,#ffe14d,#ff7a2f 22%,#ff2fd0 48%,#8a3bff 72%,#00e5ff);--h-duelglow:255,50,210;--h-label:#c8a4ff;--h-glass:rgba(26,6,44,.55);--h-glass2:rgba(28,8,48,.7);
   --h-mode:neon;--h-fx:0 240 255,255 47 208,255 225 77,138 59 255}
-[data-theme=cyber] .home-bg::before{inset:auto 0 11% 0;margin:auto;width:66vmin;height:33vmin;border-radius:66vmin 66vmin 0 0;opacity:.75;
+[data-theme=cyber] .home-bg::before{inset:auto 0 11% 0;margin:auto;width:min(66vmin,480px);height:min(33vmin,240px);border-radius:480px 480px 0 0;opacity:.75;
   background:linear-gradient(#ffe14d,#ff7a2f 45%,#ff2fd0);-webkit-mask-image:repeating-linear-gradient(#000 0 9px,transparent 9px 13px);mask-image:repeating-linear-gradient(#000 0 9px,transparent 9px 13px);
   box-shadow:0 0 60px rgba(255,47,208,.5);filter:drop-shadow(0 0 24px rgba(255,90,160,.7))}
 [data-theme=cyber] .home-bg::after{opacity:.07;background:repeating-linear-gradient(#fff 0 1px,transparent 1px 3px)}
@@ -709,3 +709,24 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .oppeye input{width:15px;height:15px;margin:0;accent-color:var(--acc)}
 .oppeye:has(input:checked){color:var(--ink);border-color:var(--acc)}
 #ohand .oc.peek{box-shadow:0 0 0 1px rgba(124,196,255,.9),0 0 8px rgba(124,196,255,.6)}
+
+/* ---------- PC e schermi larghi: tutto in una colonna centrale (sul telefono non cambia niente) ---------- */
+#menu.home .db-head{background:var(--h-glass2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:0 0 14px 14px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+@media (min-width:700px){
+  .home-top{width:100%;max-width:760px;margin:0 auto;padding-left:20px;padding-right:20px}
+  .tabbar{width:calc(100% - 20px);max-width:560px;margin-left:auto;margin-right:auto}
+  .hpage{padding:10px 20px 30px}
+  #menu.home .db-head{top:-10px}
+  .db-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+  .db-grid.big{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  .hpage>*{max-width:600px}
+  .hpage[data-page=deck]>*{max-width:760px}
+  .logo{font-size:26px}
+  #menu.home .decks{gap:18px}
+  #menu.home .dk{min-height:230px}
+}
+@media (min-width:1100px){
+  .home-top{max-width:900px}
+  .hpage[data-page=deck]>*{max-width:900px}
+}
+.hpage>button{display:block;width:100%}   /* tasti a tutta larghezza nella colonna (su PC i tasti in linea restavano a sinistra) */
