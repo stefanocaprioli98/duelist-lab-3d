@@ -22,7 +22,7 @@ export function setPick(side, d) { pick[side] = d; save(); draw(); if (side === 
 export function initDecks(rulesCb) {
   onRules = rulesCb;
   const last = K.lastPick();
-  pick.mine = K.findDeck(last.mine) || K.SAMPLE;
+  pick.mine = K.findDeck(last.mine) || K.fallbackDeck();
   pick.opp = K.findDeck(last.opp) || pick.mine;
   draw();
   accBtn();
@@ -37,7 +37,7 @@ function save() { K.savePick({ mine: pick.mine.id, opp: pick.opp.id }); }
 /* deck scelti arrivati dall'account (un altro dispositivo): si rileggono e si ridisegnano */
 export function reloadPicks() {
   const last = K.lastPick();
-  pick.mine = K.findDeck(last.mine) || K.SAMPLE;
+  pick.mine = K.findDeck(last.mine) || K.fallbackDeck();
   pick.opp = K.findDeck(last.opp) || pick.mine;
   draw(); accBtn();
 }
@@ -112,7 +112,7 @@ function chooser(side) {
 /* un deck scelto che non c'è più torna quello di prova */
 function fixPicks() {
   let gone = false;   // si salva solo se un deck scelto è sparito davvero (sennò conterebbe come una tua modifica)
-  for (const side of ['mine', 'opp']) if (!K.findDeck(pick[side].id)) { pick[side] = K.SAMPLE; gone = true; }
+  for (const side of ['mine', 'opp']) if (!K.findDeck(pick[side].id)) { pick[side] = K.fallbackDeck(); gone = true; }
   if (gone) save();
   draw();
 }

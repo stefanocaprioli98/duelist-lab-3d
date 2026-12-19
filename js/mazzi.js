@@ -220,13 +220,15 @@ export const myDecks = () => ydkDecks().filter(d => !d.hidden);
 export function deleteDeck(d) {
   if (isMine(d) && !d.of) return removeYdk(d.id);
   const of = d.of || d.id;
-  if (!isMine(d) && !isLab(d)) return;
+  if (!isMine(d) && !isLab(d) && d.src !== 'sample') return;
   saveMyDeck({ id: isMine(d) ? d.id : newDeckId(), of, hidden: true, name: d.name, rules: d.rules, main: [], extra: [], side: [] });
 }
-export function allDecks() { return [SAMPLE, ...labDecks(), ...myDecks()]; }
+export const sampleHidden = () => ydkDecks().some(d => d.hidden && d.of === SAMPLE.id);
+export const fallbackDeck = () => allDecks()[0] || SAMPLE;   // deck di riserva: il deck di prova, o il primo che hai se l'hai eliminato
+export function allDecks() { return [...(sampleHidden() ? [] : [SAMPLE]), ...labDecks(), ...myDecks()]; }
 export function findDeck(id) {   // un deck di Duelist Lab modificato porta alla tua versione (anche per il deck scelto nel menu)
   const all = allDecks();
-  return all.find(d => d.id === id) || all.find(d => d.of && d.of === id) || null;
+  return all.find(d => d.id === id) || all.find(d => d.of && d.of === id) || (id === SAMPLE.id && fallbackDeck() === SAMPLE ? SAMPLE : null);   // il deck di prova nascosto vale solo se non c'è nient'altro
 }
 export function lastPick() { return readJSON(KEY.deckPick, {}); }
 export function savePick(p) { if (JSON.stringify(p) !== JSON.stringify(lastPick())) writeJSON(KEY.deckPick, p); }   // solo se cambia (conta come modifica per l'account)

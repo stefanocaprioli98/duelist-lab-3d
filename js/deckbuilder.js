@@ -213,7 +213,7 @@ function renderDeckList() {
     <div class="row db-new"><button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button></div>
     ${mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
     ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${lab.length}</span></div>${byFmt(lab)}` : ''}
-    <div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`;
+    ${K.sampleHidden() ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
     if (r) { cur = r.dataset.id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }
@@ -287,7 +287,7 @@ function renderDeck() {
         <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}${id === +d.cover && !starred++ ? '<i class="db-star" title="Copertina">★</i>' : ''}</button>`).join('')
           : `<p class="muted small">${mine ? 'Tocca ＋ per aggiungere carte.' : 'Vuoto.'}</p>`}</div></div>`;
     }).join('')}
-    ${mine ? '<div class="db-del"><button class="btn" data-a="del">🗑 Elimina il deck</button></div>' : ''}`;
+    ${mine || d.src === 'sample' ? '<div class="db-del"><button class="btn" data-a="del">🗑 Elimina il deck</button></div>' : ''}`;
   const nm = body.querySelector('.db-name');
   if (nm) nm.onchange = () => { const x = own(); x.name = nm.value.trim() || x.name; K.saveMyDeck(x); toast('Nome salvato'); };
   body.onclick = e => {
@@ -372,7 +372,7 @@ function own() {
 }
 function deleteDeck(d) {
   const lab = K.isLab(d) || !!d.of;
-  if (!confirm(`Eliminare "${d.name}"?` + (lab ? '\nSparisce da Duelist Lab 3D (anche dagli altri dispositivi collegati all\'account). Nel sito di Duelist Lab il deck resta.' : '\nSparisce anche dagli altri dispositivi collegati all\'account.'))) return;
+  if (!confirm(`Eliminare "${d.name}"?` + (d.src === 'sample' ? '\nSparisce dagli elenchi: se era scelto, al suo posto va il primo dei tuoi deck.' : lab ? '\nSparisce da Duelist Lab 3D (anche dagli altri dispositivi collegati all\'account). Nel sito di Duelist Lab il deck resta.' : '\nSparisce anche dagli altri dispositivi collegati all\'account.'))) return;
   K.deleteDeck(d); cur = null; jig = null; renderDeckList(); toast('Deck eliminato');
 }
 function restoreOriginal(d) {
@@ -410,7 +410,7 @@ function moreMenu(d) {
     <button class="opt" data-m="ydk">📄 <span><b>Esporta .ydk</b><small>Per EDOPro, YGOPRODeck e altri simulatori</small></span></button>
     ${mine ? '<button class="opt" data-m="cover">🖼 <span><b>Cambia copertina</b><small>Scegli la carta che fa da immagine del deck</small></span></button>' : ''}
     ${d.of && K.labOriginal(d.of) ? '<button class="opt" data-m="orig">↺ <span><b>Torna all\'originale</b><small>Butta le tue modifiche e rimetti il deck di Duelist Lab</small></span></button>' : ''}
-    ${mine ? '<button class="opt" data-m="del">🗑 <span><b>Elimina il deck</b><small>Anche dagli altri dispositivi collegati all\'account</small></span></button>' : ''}</div>`);
+    ${mine || d.src === 'sample' ? '<button class="opt" data-m="del">🗑 <span><b>Elimina il deck</b><small>Anche dagli altri dispositivi collegati all\'account</small></span></button>' : ''}</div>`);
   s.querySelector('.list').onclick = e => {
     const b = e.target.closest('[data-m]'); if (!b) return;
     if (b.dataset.m === 'copy') { closeSheet(); copyDeck(d); }
