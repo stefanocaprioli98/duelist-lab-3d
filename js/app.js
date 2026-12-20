@@ -14,7 +14,7 @@ import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dDive } from './home3d.js';
+import { initHome3d, home3dTheme, home3dDive, DIVE_MS } from './home3d.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
@@ -157,11 +157,21 @@ infos();
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
-let homeTab = 'play';
+let homeTab = 'play', leaveTimer = 0;
 export function showTab(t) {
-  const dive = (t === 'deck') !== (homeTab === 'deck');   // si entra o si esce dal nucleo: la pagina nuova aspetta il volo
+  const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d');   // si entra o si esce dal nucleo: le pagine seguono il volo
+  const prev = homeTab;
   homeTab = t;
-  document.querySelectorAll('#menu .hpage').forEach(p => { const on = p.dataset.page === t; p.hidden = !on; if (on) { p.classList.remove('enter', 'late'); void p.offsetWidth; p.classList.add('enter'); p.classList.toggle('late', dive); } });
+  clearTimeout(leaveTimer);
+  $('menu').style.setProperty('--dive', DIVE_MS + 'ms');
+  document.querySelectorAll('#menu .hpage').forEach(p => {
+    const on = p.dataset.page === t, old = p.dataset.page === prev && dive;
+    p.classList.remove('leave');
+    if (old) { p.classList.remove('enter', 'late'); p.classList.add('leave'); return; }   // la pagina vecchia sfuma nella prima metà del volo, poi si nasconde
+    p.hidden = !on;
+    if (on) { p.classList.remove('enter', 'late'); void p.offsetWidth; p.classList.add('enter'); p.classList.toggle('late', dive); }
+  });
+  if (dive) leaveTimer = setTimeout(() => document.querySelectorAll('#menu .hpage.leave').forEach(p => { p.classList.remove('leave'); p.hidden = true; }), DIVE_MS / 2);
   document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
   home3dDive(t === 'deck');   // sfondo 3D: dentro il nucleo nella scheda Deck, fermo e scuro
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });

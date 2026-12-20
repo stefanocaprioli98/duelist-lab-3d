@@ -550,8 +550,13 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .hpage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 24px}
 .hpage>*{max-width:560px;margin-left:auto;margin-right:auto}
 .hpage.enter{animation:pgin .5s cubic-bezier(.2,.8,.2,1)}
-/* entrando o uscendo dalla scheda Deck la pagina arriva dopo, mentre la telecamera vola nel nucleo (home3d.js) */
-.hpage.enter.late{animation:pgin .55s cubic-bezier(.2,.8,.2,1) .42s both}
+/* entrando o uscendo dalla scheda Deck: il cambio di pagina segue il volo nel nucleo (home3d.js, --dive = durata del volo).
+   Prima metà: la pagina vecchia si avvicina e sfuma (si «passa attraverso»); seconda metà: la nuova arriva da dentro e si ferma */
+.hpage.leave{animation:pgout calc(var(--dive,800ms) / 2) cubic-bezier(.55,0,1,.45) both;pointer-events:none}
+.hpage.enter.late{animation:pgdive calc(var(--dive,800ms) / 2) cubic-bezier(0,.55,.45,1) calc(var(--dive,800ms) / 2) both}
+@keyframes pgout{to{opacity:0;transform:scale(1.12);filter:blur(4px)}}
+@keyframes pgdive{from{opacity:0;transform:scale(.9);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.hpage.leave{animation:none;display:none}.hpage.enter.late{animation:none}}
 @keyframes pgin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .hp-title{font:700 24px "Chakra Petch",sans-serif;margin:6px auto 8px;background:var(--h-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 

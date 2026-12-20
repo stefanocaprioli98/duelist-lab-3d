@@ -6,13 +6,15 @@
    - la visuale segue un poco il mouse / il dito (parallasse);
    - si ferma quando la home non si vede o l'app è in secondo piano; grafica «Bassa» = niente 3D (resta lo sfondo 2D);
      con «riduci movimento» la scena resta ferma (un solo fotogramma).
-   - scheda Deck: la telecamera vola dentro il nucleo (0,6 s; uscita 1 s), poi lo sfondo si ferma, scuro e neutro; tornando si esce
+   - scheda Deck: la telecamera vola dentro il nucleo (0,8 s, sincronizzato col cambio di scheda), poi lo sfondo si ferma, scuro e neutro; tornando si esce
    initHome3d(menu) → true se la scena 3D è partita
    ============================================================ */
 import { paintBack } from './dorso.js';
 const THREE = window.THREE;
 
 let R = null;   // { renderer, scene, cam, mats…, recolor() }
+/* durata del volo nel nucleo (entrata e uscita), in millisecondi; la curva è «lenta-veloce-lenta» (cubica) */
+export const DIVE_MS = 800;
 
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const col = (v, def) => { try { return new THREE.Color(v || def); } catch { return new THREE.Color(def); } };
@@ -202,7 +204,7 @@ export function initHome3d(menu, quality) {
   }
 
   R = { renderer, recolor, dist: 11, dive: { k: 0, to: 0, t0: 0, from: 0 } };
-  const DIVE_IN = 600, DIVE_OUT = 1000;   // entrata (Deck) rapida, uscita un po' più distesa
+  // stessa durata del cambio di scheda (DIVE_MS, usato anche da app.js): il volo e le pagine vanno insieme
   R.setDive = deep => {
     const v = R.dive, to = deep ? 1 : 0;
     if (v.to === to) return;
@@ -218,7 +220,7 @@ export function initHome3d(menu, quality) {
     requestAnimationFrame(loop);
     if (document.hidden || menu.hidden || menu.offsetParent === null) return;
     const v = R.dive;
-    if (v.k !== v.to) v.k = v.from + (v.to - v.from) * Math.min(1, (performance.now() - v.t0) / (v.to ? DIVE_IN : DIVE_OUT));
+    if (v.k !== v.to) v.k = v.from + (v.to - v.from) * Math.min(1, (performance.now() - v.t0) / DIVE_MS);
     else if (v.to === 1) return;   // dentro al nucleo (scheda Deck): sfondo fermo e scuro, niente movimento
     if (t - last < 15) return;   // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz
     last = t;
