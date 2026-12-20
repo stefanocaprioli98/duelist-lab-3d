@@ -3,7 +3,7 @@
    - «Deck»: i tuoi deck (creati qui, copiati o importati da .ydk) si creano e si modificano;
      quelli di Duelist Lab e il deck di prova si guardano e basta, con «Copia e modifica».
    - «Carte»: ricerca in tutto il database (nome in italiano o inglese, filtri per tipo, attributo,
-     livello, ATK…), con la scheda della carta e il suo stato nelle banlist Attuali ed Edison.
+     livello, ATK…), con la scheda della carta e il suo stato nelle banlist Modern ed Edison.
    Carte, testi in italiano e banlist arrivano da YGOPRODeck; le carte già viste restano nel browser
    (dl3d-cards) e la banlist si aggiorna ogni 3 giorni (dl3d-banlist).
    I tuoi deck stanno in dl3d-deck-ydk: con l'accesso fatto si salvano anche nell'account (cloud.js).
@@ -20,7 +20,7 @@ const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
 const IMG = id => `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
 const IMG_L = id => `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
 const IMG_C = id => `https://images.ygoprodeck.com/images/cards_cropped/${id}.jpg`;
-const RULES = { modern: 'Attuali', edison: 'Edison' };
+const RULES = { modern: 'Modern', edison: 'Edison' };
 const SECS = [['main', 'Main Deck', 40, 60], ['extra', 'Extra Deck', 0, 15], ['side', 'Side Deck', 0, 15]];
 const readJSON = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -193,7 +193,7 @@ async function search(q, f, rules, offset = 0) {
   return ids;
 }
 
-/* ---------- banlist: Attuali da YGOPRODeck (ogni 3 giorni), Edison fissa (marzo 2010) ---------- */
+/* ---------- banlist: Modern da YGOPRODeck (ogni 3 giorni), Edison fissa (marzo 2010) ---------- */
 const EDISON_BAN = {3078576:0,4031928:0,8131171:0,12580477:0,17375316:0,17484499:0,18144506:0,18144507:0,21593977:0,23557835:0,28566710:0,31560081:0,32646477:0,33184167:0,34124316:0,34206604:0,34853266:0,35316708:0,40737112:0,41482598:0,42829885:0,44763025:0,44910027:0,45986603:0,46411259:0,53129443:0,55144522:0,56570271:0,57728570:0,57728571:0,57953380:0,61740673:0,63519819:0,69015963:0,69243953:0,70828912:0,72989439:0,74191942:0,78010363:0,78706415:0,79571449:0,82301904:0,83555666:0,83555667:0,83764718:0,83764719:0,85602018:0,423585:1,1475311:1,2009101:1,2295440:1,3136426:1,3659803:1,4906301:1,5318639:1,7391448:1,7902349:1,8124921:1,9596126:1,14878871:1,14878872:1,15800838:1,16226786:1,17078030:1,19613556:1,22046459:1,23171610:1,23205979:1,26202165:1,27174286:1,28297833:1,29843091:1,31305911:1,32723153:1,32807846:1,33396948:1,33420078:1,33508719:1,36468556:1,37520316:1,40044918:1,40044919:1,41420027:1,41470137:1,42703248:1,43040603:1,44095762:1,44330098:1,44519536:1,45809008:1,46052429:1,46652477:1,48976825:1,50321796:1,53582587:1,58577036:1,60682203:1,62279055:1,64697231:1,65192027:1,67723438:1,70903634:1,72302403:1,72892473:1,73580471:1,73580472:1,73915051:1,77565204:1,80344569:1,81439173:1,81439174:1,84290642:1,85087012:1,85742772:1,87910978:1,92826944:1,94886282:1,95503687:1,96782886:1,97077563:1,98777036:1,9411399:2,12538374:2,15341821:2,29401950:2,37742478:2,48686504:2,51452091:2,56747793:2,57774843:2,63665875:2,70095154:2,70095155:2,72426662:2,75500286:2,80604091:2,80604092:2,82732705:2,91351370:2,91623717:2,93016201:2,98494543:2};
 let ban = readJSON(KEY.banlist, null);
 async function refreshBan() {
@@ -348,7 +348,7 @@ function renderDeckList() {
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
-  // divisi per formato: prima Attuali, poi Edison (un gruppo vuoto non si mostra)
+  // divisi per formato: prima Modern, poi Edison (un gruppo vuoto non si mostra)
   const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
     .map(([r, l]) => `<div class="db-fmt-h"><span class="fmt f-${r}">${RULES[r]}</span><small class="muted">${l.length} deck</small></div><div class="db-list">${l.map(row).join('')}</div>`).join('');
   body.innerHTML = `
@@ -425,7 +425,7 @@ function dragToOrder(body) {
 function newDeck() {
   const s = openSheet(`<h2 class="q">Nuovo deck</h2>
     <input class="field" id="dbname" placeholder="Nome del deck" value="Deck ${K.myDecks().length + 1}" maxlength="60">
-    <p class="small muted">Formato</p><div class="seg" id="dbfmt"><button data-r="modern" class="on">Attuali</button><button data-r="edison">Edison (2010)</button></div>
+    <p class="small muted">Formato</p><div class="seg" id="dbfmt"><button data-r="modern" class="on">Modern</button><button data-r="edison">Edison (2010)</button></div>
     <div class="row"><button class="btn primary" data-ok>Crea</button></div>`);
   let rules = 'modern';
   s.querySelector('#dbfmt').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; rules = b.dataset.r; s.querySelectorAll('#dbfmt button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -443,7 +443,7 @@ function importYdk() {
     const text = await f.text().catch(() => '');
     if (!K.parseYdk(text).main.length) return toast('Il file non sembra un .ydk valido');
     const s = openSheet(`<h2 class="q">${esc(f.name)}</h2><p class="small muted">Con quali regole si gioca questo deck?</p>
-      <div class="row"><button class="btn" data-r="edison">Edison (2010)</button><button class="btn" data-r="modern">Attuali</button></div>`);
+      <div class="row"><button class="btn" data-r="edison">Edison (2010)</button><button class="btn" data-r="modern">Modern</button></div>`);
     s.querySelector('.row').onclick = e => {
       const b = e.target.closest('[data-r]'); if (!b) return;
       try { const d = K.addYdk(text, f.name, b.dataset.r); closeSheet(); toast('Deck importato'); cur = d.id; renderDeck(); }
@@ -735,7 +735,7 @@ function searchUI(st, mount, onCard, badge) {
       ${f.cat === 'spell' ? sel('stype', 'Ogni Magia', SPELL_IT, f.stype) : f.cat === 'trap' ? sel('stype', 'Ogni Trappola', TRAP_IT, f.stype) : f.cat === 'monster' ? `
         ${sel('mtype', 'Ogni mostro', MON_TYPE_IT, f.mtype)}${sel('attr', 'Attributo', ATTR_IT, f.attr)}${sel('race', 'Tipo', RACE_IT, f.race)}
         ${sel('level', f.mtype === 'link' ? 'Link' : 'Livello', lv, f.level)}${sel('atk', 'ATK', [500, 1000, 1500, 2000, 2500, 3000].map(v => [v, 'ATK ≥ ' + v]), f.atk)}` : ''}
-      ${st.fixedRules ? '' : sel('rules', 'Formato', [['modern', 'Attuali'], ['edison', 'Edison (2010)']], st.rules).replace('<option value="">Formato</option>', '')}
+      ${st.fixedRules ? '' : sel('rules', 'Formato', [['modern', 'Modern'], ['edison', 'Edison (2010)']], st.rules).replace('<option value="">Formato</option>', '')}
     </div>
     <p class="small muted db-hint">${st.hint || ''}</p>
     <div class="db-results"></div></div>`;
