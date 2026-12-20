@@ -854,7 +854,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 @keyframes ldm{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-3px) rotateY(180deg);opacity:1}}
 
 /* audio: tasto 🔊 nel duello e sezione nelle impostazioni */
-#sndp{position:absolute;z-index:6;right:58px;top:calc(58px + var(--safe-t));width:220px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:pop .18s ease-out}
+#sndp{position:absolute;z-index:6;right:58px;top:calc(58px + var(--safe-t));width:240px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:pop .18s ease-out}
 #sndp .snd-row{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
 #sndp input[type=checkbox],.snd-opt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 #sndp .snd-next{width:100%}
@@ -866,3 +866,5 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .snd-opt input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
 .snd-opt input[type=range]:disabled{opacity:.35}
 @media (min-width:700px){#sndp{right:70px;top:calc(80px + var(--safe-t))}}
+#sndp .snd-vol{width:100%;margin:-2px 0 4px;accent-color:var(--acc);height:28px}
+#sndp .snd-vol:disabled{opacity:.35}

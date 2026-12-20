@@ -253,8 +253,8 @@ export function initUI() {
     const k = i.dataset.snd;
     if (k === 'music') i.addEventListener('change', () => { setMusic(i.checked); syncUI(); });
     else if (k === 'sfx') i.addEventListener('change', () => { setSfx(i.checked); syncUI(); });
-    else if (k === 'musicVol') { i.addEventListener('input', () => { if (ctx && el && !el.paused) fadeTo(+i.value, 0.1); }); i.addEventListener('change', () => setMusicVol(i.value)); }
-    else if (k === 'sfxVol') { i.addEventListener('input', () => { if (sfxGain) sfxGain.gain.value = +i.value; }); i.addEventListener('change', () => { setSfxVol(i.value); play('chain', { n: 2 }); }); }
+    else if (k === 'musicVol') { i.addEventListener('input', () => { if (ctx && el && !el.paused) fadeTo(+i.value, 0.1); }); i.addEventListener('change', () => { setMusicVol(i.value); syncUI(); }); }
+    else if (k === 'sfxVol') { i.addEventListener('input', () => { if (sfxGain) sfxGain.gain.value = +i.value; }); i.addEventListener('change', () => { setSfxVol(i.value); syncUI(); play('chain', { n: 2 }); }); }
   }
   onTrackChange(syncUI);
   syncUI();

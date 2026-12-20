@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.19.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.19.1</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -94,7 +94,9 @@
     <div class="tools"><button id="zin" class="ico" aria-label="Ingrandisci il campo" title="Ingrandisci">+</button><button id="zout" class="ico" aria-label="Rimpicciolisci il campo" title="Rimpicciolisci">−</button><button id="view" class="ico" aria-label="Rimetti la visuale" title="Rimetti la visuale">⟲</button><button id="fast" class="ico" aria-label="Animazioni veloci" title="Animazioni veloci" aria-pressed="false">⏩</button><button id="snd" class="ico" aria-label="Musica ed effetti sonori" title="Audio" aria-expanded="false">🔊</button><button id="hist" class="ico" aria-label="Cronologia del duello" title="Cronologia">🕒</button><button id="quit" class="ico" aria-label="Esci dal duello" title="Esci">✕</button></div>
     <div id="sndp" hidden role="dialog" aria-label="Audio">
       <label class="snd-row"><input type="checkbox" data-snd="music"> 🎵 Musica</label>
+      <input type="range" class="snd-vol" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica">
       <label class="snd-row"><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label>
+      <input type="range" class="snd-vol" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti">
       <button class="btn snd-next" data-snd="next">⏭ Prossima canzone</button>
       <small class="snd-now muted"></small>
     </div>
