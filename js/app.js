@@ -106,8 +106,7 @@ $('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 
 /* ---------- schermata iniziale ---------- */
 const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random'), quality: opt('quality', 'auto'),
-  mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), anim: V.isAnimFast() ? 'fast' : 'normal', draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode(),
-  cardStyle: M.getSettings().cardStyle || 'classic' };
+  mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), anim: V.isAnimFast() ? 'fast' : 'normal', draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode() };
 document.querySelectorAll('#menu [data-opt]').forEach(group => {
   const name = group.dataset.opt;
   const sync = () => group.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
@@ -116,7 +115,6 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
     choices[name] = b.dataset.v;
     if (name === 'draw') M.setSettings({ manualDraw: b.dataset.v === 'manual' });   // impostazioni lette dal motore
     else if (name === 'chain') M.setSettings({ chainMode: b.dataset.v });
-    else if (name === 'cardStyle') M.setSettings({ cardStyle: b.dataset.v });   // stile delle carte nel duello (carte.js, vista.js)
     else if (name === 'anim') { V.setAnimFast(b.dataset.v === 'fast'); syncFast(); }
     else setOpt(name, b.dataset.v);
     sync(); infos();
@@ -132,7 +130,7 @@ C.init(changed => {
     applyTheme();
     const p = M.getSettings();
     for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
-    choices.draw = M.manualDraw() ? 'manual' : 'auto'; choices.chain = M.chainMode(); choices.cardStyle = p.cardStyle || 'classic';
+    choices.draw = M.manualDraw() ? 'manual' : 'auto'; choices.chain = M.chainMode();
     if (p.anim && (p.anim === 'fast') !== V.isAnimFast()) { V.setAnimFast(p.anim === 'fast'); syncFast(); }
     choices.anim = V.isAnimFast() ? 'fast' : 'normal';
     Object.keys(choices).forEach(syncSeg); infos();
