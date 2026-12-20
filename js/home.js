@@ -16,7 +16,16 @@ export function themeFx() {
   MODE = COUNT[m] ? m : 'sparks';
 }
 
+/* PC: la home si adatta allo schermo appena si apre l'app (e quando cambia la finestra):
+   un fattore --hz ingrandisce titolo, Gioca, Replay, Impostazioni e barra in basso (da 1 a 1,8 volte);
+   sul telefono --hz resta 1 e non cambia niente */
+const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5)');
+function fitHome() {
+  const k = wideMQ.matches ? Math.max(1, Math.min(1.8, innerHeight / 880, innerWidth / 1200)) : 1;
+  document.documentElement.style.setProperty('--hz', k.toFixed(3));
+}
 export function initHome() {
+  fitHome(); addEventListener('resize', fitHome);
   const menu = document.getElementById('menu');
   const cv = document.getElementById('homefx');
   if (cv && !reduce) sparks(menu, cv);

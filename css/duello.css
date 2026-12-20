@@ -900,3 +900,16 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #game.wide #bottom>#phase{flex-direction:row;justify-content:center;gap:14px;margin:0 0 6px;pointer-events:none}
 #game.wide #bottom>#phase b{font-size:19px}#game.wide #bottom>#phase small{font-size:15px}
 #game.wide #bottom>#phase .pills i{font-size:15px;padding:6px 11px}
+
+/* PC: home a misura di schermo (fattore --hz da home.js) e titolo al centro; sul telefono non cambia */
+@media (min-width:900px) and (min-aspect-ratio:6/5){
+  #menu.home .home-top{max-width:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:24px;padding-right:24px}
+  #menu.home .home-top::before{content:""}
+  #menu.home .home-top .brand{zoom:var(--hz,1);align-items:center;text-align:center}
+  #menu.home .home-top .accbtn{zoom:var(--hz,1);justify-self:end}
+  #menu.home .logo{font-size:30px}
+  #menu.home .tabbar{zoom:var(--hz,1)}
+  #menu.home .hpage[data-page=play],#menu.home .hpage[data-page=opts],#menu.home .hpage[data-page=replay]{display:flex;flex-direction:column}
+  #menu.home .hpage[data-page=play]{justify-content:safe center}
+  #menu.home .hpage[data-page=play]>*,#menu.home .hpage[data-page=opts]>*,#menu.home .hpage[data-page=replay]>*{zoom:var(--hz,1);width:100%;flex:none}
+}

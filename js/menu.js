@@ -42,7 +42,8 @@ function swapAnim(swap) {
   swap();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !was.mine || !was.opp || !Element.prototype.animate) return;
   const fly = (el, from, up) => {
-    const r = el.getBoundingClientRect(), dx = from.left - r.left, dy = from.top - r.top, lift = up ? -34 : 34;
+    // (su PC la home è ingrandita con zoom: gli spostamenti misurati sullo schermo si riportano alla misura della pagina)
+    const r = el.getBoundingClientRect(), z = el.offsetWidth ? r.width / el.offsetWidth : 1, dx = (from.left - r.left) / z, dy = (from.top - r.top) / z, lift = up ? -34 : 34;
     el.animate([
       { translate: `${dx}px ${dy}px`, scale: '1', zIndex: up ? 3 : 1 },
       { translate: `${dx / 2}px ${dy / 2 + lift}px`, scale: up ? '1.08' : '.9', zIndex: up ? 3 : 1, offset: .5 },
