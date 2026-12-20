@@ -9,7 +9,7 @@
    ============================================================ */
 import * as S from './scena.js';
 import * as M from '../core/motore.js';
-import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
+import { faceTex, artTex, fieldTex, tintOf, artUrlOf, fullArt } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
 
@@ -1089,6 +1089,15 @@ async function flyToOpp(p, quick) {
 }
 
 /* ---------- la mano (immagini da YGOPRODeck: in HTML si possono usare) ---------- */
+/* carta in mano: immagine della carta vera, oppure (stile «Full art») l'illustrazione grande con nome e ATK/DEF sopra */
+function handFace(code) {
+  const nm = esc(M.nameOf(code));
+  if (!fullArt()) return `<img src="${M.imgS(code)}" alt="${nm}" draggable="false" onerror="this.classList.add('noimg')">`;
+  const ci = M.info(code), t = ci ? ci.data.type : 0;
+  const kind = t & M.T.SPELL ? 'spell' : t & M.T.TRAP ? 'trap' : t & (M.T.FUSION | M.T.SYNCHRO | M.T.XYZ | M.T.LINK | M.T.RITUAL) ? 'extra' : t & M.T.EFFECT ? 'eff' : 'norm';
+  const st = !ci ? '' : t & M.T.MONSTER ? (t & M.T.LINK ? `ATK ${ci.data.attack}` : `${ci.data.attack} / ${ci.data.defense}`) : t & M.T.SPELL ? 'Magia' : 'Trappola';
+  return `<span class="fa fa-${kind}"><img src="${M.imgArt(code)}" alt="${nm}" draggable="false" onerror="this.classList.add('noimg')"><b>${nm}</b><i>${st}</i></span>`;
+}
 let handCodes = '';
 function hand(st) {
   const el = $('hand');
@@ -1098,7 +1107,7 @@ function hand(st) {
   const old = handCodes ? handCodes.split(',') : [];
   handCodes = sig;
   el.innerHTML = list.map((c, i) => `<button class="hcard${old.length && i >= old.length ? ' new' : ''}" data-k="${keyOf(me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}">
-    <img src="${M.imgS(c.code)}" alt="${esc(M.nameOf(c.code))}" draggable="false" onerror="this.classList.add('noimg')"></button>`).join('');
+    ${handFace(c.code)}</button>`).join('');
   layoutHand();
 }
 /* mano a ventaglio: le carte si sovrappongono quanto serve e ruotano intorno a un punto sotto lo schermo */

@@ -148,6 +148,46 @@ function paintFace(g, w, h, code, img) {
     }
   }
 }
+/* stile «Full art» (Impostazioni → Stile carte): illustrazione su tutta la carta, con sopra una fascia col nome
+   e in basso Livello/Rango/Link e ATK/DEF (o il tipo della Magia/Trappola). Il testo dell'effetto non c'è: si legge nella scheda */
+export const fullArt = () => M.getSettings().cardStyle === 'full';
+function paintFull(g, w, h, code, img) {
+  const ci = M.info(code), t = ci ? ci.data.type : 0, [a, b] = frameColor(t), tint = tintOf(code);
+  g.setTransform(FK, 0, 0, FK, 0, 0); g.textAlign = 'left'; g.textBaseline = 'top'; g.shadowBlur = 0;
+  g.fillStyle = '#0b0c12'; g.fillRect(0, 0, w, h);
+  g.save(); rr(g, 5, 5, w - 10, h - 10, 10); g.clip();
+  if (img) {
+    // illustrazione ritagliata per coprire tutta la carta (si perde un po' dei lati)
+    const k = Math.max((w - 10) / img.width, (h - 10) / img.height), sw = (w - 10) / k, sh = (h - 10) / k;
+    g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 5, 5, w - 10, h - 10);
+  } else {
+    const ag = g.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, h * 0.6);
+    ag.addColorStop(0, css(tint.map(v => Math.min(1, v * 1.2)))); ag.addColorStop(0.5, css(tint.map(v => v * 0.4))); ag.addColorStop(1, '#05060c');
+    g.fillStyle = ag; g.fillRect(0, 0, w, h);
+  }
+  // sfumature scure sopra e sotto: il testo si legge su qualsiasi illustrazione
+  let gr = g.createLinearGradient(0, 0, 0, 78); gr.addColorStop(0, 'rgba(0,0,0,.82)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, 78);
+  gr = g.createLinearGradient(0, h - 96, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.88)');
+  g.fillStyle = gr; g.fillRect(0, h - 96, w, 96);
+  g.restore();
+  // cornice sottile del colore del tipo di carta (come le cornici vere: arancione Effetto, verde Magia…)
+  g.lineWidth = 5; g.strokeStyle = a; rr(g, 5.5, 5.5, w - 11, h - 11, 10); g.stroke();
+  g.lineWidth = 1.5; g.strokeStyle = b; rr(g, 9, 9, w - 18, h - 18, 8); g.stroke();
+  g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 6;
+  fitLine(g, ci ? ci.name : 'Carta', 16, 16, w - 32, 21, 10);
+  if (ci && (t & T.MONSTER)) {
+    const lv = ci.data.level, mark = t & T.LINK ? `LINK-${lv}` : t & T.XYZ ? `Rango ${lv}` : '★'.repeat(Math.min(12, lv));
+    g.fillStyle = t & T.XYZ ? '#ffe9a8' : '#ffcf4a'; g.font = '700 15px Inter,sans-serif'; g.fillText(mark, 16, 42);
+    g.fillStyle = '#fff'; g.font = '700 19px "Chakra Petch",sans-serif'; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+    g.fillText(t & T.LINK ? `ATK/${ci.data.attack}` : `ATK/${ci.data.attack}  DEF/${ci.data.defense}`, w - 18, h - 20);
+  } else if (ci && (t & (T.SPELL | T.TRAP))) {
+    const sub = t & 0x10000 ? ' ∙ Rapida' : t & 0x20000 ? ' ∙ Continua' : t & 0x40000 ? ' ∙ Equip.' : t & 0x80000 ? ' ∙ Terreno' : t & 0x100000 ? ' ∙ Contro' : t & T.RITUAL ? ' ∙ Rituale' : '';
+    g.fillStyle = t & T.SPELL ? '#6ff0c8' : '#ff8fcf'; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+    fitLine(g, `${t & T.SPELL ? 'Magia' : 'Trappola'}${sub}`, w - 18, h - 20, w - 36, 16, 9);
+  }
+  g.shadowBlur = 0; g.textAlign = 'left'; g.textBaseline = 'top';
+}
 /* illustrazione disegnata per l'ologramma, se non c'è quella vera */
 function drawArt(code) {
   const ci = M.info(code), tint = tintOf(code);
@@ -173,8 +213,14 @@ function withImage(tex, url) {
 export function faceTex(code) {
   code = +code;
   if (!code) return null;
-  const id = realId(code), key = code + ':' + id;     // con l'artwork scelto nella chiave: cambiandolo arriva la texture nuova
+  const full = fullArt(), id = realId(code), key = code + ':' + id + (full ? ':full' : '');   // artwork e stile nella chiave: cambiandoli arriva la texture nuova
   if (faces.has(key)) return faces.get(key);
+  if (full) {
+    const t = canvasTex(256 * FK, 372 * FK, g => paintFull(g, 256, 372, code, null)), au = artUrl(id);
+    if (au) { const im = new Image(); im.onload = () => { const c = t.image; if (c.getContext) { paintFull(c.getContext('2d'), 256, 372, code, im); t.needsUpdate = true; } }; im.src = au; }
+    faces.set(key, t);
+    return t;
+  }
   const t = drawFace(code), au = artUrl(id), cu = cardUrl(id);
   const framed = () => {
     if (!au) return;
