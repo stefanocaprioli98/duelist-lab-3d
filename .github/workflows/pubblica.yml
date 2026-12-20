@@ -57,6 +57,16 @@ jobs:
           mkdir _site
           rsync -a --exclude .git --exclude .github --exclude tests --exclude tools --exclude immagini --exclude _site ./ _site/
           if [ -f immagini/elenco.json ]; then cp -r immagini _site/img; fi
+          # musica dei duelli: l'elenco music/playlist.json si crea da solo con i file della cartella music/
+          mkdir -p _site/music
+          python3 - <<'PY'
+          import json, os, re
+          d = '_site/music'
+          files = sorted(f for f in os.listdir(d) if re.search(r'\.(mp3|m4a|ogg|opus|wav|aac)$', f, re.I))
+          tracks = [{'file': f, 'title': re.sub(r'[_-]+', ' ', os.path.splitext(f)[0]).strip()} for f in files]
+          json.dump(tracks, open(d + '/playlist.json', 'w'), ensure_ascii=False)
+          print(len(tracks), 'canzoni')
+          PY
           du -sh _site
 
       - uses: actions/upload-pages-artifact@v3

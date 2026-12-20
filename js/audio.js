@@ -1,0 +1,266 @@
+/* ============================================================
+   Audio: musica dei duelli e effetti sonori
+   - Musica: i file in music/ (mp3, m4a, ogg). L'elenco music/playlist.json lo prepara da solo
+     l'automazione che pubblica il sito (.github/workflows): basta caricare i file nella cartella.
+     Durante il duello le canzoni vanno in ordine casuale, una dopo l'altra, con dissolvenza.
+   - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
+   - Impostazioni (sincronizzate con l'account): music, sfx (true/false), musicVol, sfxVol (0..1).
+   iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
+   ============================================================ */
+import * as M from '../core/motore.js';
+
+let ctx = null, musicGain = null, sfxGain = null, bus = null, el = null, src = null;
+const set = () => M.getSettings();
+export const musicOn = () => set().music !== false;
+export const sfxOn = () => set().sfx !== false;
+const mVol = () => (set().musicVol ?? 0.55);
+const sVol = () => (set().sfxVol ?? 0.75);
+
+function ensure() {
+  if (ctx) return ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  ctx = new AC();
+  musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(ctx.destination);
+  sfxGain = ctx.createGain(); sfxGain.gain.value = sVol(); sfxGain.connect(ctx.destination);
+  // un'eco leggera per i suoni "magici" (catene, evocazioni): più profondità senza file di riverbero
+  const d = ctx.createDelay(1); d.delayTime.value = 0.16;
+  const fb = ctx.createGain(); fb.gain.value = 0.28;
+  const wet = ctx.createGain(); wet.gain.value = 0.35;
+  bus = ctx.createGain(); bus.connect(sfxGain); bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(sfxGain);
+  return ctx;
+}
+/* primo tocco: sblocca l'audio (regola dei browser) */
+function unlock() {
+  const c = ensure(); if (!c) return;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  if (el && el.paused && el.dataset.want === '1') el.play().catch(() => {});
+}
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlock, { capture: true, passive: true });
+
+/* ---------- musica ---------- */
+let list = null, order = [], idx = -1, inDuel = false;
+async function playlist() {
+  if (list) return list;
+  try {
+    const r = await fetch('music/playlist.json', { cache: 'no-cache' });
+    const j = r.ok ? await r.json() : [];
+    list = (Array.isArray(j) ? j : j.tracks || []).map(t => typeof t === 'string' ? { file: t } : t).filter(t => t && t.file);
+  } catch { list = []; }
+  return list;
+}
+export async function trackCount() { return (await playlist()).length; }
+export const nowPlaying = () => (idx >= 0 && list && list[order[idx]]) ? titleOf(list[order[idx]]) : '';
+const titleOf = t => t.title || decodeURIComponent(t.file.split('/').pop()).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
+function shuffle() { order = [...list.keys()]; for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; } idx = -1; }
+function fadeTo(v, s) {
+  if (!ctx) return;
+  const g = musicGain.gain, t = ctx.currentTime;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s);
+}
+async function next() {
+  const l = await playlist();
+  if (!l.length || !inDuel || !musicOn()) return;
+  if (!ensure()) return;
+  if (!el) {
+    el = new Audio(); el.preload = 'auto'; el.crossOrigin = 'anonymous';
+    el.addEventListener('ended', () => next());
+    el.addEventListener('error', () => setTimeout(next, 800));   // file rotto o mancante: si passa alla prossima
+    src = ctx.createMediaElementSource(el); src.connect(musicGain);
+  }
+  if (idx + 1 >= order.length || !order.length) shuffle();
+  idx++;
+  el.src = 'music/' + encodeURIComponent(l[order[idx]].file.replace(/^music\//, ''));
+  el.dataset.want = '1';
+  musicGain.gain.value = 0;
+  el.play().catch(() => {});   // se il browser blocca, riparte al prossimo tocco (unlock)
+  fadeTo(mVol(), 2);
+  onTrack();
+}
+let onTrack = () => {};
+export function onTrackChange(fn) { onTrack = fn; }
+/* inizio del duello (o di un replay): parte la musica, se accesa */
+export function duelStart() {
+  inDuel = true;
+  if (!musicOn()) return;
+  if (el && !el.paused) { el.dataset.want = '1'; fadeTo(mVol(), 1); }   // stava sfumando (es. «Rigioca»): riprende la stessa canzone
+  else next();
+}
+/* fine o uscita: la musica sfuma e si ferma */
+export function duelStop(fade = 1.2) {
+  inDuel = false;
+  if (!el || el.paused) return;
+  el.dataset.want = '';
+  fadeTo(0, fade);
+  const e = el; setTimeout(() => { if (!inDuel) e.pause(); }, fade * 1000 + 60);
+}
+export function skipTrack() { if (inDuel && musicOn()) { fadeTo(0, 0.4); setTimeout(next, 420); } }
+export function setMusic(on) {
+  M.setSettings({ music: !!on });
+  if (!on) { if (el) { el.dataset.want = ''; fadeTo(0, 0.6); const e = el; setTimeout(() => { if (!musicOn()) e.pause(); }, 700); } }
+  else if (inDuel) { if (el && el.src && el.paused) { el.dataset.want = '1'; el.play().catch(() => {}); fadeTo(mVol(), 1); } else next(); }
+}
+export function setSfx(on) { M.setSettings({ sfx: !!on }); if (on) play('ui'); }
+export function setMusicVol(v) { M.setSettings({ musicVol: +v }); if (ctx && el && !el.paused) fadeTo(+v, 0.15); }
+export function setSfxVol(v) { M.setSettings({ sfxVol: +v }); if (sfxGain) sfxGain.gain.value = +v; }
+/* app in secondo piano: la musica si ferma, al ritorno riprende */
+document.addEventListener('visibilitychange', () => {
+  if (!el) return;
+  if (document.hidden) el.pause();
+  else if (inDuel && musicOn() && el.dataset.want === '1') el.play().catch(() => {});
+});
+
+/* ---------- effetti sonori (sintetizzati) ---------- */
+let noiseBuf = null;
+function noise() {
+  if (noiseBuf) return noiseBuf;
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+// un tono: forma d'onda, frequenza (con glissando), inizio, durata, volume
+function tone(type, f0, f1, t, dur, vol, out = sfxGain, attack = 0.005) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+}
+// rumore filtrato (fruscii, colpi, vento): filtro passa-banda/basso/alto con frequenza che scorre
+function hiss(type, f0, f1, t, dur, vol, q = 1, out = sfxGain, attack = 0.01) {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noise(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+}
+const last = {};
+/* suona un effetto per nome. opts: n (quante carte / anello della catena), big (0..1), mine */
+export function play(name, opts = {}) {
+  if (!sfxOn()) return;
+  const c = ensure(); if (!c || c.state !== 'running') return;
+  const D = M.getDuel();
+  if (D && D.sim) return;   // le simulazioni della CPU non suonano
+  const now = performance.now();
+  if (last[name] && now - last[name] < 45) return;   // lo stesso suono non si accavalla
+  last[name] = now;
+  const t = c.currentTime + 0.01, n = opts.n || 1, big = opts.big || 0;
+  switch (name) {
+    case 'ui': tone('sine', 880, 1320, t, 0.08, 0.15); break;
+    case 'draw':   // carte pescate: fruscio della carta, una per carta
+      for (let i = 0; i < Math.min(n, 6); i++) { hiss('bandpass', 2600, 6500, t + i * 0.11, 0.09, 0.35, 1.2); tone('triangle', 1900, 2600, t + i * 0.11, 0.03, 0.05); }
+      break;
+    case 'flip': hiss('bandpass', 900, 3800, t, 0.14, 0.32, 0.9); tone('sine', 520, 780, t + 0.06, 0.07, 0.06); break;
+    case 'set': hiss('lowpass', 1800, 500, t, 0.12, 0.3); tone('sine', 180, 120, t, 0.08, 0.12); break;
+    case 'summon': {   // evocazione: risalita luminosa + colpo sul campo; big = boss o Speciale
+      hiss('bandpass', 400, 4200, t, 0.42, 0.22, 0.8, bus, 0.15);
+      tone('sine', 220, 660, t, 0.4, 0.13, bus, 0.08);
+      tone('sine', 70, 40, t + 0.38, 0.35, 0.45 + big * 0.3);
+      hiss('lowpass', 900, 120, t + 0.38, 0.3, 0.35);
+      if (big > 0) [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, t + 0.42 + i * 0.07, 0.7, 0.07 + big * 0.05, bus, 0.01));
+      if (big > 0.8) { tone('sawtooth', 55, 41, t + 0.38, 1.1, 0.12); hiss('lowpass', 400, 60, t + 0.38, 1.0, 0.3); }
+      break;
+    }
+    case 'chain': {   // catena: campanelli che salgono, più alti a ogni anello
+      const base = 660 * Math.pow(1.122, Math.min(n, 8) - 1);
+      [1, 1.25, 1.5].forEach((k, i) => tone('sine', base * k, base * k, t + i * 0.07, 0.5, 0.11, bus));
+      hiss('highpass', 6000, 9000, t, 0.35, 0.08, 0.7, bus);
+      break;
+    }
+    case 'target': tone('square', 1400, 1400, t, 0.05, 0.05); tone('square', 1900, 1900, t + 0.08, 0.06, 0.05); break;
+    case 'negate':   // effetto annullato: vetro che si rompe e tono che crolla
+      for (let i = 0; i < 5; i++) hiss('highpass', 3000 + Math.random() * 4000, 2500, t + i * 0.035, 0.12, 0.25, 2);
+      tone('sawtooth', 880, 110, t, 0.5, 0.1);
+      break;
+    case 'attack':   // dichiarazione d'attacco: folata + ringhio basso
+      hiss('bandpass', 300, 2600, t, 0.32, 0.4, 0.9, sfxGain, 0.08);
+      tone('sawtooth', 110, 70, t, 0.3, 0.07);
+      break;
+    case 'strike':   // il colpo va a segno
+      tone('sine', 150, 38, t, 0.35, 0.7); hiss('lowpass', 2500, 150, t, 0.28, 0.55); tone('square', 90, 50, t, 0.12, 0.08);
+      break;
+    case 'destroy':  // carta distrutta: si sbriciola
+      hiss('lowpass', 2400, 200, t, 0.45, 0.4); for (let i = 0; i < 4; i++) hiss('bandpass', 1500 - i * 250, 600, t + 0.05 + i * 0.06, 0.08, 0.18, 3);
+      break;
+    case 'banish':   // bandita: risucchio verso l'alto
+      hiss('bandpass', 300, 5000, t, 0.5, 0.25, 4, bus, 0.3); tone('sine', 300, 1200, t, 0.5, 0.06, bus, 0.3);
+      break;
+    case 'grave': hiss('lowpass', 1200, 300, t, 0.2, 0.2); break;
+    case 'hand': hiss('bandpass', 3000, 5500, t, 0.08, 0.25, 1.2); break;
+    case 'damage': { // Life Points persi: più grande il colpo, più profondo il suono
+      tone('sine', 220, 70, t, 0.4 + big * 0.5, 0.35 + big * 0.35); tone('triangle', 440, 150, t, 0.3, 0.08);
+      if (big > 0.5) hiss('lowpass', 1500, 80, t, 0.7, 0.4);
+      break;
+    }
+    case 'heal': [784, 988, 1175, 1568].forEach((f, i) => tone('sine', f, f, t + i * 0.06, 0.35, 0.08, bus)); break;
+    case 'turn':     // nuovo turno: gong
+      [98, 196, 294.5].forEach((f, i) => tone('sine', f, f * 0.995, t, 1.6 - i * 0.3, 0.22 / (i + 1), bus, 0.01));
+      hiss('bandpass', 800, 400, t, 0.4, 0.06, 1.5);
+      break;
+    case 'phase': tone('sine', 1046, 1046, t, 0.18, 0.06, bus); tone('sine', 1568, 1568, t + 0.05, 0.15, 0.04, bus); break;
+    case 'win': [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, t + i * 0.12, i === 6 ? 1.2 : 0.3, 0.13, bus)); break;
+    case 'lose': [392, 349, 311, 262].forEach((f, i) => tone('triangle', f, f * 0.98, t + i * 0.28, i === 3 ? 1.3 : 0.4, 0.12, bus)); break;
+  }
+}
+/* dagli eventi del duello (vista.js) al suono giusto */
+const L_HAND = 0x02, L_GRAVE = 0x10, L_REMOVED = 0x20, L_ONFIELD = 0x0c;
+export function fx(f, extra = {}) {
+  switch (f.kind) {
+    case 'draw': return play('draw', { n: (f.codes || []).length || 1 });
+    case 'summon': return play('summon', { big: extra.boss ? 1 : f.how === 62 ? 0.5 : 0 });
+    case 'flip': return play('flip');
+    case 'chain': return play('chain', { n: f.n });
+    case 'target': return play('target');
+    case 'negate': return play('negate');
+    case 'attack': return play('attack');
+    case 'strike': return play('strike');
+    case 'banner': return play(f.turn ? 'turn' : 'phase');
+    case 'move': {
+      const to = (f.to && f.to.location) & 0x3ff, from = (f.from && f.from.location) & 0x3ff;
+      if (to === L_REMOVED) return play('banish');
+      if (to === L_GRAVE && (f.reason & 0x1) && (from & L_ONFIELD)) return play('destroy');
+      if (to === L_GRAVE) return play('grave');
+      if (to === L_HAND) return play('hand');
+      if ((to & L_ONFIELD) && f.to.position && (f.to.position & 0xA)) return play('set');
+      return;
+    }
+  }
+}
+
+/* ---------- comandi: tasto 🔊 nel duello e sezione «Audio» nelle impostazioni ---------- */
+export function syncUI() {
+  for (const i of document.querySelectorAll('input[data-snd]')) {
+    const k = i.dataset.snd;
+    if (k === 'music') i.checked = musicOn();
+    else if (k === 'sfx') i.checked = sfxOn();
+    else if (k === 'musicVol') { i.value = mVol(); i.disabled = !musicOn(); }
+    else if (k === 'sfxVol') { i.value = sVol(); i.disabled = !sfxOn(); }
+  }
+  const b = document.getElementById('snd');
+  if (b) b.textContent = musicOn() || sfxOn() ? '🔊' : '🔇';
+  const now = document.querySelector('#sndp .snd-now');
+  if (now) now.textContent = nowPlaying() ? '♪ ' + nowPlaying() : '';
+  const nx = document.querySelector('#sndp [data-snd=next]');
+  if (nx) nx.hidden = !musicOn() || !(list && list.length > 1);
+}
+export function initUI() {
+  const b = document.getElementById('snd'), p = document.getElementById('sndp');
+  if (b && p) {
+    b.addEventListener('click', e => { e.stopPropagation(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); syncUI(); });
+    document.addEventListener('pointerdown', e => { if (!p.hidden && !p.contains(e.target) && e.target !== b) { p.hidden = true; b.setAttribute('aria-expanded', 'false'); } }, true);
+    p.querySelector('[data-snd=next]').addEventListener('click', () => skipTrack());
+  }
+  for (const i of document.querySelectorAll('input[data-snd]')) {
+    const k = i.dataset.snd;
+    if (k === 'music') i.addEventListener('change', () => { setMusic(i.checked); syncUI(); });
+    else if (k === 'sfx') i.addEventListener('change', () => { setSfx(i.checked); syncUI(); });
+    else if (k === 'musicVol') { i.addEventListener('input', () => { if (ctx && el && !el.paused) fadeTo(+i.value, 0.1); }); i.addEventListener('change', () => setMusicVol(i.value)); }
+    else if (k === 'sfxVol') { i.addEventListener('input', () => { if (sfxGain) sfxGain.gain.value = +i.value; }); i.addEventListener('change', () => { setSfxVol(i.value); play('chain', { n: 2 }); }); }
+  }
+  onTrackChange(syncUI);
+  syncUI();
+  trackCount().then(n => {
+    const info = document.getElementById('sndinfo');
+    if (info) info.textContent = n ? `${n} ${n === 1 ? 'canzone trovata' : 'canzoni trovate'}: suonano in ordine casuale durante i duelli.` : 'Nessuna canzone caricata: per aggiungerle mettile nella cartella music/ del sito.';
+    syncUI();
+  });
+}

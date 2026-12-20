@@ -11,6 +11,7 @@ import * as S from './scena.js';
 import * as M from '../core/motore.js';
 import { faceTex, artTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
+import * as A from './audio.js';
 
 const { THREE, CT, spot } = S;
 const L = M.L, T = M.T;
@@ -144,6 +145,8 @@ const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, stri
 
 /* ---------- eventi ---------- */
 async function play(f) {
+  // suono dell'evento (i replay a velocità alta restano muti, sarebbe un frastuono)
+  if (rpSpeed <= 2) try { A.fx(f, { boss: f.kind === 'summon' && bossCode(f.code) }); } catch (e) { console.warn('audio', e); }
   switch (f.kind) {
     case 'move': return doMove(f);
     case 'draw': return doDraw(f);
@@ -632,6 +635,7 @@ async function lpChange(lp) {
       if (dmg >= 500) S.shake(0.08 + big * 0.3);
       hurt(big);
     } else S.burst(0, 0.5, s * 1.6, 40, [0.45, 1, 0.65], 1.2, 1.4);
+    if (rpSpeed <= 2) A.play(heal ? 'heal' : 'damage', { big });
     const lpEl = $(p === me ? 'lpMe' : 'lpOpp');
     lpEl.classList.remove('hit'); void lpEl.offsetWidth; if (!heal) { lpEl.classList.add('hit'); setTimeout(() => lpEl.classList.remove('hit'), 700); }
     jobs.push(S.tween(to <= 0 ? 1.1 : 0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));

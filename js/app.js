@@ -16,6 +16,8 @@ import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
+import * as A from './audio.js';
+A.initUI();
 
 const $ = id => document.getElementById(id);
 
@@ -34,7 +36,7 @@ M.setUI({
   dismissSheet: UIx.dismissSheet,
   closeZoom: () => {},
   cpuThinking: on => { $('thinking').hidden = !on; },
-  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else UIx.showEnd(won, again, toMenu); }),
+  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(1.5); if (!draw) A.play(won ? 'win' : 'lose'); UIx.showEnd(won, again, toMenu); } }),
   drawPrompt: cont => V.drawPrompt(cont),            // pescata a tocco: la carta parte quando tocchi il Deck
   bpUI: () => V.bpUI(),                              // Duella Enhanced: riquadro del passo della battaglia
   rectOfKey: () => null,
@@ -131,6 +133,7 @@ C.init(changed => {
     choices.anim = V.isAnimFast() ? 'fast' : 'normal';
     Object.keys(choices).forEach(syncSeg); infos();
     S.setQuality(choices.quality); qInfo();
+    A.syncUI();
   }
   reloadPicks();
   if (homeTab === 'replay') renderReplays();
@@ -276,6 +279,7 @@ function start(cfg) {
   M.endDuel();
   V.clearAll();
   M.startDuel(cfg, { first: choices.first });   // il primo render() prepara il tavolo
+  A.duelStart();
 }
 function again() { if (lastCfg) start(lastCfg); }
 function toMenu() {
@@ -283,6 +287,7 @@ function toMenu() {
   $('histp').hidden = true; clearInterval(histTimer);
   qInfo();
   UIx.dismissSheet();
+  A.duelStop();
   M.endDuel();
   V.clearAll();
   $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true;
@@ -373,6 +378,7 @@ async function watchReplay(r) {
     M.endDuel();
     V.clearAll();
     watching(true);
+    A.duelStart();
     M.startDuel(cfg, { replay: r });
     replayBar();
   } catch (e) {
@@ -471,6 +477,7 @@ function replayEnd() {
   const D = M.getDuel();
   if (!D || !D.watch || (D.watch.q.length && !D.over)) return;   // (dopo un salto all'indietro il replay non è finito)
   if (VR.recording()) { setTimeout(saveVideo, 1200); }          // il video finisce poco dopo l'ultima mossa
+  A.duelStop(2);
   const r = D.watch.rep, el = $('end');
   replayBar();
   el.innerHTML = `<div class="end-box ${r.result === 'won' ? 'won' : r.result === 'lost' ? 'lost' : ''}"><b>Fine del replay</b>
