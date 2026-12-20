@@ -232,7 +232,7 @@ async function play() {
       $('loading').hidden = true;
       // dopo aver preparato le carte si sceglie chi inizia; chiudendo la scelta si torna alle carte
       for (;;) {
-        lab = await openLab(mode, p.mine, p.opp);
+        lab = await openLab(mode, p.mine, p.opp, choices.rules);
         if (!lab) { toMenu(); return; }
         if (await askFirst()) break;
       }

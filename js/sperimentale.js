@@ -14,10 +14,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const FIELD = 0x80000;   // TYPE_FIELD
 const MAX = { hand: 10, gy: 40, rem: 40 };
-const EMPTY = () => ({ lp: 8000, hand: [], mz: [null, null, null, null, null], sz: [null, null, null, null, null], fz: null, gy: [], rem: [], pool: [] });
+// mz: 0–4 Zone Mostri, 5–6 Zone Mostri Extra (numerate dal punto di vista di chi le controlla: la 5 tua è la 6 dell'avversario)
+const EMPTY = () => ({ lp: 8000, hand: [], mz: [null, null, null, null, null, null, null], sz: [null, null, null, null, null], fz: null, gy: [], rem: [], pool: [] });
 const gid = x => +(x && typeof x === 'object' ? x.id : x);
 const SIDE = { mine: 'Tu', opp: 'Avversario' };
-const SEC = { mz: 'Zona Mostri', sz: 'Zona Magie/Trappole', fz: 'Zona Terreno', hand: 'Mano', gy: 'Cimitero', rem: 'Carte bandite' };
+const SEC = { emz: 'Zona Mostri Extra', mz: 'Zona Mostri', sz: 'Zona Magie/Trappole', fz: 'Zona Terreno', hand: 'Mano', gy: 'Cimitero', rem: 'Carte bandite' };
 
 /* ---------- carte: nome, tipo, se serve "evocato correttamente" ---------- */
 function meta(id, names, eid) {
@@ -33,6 +34,7 @@ function meta(id, names, eid) {
 function fits(m, sec) {
   if (m.kind === 'any') return true;
   if (sec === 'mz') return m.kind === 'monster';
+  if (sec === 'emz') return m.kind === 'monster' && m.extra;   // Zona Mostri Extra: mostri dell'Extra Deck (Link, Xyz, Synchro, Fusion, Pendulum)
   if (sec === 'sz') return m.kind === 'spell' || m.kind === 'trap';
   if (sec === 'fz') return m.kind === 'field';
   if (sec === 'hand') return !m.extra;
@@ -71,7 +73,7 @@ function clean(b, pool) {
   B.hand = B.hand.filter(id => ok.has(+id)).map(Number);
   B.gy = B.gy.filter(x => ok.has(gid(x)));
   B.rem = (B.rem || []).filter(x => x && ok.has(+x.id)).map(z);
-  B.mz = [0, 1, 2, 3, 4].map(i => z(B.mz[i])); B.sz = [0, 1, 2, 3, 4].map(i => z(B.sz[i])); B.fz = z(B.fz);
+  B.mz = [0, 1, 2, 3, 4, 5, 6].map(i => z(B.mz[i])); B.sz = [0, 1, 2, 3, 4].map(i => z(B.sz[i])); B.fz = z(B.fz);
   B.lp = Math.max(1, Math.min(999999, Math.round(+B.lp || 8000)));
   return B;
 }
@@ -83,7 +85,8 @@ export const extraCodes = b => (b.pool || []).flatMap(c => Array(usedOf(b, c.id)
 /* ============================================================
    apre il pannello; risolve { mine, opp, enh, both } oppure null (indietro)
    ============================================================ */
-export function openLab(mode, deckMine, deckOpp) {
+export function openLab(mode, deckMine, deckOpp, rules = 'modern') {
+  const emz = rules === 'modern';   // Zone Mostri Extra: solo con le regole moderne
   const test = mode === 'test';
   const decks = { mine: deckMine, opp: deckOpp };
   const pools = {};
@@ -132,6 +135,14 @@ export function openLab(mode, deckMine, deckOpp) {
         const st = ['<span></span>', ...[0, 1, 2, 3, 4].map(i => zone(s, 'sz', i)), pile(s, 'rem', 'Bandite')];
         return rev ? [...st.reverse(), ...mon.reverse()].join('') : [...mon, ...st].join('');
       };
+      /* le due Zone Mostri Extra, tra i due campi: sinistra = la tua 5 (= 6 dell'avversario), destra = la tua 6 (= 5 dell'avversario) */
+      const ezone = side => {
+        const iMine = side ? 6 : 5, iOpp = side ? 5 : 6;
+        const own = B.mine.mz[iMine] ? 'mine' : B.opp.mz[iOpp] ? 'opp' : null, x = own && B[own].mz[own === 'mine' ? iMine : iOpp];
+        const tag = x ? { 1: 'ATK', 4: 'DEF', 8: 'COP' }[x.pos || 1] : '';
+        return `<button class="sbz ez${x ? ' full ' + own : ''}${x && x.pos !== 1 ? ' def' : ''}" data-ez="${side}" aria-label="Zona Mostri Extra">${x ? img(own, x.id) : '<i>Extra</i>'}${tag ? `<b>${tag}</b>` : ''}${x && x.np ? '<u>NO</u>' : ''}</button>`;
+      };
+      const exRow = () => emz ? `<div class="sbg sbx"><span></span><span></span>${ezone(0)}<span></span>${ezone(1)}<span></span><span></span></div>` : '';
       const hand = s => `<button class="sbh" data-z="${s}|hand|0"><b>Mano</b>${B[s].hand.length ? B[s].hand.map(id => img(s, id)).join('') : `<small>${test ? '5 carte a caso' : '5 carte a caso'} · tocca per sceglierle</small>`}</button>`;
       const who = s => `<div class="sbw"><b>${SIDE[s]}</b><span>${esc(decks[s].name)}</span>${test ? '' : `<button class="btn small-btn" data-lp="${s}">LP ${B[s].lp} ✎</button>`}</div>`;
       const sw = (id, on, t, d) => `<button class="sbsw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><span><b>${t}</b><small>${d}</small></span><em>${on ? 'ON' : 'OFF'}</em></button>`;
@@ -139,7 +150,7 @@ export function openLab(mode, deckMine, deckOpp) {
         <p class="kicker">${test ? '🧪 Test mani' : '🔬 Modalità Sperimentale'}</p>
         <p class="small muted">${test ? 'Scegli le carte della tua mano iniziale e di quella dell\'avversario (fino a 5): le altre arrivano a caso.' : 'Tocca una zona per mettere, cambiare o togliere carte. Tutto si salva da solo per questi due deck.'}</p>
         ${who('opp')}${hand('opp')}
-        ${test ? '' : `<div class="sbg opp">${rows('opp', true)}</div><div class="sbg">${rows('mine', false)}</div>`}
+        ${test ? '' : `<div class="sbg opp">${rows('opp', true)}</div>${exRow()}<div class="sbg">${rows('mine', false)}</div>`}
         ${hand('mine')}${who('mine')}
         ${test ? '' : sw('sbEnh', enh, '⚔️ Duella Enhanced', 'La battaglia si ferma a ogni passo, Damage Step compreso, e ti dice cosa si può attivare.')
           + sw('sbBoth', both, '🎭 Decido io per l\'avversario', 'Nel tuo turno le risposte dell\'avversario (catene, effetti, bersagli) le scegli tu.')}
@@ -152,6 +163,7 @@ export function openLab(mode, deckMine, deckOpp) {
       const t = e.target.closest('button');
       if (!t) return;
       if (t.dataset.z) { const [s, sec, i] = t.dataset.z.split('|'); return (sec === 'hand' || sec === 'gy' || sec === 'rem') ? listSheet(s, sec) : zoneSheet(s, sec, +i); }
+      if (t.dataset.ez) return exSheet(+t.dataset.ez);
       if (t.dataset.lp) return lpSheet(t.dataset.lp);
       if (t.id === 'sbEnh') { enh = !enh; M.setSettings({ sbEnh: enh }); return draw(); }
       if (t.id === 'sbBoth') { both = !both; M.setSettings({ sbBoth: both }); return draw(); }
@@ -199,8 +211,13 @@ export function openLab(mode, deckMine, deckOpp) {
     /* ---- una zona: carta, posizione, evocato correttamente ---- */
     function zoneSheet(s, sec, i) {
       const get = () => (sec === 'fz' ? B[s].fz : B[s][sec][i]);
-      const set = x => { if (sec === 'fz') B[s].fz = x; else B[s][sec][i] = x; changed(); };
-      const title = `${SEC[sec]}${sec === 'fz' ? '' : ' ' + (i + 1)} · ${SIDE[s]}`;
+      const ex = sec === 'mz' && i >= 5;   // Zona Mostri Extra
+      const set = x => {
+        if (sec === 'fz') B[s].fz = x; else B[s][sec][i] = x;
+        if (ex && x) B[s === 'mine' ? 'opp' : 'mine'].mz[11 - i] = null;   // stessa zona vista dall'altro giocatore: si libera
+        changed();
+      };
+      const title = ex ? `${SEC.emz} · ${SIDE[s]}` : `${SEC[sec]}${sec === 'fz' ? '' : ' ' + (i + 1)} · ${SIDE[s]}`;
       const render = () => {
         const x = get(), m = x && mOf(s, x.id);
         const pos = sec === 'mz' ? [[1, 'Attacco'], [4, 'Difesa'], [8, 'Coperto']] : sec === 'sz' ? [[1, 'Scoperta'], [0xA, 'Coperta']] : [];
@@ -215,7 +232,7 @@ export function openLab(mode, deckMine, deckOpp) {
         const np = sh.querySelector('#sbNp'); if (np) np.onclick = () => { set(Object.assign({}, get(), { np: !get().np })); render(); };
         const del = sh.querySelector('#sbDel'); if (del) del.onclick = () => { set(null); closeSheet(); };
         sh.querySelectorAll('[data-read]').forEach(b => { b.onclick = () => readCard(+b.dataset.read); });
-        bindPicker(sh, s, sec, id => {
+        bindPicker(sh, s, ex ? 'emz' : sec, id => {
           const old = get();
           const pos = sec === 'mz' ? (old && old.pos) || 1 : sec === 'sz' ? (old && old.pos) || 0xA : 1;
           set({ id, pos, np: false });
@@ -223,6 +240,15 @@ export function openLab(mode, deckMine, deckOpp) {
         });
       };
       render();
+    }
+    /* ---- Zona Mostri Extra: se è occupata si apre la carta; se è libera si sceglie prima di chi è il mostro ---- */
+    function exSheet(side) {
+      const iMine = side ? 6 : 5, iOpp = side ? 5 : 6;
+      if (B.mine.mz[iMine]) return zoneSheet('mine', 'mz', iMine);
+      if (B.opp.mz[iOpp]) return zoneSheet('opp', 'mz', iOpp);
+      const sh = openSheet(`<h2>${SEC.emz}</h2><p class="small muted">Di chi è il mostro in questa zona?</p>
+        <div class="seg"><button data-who="mine">🙋 Tuo</button><button data-who="opp">🤖 Avversario</button></div>`);
+      sh.querySelectorAll('[data-who]').forEach(b => { b.onclick = () => { closeSheet(); const w = b.dataset.who; zoneSheet(w, 'mz', w === 'mine' ? iMine : iOpp); }; });
     }
     /* ---- mano, Cimitero, bandite: elenco ---- */
     function listSheet(s, sec) {

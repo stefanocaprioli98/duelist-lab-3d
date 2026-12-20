@@ -215,6 +215,9 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 .sbh img{height:48px;aspect-ratio:59/86;border-radius:3px;flex:none}
 .sbg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:3px 0}
 .sbg.opp{margin-top:6px}.sbg.opp+.sbg{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+/* Zone Mostri Extra (tra i due campi): bordo del colore di chi le occupa */
+.sbg.sbx{margin:8px 0 4px}.sbg.opp+.sbg.sbx{border-top:0;padding-top:0}.sbg.sbx+.sbg{margin-top:6px;padding-top:0;border-top:0}
+.sbz.ez{border-color:rgba(200,170,255,.5);background:rgba(200,170,255,.07)}.sbz.ez.mine{border-color:rgba(124,196,255,.7)}.sbz.ez.opp{border-color:rgba(255,120,150,.7)}
 .sbz{position:relative;aspect-ratio:59/86;border:1px solid rgba(124,196,255,.35);border-radius:5px;background:rgba(124,196,255,.05);padding:0;cursor:pointer;overflow:hidden;color:var(--dim)}
 .sbg.opp .sbz{border-color:rgba(255,120,150,.35);background:rgba(255,120,150,.05)}
 .sbz i{font-size:8.5px;font-style:normal;line-height:1.1;display:block;padding:2px}

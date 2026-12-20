@@ -673,13 +673,13 @@ function createDuel(cfg, first, setup) {
     const b = boardOf(p);
     if (!b) continue;
     const put = (code, location, sequence, position) => { if (code && info(code)) core.duelNewCard(h, { team: p, duelist: 0, code: +code, controller: p, location, sequence, position }); };
-    b.mz.forEach((x, i) => x && put(x.id, L.MZONE, i, x.pos || 1));
+    b.mz.forEach((x, i) => x && (i < 5 || cfg.rules === 'modern') && put(x.id, L.MZONE, i, x.pos || 1));   // 5–6: Zone Mostri Extra (solo regole moderne)
     b.sz.forEach((x, i) => x && put(x.id, L.SZONE, i, x.pos || 0xA));
     if (b.fz) put(b.fz.id, L.SZONE, 5, b.fz.pos || 1);
     b.gy.forEach(id => put(id, L.GRAVE, 0, 1));
     b.rem.forEach(x => put(x.id, L.REMOVED, 0, x.pos || 1));
   }
-  sandboxProc(core, h, boardOf);
+  sandboxProc(core, h, boardOf, cfg.rules === 'modern');
   const lp0 = teamOf(0).startingLP, lp1 = teamOf(1).startingLP;
   D = { h, me, cfg, fx: [], prev: new Map(), prevHand: new Map(), lp: [lp0, lp1], turn: 0, tp: 0, phase: 0, req: null, lastReq: null, hint: '', log: [], over: null,
     mode: null, picks: [], minimized: false, botRetry: 0, missing, busy: false,
@@ -691,12 +691,12 @@ function createDuel(cfg, first, setup) {
 /* Modalità Sperimentale: le carte messe direttamente sul campo o nel Cimitero contano come "evocate correttamente"
    (così i mostri Extra Deck / Rituali / evocabili solo in modo speciale si possono rianimare, e sul campo risultano
    Synchro/Fusion/Xyz/Link/Rituale Evocati), tranne quelli che hai segnato come "non evocati correttamente". */
-function sandboxProc(core, h, boardOf) {
+function sandboxProc(core, h, boardOf, modern) {
   const lines = [];
   for (const p of [0, 1]) {
     const b = boardOf(p);
     if (!b) continue;
-    b.mz.forEach((x, i) => { if (x && !x.np && info(x.id)) lines.push(`fix(Duel.GetFieldCard(${p},LOCATION_MZONE,${i}),true)`); });
+    b.mz.forEach((x, i) => { if (x && !x.np && info(x.id) && (i < 5 || modern)) lines.push(`fix(Duel.GetFieldCard(${p},LOCATION_MZONE,${i}),true)`); });
     for (const [loc, ids, bad] of [['LOCATION_GRAVE', b.gy, b.gyNp || []], ['LOCATION_REMOVED', b.rem, b.rem.filter(x => x.np).map(x => x.id)]]) {
       if (!ids.length) continue;
       const np = {};
