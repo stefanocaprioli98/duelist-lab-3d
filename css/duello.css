@@ -816,9 +816,9 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 }
 
 /* PC: carta grande quando passi col mouse su una carta del deck building */
-#dbhover{position:fixed;z-index:30;pointer-events:none;opacity:0;transform:scale(.96);transition:opacity .12s,transform .12s;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
-#dbhover.on{opacity:1;transform:none}
-#dbhover img{display:block;width:100%;aspect-ratio:59/86;border-radius:10px;background:#141a36}
+#dbhover,#ohover{position:fixed;z-index:30;pointer-events:none;opacity:0;transform:scale(.96);transition:opacity .12s,transform .12s;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
+#dbhover.on,#ohover.on{opacity:1;transform:none}
+#dbhover img,#ohover img{display:block;width:100%;aspect-ratio:59/86;border-radius:10px;background:#141a36}
 
 /* Deck → ⇅ Ordina: trascini i deck nell'ordine che vuoi */
 .db-ordering .db-deck{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;border-style:dashed}

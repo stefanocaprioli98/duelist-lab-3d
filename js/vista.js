@@ -346,7 +346,7 @@ async function doMove(f) {
     else if ([L.GRAVE, L.REMOVED, L.DECK, L.EXTRA].includes(fl)) from = pileTop(fp, fl);
     else return;
     // carta che l'avversario mette coperta (dalla mano, dal Deck...): niente faccia e già girata, così non si vede mai cos'è
-    const secret = !!(f.to.position & 0xA) && tp !== me;
+    const secret = !!(f.to.position & 0xA) && tp !== me && !peekSide(tp);   // con "👁 Carte CPU" acceso si vede
     card = S.makeCard(f.code && !secret ? faceTex(f.code) : null);
     card.position.copy(from);
     card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, secret || fl === L.DECK || (fl === L.EXTRA && !f.code) ? Math.PI : 0);
@@ -941,6 +941,9 @@ export function setOppReveal(on) {
   const D = M.getDuel(); if (!D || !D.state) return;
   // le carte coperte della CPU già sul campo si girano (o si rigirano) subito
   for (const o of shown.values()) if (o.p !== me && (o.pos & 0xA)) {
+    // le carte che la CPU ha messo coperte durante il duello non hanno l'illustrazione: gliela si dà adesso
+    const code = o.code || cardNow(o.key)?.code;
+    if (oppReveal && code) { o.code = code; S.setFace(o.card, faceTex(code)); }
     const r = rotFor(o.p, o.pos, o.loc), z0 = o.card.rotation.z;
     S.tween(0.35, k => { const e = S.easeIO(k); o.card.rotation.z = z0 + (r.z - z0) * e; o.card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.2; });
   }

@@ -100,6 +100,22 @@ $('ohand').addEventListener('click', e => {
   const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
   UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.bottom - st.top + 40 }, b);
 });
+// PC: passando col mouse su una carta scoperta della mano CPU (con "👁 Carte CPU" acceso, o rivelata) la vedi ingrandita
+{ const hv = document.createElement('div'); hv.id = 'ohover'; hv.innerHTML = '<img alt="">'; document.body.append(hv);
+  const ok = matchMedia('(hover:hover) and (pointer:fine)'), hide = () => hv.classList.remove('on');
+  $('ohand').addEventListener('pointerover', e => {
+    const b = e.target.closest('.oc[data-k]');
+    if (!b || !ok.matches || e.pointerType !== 'mouse') return;
+    const { c } = M.cardAt(b.dataset.k); if (!c || !c.code) return;
+    const img = hv.firstChild; img.onerror = () => { img.onerror = null; img.src = M.imgS(c.code); }; img.src = M.imgL(c.code);
+    const r = b.getBoundingClientRect(), w = Math.min(260, innerWidth * 0.3);
+    hv.style.width = w + 'px';
+    hv.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    hv.style.top = Math.min(r.bottom + 10, innerHeight - w * 86 / 59 - 8) + 'px';
+    hv.classList.add('on');
+  });
+  $('ohand').addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('#ohand .oc[data-k]')) hide(); });
+  document.addEventListener('pointerdown', hide, true); }
 new ResizeObserver(() => V.layoutHand()).observe($('hand'));
 $('backdrop').addEventListener('click', UIx.closeSheet);
 $('view').addEventListener('click', S.resetView);
