@@ -612,7 +612,7 @@ export function makeHolo(art, tint, x, z, o = {}) {
   const pool = new THREE.Mesh(poolGeo, fxMat(tint, { map: T.glow, opacity: 0 }));
   pool.position.set(x, 0.006, z); pool.scale.setScalar(s);
   scene.add(g, beam, light, pool);
-  const h = { tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, o.height ?? 1.2, z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1 };
+  const h = { tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, (o.height ?? 1.2) * (o.hy ?? 1), z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1, hy: o.hy ?? 1, dz: o.dz ?? 0 };
   holos.add(h);
   return h;
 }
@@ -646,7 +646,7 @@ export function dropHolo(h) {
 export function setHoloDim(h, def) {
   h.dim = def ? 0.55 : 1;
   h.mat.uniforms.uAlpha.value = def ? 0.62 : 1;
-  h.base.y = def ? 0.85 : 1.2;
+  h.base.y = (def ? 0.85 : 1.2) * h.hy;
   if (h.alive) showHolo(h, 1);
 }
 
@@ -1538,7 +1538,7 @@ function frame() {
   for (const m of cineMats) m.uniforms.uTime.value = now;
   for (const h of holos) {
     const bob = reduce ? 0 : Math.sin(now * 1.6 + h.phase) * 0.05 * h.s;
-    h.g.position.set(h.x, 0.3 * h.s + (h.base.y - 0.3 * h.s) * h.lift + bob, h.z).add(h.off);
+    h.g.position.set(h.x, 0.3 * h.s + (h.base.y - 0.3 * h.s) * h.lift + bob, h.z + h.dz * h.lift).add(h.off);
     h.g.scale.setScalar((0.35 + 0.65 * h.lift) * h.s);
     const ang = Math.atan2(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
     h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);

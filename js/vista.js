@@ -192,6 +192,13 @@ function makeSlot(key, c) {
   decorate(o, c, true);
   return o;
 }
+/* misura degli ologrammi: più piccoli (soprattutto da PC) e quelli della CPU più bassi,
+   così non coprono le Magie/Trappole coperte dietro i suoi mostri */
+function holoOpts(p, code) {
+  // dz: quelli della CPU si spostano un po' verso il centro del tavolo, davanti alla fila delle Magie/Trappole
+  const opp = side(p) < 0, k = wideOn ? (opp ? 0.64 : 0.85) : (opp ? 0.8 : 0.92);
+  return { scale: (M.isBoss(code) ? 1.12 : 1) * k, hy: opp ? (wideOn ? 0.62 : 0.8) : 0.9, dz: opp ? 0.4 : 0 };
+}
 /* ologramma, cornice e targa ATK/DEF secondo lo stato della carta */
 function decorate(o, c, instant) {
   const up = !(o.pos & 0xA) && o.code;
@@ -203,7 +210,7 @@ function decorate(o, c, instant) {
   if (!(o.loc === L.SZONE && up) && hasFrame) o.card.children.filter(ch => ch.userData.frame).forEach(ch => { o.card.remove(ch); ch.material.dispose(); });
   if (isMon && up && !o.holo) {
     const [x, z] = posOf(o.key);
-    o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, { scale: M.isBoss(o.code) ? 1.12 : 1 });
+    o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code));
     o.holo.holo.userData.key = o.key;
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
     if (instant) { S.showHolo(o.holo, 1); o.holo.alive = true; }
@@ -395,7 +402,7 @@ async function doSummon(f) {
   const r = rotFor(p, o.pos, loc); o.card.rotation.set(0, r.y, r.z);
   if (!o.holo) {
     const [x, z] = posOf(f.key);
-    o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, { scale: M.isBoss(f.code) ? 1.12 : 1 });
+    o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, holoOpts(p, f.code));
     o.holo.holo.userData.key = f.key;
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
   }
