@@ -77,7 +77,8 @@ export async function rollDice() {
   res.textContent = first === 'me' ? 'Inizi tu!' : 'Inizia la CPU!';
   res.classList.add('show');
   A.play(first === 'me' ? 'heal' : 'phase');
-  await Promise.race([sleep(fast() ? 900 : 1500), new Promise(r => { skip = r; })]);
+  // risultato fermo ~3 secondi per capire chi ha vinto (un tocco lo salta)
+  await Promise.race([sleep(fast() ? 2200 : 3000), new Promise(r => { skip = r; })]);
   ov.classList.add('out');
   await sleep(250);
   ov.remove();

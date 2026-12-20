@@ -1900,7 +1900,7 @@ const comboStep = () => D.combo && D.combo.c.passi[D.combo.i];
 function comboNeeds() {
   const out = new Set(), ps = D.combo.c.passi;
   for (let j = D.combo.i; j < ps.length; j++) {
-    out.add(ps[j].carta);
+    if (j > D.combo.i || !D.combo.started) out.add(ps[j].carta);   // la carta del passo in corso è già in gioco: una sua copia in mano si può scartare
     for (const s of (j === D.combo.i ? (ps[j].scelte || []).slice(D.combo.k) : ps[j].scelte || [])) [].concat(s).forEach(x => typeof x === 'number' && out.add(x));
   }
   return out;
@@ -1920,12 +1920,27 @@ function comboIdle(req, p) {
 /* scelta di carte: la prossima risposta del passo */
 function comboPick(cards, want, n) {
   const need = comboNeeds(), used = new Set(), out = [];
-  for (const w of [].concat(want)) {
+  for (let w of [].concat(want)) {
     let i = -1;
+    // carta voluta che qui non c'è (es. Uria già in mano dall'inizio, quindi non si può cercare): si sceglie come uno «scarto»,
+    // così le risposte dopo restano allineate (prima la carta voluta passava alla domanda dopo e finiva scartata)
+    if (typeof w === 'number' && !cards.some((c, j) => !used.has(j) && c.code === w)) w = 'scarto';
     if (w === 'scarto') {
       const ok = (c, j) => !used.has(j) && !need.has(c.code);
       i = cards.findIndex((c, j) => ok(c, j) && c.location === L.HAND && !NON_SCARTARE.includes(c.code));
       if (i < 0) i = cards.findIndex((c, j) => ok(c, j) && !NON_SCARTARE.includes(c.code));
+      // la combo dice quali suoi pezzi, se doppi o già pescati, si possono sacrificare prima degli altri
+      if (i < 0) for (const code of D.combo.c.scartaPrima || []) {
+        i = cards.findIndex((c, j) => !used.has(j) && c.location === L.HAND && c.code === code);
+        if (i >= 0) break;
+      }
+      // in mano solo pezzi della combo (es. Uria, Martyr, Rombo già pescati): meglio una copia che c'è già nel Cimitero
+      // (es. un secondo Hamon: quello nel Cimitero basta per Summoner), poi una seconda copia in mano, mai un pezzo unico
+      if (i < 0) { const gy = q(aiCpu(), L.GRAVE).map(c => c && c.code);
+        const daMano = new Set(D.combo.c.passi.slice(D.combo.i + 1).filter(p => p.da === 'M').map(p => p.carta));   // da giocare proprio dalla mano
+        i = cards.findIndex((c, j) => !used.has(j) && c.location === L.HAND && !NON_SCARTARE.includes(c.code) && gy.includes(c.code) && !daMano.has(c.code)); }
+      if (i < 0) i = cards.findIndex((c, j) => !used.has(j) && c.location === L.HAND && !NON_SCARTARE.includes(c.code) &&
+        cards.some((d, k) => k !== j && !used.has(k) && d.code === c.code && d.location === L.HAND));
       if (i < 0) i = cards.findIndex((c, j) => ok(c, j) && c.location === L.HAND);
       if (i < 0) i = cards.findIndex((c, j) => !used.has(j) && !need.has(c.code));
       if (i < 0) i = cards.findIndex((c, j) => !used.has(j));
@@ -1989,6 +2004,7 @@ function comboAnswer(req) {
   if (want == null || want === '*') return null;
   if (req.type === 15 || req.type === 20) {
     const n = Math.max(req.min, 1), idx = comboPick(req.selects, want, n);
+    if (COMBO_DBG) console.debug('[combo] scelta', z.i + 1, JSON.stringify(want), '→', idx && idx.map(j => nameOf(req.selects[j].code)), 'tra', JSON.stringify(req.selects.map(c => [nameOf(c.code), c.location])));
     if (!idx || idx.length < req.min) return null;
     z.k++;
     return req.type === 15 ? { type: 5, indicies: idx.slice(0, req.max) } : { type: 12, indicies: idx.slice(0, req.max) };
@@ -2004,6 +2020,12 @@ function comboAnswer(req) {
     for (const code of z.sel) { const j = left.indexOf(code); if (j >= 0) left.splice(j, 1); }
     let j = req.select_cards.findIndex(c => left.includes(c.code) || (left.includes('scarto') && !comboNeeds().has(c.code) && !NON_SCARTARE.includes(c.code)));
     if (j < 0 && left.includes('scarto')) j = req.select_cards.findIndex(c => !comboNeeds().has(c.code));
+    // le carte volute che restano qui non ci sono (es. Summoner già in mano: non si può cercare) e la scelta non si può chiudere:
+    // si prende un'altra carta (prima una che alla combo non serve), contandola al posto di quella voluta, così le risposte dopo restano allineate
+    if (j < 0 && !req.can_finish && req.select_cards.length && !left.some(x => typeof x === 'number' && req.select_cards.some(c => c.code === x))) {
+      j = req.select_cards.findIndex(c => !comboNeeds().has(c.code) && !NON_SCARTARE.includes(c.code));
+      if (j < 0) j = 0;
+    }
     if (j >= 0) {
       z.sel.push(req.select_cards[j].code);
       if (z.sel.length >= list.length) { z.k++; z.sel = []; z.fin = true; }

@@ -11,6 +11,7 @@
      scelte: le risposte alle domande dell'effetto, nell'ordine: un codice, una lista di codici, oppure
             'scarto' = una carta che non serve più alla combo, '*' = decide la CPU
      saltaSe: codice di una carta: se la CPU ce l'ha già in mano, il passo si salta (es. la carta da cercare è già stata pescata)
+     (scartaPrima, nella combo: carte da scartare per prime quando in mano restano solo pezzi della combo)
      no:    true se alle domande «vuoi anche…?» di questo passo si risponde no (di solito si risponde sì)
    ============================================================ */
 const C = {
@@ -31,6 +32,8 @@ export const COMBOS = [
   {
     nome: 'Sacred Beast: Hamon + 3 carte qualsiasi',
     serve: [C.hamon],
+    // se in mano ci sono solo pezzi della combo, si scartano prima questi (ce n'è un'altra copia o si recuperano dopo)
+    scartaPrima: [C.rilascio, C.paradiso, C.hamon],
     passi: [
       { fa: 'attiva', carta: C.hamon, da: 'M', scelte: [C.rilascio, 'scarto'] },
       { fa: 'attiva', carta: C.rilascio, da: 'M', scelte: [[C.raviel, C.martire, C.evocatore], [C.hamon, 'scarto']] },
