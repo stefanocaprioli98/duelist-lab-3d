@@ -621,118 +621,96 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 
 /* ---------- temi (Impostazioni → Tema) ----------
    Ogni tema: colori (--h-*), particelle (--h-mode, --h-fx: vedi home.js) e un elemento di sfondo suo
-   (.home-bg::before sotto le particelle, ::after sopra). Il campo 3D e i colori Tu (blu) / CPU (rosso) non cambiano. */
+   (.home-bg::before sotto le particelle, ::after sopra). Il campo 3D e i colori Tu (blu) / CPU (rosso) non cambiano.
+   8 temi: Arena (notte), Millennium (faraone), Eroi, Signer, Barian, Pendulum, Cyberse (cyber), Torneo */
 .home-bg::before,.home-bg::after{content:"";position:absolute;inset:0;pointer-events:none}
 :root,[data-theme=notte]{--h-bg:#04050d;--h-a1:#2a6bff;--h-a2:#9a3cff;--h-a3:#ff3f8e;--h-grid:124,196,255;--h-p1:#3b7dff;--h-p2:#7b4dff;--h-p3:#c04dff;--h-glow:110,120,255;
   --h-logo:linear-gradient(90deg,#9fd8ff,#c9a8ff 35%,#ff9ccc 60%,#ffe08a 80%,#9fd8ff);--h-duel:linear-gradient(120deg,#ff3f6e,#ff8a3c 30%,#ffcf4a 50%,#7b4dff 75%,#3b7dff);
   --h-duelglow:255,90,90;--h-label:#9fb0e8;--h-glass:rgba(10,14,34,.55);--h-glass2:rgba(12,16,38,.68);--h-mode:sparks;--h-fx:124 196 255,168 124 255,255 120 180,255 210 110}
 
-/* Inferno: lava in basso, braci che salgono, fumo viola */
-[data-theme=inferno]{--bg:#0d0505;--acc:#ffab6b;--line:rgba(255,150,110,.26);--panel:rgba(30,10,8,.9);--h-bg:#0b0204;--h-a1:#ff3d1f;--h-a2:#6a1b9a;--h-a3:#ff9500;--h-grid:255,120,60;
-  --h-p1:#c2002f;--h-p2:#ff4d1a;--h-p3:#ffb300;--h-glow:255,90,40;--h-logo:linear-gradient(90deg,#fff1a8,#ffb300 25%,#ff4d1a 50%,#ff2f6d 70%,#fff1a8);
-  --h-duel:linear-gradient(120deg,#5c0a3a,#c2002f 25%,#ff4d1a 50%,#ffb300 75%,#ff4d1a);--h-duelglow:255,70,20;--h-label:#ffb38f;--h-glass:rgba(40,8,8,.55);--h-glass2:rgba(42,10,10,.7);
-  --h-mode:embers;--h-fx:255 110 40,255 170 50,255 60 40,255 210 120}
-[data-theme=inferno] .home-bg::before{top:auto;height:55%;background:radial-gradient(120% 70% at 50% 115%,rgba(255,120,20,.75),rgba(220,30,20,.35) 35%,rgba(120,0,40,.15) 60%,transparent 75%);animation:lava 5s ease-in-out infinite alternate}
-[data-theme=inferno] .home-bg::after{background:linear-gradient(transparent 60%,rgba(255,80,0,.08));mix-blend-mode:screen}
-@keyframes lava{to{opacity:.65;transform:scaleY(1.08)}}
+/* ---- temi rifatti: ispirati agli anime (senza loghi) e al neon dei tornei online ----
+   Arena (predefinito, id notte): fari da palco che oscillano e linea d'orizzonte al neon */
+[data-theme=notte] .home-bg::before{top:-20%;height:100%;opacity:.55;transform-origin:50% 0;
+  background:conic-gradient(from 165deg at 30% 0,transparent 0 8deg,rgba(80,160,255,.45) 12deg,transparent 18deg),conic-gradient(from 165deg at 70% 0,transparent 0 12deg,rgba(255,60,160,.4) 16deg,transparent 22deg);
+  -webkit-mask-image:linear-gradient(#000,transparent 90%);mask-image:linear-gradient(#000,transparent 90%);animation:beams 7s ease-in-out infinite alternate}
+[data-theme=notte] .home-bg::after{inset:auto 0 22% 0;height:2px;background:linear-gradient(90deg,transparent,#3b7dff 20%,#e6f0ff 50%,#ff3f8e 80%,transparent);box-shadow:0 0 20px 4px rgba(120,120,255,.7),0 0 90px 24px rgba(120,80,255,.25)}
+@keyframes beams{to{transform:skewX(10deg) scaleX(1.1);opacity:.8}}
 
-/* Smeraldo: aurora boreale verde-azzurro-viola che ondeggia, lucciole */
-[data-theme=smeraldo]{--bg:#03100b;--acc:#6dffc4;--line:rgba(110,255,190,.24);--panel:rgba(6,26,20,.9);--h-bg:#02090a;--h-a1:#00c27a;--h-a2:#7b3cff;--h-a3:#00b4d8;--h-grid:110,255,190;
-  --h-p1:#00a86b;--h-p2:#00b4d8;--h-p3:#8a5cff;--h-glow:40,220,170;--h-logo:linear-gradient(90deg,#c8ffe9,#5dffb5 25%,#3fd8ff 50%,#b18cff 72%,#c8ffe9);
-  --h-duel:linear-gradient(120deg,#0b4f3c,#00a86b 25%,#3fd8ff 50%,#8a5cff 75%,#00a86b);--h-duelglow:40,220,160;--h-label:#9fe8c9;--h-glass:rgba(4,28,24,.55);--h-glass2:rgba(6,30,26,.7);
-  --h-mode:fireflies;--h-fx:180 255 140,120 255 200,220 255 160,140 220 255}
-[data-theme=smeraldo] .home-bg::before{left:-30%;right:-30%;height:60%;bottom:auto;filter:blur(16px);opacity:.95;
-  background:repeating-linear-gradient(100deg,transparent 0 6%,rgba(60,255,170,.35) 9%,rgba(60,220,255,.25) 13%,transparent 17% 24%,rgba(150,100,255,.28) 28%,transparent 33% 40%);
-  -webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent);animation:borealis 14s ease-in-out infinite alternate}
-@keyframes borealis{0%{transform:translateX(-6%) skewX(-8deg)}100%{transform:translateX(6%) skewX(8deg)}}
-
-/* Faraone: lapislazzuli e oro, sole all'orizzonte, trama dorata, polvere d'oro */
-[data-theme=faraone]{--bg:#060b1f;--acc:#ffd36b;--line:rgba(255,210,120,.28);--panel:rgba(10,16,40,.92);--h-bg:#050a1c;--h-a1:#1f4fd1;--h-a2:#d49a1a;--h-a3:#0fb5a6;--h-grid:255,205,110;
+/* Millennium (id faraone): blu notte e oro, grande anello d'oro che gira con un triangolo luminoso dentro, polvere d'oro */
+[data-theme=faraone]{--bg:#060b1f;--acc:#ffd36b;--line:rgba(255,210,120,.3);--panel:rgba(10,16,40,.92);--h-bg:#050a1c;--h-a1:#1f4fd1;--h-a2:#d49a1a;--h-a3:#0fb5a6;--h-grid:255,205,110;
   --h-p1:#a86d00;--h-p2:#e8b93a;--h-p3:#1f6fd1;--h-glow:255,190,70;--h-logo:linear-gradient(90deg,#fff3c4,#ffd36b 25%,#c98a12 45%,#4fb8ff 70%,#fff3c4);
   --h-duel:linear-gradient(120deg,#0b2a6b,#1f6fd1 25%,#e8b93a 50%,#fff0b0 62%,#a86d00 85%);--h-duelglow:255,180,50;--h-label:#e8d39a;--h-glass:rgba(10,18,48,.55);--h-glass2:rgba(12,20,52,.72);
   --h-mode:dust;--h-fx:255 214 120,255 240 180,90 200 255,230 170 60}
-[data-theme=faraone] .home-bg::before{opacity:.13;background:repeating-linear-gradient(45deg,#ffd36b 0 1px,transparent 1px 22px),repeating-linear-gradient(-45deg,#ffd36b 0 1px,transparent 1px 22px);
-  -webkit-mask-image:radial-gradient(80% 60% at 50% 40%,#000,transparent);mask-image:radial-gradient(80% 60% at 50% 40%,#000,transparent)}
-[data-theme=faraone] .home-bg::after{inset:auto 0 4% 0;margin:auto;width:min(70vmin,560px);height:min(70vmin,560px);border-radius:50%;left:0;right:0;opacity:.5;
-  background:radial-gradient(circle,rgba(255,226,140,.9) 0,rgba(232,170,40,.55) 25%,rgba(200,120,0,.18) 45%,transparent 68%);mix-blend-mode:screen;animation:sunp 6s ease-in-out infinite alternate}
-@keyframes sunp{to{opacity:.7;transform:scale(1.06)}}
+[data-theme=faraone] .home-bg::before{inset:0;margin:auto;top:-14%;width:min(80vmin,620px);height:min(80vmin,620px);border-radius:50%;
+  border:2px dashed rgba(255,214,120,.55);box-shadow:0 0 0 14px rgba(255,214,120,.06),0 0 0 15px rgba(255,214,120,.35),0 0 60px rgba(255,190,60,.35),inset 0 0 60px rgba(255,190,60,.2);animation:spin 60s linear infinite}
+[data-theme=faraone] .home-bg::after{inset:0;margin:auto;top:-14%;width:min(46vmin,360px);height:min(40vmin,312px);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.32;
+  background:linear-gradient(#fff3c4,#e8b93a 45%,rgba(168,109,0,.2));filter:drop-shadow(0 0 30px #ffb300);animation:sunp 5s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sunp{from{opacity:.22}to{opacity:.42}}
 
-/* Ghiaccio: alone bianco in alto, cristalli, neve che luccica */
-[data-theme=ghiaccio]{--bg:#050c14;--acc:#9ae6ff;--line:rgba(170,230,255,.3);--panel:rgba(10,24,38,.9);--h-bg:#040a14;--h-a1:#3fc6ff;--h-a2:#8a7dff;--h-a3:#c8f6ff;--h-grid:170,235,255;
-  --h-p1:#1c8fd6;--h-p2:#5fc8ff;--h-p3:#9a8cff;--h-glow:140,220,255;--h-logo:linear-gradient(90deg,#ffffff,#bdefff 25%,#7fd0ff 50%,#c7b8ff 72%,#ffffff);
-  --h-duel:linear-gradient(120deg,#16335e,#1c8fd6 25%,#e6fbff 50%,#9a8cff 75%,#1c8fd6);--h-duelglow:130,210,255;--h-label:#b9dcf0;--h-glass:rgba(12,28,46,.5);--h-glass2:rgba(14,30,50,.66);
-  --h-mode:snow;--h-fx:255 255 255,200 240 255,180 210 255,230 250 255}
-[data-theme=ghiaccio] .home-bg::before{background:radial-gradient(90% 40% at 50% -5%,rgba(220,248,255,.35),rgba(120,200,255,.12) 45%,transparent 70%)}
-[data-theme=ghiaccio] .home-bg::after{opacity:.09;background:linear-gradient(115deg,transparent 48%,#fff 49.2%,transparent 50.4%) 0 0/170px 210px,linear-gradient(65deg,transparent 48%,#fff 49.2%,transparent 50.4%) 40px 60px/230px 190px}
+/* Eroi: arancio e azzurro da accademia dei duelli, raggiera dall'alto e strisce diagonali che scorrono */
+[data-theme=eroi]{--bg:#070b1a;--acc:#ffb13b;--line:rgba(255,170,70,.3);--panel:rgba(12,16,36,.92);--h-bg:#060a18;--h-a1:#ff7a1a;--h-a2:#1f8fff;--h-a3:#ffd23f;--h-grid:255,170,80;
+  --h-p1:#e0560f;--h-p2:#ff9d2e;--h-p3:#1f8fff;--h-glow:255,150,50;--h-logo:linear-gradient(90deg,#fff2d0,#ffd23f 25%,#ff7a1a 50%,#3fb8ff 75%,#fff2d0);
+  --h-duel:linear-gradient(120deg,#c2410c,#ff7a1a 30%,#ffd23f 50%,#3fb8ff 75%,#1f5fd1);--h-duelglow:255,130,40;--h-label:#ffcf9a;--h-glass:rgba(14,18,40,.55);--h-glass2:rgba(16,20,44,.72);
+  --h-mode:sparks;--h-fx:255 170 60,255 220 90,80 180 255,255 120 40}
+[data-theme=eroi] .home-bg::before{top:-30%;height:95%;opacity:.3;background:repeating-conic-gradient(from 0deg at 50% 0,rgba(255,190,80,.55) 0 4deg,transparent 4deg 12deg);
+  -webkit-mask-image:radial-gradient(70% 80% at 50% 0,#000,transparent);mask-image:radial-gradient(70% 80% at 50% 0,#000,transparent);animation:rays2 20s linear infinite}
+[data-theme=eroi] .home-bg::after{opacity:.12;background:repeating-linear-gradient(115deg,transparent 0 40px,#3fb8ff 40px 44px,transparent 44px 90px,#ff7a1a 90px 93px);background-size:200% 100%;animation:stripes 6s linear infinite}
+@keyframes rays2{to{transform:rotate(12deg)}}
+@keyframes stripes{to{background-position:-200px 0}}
 
-/* Sakura: notte rosa con luna grande, petali che cadono */
-[data-theme=sakura]{--bg:#120610;--acc:#ffb3d9;--line:rgba(255,170,215,.28);--panel:rgba(32,10,26,.9);--h-bg:#0e0410;--h-a1:#ff5fa8;--h-a2:#7a4dff;--h-a3:#ffb36b;--h-grid:255,170,215;
-  --h-p1:#e0307e;--h-p2:#ff7eb6;--h-p3:#9b6bff;--h-glow:255,120,190;--h-logo:linear-gradient(90deg,#fff0f7,#ffb3d9 25%,#ff6fae 45%,#c9a2ff 68%,#ffe3b0 85%,#fff0f7);
-  --h-duel:linear-gradient(120deg,#6a1450,#e0307e 25%,#ffc2e0 50%,#9b6bff 75%,#e0307e);--h-duelglow:255,90,170;--h-label:#f3b9d6;--h-glass:rgba(38,10,30,.55);--h-glass2:rgba(40,12,32,.7);
-  --h-mode:petals;--h-fx:255 183 213,255 150 196,255 214 232,240 170 255}
-[data-theme=sakura] .home-bg::before{inset:6% -10% auto auto;width:min(62vmin,440px);height:min(62vmin,440px);border-radius:50%;
-  background:radial-gradient(circle at 42% 40%,#fff5fa 0,#ffd3e8 38%,#ff9cc8 62%,rgba(255,120,180,.0) 72%);opacity:.38;filter:blur(1px);box-shadow:0 0 90px 30px rgba(255,140,200,.25)}
+/* Signer: nero e cremisi, corsie di una strada che corrono verso l'orizzonte, bagliore rosso, linee di velocità */
+[data-theme=signer]{--bg:#070204;--acc:#ff4655;--line:rgba(255,70,85,.3);--panel:rgba(20,4,8,.93);--h-bg:#050103;--h-a1:#b0001e;--h-a2:#3a0a5a;--h-a3:#ff5a1f;--h-grid:255,70,85;
+  --h-p1:#8a0014;--h-p2:#ff2a3d;--h-p3:#ff8a3c;--h-glow:255,40,60;--h-logo:linear-gradient(90deg,#ffe3e5,#ff4655 30%,#ff8a3c 55%,#ffe3e5);
+  --h-duel:linear-gradient(120deg,#2a0008,#b0001e 25%,#ff2a3d 50%,#ffb08a 62%,#b0001e 85%);--h-duelglow:255,40,60;--h-label:#e39aa2;--h-glass:rgba(22,4,8,.62);--h-glass2:rgba(24,5,9,.78);
+  --h-mode:speed;--h-fx:255 70 85,255 140 90,255 210 200,200 30 60}
+[data-theme=signer] .home-bg::before{top:auto;height:52%;opacity:.55;transform:perspective(320px) rotateX(62deg);transform-origin:50% 100%;
+  background:linear-gradient(90deg,transparent 47%,rgba(255,230,230,.8) 47.6% 48%,transparent 48.6% 51.4%,rgba(255,230,230,.8) 52% 52.4%,transparent 53%),repeating-linear-gradient(transparent 0 30px,rgba(255,60,80,.7) 30px 34px);
+  background-size:100% 100%,100% 64px;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%);animation:lanes .6s linear infinite}
+[data-theme=signer] .home-bg::after{top:auto;height:60%;background:radial-gradient(90% 55% at 50% 52%,rgba(255,30,60,.35),transparent 70%)}
+@keyframes lanes{to{background-position:0 0,0 64px}}
 
-/* Cyber: tramonto synthwave a righe, griglia neon, scie al neon, righe da schermo */
-[data-theme=cyber]{--bg:#0a0414;--acc:#4df3ff;--line:rgba(255,80,220,.3);--panel:rgba(20,6,34,.9);--h-bg:#07020f;--h-a1:#ff2fd0;--h-a2:#2b3bff;--h-a3:#00f0ff;--h-grid:255,60,220;
-  --h-p1:#ff2fd0;--h-p2:#8a3bff;--h-p3:#00e5ff;--h-glow:255,60,220;--h-logo:linear-gradient(90deg,#00f0ff,#8af 25%,#ff2fd0 50%,#ffe14d 75%,#00f0ff);
-  --h-duel:linear-gradient(120deg,#ffe14d,#ff7a2f 22%,#ff2fd0 48%,#8a3bff 72%,#00e5ff);--h-duelglow:255,50,210;--h-label:#c8a4ff;--h-glass:rgba(26,6,44,.55);--h-glass2:rgba(28,8,48,.7);
-  --h-mode:neon;--h-fx:0 240 255,255 47 208,255 225 77,138 59 255}
-[data-theme=cyber] .home-bg::before{inset:auto 0 11% 0;margin:auto;width:min(66vmin,480px);height:min(33vmin,240px);border-radius:480px 480px 0 0;opacity:.75;
-  background:linear-gradient(#ffe14d,#ff7a2f 45%,#ff2fd0);-webkit-mask-image:repeating-linear-gradient(#000 0 9px,transparent 9px 13px);mask-image:repeating-linear-gradient(#000 0 9px,transparent 9px 13px);
-  box-shadow:0 0 60px rgba(255,47,208,.5);filter:drop-shadow(0 0 24px rgba(255,90,160,.7))}
-[data-theme=cyber] .home-bg::after{opacity:.07;background:repeating-linear-gradient(#fff 0 1px,transparent 1px 3px)}
+/* Barian: viola scuro e rosso, grande cristallo che ruota, sfaccettature, schegge di cristallo che salgono */
+[data-theme=barian]{--bg:#09030f;--acc:#ff5ad1;--line:rgba(255,80,200,.3);--panel:rgba(22,6,30,.93);--h-bg:#07020c;--h-a1:#c2185b;--h-a2:#5a189a;--h-a3:#ff2d55;--h-grid:255,80,200;
+  --h-p1:#7b1fa2;--h-p2:#e91e63;--h-p3:#ff5ad1;--h-glow:230,40,150;--h-logo:linear-gradient(90deg,#ffe0f5,#ff5ad1 25%,#e91e63 50%,#9d4dff 75%,#ffe0f5);
+  --h-duel:linear-gradient(120deg,#2a0640,#7b1fa2 25%,#e91e63 50%,#ff9ad9 62%,#7b1fa2 85%);--h-duelglow:230,40,150;--h-label:#d9a0d0;--h-glass:rgba(24,6,32,.6);--h-glass2:rgba(26,7,36,.76);
+  --h-mode:shards;--h-fx:255 90 210,233 30 99,160 80 255,255 180 230}
+[data-theme=barian] .home-bg::before{inset:0;margin:auto;top:-16%;width:min(42vmin,300px);height:min(64vmin,460px);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);opacity:.42;
+  background:linear-gradient(135deg,#ffd0f0 0,#ff5ad1 22%,#7b1fa2 50%,#e91e63 74%,#2a0640);filter:drop-shadow(0 0 40px #e91e63);animation:crystal 9s ease-in-out infinite alternate}
+[data-theme=barian] .home-bg::after{opacity:.08;background:linear-gradient(60deg,transparent 49%,#ff9ad9 49.5% 50.5%,transparent 51%) 0 0/120px 70px,linear-gradient(-60deg,transparent 49%,#ff9ad9 49.5% 50.5%,transparent 51%) 0 0/120px 70px}
+@keyframes crystal{from{transform:rotateY(0) scale(.96)}to{transform:rotateY(180deg) scale(1.04)}}
 
-/* Abisso: fondale blu-verde, raggi di luce dall'alto, bolle */
-[data-theme=abisso]{--bg:#020d14;--acc:#5ff2e0;--line:rgba(90,230,220,.26);--panel:rgba(4,22,34,.9);--h-bg:#010a12;--h-a1:#0077b6;--h-a2:#00b4a0;--h-a3:#5b3cc4;--h-grid:90,230,220;
-  --h-p1:#006d9c;--h-p2:#00b4a0;--h-p3:#6c5ce7;--h-glow:60,220,210;--h-logo:linear-gradient(90deg,#d8fff9,#5ff2e0 25%,#38a9ff 50%,#a998ff 72%,#d8fff9);
-  --h-duel:linear-gradient(120deg,#023e6b,#0077b6 25%,#00d1b8 50%,#a998ff 75%,#0077b6);--h-duelglow:40,210,200;--h-label:#94d9d6;--h-glass:rgba(4,26,40,.55);--h-glass2:rgba(6,28,44,.7);
-  --h-mode:bubbles;--h-fx:120 255 240,90 200 255,180 160 255,200 255 250}
-[data-theme=abisso] .home-bg::before{top:-10%;height:80%;opacity:.5;transform-origin:50% 0;
-  background:conic-gradient(from 160deg at 50% 0,transparent 0 6deg,rgba(150,255,245,.35) 8deg,transparent 11deg 17deg,rgba(150,230,255,.25) 19deg,transparent 22deg 27deg,rgba(150,255,245,.3) 29deg,transparent 32deg 38deg,rgba(170,200,255,.22) 40deg,transparent 43deg);
-  -webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%);animation:rays 9s ease-in-out infinite alternate}
-@keyframes rays{to{transform:rotate(4deg) scaleX(1.1);opacity:.75}}
+/* Pendulum: colori dell'arcobaleno, un pendolo che oscilla tra due colonne di luce (blu e rossa) */
+[data-theme=pendulum]{--bg:#06061a;--acc:#7cf0ff;--line:rgba(160,140,255,.3);--panel:rgba(12,10,34,.92);--h-bg:#05051a;--h-a1:#2b6bff;--h-a2:#ff2d6f;--h-a3:#2bd99f;--h-grid:160,150,255;
+  --h-p1:#2b6bff;--h-p2:#a64dff;--h-p3:#ff2d6f;--h-glow:150,120,255;--h-logo:linear-gradient(90deg,#ff5f6d,#ffc371 20%,#47e891 40%,#4fc3ff 60%,#a64dff 80%,#ff5f6d);
+  --h-duel:linear-gradient(120deg,#ff2d6f,#ff9f1a 25%,#2bd99f 50%,#2b6bff 75%,#a64dff);--h-duelglow:150,110,255;--h-label:#b9b3f0;--h-glass:rgba(14,12,38,.55);--h-glass2:rgba(16,14,42,.72);
+  --h-mode:sparks;--h-fx:255 95 109,255 195 113,71 232 145,79 195 255,166 77 255}
+[data-theme=pendulum] .home-bg::before{inset:-4% 0 auto 0;margin:auto;width:6px;height:min(62vh,520px);transform-origin:50% 0;border-radius:3px;
+  background:linear-gradient(#fff,#ff5f6d 20%,#ffc371 38%,#47e891 56%,#4fc3ff 74%,#a64dff);box-shadow:0 0 18px rgba(170,140,255,.8);opacity:.6;animation:swing 3.2s ease-in-out infinite alternate}
+[data-theme=pendulum] .home-bg::after{opacity:.5;background:linear-gradient(90deg,transparent 6%,rgba(43,107,255,.35) 9%,transparent 13%),linear-gradient(90deg,transparent 87%,rgba(255,45,111,.35) 91%,transparent 94%);
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+@keyframes swing{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
 
-/* ---- temi scuri con glow: fondo quasi nero, poca aurora, una sola luce forte che pulsa ---- */
-/* Ombra: nero assoluto, anello di luce viola al neon che respira, polvere viola */
-[data-theme=ombra]{--bg:#000;--acc:#c08bff;--line:rgba(180,120,255,.26);--panel:rgba(10,4,18,.94);--h-bg:#000000;--h-a1:#5b1fb3;--h-a2:#1a0a3a;--h-a3:#8a2be2;--h-grid:170,110,255;
-  --h-p1:#4a12a0;--h-p2:#8a2be2;--h-p3:#d18cff;--h-glow:170,90,255;--h-logo:linear-gradient(90deg,#efe0ff,#c08bff 30%,#8a2be2 55%,#efe0ff);
-  --h-duel:linear-gradient(120deg,#16052e,#4a12a0 30%,#a24dff 55%,#e4c2ff 70%,#4a12a0);--h-duelglow:170,80,255;--h-label:#a98ad6;--h-glass:rgba(10,4,20,.7);--h-glass2:rgba(12,5,24,.82);
-  --h-mode:dust;--h-fx:190 130 255,150 80 255,230 200 255,120 60 220}
-[data-theme=ombra] .home-bg::before{inset:0;margin:auto;width:min(78vmin,620px);height:min(78vmin,620px);top:-18%;border-radius:50%;
-  border:2px solid rgba(200,150,255,.55);box-shadow:0 0 40px 6px rgba(150,70,255,.55),inset 0 0 40px 6px rgba(150,70,255,.35),0 0 140px 30px rgba(110,40,220,.25);animation:ring 4.5s ease-in-out infinite alternate}
-[data-theme=ombra] .home-bg::after{background:radial-gradient(60% 45% at 50% 32%,rgba(120,50,230,.16),transparent 70%)}
-@keyframes ring{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.02)}}
+/* Cyberse (id cyber): nero e azzurro elettrico, circuiti, righe da schermo, pioggia di dati */
+[data-theme=cyber]{--bg:#020a10;--acc:#3df2ff;--line:rgba(60,230,255,.3);--panel:rgba(4,18,28,.92);--h-bg:#01070c;--h-a1:#00a8e8;--h-a2:#00e0a4;--h-a3:#3d5afe;--h-grid:60,230,255;
+  --h-p1:#0077b6;--h-p2:#00c2e0;--h-p3:#00e0a4;--h-glow:40,220,255;--h-logo:linear-gradient(90deg,#e0fdff,#3df2ff 30%,#00e0a4 55%,#7c9dff 75%,#e0fdff);
+  --h-duel:linear-gradient(120deg,#012a40,#0077b6 25%,#00d9ff 50%,#b8fff0 62%,#00a37a 85%);--h-duelglow:40,220,255;--h-label:#8fd3e0;--h-glass:rgba(2,20,30,.6);--h-glass2:rgba(3,22,34,.76);
+  --h-mode:rain;--h-fx:61 242 255,0 224 164,124 157 255,200 255 250}
+[data-theme=cyber] .home-bg::before{opacity:.16;background:linear-gradient(rgba(61,242,255,.9) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(61,242,255,.9) 1px,transparent 1px) 0 0/48px 48px;
+  -webkit-mask-image:radial-gradient(70% 60% at 50% 60%,#000,transparent);mask-image:radial-gradient(70% 60% at 50% 60%,#000,transparent);animation:grid2 10s linear infinite}
+[data-theme=cyber] .home-bg::after{opacity:.06;background:repeating-linear-gradient(#fff 0 1px,transparent 1px 3px)}
+@keyframes grid2{to{background-position:0 48px,48px 0}}
 
-/* Eclissi: sole nero con la corona dorata che brilla, scintille d'oro */
-[data-theme=eclissi]{--bg:#030201;--acc:#ffc861;--line:rgba(255,190,90,.25);--panel:rgba(14,9,4,.94);--h-bg:#020100;--h-a1:#7a3d00;--h-a2:#2a1300;--h-a3:#b35c00;--h-grid:255,180,80;
-  --h-p1:#8a4a00;--h-p2:#e08a00;--h-p3:#ffd27a;--h-glow:255,170,60;--h-logo:linear-gradient(90deg,#fff4d6,#ffc861 30%,#ff8a1a 55%,#fff4d6);
-  --h-duel:linear-gradient(120deg,#1e0c00,#8a4a00 25%,#ff9a1a 50%,#ffe7a8 62%,#8a4a00 85%);--h-duelglow:255,150,40;--h-label:#d9b27a;--h-glass:rgba(16,9,2,.72);--h-glass2:rgba(18,10,3,.84);
-  --h-mode:sparks;--h-fx:255 200 110,255 160 50,255 235 180,255 120 30}
-[data-theme=eclissi] .home-bg::before{inset:auto 0 15% 0;margin:auto;width:min(46vmin,330px);height:min(46vmin,330px);border-radius:50%;background:#000;
-  box-shadow:0 0 0 2px rgba(255,236,190,.85),0 0 22px 6px rgba(255,200,90,.9),0 0 70px 22px rgba(255,140,20,.55),0 0 180px 60px rgba(255,100,0,.25);animation:corona 5s ease-in-out infinite alternate}
-[data-theme=eclissi] .home-bg::after{background:radial-gradient(70% 40% at 50% 80%,rgba(255,140,20,.12),transparent 70%)}
-@keyframes corona{to{box-shadow:0 0 0 2px rgba(255,240,200,.95),0 0 30px 9px rgba(255,210,110,.95),0 0 95px 30px rgba(255,150,30,.6),0 0 220px 80px rgba(255,100,0,.3)}}
-
-/* Cremisi: nero con una linea di luce rossa all'orizzonte e nebbia rossa in basso, braci */
-[data-theme=cremisi]{--bg:#030000;--acc:#ff4d5e;--line:rgba(255,70,90,.26);--panel:rgba(16,3,5,.94);--h-bg:#020000;--h-a1:#7a0010;--h-a2:#1e0006;--h-a3:#a8001c;--h-grid:255,60,80;
-  --h-p1:#6e000f;--h-p2:#d1001f;--h-p3:#ff5c6c;--h-glow:255,40,70;--h-logo:linear-gradient(90deg,#ffe0e3,#ff4d5e 35%,#b3001a 60%,#ffe0e3);
-  --h-duel:linear-gradient(120deg,#1a0004,#6e000f 25%,#e0102a 50%,#ff9aa4 62%,#6e000f 85%);--h-duelglow:255,30,60;--h-label:#d68a92;--h-glass:rgba(18,2,4,.72);--h-glass2:rgba(20,3,5,.84);
-  --h-mode:embers;--h-fx:255 60 70,255 110 90,200 20 40,255 170 150}
-[data-theme=cremisi] .home-bg::before{inset:auto 0 30% 0;height:2px;background:linear-gradient(90deg,transparent,#ff3a4f 20%,#ffd0d5 50%,#ff3a4f 80%,transparent);
-  box-shadow:0 0 18px 4px rgba(255,40,70,.8),0 0 80px 20px rgba(255,0,40,.35);animation:redline 3.5s ease-in-out infinite alternate}
-[data-theme=cremisi] .home-bg::after{top:auto;height:45%;background:radial-gradient(110% 80% at 50% 110%,rgba(200,0,30,.32),transparent 70%)}
-@keyframes redline{from{opacity:.6}to{opacity:1}}
-
-/* Spettro: nero verdastro, lucciole fantasma e una nebbia verde acido che sale */
-[data-theme=spettro]{--bg:#000302;--acc:#5dffb0;--line:rgba(90,255,170,.24);--panel:rgba(2,12,8,.94);--h-bg:#000201;--h-a1:#00663f;--h-a2:#001a10;--h-a3:#2b5e00;--h-grid:90,255,170;
-  --h-p1:#005c38;--h-p2:#00c272;--h-p3:#b6ff5a;--h-glow:60,255,150;--h-logo:linear-gradient(90deg,#e0fff0,#5dffb0 30%,#b6ff5a 55%,#e0fff0);
-  --h-duel:linear-gradient(120deg,#001a10,#005c38 25%,#00e083 50%,#d4ffa8 62%,#005c38 85%);--h-duelglow:40,255,140;--h-label:#86c9a6;--h-glass:rgba(2,14,9,.72);--h-glass2:rgba(3,16,10,.84);
-  --h-mode:fireflies;--h-fx:120 255 170,180 255 110,90 255 200,220 255 180}
-[data-theme=spettro] .home-bg::before{top:auto;height:60%;background:radial-gradient(90% 60% at 30% 100%,rgba(0,255,140,.2),transparent 70%),radial-gradient(70% 50% at 80% 100%,rgba(150,255,60,.14),transparent 70%);animation:mist 7s ease-in-out infinite alternate}
-@keyframes mist{to{transform:translateY(-6%) scaleX(1.08);opacity:.7}}
-/* nei temi scuri l'aurora colorata si vede appena: il buio resta buio */
-[data-theme=ombra] .home-bg .aur,[data-theme=eclissi] .home-bg .aur,[data-theme=cremisi] .home-bg .aur,[data-theme=spettro] .home-bg .aur{opacity:.16}
+/* Torneo: nero, viola e lime come le dirette dei tornei, maxischermo a led e palco illuminato, scie al neon */
+[data-theme=torneo]{--bg:#05030a;--acc:#c6ff3d;--line:rgba(190,255,60,.28);--panel:rgba(14,8,24,.93);--h-bg:#040208;--h-a1:#7b2bff;--h-a2:#c6ff3d;--h-a3:#ff2bd6;--h-grid:190,255,60;
+  --h-p1:#5b1fd1;--h-p2:#9d4dff;--h-p3:#c6ff3d;--h-glow:150,90,255;--h-logo:linear-gradient(90deg,#f4ffd9,#c6ff3d 30%,#9d4dff 60%,#f4ffd9);
+  --h-duel:linear-gradient(120deg,#2a0a5e,#7b2bff 30%,#c6ff3d 55%,#e9ffb0 65%,#7b2bff 90%);--h-duelglow:150,90,255;--h-label:#c3b0f0;--h-glass:rgba(16,8,28,.6);--h-glass2:rgba(18,9,32,.76);
+  --h-mode:neon;--h-fx:198 255 61,157 77 255,255 43 214,240 255 200}
+[data-theme=torneo] .home-bg::before{top:0;height:60%;opacity:.2;background:radial-gradient(circle,#c6ff3d 1.2px,transparent 1.8px) 0 0/10px 10px;
+  -webkit-mask-image:radial-gradient(60% 70% at 50% 20%,#000,transparent);mask-image:radial-gradient(60% 70% at 50% 20%,#000,transparent);animation:led 2.4s ease-in-out infinite alternate}
+[data-theme=torneo] .home-bg::after{top:auto;height:40%;background:radial-gradient(100% 70% at 50% 120%,rgba(123,43,255,.55),transparent 70%),linear-gradient(transparent calc(100% - 3px),rgba(198,255,61,.7) calc(100% - 3px));
+  box-shadow:0 0 40px rgba(198,255,61,.3)}
+@keyframes led{from{opacity:.12}to{opacity:.26}}
 @media (prefers-reduced-motion:reduce){.home-bg::before,.home-bg::after{animation:none!important}}
 
 /* scelta del tema */
@@ -743,18 +721,14 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .themes button.on{border-color:transparent;box-shadow:0 0 0 2px var(--acc),0 0 20px rgba(var(--h-glow),.55)}
 .themes button.on i{animation-duration:2.5s}
 @keyframes thspin{to{transform:rotate(360deg)}}
-.themes [data-v=notte] i{background:conic-gradient(#2a6bff,#9a3cff,#ff3f8e,#ffcf4a,#2a6bff)}
-.themes [data-v=inferno] i{background:conic-gradient(#c2002f,#ff4d1a,#ffb300,#6a1b9a,#c2002f)}
-.themes [data-v=smeraldo] i{background:conic-gradient(#00a86b,#3fd8ff,#8a5cff,#b6ff5a,#00a86b)}
-.themes [data-v=faraone] i{background:conic-gradient(#1f4fd1,#e8b93a,#fff0b0,#0fb5a6,#1f4fd1)}
-.themes [data-v=ghiaccio] i{background:conic-gradient(#e6fbff,#5fc8ff,#9a8cff,#ffffff,#1c8fd6,#e6fbff)}
-.themes [data-v=sakura] i{background:conic-gradient(#e0307e,#ffc2e0,#9b6bff,#ffe3b0,#e0307e)}
-.themes [data-v=cyber] i{background:conic-gradient(#ff2fd0,#ffe14d,#00e5ff,#8a3bff,#ff2fd0)}
-.themes [data-v=abisso] i{background:conic-gradient(#0077b6,#00d1b8,#a998ff,#5ff2e0,#0077b6)}
-.themes [data-v=ombra] i{background:radial-gradient(circle,#000 42%,transparent 44%),conic-gradient(#4a12a0,#d18cff,#8a2be2,#16052e,#4a12a0);box-shadow:0 0 12px rgba(170,90,255,.8),inset 0 0 0 2px rgba(255,255,255,.2)}
-.themes [data-v=eclissi] i{background:radial-gradient(circle,#000 46%,#ffe7a8 49%,#ff9a1a 58%,#3a1a00 75%);box-shadow:0 0 14px rgba(255,170,40,.85),inset 0 0 0 2px rgba(255,255,255,.15)}
-.themes [data-v=cremisi] i{background:radial-gradient(circle,#000 40%,transparent 42%),conic-gradient(#6e000f,#ff5c6c,#1a0004,#d1001f,#6e000f);box-shadow:0 0 12px rgba(255,40,70,.8),inset 0 0 0 2px rgba(255,255,255,.18)}
-.themes [data-v=spettro] i{background:radial-gradient(circle,#000 40%,transparent 42%),conic-gradient(#005c38,#b6ff5a,#001a10,#00e083,#005c38);box-shadow:0 0 12px rgba(60,255,150,.75),inset 0 0 0 2px rgba(255,255,255,.18)}
+.themes [data-v=notte] i{background:conic-gradient(#3b7dff,#9a3cff,#ff3f8e,#3b7dff);box-shadow:0 0 12px rgba(120,120,255,.7),inset 0 0 0 2px rgba(255,255,255,.25)}
+.themes [data-v=faraone] i{background:radial-gradient(circle,#0b1a4a 36%,transparent 38%),conic-gradient(#e8b93a,#fff0b0,#a86d00,#ffd36b,#e8b93a);box-shadow:0 0 12px rgba(255,190,60,.7),inset 0 0 0 2px rgba(255,255,255,.2)}
+.themes [data-v=eroi] i{background:conic-gradient(#ff7a1a,#ffd23f,#3fb8ff,#1f5fd1,#ff7a1a)}
+.themes [data-v=signer] i{background:radial-gradient(circle,#000 38%,transparent 40%),conic-gradient(#b0001e,#ff4655,#ff8a3c,#2a0008,#b0001e);box-shadow:0 0 12px rgba(255,40,60,.8),inset 0 0 0 2px rgba(255,255,255,.18)}
+.themes [data-v=barian] i{background:conic-gradient(#7b1fa2,#ff5ad1,#e91e63,#2a0640,#7b1fa2);border-radius:30%;box-shadow:0 0 12px rgba(230,40,150,.75),inset 0 0 0 2px rgba(255,255,255,.2)}
+.themes [data-v=pendulum] i{background:conic-gradient(#ff5f6d,#ffc371,#47e891,#4fc3ff,#a64dff,#ff5f6d)}
+.themes [data-v=cyber] i{background:radial-gradient(circle,#01070c 36%,transparent 38%),conic-gradient(#00a8e8,#3df2ff,#00e0a4,#3d5afe,#00a8e8);box-shadow:0 0 12px rgba(40,220,255,.75),inset 0 0 0 2px rgba(255,255,255,.2)}
+.themes [data-v=torneo] i{background:conic-gradient(#7b2bff,#c6ff3d,#ff2bd6,#5b1fd1,#7b2bff);box-shadow:0 0 12px rgba(198,255,61,.6),inset 0 0 0 2px rgba(255,255,255,.2)}
 @media (prefers-reduced-motion:reduce){.themes button i{animation:none}}
 /* modalità Sperimentale: casella "👁 Carte CPU" in alto a destra */
 .oppeye{position:absolute;left:8px;top:calc(58px + var(--safe-t));z-index:4;pointer-events:auto;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;border-radius:999px;

@@ -44,9 +44,10 @@ export function initHome() {
 /* ---------- particelle del tema ----------
    Il tema sceglie colori (--h-fx) e tipo (--h-mode):
    sparks = scintille e scie · embers = braci che salgono · snow = neve con luccichii · petals = petali che cadono
-   dust = polvere d'oro e stelline · fireflies = lucciole · bubbles = bolle luminose · neon = scie al neon */
+   dust = polvere d'oro e stelline · fireflies = lucciole · bubbles = bolle luminose · neon = scie al neon
+   speed = linee di velocità verso destra (Signer) · shards = schegge di cristallo che salgono girando (Barian) · rain = pioggia di dati (Cyberse) */
 let MODE = 'sparks';
-const COUNT = { sparks: 46, embers: 75, snow: 80, petals: 40, dust: 55, fireflies: 30, bubbles: 36, neon: 26 };
+const COUNT = { sparks: 46, embers: 75, snow: 80, petals: 40, dust: 55, fireflies: 30, bubbles: 36, neon: 26, speed: 34, shards: 34, rain: 60 };
 function sparks(menu, cv) {
   const g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, last = 0, mode = '';
@@ -57,7 +58,7 @@ function sparks(menu, cv) {
   const col = () => COLORS[Math.random() * COLORS.length | 0];
   const spawn = first => {
     const p = { x: R(0, W), r: R(0.6, 2.4), a: R(0.25, 0.85), ph: R(0, 6.28), c: col(), rot: R(0, 6.28), vr: R(-1.5, 1.5), life: 0 };
-    const down = MODE === 'snow' || MODE === 'petals';
+    const down = MODE === 'snow' || MODE === 'petals' || MODE === 'rain';
     p.y = first ? R(0, H) : down ? -12 : MODE === 'fireflies' || MODE === 'dust' ? R(0, H) : H + 12;
     if (MODE === 'embers') { p.vy = R(30, 90); p.vx = R(-12, 12); p.r = R(1, 3); p.a = R(0.5, 1); }
     else if (MODE === 'snow') { p.vy = R(14, 46); p.vx = R(-6, 6); p.r = R(1, 3.2); p.a = R(0.45, 0.95); }
@@ -65,6 +66,9 @@ function sparks(menu, cv) {
     else if (MODE === 'dust') { p.vy = R(-6, 6); p.vx = R(4, 14); p.r = R(0.5, 1.7); p.ttl = R(4, 9); }
     else if (MODE === 'fireflies') { p.vy = R(-10, 10); p.vx = R(-10, 10); p.r = R(1.2, 2.6); p.ttl = R(6, 12); }
     else if (MODE === 'bubbles') { p.vy = R(16, 44); p.vx = R(-4, 4); p.r = R(2, 7); }
+    else if (MODE === 'speed') { p.vy = 0; p.vx = R(500, 1100); p.y = R(H * 0.1, H); p.x = first ? R(0, W) : -160; p.len = R(60, 220); p.a = R(0.3, 0.8); }
+    else if (MODE === 'shards') { p.vy = R(14, 40); p.vx = R(-6, 6); p.r = R(3, 8); p.a = R(0.4, 0.9); }
+    else if (MODE === 'rain') { p.vy = R(140, 340); p.vx = 0; p.x = Math.round(R(0, W) / 18) * 18; p.len = R(20, 90); p.a = R(0.25, 0.75); }
     else if (MODE === 'neon') { p.vy = 0; p.vx = R(60, 180) * (Math.random() < 0.5 ? -1 : 1); p.y = R(H * 0.15, H * 0.95); p.x = p.vx > 0 ? -40 : W + 40; p.len = R(30, 110); if (first) p.x = R(0, W); }
     else { p.vy = R(8, 34); p.vx = R(-4, 4); }
     P.push(p);
@@ -94,9 +98,11 @@ function sparks(menu, cv) {
       const tw = 0.6 + 0.4 * Math.sin(t / 300 + p.ph);
       if (MODE === 'snow' || MODE === 'petals') { p.y += p.vy * dt; p.x += (p.vx + sway * (MODE === 'petals' ? 22 : 10)) * dt; p.rot += p.vr * dt; }
       else if (MODE === 'dust' || MODE === 'fireflies') { p.x += (p.vx + sway * 8) * dt; p.y += (p.vy + Math.cos(t / 1100 + p.ph) * 8) * dt; }
-      else if (MODE === 'neon') p.x += p.vx * dt;
+      else if (MODE === 'neon' || MODE === 'speed') p.x += p.vx * dt;
+      else if (MODE === 'rain') p.y += p.vy * dt;
+      else if (MODE === 'shards') { p.y -= p.vy * dt; p.x += (p.vx + sway * 6) * dt; p.rot += p.vr * dt; }
       else { p.y -= p.vy * dt; p.x += (p.vx + sway * (MODE === 'embers' ? 14 : 6)) * dt; }
-      const gone = p.y < -20 || p.y > H + 20 || p.x < -140 || p.x > W + 140 || (p.ttl && p.life > p.ttl);
+      const gone = p.y < -20 || p.y > H + 100 || p.x < -240 || p.x > W + 240 || (p.ttl && p.life > p.ttl);
       if (gone) { P.splice(i, 1); continue; }
       const fade = p.ttl ? Math.min(1, p.life / 1.2, (p.ttl - p.life) / 1.2) : 1;
       if (MODE === 'embers') {
@@ -123,6 +129,21 @@ function sparks(menu, cv) {
         glow(p.x, p.y, p.r * 2.6, p.c, p.a * 0.25);
         g.strokeStyle = `rgba(${p.c},${p.a * 0.8})`; g.lineWidth = 1; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.stroke();
         g.fillStyle = `rgba(255,255,255,${p.a * 0.6})`; g.beginPath(); g.arc(p.x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.22, 0, 6.283); g.fill();
+      } else if (MODE === 'speed') {
+        const gr = g.createLinearGradient(p.x - p.len, p.y, p.x, p.y);
+        gr.addColorStop(0, `rgba(${p.c},0)`); gr.addColorStop(1, `rgba(${p.c},${p.a})`);
+        g.strokeStyle = gr; g.lineWidth = 1.2; g.beginPath(); g.moveTo(p.x - p.len, p.y); g.lineTo(p.x, p.y); g.stroke();
+      } else if (MODE === 'shards') {
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(0.5 + 0.5 * Math.abs(Math.sin(t / 600 + p.ph)), 1);
+        const gr = g.createLinearGradient(0, -p.r * 1.6, 0, p.r * 1.6);
+        gr.addColorStop(0, `rgba(255,235,250,${p.a})`); gr.addColorStop(1, `rgba(${p.c},${p.a * 0.6})`);
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, -p.r * 1.6); g.lineTo(p.r * 0.7, 0); g.lineTo(0, p.r * 1.6); g.lineTo(-p.r * 0.7, 0); g.closePath(); g.fill();
+        g.restore(); glow(p.x, p.y, p.r * 2.5, p.c, p.a * 0.25);
+      } else if (MODE === 'rain') {
+        const gr = g.createLinearGradient(p.x, p.y - p.len, p.x, p.y);
+        gr.addColorStop(0, `rgba(${p.c},0)`); gr.addColorStop(1, `rgba(${p.c},${p.a})`);
+        g.fillStyle = gr; g.fillRect(p.x, p.y - p.len, 2, p.len);
+        g.fillStyle = `rgba(230,255,255,${p.a})`; g.fillRect(p.x, p.y - 2, 2, 3);
       } else if (MODE === 'neon') {
         const d = Math.sign(p.vx), gr = g.createLinearGradient(p.x - d * p.len, p.y, p.x, p.y);
         gr.addColorStop(0, `rgba(${p.c},0)`); gr.addColorStop(1, `rgba(${p.c},${p.a})`);
@@ -130,7 +151,7 @@ function sparks(menu, cv) {
         glow(p.x, p.y, 5, p.c, p.a);
       } else glow(p.x, p.y, p.r * 6, p.c, p.a * tw);
     }
-    // scie luminose (stelle cadenti) per Notte, Cyber e Faraone
+    // scie luminose (stelle cadenti) per Arena, Eroi, Pendulum, Torneo e Millennium
     if ((MODE === 'sparks' || MODE === 'neon' || MODE === 'dust') && Math.random() < dt * 0.35 && S.length < 2) S.push({ x: Math.random() * W * 0.8, y: Math.random() * H * 0.5, v: 380 + Math.random() * 260, life: 0, c: col() });
     for (let i = S.length - 1; i >= 0; i--) {
       const s = S[i]; s.life += dt; s.x += s.v * dt * 0.8; s.y += s.v * dt * 0.35;
