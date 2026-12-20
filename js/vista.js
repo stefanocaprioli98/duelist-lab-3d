@@ -194,11 +194,16 @@ function makeSlot(key, c) {
 }
 /* misura degli ologrammi: più piccoli (soprattutto da PC) e quelli della CPU più bassi,
    così non coprono le Magie/Trappole coperte dietro i suoi mostri */
-function holoOpts(p, code) {
+function holoOpts(p, code, key) {
   // dz: quelli della CPU si spostano un po' verso il centro del tavolo, davanti alla fila delle Magie/Trappole
-  const opp = side(p) < 0, k = wideOn ? (opp ? 0.64 : 0.85) : (opp ? 0.8 : 0.92);
-  return { scale: (M.isBoss(code) ? 1.12 : 1) * k, hy: opp ? (wideOn ? 0.62 : 0.8) : 0.9, dz: opp ? 0.4 : 0 };
+  const opp = side(p) < 0, k = wideOn ? (opp ? 0.64 : 0.76) : (opp ? 0.8 : 0.92);
+  // Zone Mostri Extra (al centro): l'ologramma sta più in alto, un po' più piccolo e si disegna sopra gli altri,
+  // così i mostri della tua Zona Mostri davanti non lo coprono
+  const emz = key && parseKey(key)[1] === L.MZONE && parseKey(key)[2] >= 5;
+  if (emz) return { scale: (M.isBoss(code) ? 1.05 : 0.95) * (wideOn ? 0.72 : 0.78), hy: wideOn ? 0.8 : HOLO_EMZ_HY, dz: wideOn ? 0.4 : 0.2, top: true };   // dz: un po' verso di te, tra le due file
+  return { scale: (M.isBoss(code) ? 1.12 : 1) * k, hy: opp ? (wideOn ? 0.62 : 0.8) : HOLO_ME_HY, dz: opp ? 0.4 : 0 };
 }
+const HOLO_EMZ_HY = 1.08, HOLO_ME_HY = 0.82;
 /* ologramma, cornice e targa ATK/DEF secondo lo stato della carta */
 function decorate(o, c, instant) {
   const up = !(o.pos & 0xA) && o.code;
@@ -210,7 +215,7 @@ function decorate(o, c, instant) {
   if (!(o.loc === L.SZONE && up) && hasFrame) o.card.children.filter(ch => ch.userData.frame).forEach(ch => { o.card.remove(ch); ch.material.dispose(); });
   if (isMon && up && !o.holo) {
     const [x, z] = posOf(o.key);
-    o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code));
+    o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code, o.key));
     o.holo.holo.userData.key = o.key;
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
     if (instant) { S.showHolo(o.holo, 1); o.holo.alive = true; }
@@ -412,7 +417,7 @@ async function doSummon(f) {
   const r = rotFor(p, o.pos, loc); o.card.rotation.set(0, r.y, r.z);
   if (!o.holo) {
     const [x, z] = posOf(f.key);
-    o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, holoOpts(p, f.code));
+    o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, holoOpts(p, f.code, f.key));
     o.holo.holo.userData.key = f.key;
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
   }

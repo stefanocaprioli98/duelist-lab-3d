@@ -623,6 +623,7 @@ export function makeHolo(art, tint, x, z, o = {}) {
   pool.position.set(x, 0.006, z); pool.scale.setScalar(s);
   scene.add(g, beam, light, pool);
   const h = { tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, (o.height ?? 1.2) * (o.hy ?? 1), z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1, hy: o.hy ?? 1, dz: o.dz ?? 0 };
+  if (o.top) { holo.renderOrder = 4; glow.renderOrder = 4; }   // Zona Mostri Extra: sopra gli ologrammi davanti
   holos.add(h);
   return h;
 }
