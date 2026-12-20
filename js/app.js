@@ -14,7 +14,7 @@ import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme } from './home3d.js';
+import { initHome3d, home3dTheme, home3dDive } from './home3d.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
@@ -162,6 +162,7 @@ export function showTab(t) {
   homeTab = t;
   document.querySelectorAll('#menu .hpage').forEach(p => { const on = p.dataset.page === t; p.hidden = !on; if (on) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); } });
   document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
+  home3dDive(t === 'deck');   // sfondo 3D: dentro il nucleo nella scheda Deck, fermo e scuro
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
   else UIx.closeSheet();
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
