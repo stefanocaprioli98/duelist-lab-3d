@@ -5,7 +5,8 @@
    - Numeri casuali veri (crypto.getRandomValues), dado girato quasi di fronte: si legge solo la faccia uscita
    - Dadi a cubo veri in CSS 3D (6 facce con i puntini), colori del tema
    - Suono del lancio e dell'atterraggio; più veloce con «Animazioni veloci»; con «riduci movimento» niente volo
-   - Un tocco sulla schermata salta l'attesa finale
+   - Chi vince il dado sceglie chi inizia: se vinci tu compaiono «Inizio io» / «Inizia la CPU»; se vince la CPU, inizia lei
+   - Un tocco sulla schermata salta l'attesa finale (quando ha vinto la CPU)
    rollDice() → Promise<'me' | 'opp'>
    ============================================================ */
 import * as A from './audio.js';
@@ -78,13 +79,28 @@ export async function rollDice() {
     res.innerHTML = '&nbsp;';
     log.textContent = `Pareggi: ${hist.join(' · ')} — ${round + 2}° lancio`;
   }
-  const first = me > opp ? 'me' : 'opp';
-  cols[first === 'me' ? 0 : 1].classList.add('win'); cols[first === 'me' ? 1 : 0].classList.add('lose');
-  res.textContent = `${me} contro ${opp}: ` + (first === 'me' ? 'inizi tu!' : 'inizia la CPU!');
-  res.classList.add('show');
-  A.play(first === 'me' ? 'heal' : 'phase');
-  // risultato fermo ~3 secondi per capire chi ha vinto (un tocco lo salta)
-  await Promise.race([sleep(fast() ? 2200 : 3000), new Promise(r => { skip = r; })]);
+  const won = me > opp;
+  cols[won ? 0 : 1].classList.add('win'); cols[won ? 1 : 0].classList.add('lose');
+  A.play(won ? 'heal' : 'phase');
+  let first;
+  if (won) {
+    // hai vinto il dado: scegli tu chi inizia (come nei tornei)
+    res.textContent = `${me} contro ${opp}: hai vinto! Chi inizia?`;
+    res.classList.add('show');
+    const pick = document.createElement('div');
+    pick.className = 'dc-pick';
+    pick.innerHTML = `<button class="btn primary" data-f="me">🙋 Inizio io</button><button class="btn" data-f="opp">🤖 Inizia la CPU</button>`;
+    res.after(pick);
+    first = await new Promise(r => pick.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { A.play('tap'); r(b.dataset.f); } }));
+    await sleep(150);
+  } else {
+    // ha vinto la CPU: sceglie lei, e sceglie di iniziare
+    first = 'opp';
+    res.textContent = `${me} contro ${opp}: vince la CPU e sceglie di iniziare!`;
+    res.classList.add('show');
+    // risultato fermo ~3 secondi per capire chi ha vinto (un tocco lo salta)
+    await Promise.race([sleep(fast() ? 2200 : 3000), new Promise(r => { skip = r; })]);
+  }
   ov.classList.add('out');
   await sleep(250);
   ov.remove();

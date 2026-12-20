@@ -870,6 +870,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #dice .dc-face:first-child i.on{background:radial-gradient(circle at 35% 30%,#ff6b7d,#a3001a);margin:-6%}
 #dice .dc-col.win .dc-face{box-shadow:inset 0 0 0 2px var(--acc),0 0 22px var(--acc)}
 #dice .dc-res{font:700 24px "Chakra Petch",sans-serif;margin:10px 0 0;min-height:32px;color:var(--ink)}
+#dice .dc-pick{display:flex;gap:10px;justify-content:center;margin-top:12px;animation:pop .3s ease-out}#dice .dc-pick .btn{min-width:150px}
 #dice .dc-log{font:600 13px "Chakra Petch",sans-serif;color:var(--dim);min-height:18px;margin:6px 0 0}
 #dice .dc-res.show{animation:pop .3s ease-out;color:var(--acc);text-shadow:0 0 18px var(--acc)}
 
