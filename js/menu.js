@@ -65,7 +65,7 @@ export function reloadPicks() {
 
 function tile(side) {
   const d = pick[side];
-  return `<button class="dk ${side}" data-side="${side}">
+  return `<button class="dk ${side}" data-side="${side}"><span class="dk-rim" aria-hidden="true"></span>
     <span class="dk-art">${d.cover ? `<img src="${art(d.cover)}" alt="" onerror="this.remove()">` : ''}</span>
     <span class="dk-who">${side === 'mine' ? 'Il tuo deck' : 'CPU'}</span>
     <b>${esc(d.name)}</b>

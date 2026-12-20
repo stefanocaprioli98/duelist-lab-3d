@@ -54,6 +54,7 @@ UIx.onRefresh(() => { V.interactive(); UIx.bar(V.isBusy()); });
 /* ---------- scena ---------- */
 S.init($('stage'), $('c'));
 document.documentElement.style.setProperty('--back', `url(${S.backURL()})`);   // carte coperte nelle finestre
+addEventListener('dl3d-back', () => document.documentElement.style.setProperty('--back', `url(${S.backURL()})`));   // retro originale appena caricato
 // il ventaglio della mano può coprire un po' il bordo del tavolo: conta solo per tre quarti
 const layout = () => {
   V.wideLayout();

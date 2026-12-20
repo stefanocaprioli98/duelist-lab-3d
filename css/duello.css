@@ -575,6 +575,22 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #menu.home .dk-who{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(40,120,255,.35);color:#cfe8ff;border:1px solid rgba(124,196,255,.5)}
 #menu.home .dk.opp .dk-who{background:rgba(255,60,110,.3);color:#ffd3de;border-color:rgba(255,120,150,.55)}
 #menu.home .dk-ch{font-weight:600}
+/* cornici dei due deck col colore del tema: bordo luminoso che ruota piano (gradiente conico), bagliore che pulsa */
+@property --dk-a{syntax:'<angle>';initial-value:0deg;inherits:false}
+.dk-rim{display:none}
+#menu.home .dk.mine,#menu.home .dk.opp{border:0;
+  box-shadow:0 14px 40px color-mix(in srgb,var(--acc) 30%,transparent),0 0 18px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 0 30px color-mix(in srgb,var(--acc) 16%,transparent);
+  animation:float 5s ease-in-out infinite,dkGlow 3.2s ease-in-out infinite}
+#menu.home .dk.opp{animation-delay:-2.5s,-1.6s}
+#menu.home .dk>.dk-rim{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:16px;padding:2px;
+  background:conic-gradient(from var(--dk-a),var(--acc),var(--h-a1,var(--acc)) 25%,#fff 33%,var(--h-a3,var(--acc)) 50%,var(--acc) 62%,var(--h-a2,var(--acc)) 80%,var(--acc));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:dkSpin 6s linear infinite}
+#menu.home .dk.opp>.dk-rim{animation-direction:reverse}
+@keyframes dkSpin{to{--dk-a:360deg}}
+@keyframes dkGlow{50%{box-shadow:0 14px 46px color-mix(in srgb,var(--acc) 42%,transparent),0 0 34px color-mix(in srgb,var(--acc) 65%,transparent),inset 0 0 40px color-mix(in srgb,var(--acc) 24%,transparent)}}
+#menu.home .dk-who,#menu.home .dk.opp .dk-who{background:color-mix(in srgb,var(--acc) 30%,transparent);color:#fff;border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+@media (prefers-reduced-motion:reduce){#menu.home .dk>.dk-rim{animation:none}#menu.home .dk.mine,#menu.home .dk.opp{animation:none}}
 #menu.home .decks .vs{width:46px;height:46px;font:800 13px "Chakra Petch",sans-serif;color:#fff;border:0;background:radial-gradient(circle at 35% 30%,#ffe08a,#ff7a3c 55%,#c2185b);box-shadow:0 0 0 3px rgba(255,200,120,.25),0 0 24px rgba(255,140,60,.7);animation:vs 2.4s ease-in-out infinite;transition:transform .4s}
 #menu.home .decks .vs:active{transform:rotate(180deg) scale(.9)}
 @keyframes vs{50%{box-shadow:0 0 0 6px rgba(255,200,120,.12),0 0 38px rgba(255,140,60,.95)}}

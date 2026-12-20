@@ -234,8 +234,18 @@ function makeTextures() {
       g.stroke();
     }
   });
-  /* retro delle carte: stile classico Yu-Gi-Oh!, disegnato in js/dorso.js (niente loghi ufficiali) */
+  /* retro delle carte: quello originale (assets/dorso-konami.webp), disegnato sulla stessa tela appena caricato
+     (così tutte le carte coperte, mazzi, Extra Deck e mano avversaria si aggiornano da sole);
+     finché non arriva, o senza rete, resta il retro disegnato in js/dorso.js */
   T.back = canvasTex(512, 744, paintBack);
+  const orig = new Image();
+  orig.onload = () => {
+    const c = T.back.image, g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height); g.drawImage(orig, 0, 0, c.width, c.height);
+    T.back.needsUpdate = true;
+    dispatchEvent(new Event('dl3d-back'));   // anche le carte coperte nelle finestre (variabile CSS --back)
+  };
+  orig.src = 'assets/dorso-konami.webp';
   T.edge = canvasTex(64, 64, (g, w, h) => {
     g.fillStyle = '#d9d0b8'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(90,70,40,.35)';

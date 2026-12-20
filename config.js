@@ -6,7 +6,7 @@
    quindi qui si usa SEMPRE il prefisso "dl3d-" e non si scrive mai nelle chiavi di Duelist Lab.
    ============================================================ */
 
-export const APP_VERSION = '0.25.1';   // uguale a VERSION in sw.js
+export const APP_VERSION = '0.26.0';   // uguale a VERSION in sw.js
 export const PREFIX = 'dl3d-';
 
 /* chiavi di localStorage */
