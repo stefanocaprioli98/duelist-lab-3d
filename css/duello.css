@@ -549,7 +549,9 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .home-pages{position:relative;z-index:1;flex:1;min-height:0}
 .hpage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 24px}
 .hpage>*{max-width:560px;margin-left:auto;margin-right:auto}
-.hpage.enter{animation:pgin .32s cubic-bezier(.2,.8,.2,1)}
+.hpage.enter{animation:pgin .5s cubic-bezier(.2,.8,.2,1)}
+/* entrando o uscendo dalla scheda Deck la pagina arriva dopo, mentre la telecamera vola nel nucleo (home3d.js) */
+.hpage.enter.late{animation:pgin .55s cubic-bezier(.2,.8,.2,1) .42s both}
 @keyframes pgin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .hp-title{font:700 24px "Chakra Petch",sans-serif;margin:6px auto 8px;background:var(--h-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 
