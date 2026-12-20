@@ -1005,7 +1005,7 @@ function onMsgCore(m) {
       D.chainMax = Math.max(D.chainMax || 0, m.chain_size);
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
       log(`Catena ${m.chain_size}: ${nameOf(m.code)} (${who(m.controller)})`, 'chain');
-      D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me });
+      D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me, desc: m.description });
       break;
     case 75: case 76: {
       const link = D.chainLinks[m.chain_size];

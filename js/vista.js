@@ -85,7 +85,7 @@ export function clearAll() {
   { const el = $('bpbox'); el.hidden = true; el.innerHTML = ''; el.className = ''; }
   clearGlows();
   S.setFieldProjection(null);
-  fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0;
+  fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0; stopMarks(() => true);
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
   fin = null; cine(false); $('stage').classList.remove('ko'); S.camFree(0.01); S.screenFx(0, 0);
@@ -154,8 +154,8 @@ async function play(f) {
     case 'flip': return doFlip(f.key, f.code);
     case 'chain': return doChain(f);
     case 'resolve': { const o = shown.get(f.key); if (o) { const [x, z] = posOf(f.key); S.ring(x, z, tintOf(f.code), 1.2); } return S.wait(0.25); }
-    case 'resolved': chainShown = chainShown.filter(l => l.n < f.n); chainUI(); return;
-    case 'chainend': chainShown = []; pendingTg.clear(); chainUI(); return;
+    case 'resolved': chainShown = chainShown.filter(l => l.n < f.n); chainUI(); stopMarks(m => m.n >= f.n); return;
+    case 'chainend': chainShown = []; pendingTg.clear(); chainUI(); stopMarks(() => true); return;
     case 'target': return doTarget(f);
     case 'negate': return doNegate(f);
     case 'attack': return doAttack(f);
@@ -304,13 +304,23 @@ function pileTop(p, loc) {
 }
 async function doMove(f) {
   const fl = f.from.location & 0x7f, tl = f.to.location & 0x7f;
-  const fOver = !!(f.from.location & 0x80), tOver = !!(f.to.location & 0x80);
+  // materiali Xyz: il motore li segna con overlay_sequence (la zona è quella del mostro Xyz)
+  const fOver = !!(f.from.location & 0x80) || f.from.overlay_sequence !== undefined, tOver = !!(f.to.location & 0x80) || f.to.overlay_sequence !== undefined;
   const fp = f.from.controller, tp = f.to.controller;
   const fromField = (fl === L.MZONE || fl === L.SZONE) && !fOver;
   const toField = (tl === L.MZONE || tl === L.SZONE) && !tOver;
   if (fl === L.DECK && tl === L.HAND && side(fp) > 0) return;    // pescata: la mostra la mano
   let card = null, from;
-  if (fromField) {
+  if (fromField) stopMarks(m => m.key === keyOf(fp, fl, f.from.sequence));   // il bersaglio lascia il campo: via il mirino
+  if (fOver) {
+    // materiale staccato: esce da sotto il mostro Xyz
+    if (fl !== L.MZONE) return;
+    const [x, z] = spot(side(fp), L.MZONE, f.from.sequence);
+    from = new THREE.Vector3(x, CT / 2 - 0.004, z);
+    card = S.makeCard(f.code ? faceTex(f.code) : null);
+    card.position.copy(from); card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, 0);
+    S.get().scene.add(card);
+  } else if (fromField) {
     const k = keyOf(fp, fl, f.from.sequence), o = shown.get(k);
     if (!o) return;
     shown.delete(k);
@@ -359,7 +369,7 @@ async function doMove(f) {
   if (toField) {
     const [x, z] = spot(side(tp), tl, f.to.sequence);
     to = new THREE.Vector3(x, CT / 2, z); rot = rotFor(tp, f.to.position, tl);
-  } else if (tOver) {
+  } else if (tOver && tl === L.MZONE) {
     const [x, z] = spot(side(tp), L.MZONE, f.to.sequence);
     to = new THREE.Vector3(x, CT / 2 - 0.004, z); rot = { y: side(tp) < 0 ? Math.PI : 0, z: 0 };
   } else if (tl === L.HAND) {
@@ -449,7 +459,7 @@ async function doFlip(key, code) {
 
 /* ---------- catena ---------- */
 async function doChain(f) {
-  chainShown.push({ n: f.n, code: f.code, mine: f.mine, tg: pendingTg.get(f.n) || [] });
+  chainShown.push({ n: f.n, code: f.code, mine: f.mine, key: f.key, desc: f.desc, eff: effSnippet(f.code, f.desc), tg: pendingTg.get(f.n) || [] });
   pendingTg.delete(f.n);
   chainUI();
   const [p, loc] = parseKey(f.key), s = side(p), tint = tintOf(f.code);
@@ -500,7 +510,9 @@ function chainUI() {
   const el = $('chain');
   if (!el) return;
   // sotto il nome, il bersaglio dell'effetto (carte coperte o in mano dell'avversario restano anonime)
-  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}${l.neg ? ' neg' : ''}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}${l.tg && l.tg.length ? `<small>→ ${esc(l.tg.join(', '))}</small>` : ''}</span></div>`).join('');
+  // sotto il nome: quale effetto è stato attivato e il bersaglio. Toccando l'anello si apre la carta con l'effetto evidenziato
+  el.innerHTML = chainShown.map(l => `<div class="link${l.mine ? ' mine' : ''}${l.neg ? ' neg' : ''}" data-code="${l.code}" data-desc="${esc(String(l.desc ?? ''))}"><i>${l.n}</i><span>${esc(M.nameOf(l.code))}${l.eff ? `<em>⚡ ${esc(l.eff)}</em>` : ''}${l.tg && l.tg.length ? `<small>🎯 ${esc(l.tg.join(', '))}</small>` : ''}</span></div>`).join('');
+  el.querySelectorAll('.link').forEach(b => { b.onclick = () => UIx.showCode(+b.dataset.code, b.dataset.desc); });
 }
 /* bersagli arrivati prima dell'anello della catena a cui appartengono */
 const pendingTg = new Map();
@@ -510,14 +522,40 @@ function addTarget(n, label) {
   if (!list.includes(label)) list.push(label);
   if (l) chainUI();
 }
+/* BERSAGLIO: mirino + freccia "BERSAGLIO" sopra la carta presa di mira e raggio ad arco dalla carta che attiva.
+   Resta acceso finché l'anello della catena non si risolve (o la carta lascia il campo), così si capisce sempre
+   chi è il bersaglio; blu = sei tu a prendere di mira, rosso = l'avversario */
+let marks = [];
+function stopMarks(test) { marks = marks.filter(m => { if (!test(m)) return true; m.h.stop(); return false; }); }
 async function doTarget(f) {
   if (f.link && f.label) addTarget(f.link, f.label);
   if (!f.key) return S.wait(0.1);
+  const tint = f.mine ? [0.45, 0.8, 1] : [1, 0.3, 0.38];
+  const t = whereIs(f.key, f.mine);
+  const at = t.kind === 'holo' ? t.at.clone().setY(t.at.y + 0.95) : t.at.clone().setY(0.62);
+  const link = f.hold ? chainShown.find(l => l.n === f.link) : null;
+  let from = null;
+  if (link && link.key && link.key !== f.key) {
+    const b = whereIs(link.key, link.mine);
+    from = b.kind === 'card' ? b.at.clone().setY(0.2) : b.at.clone();
+  }
+  stopMarks(m => m.key === f.key);
+  const h = S.targetMark(at, from, tint);
+  marks.push({ key: f.key, n: f.hold ? f.link : -1, h });
+  if (!f.hold) setTimeout(() => stopMarks(m => m.h === h), 1800);   // scelta durante la risoluzione: si vede e poi sparisce
   const [x, z] = posOf(f.key);
-  S.reticle(x, z, f.mine ? [0.5, 0.85, 1] : [1, 0.35, 0.4]);
-  const o = shown.get(f.key);
-  if (o && o.holo) o.holo.mat.uniforms.uFlick.value = 0.6;
-  return S.wait(0.35);
+  S.reticle(x, z, tint);
+  if (t.o && t.o.holo) t.o.holo.mat.uniforms.uFlick.value = 0.6;
+  return S.wait(0.6);
+}
+/* testo breve dell'effetto attivato (per l'anello della catena) */
+function effSnippet(code, desc) {
+  try {
+    const h = M.effectHighlight(code, desc);
+    if (!h || !h.range) return h && h.hint ? h.hint : '';
+    const t = h.text.slice(h.range.s, h.range.e).replace(/\s+/g, ' ').trim();
+    return t.length > 90 ? t.slice(0, 88) + '…' : t;
+  } catch { return ''; }
 }
 /* negate a tema ghiaccio: raggio gelido dalla carta che nega → blocco di ghiaccio che imprigiona la carta negata,
    si crepa e va in frantumi; banner azzurro e anello della catena congelato */

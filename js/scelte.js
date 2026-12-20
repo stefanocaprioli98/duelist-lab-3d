@@ -83,7 +83,35 @@ export function toast(t) {
 }
 
 /* ---------- testo della carta ---------- */
-function infoHTML(code, c, where) {
+/* l'effetto attivato da evidenziare: quello indicato (anello della catena, cronologia), altrimenti l'anello in catena
+   di questa carta, altrimenti l'ultimo effetto che ha attivato in questo turno */
+function activeEff(code, k, desc) {
+  const D = M.getDuel();
+  if (desc !== undefined && desc !== '') return { desc, label: 'Effetto attivato' };
+  if (!D) return null;
+  const links = Object.values(D.chainLinks || {}).filter(l => l && l.n <= (D.chainMax || 0) && l.code === code && (!k || l.key === k));
+  if (links.length) { const l = links[links.length - 1]; return { desc: l.desc, label: `Effetto attivato · Catena ${l.n}` }; }
+  const u = D.effUsed && D.effUsed[code];
+  if (u && u.turn === D.turn) return { desc: u.desc, label: 'Effetto attivato in questo turno' };
+  return null;
+}
+/* testo della carta con la parte dell'effetto attivato colorata */
+function descHTML(code, ci, eff) {
+  const br = t => esc(t).replace(/\n/g, '<br>');
+  if (!eff) return br(ci.desc);
+  let h = null;
+  try { h = M.effectHighlight(code, eff.desc); } catch {}
+  if (!h || !h.range) return br(ci.desc);
+  const t = h.text, { s, e } = h.range;
+  return `${br(t.slice(0, s))}<mark class="effon">${br(t.slice(s, e))}</mark>${br(t.slice(e))}`;
+}
+/* materiali Xyz attaccati: miniature che si toccano per leggerle */
+function matsHTML(c) {
+  const ov = c && c.overlayCards;
+  if (!ov || !ov.length) return '';
+  return `<div class="xmats"><h3>Materiali Xyz · ${ov.length}</h3><div class="xm-list">${ov.map(code => `<button class="xm" data-code="${code}"><img src="${M.imgS(code)}" alt="" loading="lazy"><span>${esc(M.nameOf(code))}</span></button>`).join('')}</div></div>`;
+}
+function infoHTML(code, c, where, eff) {
   const ci = M.info(code);
   if (!ci) return '<p class="muted">Carta coperta.</p>';
   const t = ci.data.type;
@@ -93,7 +121,7 @@ function infoHTML(code, c, where) {
     stats = `<div class="stats">${lvl} · ${M.statLine(c, ci, t)}</div>`;
   }
   return `<div class="cinfo"><img src="${M.imgL(code)}" alt="" onerror="this.src='${M.imgS(code)}'">
-    <div><h2>${esc(ci.name)}</h2>${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}<p class="desc">${esc(ci.desc).replace(/\n/g, '<br>')}</p></div></div>`;
+    <div><h2>${esc(ci.name)}</h2>${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
 }
 
 /* ---------- carta toccata: scheda con le azioni ---------- */
@@ -107,14 +135,15 @@ export function openCard(k) {
   const peekOpp = c.code && D.cfg && D.cfg.sandbox && document.querySelector('#oppeye input')?.checked;
   if (p !== D.me && !c.isPublic && !peekOpp && ((c.position & 0xA) || loc === L.HAND || !c.code) && !acts.length) return toast('Carta coperta: non puoi vederla');
   const where = (M.LOC_NAME[loc] || '') + (p !== D.me ? ' (avversario)' : '') + ((loc === L.MZONE || loc === L.SZONE) && (c.position & 0xA) ? ' · coperta' : '');
-  showCard(c.code, c, where, acts);
+  showCard(c.code, c, where, acts, activeEff(c.code, k));
 }
 /* scheda di una carta dal solo codice (cronologia) */
-export function showCode(code) { if (M.info(code)) showCard(code, null, '', []); }
-function showCard(code, c, where, acts) {
-  const s = openSheet(`${infoHTML(code, c, where)}
+export function showCode(code, desc) { if (M.info(code)) showCard(code, null, '', [], activeEff(code, null, desc)); }
+function showCard(code, c, where, acts, eff) {
+  const s = openSheet(`${infoHTML(code, c, where, eff)}
     ${acts && acts.length ? `<div class="acts">${acts.map((a, i) => `<button class="btn ${a.cat === 'eff' ? 'primary' : a.cat === 'atk' ? 'red' : a.cat === 'sum' ? 'blue' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`, { tall: true });
   s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => M.answer(acts[+b.dataset.a].resp); });
+  s.querySelectorAll('.xm[data-code]').forEach(b => { b.onclick = () => showCode(+b.dataset.code); });
 }
 
 /* ---------- pile: Cimitero, Bandite, Extra Deck ---------- */
@@ -139,7 +168,7 @@ export function openPile(pk) {
     b.onclick = () => {
       const { c } = M.cardAt(b.dataset.k);
       if (!c || !c.code) return;
-      showCard(c.code, c, title, acts.get(b.dataset.k) || []);
+      showCard(c.code, c, title, acts.get(b.dataset.k) || [], activeEff(c.code, null));
     };
   });
 }

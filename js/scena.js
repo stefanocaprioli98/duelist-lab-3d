@@ -779,6 +779,63 @@ export function reticle(x, z, tint, dur = 1.1) {
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, z);
   return temp(m, dur, k => { m.scale.setScalar(1.8 - 0.8 * easeOut(Math.min(1, k * 3))); m.rotation.z = -k * 2; m.material.opacity = k < 0.75 ? Math.min(1, k * 5) : (1 - k) / 0.25; });
 }
+/* BERSAGLIO di un effetto: mirino che gira sul tavolo, freccia "BERSAGLIO" che rimbalza sopra la carta
+   e (se si sa chi lo prende di mira) un raggio ad arco dalla carta che attiva. Resta finché non si chiama stop().
+   at: punto della carta (y = altezza della freccia); from: punto della carta che attiva (o null) */
+let tgTex = null;
+function targetTex() {
+  if (tgTex) return tgTex;
+  tgTex = canvasTex(256, 256, (g, S) => {
+    g.shadowColor = '#fff'; g.shadowBlur = 10; g.fillStyle = '#fff';
+    g.font = '700 40px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('BERSAGLIO', S / 2, 40);
+    g.beginPath(); g.moveTo(S / 2 - 52, 92); g.lineTo(S / 2 + 52, 92); g.lineTo(S / 2, 176); g.closePath(); g.fill();
+    g.globalCompositeOperation = 'destination-out'; g.shadowBlur = 0;
+    g.beginPath(); g.moveTo(S / 2 - 26, 106); g.lineTo(S / 2 + 26, 106); g.lineTo(S / 2, 148); g.closePath(); g.fill();
+  });
+  return tgTex;
+}
+export function targetMark(at, from, tint) {
+  const col = new THREE.Color(...mixWhite(tint, 0.25));
+  const ret = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), fxMat(tint, { map: T.reticle, opacity: 0 }));
+  ret.rotation.x = -Math.PI / 2; ret.position.set(at.x, 0.05, at.z);
+  const arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map: targetTex(), color: col, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+  arrow.scale.setScalar(0.95); arrow.renderOrder = 6;
+  const objs = [ret, arrow];
+  let beam = null, curve = null, dot = null;
+  if (from) {
+    const mid = from.clone().lerp(at, 0.5); mid.y = Math.max(from.y, at.y) + 1.1 + from.distanceTo(at) * 0.12;
+    const end = new THREE.Vector3(at.x, Math.max(0.15, at.y - 0.55), at.z);
+    curve = new THREE.QuadraticBezierCurve3(from.clone(), mid, end);
+    beam = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.022, 6, false), fxMat(tint, { opacity: 0 }));
+    beam.geometry.setDrawRange(0, 0);
+    dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+    dot.scale.setScalar(0.45);
+    objs.push(beam, dot);
+  }
+  scene.add(...objs);
+  const total = beam ? beam.geometry.index.count : 0;
+  let alive = true, t = 0, fade = 1;
+  const frame = dt => {
+    t += dt;
+    const inK = Math.min(1, t / 0.35), o = easeOut(inK) * fade;
+    ret.rotation.z = -t * 1.3; ret.scale.setScalar((1.6 - 0.6 * inK) * (1 + 0.07 * Math.sin(t * 6))); ret.material.opacity = o;
+    arrow.position.set(at.x, at.y + 0.12 * Math.abs(Math.sin(t * 3.2)), at.z); arrow.material.opacity = o;
+    if (beam) {
+      const grow = Math.min(1, t / 0.4);
+      beam.geometry.setDrawRange(0, Math.floor(total * grow / 6) * 6);
+      beam.material.opacity = (0.55 + 0.25 * Math.sin(t * 5)) * fade;
+      const u = (t * 0.7) % 1; dot.position.copy(curve.getPoint(grow < 1 ? grow : u)); dot.material.opacity = 0.9 * fade;
+    }
+  };
+  (async () => {
+    let last = now;
+    while (alive) { await tween(0.5, () => { frame(now - last); last = now; }); }
+    await tween(0.3, k => { fade = 1 - k; frame(now - last); last = now; });
+    for (const m of objs) { scene.remove(m); if (!m.isSprite) m.geometry.dispose(); m.material.dispose(); }
+  })();
+  return { stop() { alive = false; } };
+}
 export function bolt(a, b, tint) {
   const n = 14, pts = new Float32Array((n + 1) * 3), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));

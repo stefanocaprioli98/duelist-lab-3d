@@ -362,7 +362,7 @@ function histRender() {
   if (atEnd || !el.dataset.seen) { el.scrollTop = el.scrollHeight; el.dataset.seen = '1'; }
 }
 /* tocchi il nome di una carta nella cronologia: si apre la sua scheda */
-$('histl').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) UIx.showCode(+b.dataset.code); });
+$('histl').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) UIx.showCode(+b.dataset.code, b.dataset.desc); });
 $('hist').addEventListener('click', () => {
   histLast = ''; delete $('histl').dataset.seen;
   $('histp').hidden = false; histRender();

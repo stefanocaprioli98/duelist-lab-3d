@@ -73,6 +73,8 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 #chain .mine i{background:#2a64b8}
 #chain span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* bersaglio dell'effetto sotto il nome dell'anello */
+#chain .link{pointer-events:auto;cursor:pointer}
+#chain span em{display:block;font-style:normal;font-size:10.5px;color:#9fe3ff;overflow:hidden;text-overflow:ellipsis;line-height:1.25;max-width:46vw}
 #chain span small{display:block;font-size:10.5px;color:#ffd38a;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 /* ATK totale sotto i Life Points */
 .lp .atk{display:block;font:600 11.5px/1.25 "Chakra Petch",sans-serif;font-style:normal;color:#ffb070;white-space:nowrap}
@@ -160,6 +162,16 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 .stats{font:600 14px "Chakra Petch",sans-serif;color:#cfe2ff}.stats .up{color:#7dffb0}.stats .down{color:#ff8a9a}.stats .orig{color:var(--dim);font-weight:400}
 .where{font-size:12px;color:var(--dim);margin-top:2px}
 .desc{font-size:13.5px;line-height:1.45;color:#d7dcf2;white-space:normal}
+/* effetto attivato: la sua parte del testo si colora */
+.desc mark.effon{background:linear-gradient(90deg,rgba(255,196,80,.28),rgba(255,140,60,.18));color:#ffe6a8;border-radius:4px;padding:1px 2px;box-shadow:0 0 0 1px rgba(255,200,110,.55),0 0 14px rgba(255,170,70,.35);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.effon-tag{display:inline-block;margin:6px 0 2px;padding:2px 9px;border-radius:99px;font:700 11.5px "Chakra Petch",sans-serif;letter-spacing:.3px;color:#2a1600;background:linear-gradient(90deg,#ffd27a,#ffa94d);box-shadow:0 0 12px rgba(255,170,70,.5)}
+/* materiali Xyz attaccati */
+.xmats{margin-top:10px}
+.xmats h3{margin:0 0 6px;font:700 13px "Chakra Petch",sans-serif;color:#ffd27a;letter-spacing:.4px}
+.xm-list{display:flex;gap:8px;flex-wrap:wrap}
+.xm{display:flex;flex-direction:column;align-items:center;gap:3px;width:74px;padding:4px;border-radius:8px;border:1px solid rgba(255,210,122,.45);background:rgba(255,210,122,.07);color:inherit;cursor:pointer}
+.cinfo .xm img{width:64px;border-radius:4px;box-shadow:none;flex:none}
+.xm span{font-size:10.5px;line-height:1.2;text-align:center;max-height:2.5em;overflow:hidden}
 @media (max-width:420px){.cinfo{flex-direction:column;align-items:center}.cinfo img{width:52vw}}
 .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .field{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);padding:8px 12px;font:16px Inter,sans-serif;margin-bottom:8px}
@@ -293,6 +305,8 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 #histl i.c{font-weight:500;opacity:.8;cursor:default}
 #histl small{color:var(--dim);font-size:11px;margin-left:2px}
 #histl .tg{display:block;font-size:12px;color:var(--dim);margin-top:1px}
+#histl .eff{display:block;font-size:12px;color:#ffd99a;margin-top:2px;padding-left:8px;border-left:2px solid rgba(255,190,90,.6)}
+#histl p.chain .tg{color:#ff9db0}
 #histl p.sum{border-left-color:#7ac0ff}
 #histl p.neg{border-left-color:#9be7ff;color:#d4f4ff}
 #histl p.heal{color:#9cf0b0}
@@ -960,3 +974,5 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
   #menu.home .hpage[data-page=play]{justify-content:safe center}
   #menu.home .hpage[data-page=play]>*,#menu.home .hpage[data-page=opts]>*,#menu.home .hpage[data-page=replay]>*{zoom:var(--hz,1);width:100%;flex:none}
 }
+/* con «👁 Carte CPU» visibile (Sperimentale) la catena scende sotto il pulsante */
+body:has(#oppeye:not([hidden])) #chain{top:calc(92px + var(--safe-t))}

@@ -14,7 +14,9 @@ const R = { DESTROY: 0x1, RELEASE: 0x2, MATERIAL: 0x8, SUMMON: 0x10, BATTLE: 0x2
 const FACEDOWN = 0xA;
 const PHASES = { 2: 'Standby Phase', 4: 'Main Phase 1', 8: 'Battle Phase', 256: 'Main Phase 2', 512: 'End Phase' };
 
-let D = null, lastSumReason = 0;
+let D = null, lastSumReason = 0, lastSumFrom = 0;
+/* materiale Xyz: il motore lo segna con overlay_sequence (la zona è quella del mostro Xyz) */
+const isOvl = x => !!x && x.overlay_sequence !== undefined;
 
 /* riferimento a una carta: {c: codice, p: proprietario}; h = nascosta per me */
 const ref = (code, p, hidden) => hidden || !code ? { h: true, p } : { c: +code, p };
@@ -95,7 +97,7 @@ const LOC_FROM = { [L.DECK]: 'dal Deck', [L.HAND]: 'dalla mano', [L.GRAVE]: 'dal
 
 function move(m) {
   const { from, to } = m;
-  const f = from.location, t = to.location, r = m.reason || 0;
+  const f = isOvl(from) ? L.OVERLAY : from.location, t = isOvl(to) ? L.OVERLAY : to.location, r = m.reason || 0;
   if (f === t && t !== L.MZONE && t !== L.SZONE) return;
   if (t === L.MZONE || t === L.SZONE) {
     if (f === L.MZONE || f === L.SZONE) {
@@ -106,7 +108,7 @@ function move(m) {
       }
       return;
     }
-    if (t === L.MZONE) lastSumReason = r;    // serve all'evocazione che segue (Synchro, Fusione…)
+    if (t === L.MZONE) { lastSumReason = r; lastSumFrom = f; }    // serve all'evocazione che segue (Synchro, Fusione…, da dove)
     return;                                  // evocazioni, attivazioni, carte posizionate: hanno la loro riga
   }
   if (r & 0x2000000) return;                // pescata: ha la sua riga
@@ -116,7 +118,11 @@ function move(m) {
     const gk = s => `${s}|${src ? src.c : ''}|${D.solving || 0}`;
 
   if (t === L.GRAVE) {
-    if (f === L.OVERLAY) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'staccat' }, ' come materiale', ...(src ? [' per ', src] : [])], obj, gk('det'));
+    if (f === L.OVERLAY) {
+      const x = from.location === L.MZONE ? fieldRef({ controller: from.controller, location: L.MZONE, sequence: from.sequence }) : null;
+      const per = src && !(x && src.c === x.c) ? [' per ', src] : r & R.COST ? [' come costo'] : [];
+      return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'staccat' }, ...(x ? [' da ', x] : []), ' (materiale Xyz)', ...per], obj, gk('det'));
+    }
     if (r & R.DESTROY) {
       if (r & R.BATTLE) return add('loss', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'distrutt' }, ' in battaglia'], obj, gk('bat'));
       if (src) return add('loss', [src, ' distrugge ', { objs: 1 }], obj, gk('des'));
@@ -156,7 +162,11 @@ function move(m) {
     const dove = t === L.EXTRA ? "nell'Extra Deck" : 'nel Deck';
     return add('', src ? [src, ' rimanda ', { objs: 1 }, ` ${dove}`] : [{ objs: 1 }, ' ', { v: ['torna', 'tornano'] }, ` ${dove}`], obj, gk('deck' + t));
   }
-  if (t === L.OVERLAY) return add('', [{ objs: 1 }, ' ', { v: ['diventa', 'diventano'] }, ' materiale Xyz'], obj, gk('ov'));
+  if (t === L.OVERLAY) {
+    if (r & R.MATERIAL) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'usat' }, ' come materiale Xyz', f !== L.MZONE ? ` ${LOC_FROM[f] || ''}` : ''], obj, gk('xmat'));
+    const x = to.location === L.MZONE ? fieldRef({ controller: to.controller, location: L.MZONE, sequence: to.sequence }) : null;
+    return add('', [{ objs: 1 }, ` ${f !== L.MZONE && f !== L.SZONE ? (LOC_FROM[f] || '') + ' ' : ''}`, { v: ['diventa', 'diventano'] }, ' materiale Xyz', ...(x ? [' di ', x] : []), ...(src ? [' con ', src] : [])], obj, gk('ov'));
+  }
 }
 
 function story(m, duel) {
@@ -179,13 +189,18 @@ function story(m, duel) {
       if (m.type === 60) how = [subj(m.controller, 'evochi', 'evoca'), ' Normalmente ', c];
       else if (m.type === 64) how = [subj(m.controller, 'scopri', 'scopre'), ' ', c, ' (Evocazione di Scoperta)'];
       else {
-        const r = lastSumReason;
-        const k = r & R.SYNCHRO ? 'Synchro' : r & R.FUSION ? 'Fusione' : r & R.XYZ ? 'Xyz' : r & R.LINK ? 'Link' : r & R.RITUAL ? 'Rituale' : 'Speciale';
+        const r = lastSumReason, ty = (M.info(m.code) || { data: { type: 0 } }).data.type;
         const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
-        how = [subj(m.controller, 'evochi', 'evoca'), ` tramite Evocazione ${k} `, c, ...(src && src.c !== m.code ? [' con l\'effetto di ', src] : [])];
+        // dall'Extra Deck senza un effetto che lo evoca: è la sua procedura (Xyz, Synchro, Link, Fusione)
+        const proc = lastSumFrom === L.EXTRA && !src;
+        const k = r & R.SYNCHRO || (proc && ty & T.SYNCHRO) ? 'Synchro' : r & R.FUSION || (proc && ty & T.FUSION) ? 'Fusione' : r & R.XYZ || (proc && ty & T.XYZ) ? 'Xyz'
+          : r & R.LINK || (proc && ty & T.LINK) ? 'Link' : r & R.RITUAL ? 'Rituale' : 'Speciale';
+        const da = k === 'Speciale' && lastSumFrom && lastSumFrom !== L.HAND ? ` ${LOC_FROM[lastSumFrom] || ''}` : k === 'Speciale' && lastSumFrom === L.HAND ? ' dalla mano' : '';
+        how = [subj(m.controller, 'evochi', 'evoca'), ` tramite Evocazione ${k} `, c, da, ...(src && src.c !== m.code ? [' con l\'effetto di ', src] : [])];
       }
+      if (m.position & 0xC) how.push(m.position & 0x8 ? ' coperto in Difesa' : ' in Difesa');
       add('sum', [...how, st ? { small: st } : '']);
-      lastSumReason = 0;
+      lastSumReason = 0; lastSumFrom = 0;
       break;
     }
     case 54: {
@@ -212,6 +227,10 @@ function story(m, duel) {
         : [subj(m.controller, 'attivi', 'attiva'), ' ', c, k ? { small: `(${k})` } : ''];
       const e = add('chain', [`Catena ${m.chain_size} · `, ...act]);
       e.link = m.chain_size;
+      // quale effetto: la sua parte di testo (toccando il nome si apre la carta con l'effetto evidenziato)
+      c.d = String(m.description ?? '');
+      e.eff = effText(m.code, m.description);
+      (D.effUsed || (D.effUsed = {}))[m.code] = { desc: c.d, turn: D.turn };
       break;
     }
     case 83: { // bersagli dell'effetto appena attivato
@@ -280,6 +299,20 @@ function story(m, duel) {
       if (left.length) { const e = add('', ['Carte rivelate: ', { objs: 1 }]); e.objs = left.map(c => ref(c, 1 - D.me)); }
       break;
     }
+    case 111: { // calcolo dei danni: i valori veri in quel momento (dopo i potenziamenti)
+      if (!m.target || !m.target.location) break;
+      const a = fieldRef(m.card), b = fieldRef(m.target), y = onField(m.target);
+      const def = y && (y.position & 0xC);
+      add('dim', ['⚔ Calcolo dei danni: ', a, ` (ATK ${m.card.attack})`, ' contro ', b, def ? ` (DEF ${m.target.defense})` : ` (ATK ${m.target.attack})`,
+        m.card.destroyed || m.target.destroyed ? { small: [m.card.destroyed && 'l\'attaccante viene distrutto', m.target.destroyed && 'il bersaglio viene distrutto'].filter(Boolean).join(', ') } : '']);
+      break;
+    }
+    case 101: case 102: {
+      const x = (m.location === L.MZONE || m.location === L.SZONE) && fieldRef({ controller: m.controller, location: m.location, sequence: m.sequence });
+      if (!x || !m.count) break;
+      add('dim', [m.type === 101 ? `+${m.count} ` : `−${m.count} `, m.count === 1 ? 'segnalino ' : 'segnalini ', m.type === 101 ? 'su ' : 'da ', x]);
+      break;
+    }
     case 130: add('', [`Lancio di una moneta: ${(m.results || []).map(r => r ? 'Testa' : 'Croce').join(', ')}`]); break;
     case 131: add('', [`Lancio di un dado: ${(m.results || []).join(', ')}`]); break;
     case 5: add('big', [m.player === D.me ? 'Hai vinto il duello!' : m.player === 1 - D.me ? 'Hai perso il duello' : 'Pareggio']); break;
@@ -287,6 +320,16 @@ function story(m, duel) {
   }
 }
 
+/* testo breve dell'effetto attivato */
+function effText(code, desc) {
+  try {
+    const h = M.effectHighlight(code, desc);
+    if (!h) return '';
+    if (!h.range) return h.hint || '';
+    const t = h.text.slice(h.range.s, h.range.e).replace(/\s+/g, ' ').trim();
+    return t.length > 160 ? t.slice(0, 158) + '…' : t;
+  } catch { return ''; }
+}
 /* "come costo di X" (niente se il costo è la carta stessa, come Kuriboh scartato per il suo effetto) */
 function costOf(src, obj) {
   if (!src) return [' come costo'];
@@ -304,7 +347,7 @@ function cardHTML(o) {
   if (!o) return '';
   const side = isMe(o.p) ? 'mine' : 'opp';
   if (o.h) return `<i class="c ${side}">${o.ht || (isMe(o.p) ? 'una tua carta' : 'una carta')}</i>`;
-  return `<b class="c ${side}" data-code="${o.c}">${esc(M.nameOf(o.c))}</b>`;
+  return `<b class="c ${side}" data-code="${o.c}"${o.d ? ` data-desc="${esc(o.d)}"` : ''}>${esc(M.nameOf(o.c))}</b>`;
 }
 function listHTML(objs) {
   const a = objs.map(cardHTML);
@@ -329,7 +372,8 @@ export function storyHTML(duel) {
     if (e.cls === 'turn') return `<h4 class="${e.mine ? 'mine' : 'opp'}">${esc(e.parts[0])}</h4>`;
     if (e.cls === 'phase') return `<h5>${esc(e.parts[0])}</h5>`;
     let h = e.parts.map(p => partHTML(p, e)).join('');
-    if (e.tg && e.tg.length) h += `<span class="tg">↳ bersaglio: ${listHTML(e.tg)}</span>`;
+    if (e.eff) h += `<span class="eff">⚡ ${esc(e.eff)}</span>`;
+    if (e.tg && e.tg.length) h += `<span class="tg">🎯 bersaglio: ${listHTML(e.tg)}</span>`;
     return `<p class="${e.cls || ''}">${h}</p>`;
   }).join('');
 }
