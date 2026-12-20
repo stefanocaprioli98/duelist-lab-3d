@@ -269,7 +269,7 @@ function reconcile(st) {
     setPile(p, L.DECK, s.deck, null);
     setPile(p, L.EXTRA, s.extra.length, null);
     setPile(p, L.GRAVE, s.grave.length, s.grave.length ? s.grave[s.grave.length - 1].code : 0);
-    setPile(p, L.REMOVED, s.rem.length, s.rem.length ? s.rem[s.rem.length - 1].code : 0);
+    { const t = s.rem[s.rem.length - 1]; setPile(p, L.REMOVED, s.rem.length, t && !(t.position & 0xA) ? t.code : 0); }   // bandita coperta: dorso
   }
   // mano dell'avversario: fila di carte piccole sotto la barra in alto (fuori dal 3D: con lo zoom resta ferma e pulita)
   oppHandUI(st[1 - me].hand);
@@ -375,7 +375,7 @@ async function doMove(f) {
   } else if (tl === L.HAND) {
     to = handSpot(tp); rot = { y: side(tp) < 0 ? Math.PI : 0, z: side(tp) < 0 ? Math.PI : 0 };
   } else if ([L.GRAVE, L.REMOVED, L.DECK, L.EXTRA].includes(tl)) {
-    to = pileTop(tp, tl); rot = { y: side(tp) < 0 ? Math.PI : 0, z: (tl === L.DECK || tl === L.EXTRA) && !up ? Math.PI : (tl === L.DECK ? Math.PI : 0) };
+    to = pileTop(tp, tl); rot = { y: side(tp) < 0 ? Math.PI : 0, z: (tl === L.DECK || tl === L.EXTRA || tl === L.REMOVED) && !up ? Math.PI : (tl === L.DECK ? Math.PI : 0) };
   } else { S.disposeCard(card); return; }
   const r0 = card.rotation.clone(), from2 = card.position.clone();
   const arc = toField && fromField ? 0.4 : 0.9;

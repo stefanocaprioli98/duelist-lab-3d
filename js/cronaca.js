@@ -241,7 +241,7 @@ function story(m, duel) {
       for (const c of m.cards || []) {
         const loc = c.location & 0x3ff;
         const r = loc === L.MZONE || loc === L.SZONE ? fieldRef({ ...c, location: loc })
-          : ref(c.code || codeAt(c.controller, loc, c.sequence), c.controller, !isMe(c.controller) && (loc === L.HAND || loc === L.DECK));
+          : ref(c.code || codeAt(c.controller, loc, c.sequence), c.controller, !isMe(c.controller) && (loc === L.HAND || loc === L.DECK || (loc === L.REMOVED && (c.position & FACEDOWN))));
         (e.tg || (e.tg = [])).push(r);
       }
       break;

@@ -2528,7 +2528,7 @@ function targetLabel(c) {
   const card = cell && cell.c;
   const mine = c.controller === D.me;
   const whose = mine ? 'tua' : "dell'avversario";
-  const facedown = (loc === L.MZONE || loc === L.SZONE) && card && (card.position & 0xA);
+  const facedown = (loc === L.MZONE || loc === L.SZONE || loc === L.REMOVED) && card && (card.position & 0xA) && !card.isPublic;   // anche le bandite coperte
   const where = { [L.MZONE]: '', [L.SZONE]: '', [L.HAND]: ' in mano', [L.GRAVE]: ' nel Cimitero', [L.REMOVED]: ' bandita', [L.EXTRA]: " nell'Extra Deck", [L.DECK]: ' nel Deck' }[loc] ?? '';
   const code = card && card.code;
   if (!code || (!mine && (facedown || loc === L.HAND || loc === L.DECK))) return `carta ${facedown ? 'coperta ' : ''}${whose}${where}`;

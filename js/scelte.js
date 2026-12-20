@@ -162,7 +162,7 @@ export function openPile(pk) {
   const s = openSheet(`<h2>${esc(title)} · ${list.length}</h2><div class="grid">${items.map(({ c, k }) => {
     const hidden = !c.code || (p !== D.me && (c.position & 0xA) && !c.isPublic);
     const a = acts.get(k);
-    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}" data-k="${k}">${hidden ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code))}</span></button>`;
+    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}" data-k="${k}">${hidden ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code) + (loc === L.REMOVED && (c.position & 0xA) ? ' (coperta)' : ''))}</span></button>`;
   }).join('')}</div>`, { tall: true });
   s.querySelectorAll('[data-k]').forEach(b => {
     b.onclick = () => {
