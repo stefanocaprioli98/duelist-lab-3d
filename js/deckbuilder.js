@@ -74,7 +74,32 @@ export const card = id => cards.get(+id) || null;
 const nameOf = id => { const c = card(id); return c ? c.ni || c.n || '#' + id : '#' + id; };
 const kindOf = c => !c ? 'monster' : /spell/.test(c.f) ? 'spell' : /trap/.test(c.f) ? 'trap' : 'monster';
 const isExtra = c => !!c && /fusion|synchro|xyz|link/.test(c.f);
-const imgId = id => (card(id) && card(id).img) || id;
+/* immagine da mostrare: l'artwork scelto dal giocatore (settings.arts), altrimenti quello base */
+const artOf = id => { const a = M.getSettings().arts; return a && +a[+id] ? +a[+id] : null; };
+const imgId = id => artOf(id) || (card(id) && card(id).img) || id;
+/* sceglie l'artwork di una carta (imgId = uno degli id in card(id).ims; quello base = nessuna scelta).
+   Si salva nelle impostazioni, quindi anche nell'account; le immagini già a schermo si aggiornano subito */
+/* tutti gli artwork di una carta (card.ims, il primo è quello base). YGOPRODeck li dà tutti solo cercando per nome:
+   cercando per numero restituisce solo quell'immagine */
+const artsLoading = new Map();
+function loadArts(id) {
+  const c = card(id);
+  if (!c || c.ims) return Promise.resolve(c && c.ims);
+  if (!c.n) return Promise.resolve(null);
+  if (!artsLoading.has(+id)) artsLoading.set(+id, api('name=' + encodeURIComponent(c.n)).then(r => {
+    const x = r.find(z => +z.id === +id) || r[0];
+    if (x && x.card_images) { c.ims = x.card_images.map(i => +i.id); saveCards(); }
+    return c.ims || null;
+  }).catch(() => null).finally(() => artsLoading.delete(+id)));
+  return artsLoading.get(+id);
+}
+function setArt(id, img) {
+  const arts = Object.assign({}, M.getSettings().arts || {});
+  const c = card(id), def = (c && c.img) || +id;       // l'immagine normale di questa carta (o della versione nel deck)
+  if (!img || +img === +def) delete arts[+id]; else arts[+id] = +img;
+  M.setSettings({ arts });
+  document.querySelectorAll(`.dcard[data-c="${+id}"] img`).forEach(im => { im.src = IMG(imgId(id)); });
+}
 
 async function api(params) {
   const r = await fetch(API + '?' + params);
@@ -272,7 +297,7 @@ function renderDeckList() {
   const mine = sortByOrder(K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)));
   const lab = sortByOrder(K.labDecks());
   const row = d => `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
-      <span class="db-thumb">${d.cover ? `<img src="${IMG_C(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+      <span class="db-thumb">${d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
   // divisi per formato: prima Attuali, poi Edison (un gruppo vuoto non si mostra)
@@ -389,7 +414,7 @@ function renderDeck() {
   const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;
   const iss = issues(d);
   let starred = 0;   // la stella della copertina va su una copia sola
-  const cov = d.cover ? `<img src="${IMG_C(d.cover)}" alt="" onerror="this.remove()">` : '';
+  const cov = d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" onerror="this.remove()">` : '';
   body.innerHTML = `<div class="db-dhead">
       <button class="btn ghost" data-a="list">← Deck</button>
       ${mine ? `<button class="db-cov" data-a="cover" title="Cambia la copertina" aria-label="Cambia la copertina">${cov}<i>🖼</i></button>` : `<span class="db-cov">${cov}</span>`}
@@ -595,6 +620,15 @@ function cardHTML(id, rules) {
     <p class="db-bans">${b(rules || 'modern')} ${b(rules === 'edison' ? 'modern' : 'edison')}</p></div></div>
     <p class="db-desc">${esc(c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>`;
 }
+/* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
+function artPicker(id) {
+  const ims = card(id) && card(id).ims;
+  if (!ims || ims.length < 2) return '';
+  const k = Math.max(0, ims.indexOf(imgId(id)));
+  return `<div class="art-pick"><button class="btn" data-ap="-1" aria-label="Artwork precedente">‹</button>
+    <span><b>Artwork ${k + 1}/${ims.length}</b><small>${artOf(id) ? 'scelto da te: lo vedi ovunque' : 'quello normale'}</small></span>
+    <button class="btn" data-ap="1" aria-label="Artwork successivo">›</button></div>`;
+}
 function peek(id, rules, acts) {
   closePeek();
   const el = document.createElement('div');
@@ -602,16 +636,22 @@ function peek(id, rules, acts) {
   const draw = () => {
     el.innerHTML = `<div class="sheet tall open peekbox" role="dialog" aria-label="Carta">
       <div class="sheet-head"><span class="grab"></span><button class="sheet-x" aria-label="Chiudi">✕</button></div>
-      <div class="sheet-body">${cardHTML(id, rules)}</div>
+      <div class="sheet-body">${cardHTML(id, rules)}${artPicker(id)}</div>
       <div class="row peek-acts">${(acts || []).map((a, i) => `<button class="btn${a.primary ? ' primary' : ''}" data-i="${i}"${a.off ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}<button class="btn" data-x>Chiudi</button></div></div>`;
     el.querySelector('.sheet-x').onclick = closePeek;
     el.querySelector('[data-x]').onclick = closePeek;
+    el.querySelectorAll('[data-ap]').forEach(b => { b.onclick = () => {
+      const ims = card(id).ims, k = Math.max(0, ims.indexOf(imgId(id)));
+      setArt(id, ims[(k + +b.dataset.ap + ims.length) % ims.length]); draw();
+    }; });
     el.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const a = acts[+b.dataset.i]; if (a.run() !== 'stay') closePeek(); else if (acts.redraw) { acts = acts.redraw(); draw(); } }; });
   };
   el.onclick = e => { if (e.target === el) closePeek(); };
   draw();
   document.body.appendChild(el);
   if (!card(id) || !card(id).d && !card(id).di) ensureCards([id]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
+  // elenco degli artwork: si chiede una volta a YGOPRODeck (poi resta salvato con la carta)
+  if (!card(id) || !card(id).ims) (card(id) ? Promise.resolve() : ensureCards([id])).then(() => loadArts(id)).then(ims => { if (ims && ims.length > 1 && el.isConnected) draw(); }).catch(() => {});
 }
 function deckCard(s, id) {
   const d = deckById(cur), mine = canEdit(d);

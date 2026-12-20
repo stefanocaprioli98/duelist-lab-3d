@@ -10,7 +10,7 @@ import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const art = code => code ? `https://images.ygoprodeck.com/images/cards_cropped/${code}.jpg` : '';
+const art = code => code ? M.imgArt(code) : '';   // con l'artwork scelto dal giocatore
 const RULES_IT = { edison: 'Edison', modern: 'Attuali' };
 
 let pick = { mine: K.SAMPLE, opp: K.SAMPLE };

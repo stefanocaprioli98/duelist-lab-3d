@@ -173,8 +173,9 @@ function withImage(tex, url) {
 export function faceTex(code) {
   code = +code;
   if (!code) return null;
-  if (faces.has(code)) return faces.get(code);
-  const t = drawFace(code), id = realId(code), au = artUrl(id), cu = cardUrl(id);
+  const id = realId(code), key = code + ':' + id;     // con l'artwork scelto nella chiave: cambiandolo arriva la texture nuova
+  if (faces.has(key)) return faces.get(key);
+  const t = drawFace(code), au = artUrl(id), cu = cardUrl(id);
   const framed = () => {
     if (!au) return;
     // cornice disegnata con l'illustrazione vera: stessa tela, si ridisegna quando l'immagine arriva
@@ -185,7 +186,7 @@ export function faceTex(code) {
   if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
   else if (cu) loader.load(cu, x => { t.dispose(); t.image = x.image; t.needsUpdate = true; x.dispose(); }, undefined, framed);   // se la carta intera non arriva: cornice disegnata
   else framed();
-  faces.set(code, t);
+  faces.set(key, t);
   return t;
 }
 /* Magia Terreno proiettata sul tavolo: illustrazione a piena risoluzione (img/field/), se l'automazione l'ha preparata;
@@ -193,19 +194,20 @@ export function faceTex(code) {
 const fields = new Map();
 export function fieldTex(code) {
   code = +code;
-  const id = realId(code);
+  const id = realId(code), key = code + ':' + id;
   if (!siteField.has(id)) return artTex(code);
-  if (fields.has(code)) return fields.get(code);
+  if (fields.has(key)) return fields.get(key);
   const t = drawArt(code);
   withImage(t, new URL(`../img/field/${id}.webp`, import.meta.url).href);
-  fields.set(code, t);
+  fields.set(key, t);
   return t;
 }
 export function artTex(code) {
   code = +code;
-  if (arts.has(code)) return arts.get(code);
-  const t = drawArt(code), au = artUrl(realId(code));
+  const id = realId(code), key = code + ':' + id;
+  if (arts.has(key)) return arts.get(key);
+  const t = drawArt(code), au = artUrl(id);
   if (au) withImage(t, au);
-  arts.set(code, t);
+  arts.set(key, t);
   return t;
 }

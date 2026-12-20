@@ -83,9 +83,12 @@ const isExtraType = t => (t & (T.FUSION | T.SYNCHRO | T.XYZ | T.LINK)) !== 0;
 /* immagini da YGOPRODeck: per le carte nuove il motore usa un numero provvisorio (pre-release),
    quindi per l'immagine si usa il numero ufficiale della carta del deck */
 const imgId = new Map();
-const imgS = code => `https://images.ygoprodeck.com/images/cards_small/${imgId.get(+code) || code}.jpg`;
-const imgL = code => `https://images.ygoprodeck.com/images/cards/${imgId.get(+code) || code}.jpg`;
-const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${imgId.get(+code) || code}.jpg`;
+/* artwork scelto dal giocatore (Deck Builder → scheda della carta): settings.arts = { codice carta: id dell'immagine }.
+   Vale per quella carta ovunque (tavolo, mano, finestre), per tutti e due i giocatori */
+export const artPick = code => { const r = imgId.get(+code) || +code, a = settings.arts; return (a && +a[r]) || r; };
+const imgS = code => `https://images.ygoprodeck.com/images/cards_small/${artPick(code)}.jpg`;
+const imgL = code => `https://images.ygoprodeck.com/images/cards/${artPick(code)}.jpg`;
+const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${artPick(code)}.jpg`;
 
 /* ---------- dati (caricati una volta) ---------- */
 let E = null;            // { core, db, stCard, stSearch, sys }
