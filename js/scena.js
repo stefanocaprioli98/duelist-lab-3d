@@ -795,10 +795,10 @@ function targetTex() {
   });
   return tgTex;
 }
-export function targetMark(at, from, tint) {
+export function targetMark(at, from, tint, groundY = 0.05) {
   const col = new THREE.Color(...mixWhite(tint, 0.25));
   const ret = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), fxMat(tint, { map: T.reticle, opacity: 0 }));
-  ret.rotation.x = -Math.PI / 2; ret.position.set(at.x, 0.05, at.z);
+  ret.rotation.x = -Math.PI / 2; ret.position.set(at.x, groundY, at.z);
   const arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map: targetTex(), color: col, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
   arrow.scale.setScalar(0.95); arrow.renderOrder = 6;
   const objs = [ret, arrow];

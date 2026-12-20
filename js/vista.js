@@ -552,7 +552,7 @@ async function doTarget(f) {
   if (f.link && f.label) addTarget(f.link, f.label);
   const link = f.hold ? chainShown.find(l => l.n === f.link) : null;
   const tint = (link ? link.mine : f.mine) ? [0.45, 0.8, 1] : [1, 0.3, 0.38];   // colore di chi prende di mira
-  if (!f.key) return floatTarget(f, link, tint);
+  if (!f.key) return floatTarget(f);
   const t = whereIs(f.key, f.mine);
   const at = t.kind === 'holo' ? t.at.clone().setY(t.at.y + 0.95) : t.at.clone().setY(0.62);
   let from = null;
@@ -569,32 +569,20 @@ async function doTarget(f) {
   if (t.o && t.o.holo) t.o.holo.mat.uniforms.uFlick.value = 0.6;
   return S.wait(0.6);
 }
-/* bersaglio fuori dal campo (Cimitero, bandite, Extra Deck, mano): la carta si alza sopra il suo mucchio,
-   girata verso chi guarda, con freccia "BERSAGLIO" e raggio; resta finché l'anello non si risolve */
-async function floatTarget(f, link, tint) {
+/* bersaglio fuori dal campo (Cimitero, bandite, Extra Deck, mano): solo un mirino rosso sopra il mucchio con la
+   freccia "BERSAGLIO" (la carta non si sposta); resta finché l'anello non si risolve */
+function floatTarget(f) {
   const loc = f.loc, p = f.p;
   if (p === undefined || ![L.GRAVE, L.REMOVED, L.EXTRA, L.HAND, L.DECK].includes(loc)) return S.wait(0.1);
-  const secret = ((loc === L.HAND || loc === L.DECK || loc === L.EXTRA) && p !== me && !peekSide(p)) || (loc === L.REMOVED && (f.ppos & 0xA) && p !== me) || !f.pcode;
-  let base, up;
-  if (loc === L.HAND) { base = new THREE.Vector3(0, 0.05, side(p) * 2.9); up = 1.15; }
-  else { base = pileTop(p, loc); up = 1.05; }
-  const pos = new THREE.Vector3(base.x * 0.55, up, base.z * 0.62);   // verso il centro: non finisce sotto i Life Points
-  const card = S.makeCard(secret ? null : faceTex(f.pcode));
-  card.position.copy(base); card.quaternion.copy(S.camFacing()); card.scale.setScalar(0.6); S.setOpacity(card, 0);
-  if (secret) card.rotateY(Math.PI);
-  S.get().scene.add(card);
-  const b0 = base.clone();
-  await S.tween(0.35, k => { const e = S.easeOut(k); card.position.lerpVectors(b0, pos, e); card.scale.setScalar(0.6 + 0.75 * e); S.setOpacity(card, Math.min(1, k * 2)); });
-  let from = null;
-  if (link && link.key) { const b = whereIs(link.key, link.mine); from = b.kind === 'card' ? b.at.clone().setY(0.2) : b.at.clone(); }
-  const at = pos.clone().setY(pos.y + CH * 1.35 / 2 + 0.42);
+  const tint = [1, 0.25, 0.32];
+  const base = loc === L.HAND ? new THREE.Vector3(0, 0.02, side(p) * 2.9) : pileTop(p, loc);
   const k = keyOf(p, loc, f.seq);
   stopMarks(m => m.key === k);
-  const mk = S.targetMark(at, from, tint), h = { stop() { mk.stop(); S.tween(0.3, q => S.setOpacity(card, 1 - q)).then(() => S.disposeCard(card)); } };
+  const h = S.targetMark(base.clone().setY(base.y + 0.62), null, tint, base.y + 0.02);
   marks.push({ key: k, n: f.hold ? f.link : -1, h });
   if (!f.hold) setTimeout(() => stopMarks(m => m.h === h), 1800);
-  S.burst(pos.x, pos.y, pos.z, 30, tint, 1.2, 0.6);
-  return S.wait(0.6);
+  S.ring(base.x, base.z, tint, 1.6, base.y + 0.02);
+  return S.wait(0.5);
 }
 /* testo breve dell'effetto attivato (per l'anello della catena) */
 function effSnippet(code, desc) {
