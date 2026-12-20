@@ -94,9 +94,38 @@ export async function ensureCards(ids) {
       if (en.status === 'fulfilled') en.value.forEach(c => keep(c, 'en'));
       if (itl.status === 'fulfilled') itl.value.forEach(c => keep(c, 'it'));
     }
+    await altArts(miss.filter(id => !cards.has(id)));
     saveCards();
     return true;
   } finally { miss.forEach(id => loading.delete(id)); }
+}
+/* illustrazioni alternative: alcuni siti esportano nel .ydk il codice della versione con un'altra illustrazione
+   (di solito il codice della carta +1, +2…), che YGOPRODeck non conosce. Si cerca la carta base subito sotto
+   e la versione alternativa diventa quella base (nome, immagine, e poi anche nel deck: vedi fixAlt) */
+async function altArts(ids) {
+  if (!ids.length) return;
+  const cand = [...new Set(ids.flatMap(id => [1, 2, 3, 4, 5].map(k => id - k)))].filter(c => c > 0 && !cards.has(c));
+  for (let i = 0; i < cand.length; i += 50) {
+    const part = cand.slice(i, i + 50).join(',');
+    const [en, itl] = await Promise.allSettled([api('id=' + part), api('id=' + part + '&language=it')]);
+    if (en.status === 'fulfilled') en.value.forEach(c => keep(c, 'en'));
+    if (itl.status === 'fulfilled') itl.value.forEach(c => keep(c, 'it'));
+  }
+  for (const id of ids) {
+    const base = [1, 2, 3, 4, 5].map(k => id - k).find(c => cards.has(c) && !cards.get(c).alt);
+    if (base) cards.set(id, Object.assign({}, cards.get(base), { alt: base, img: cards.get(base).img || base }));
+  }
+}
+/* nei tuoi deck le versioni alternative si sostituiscono con la carta base (così il motore la trova sempre) */
+function fixAlt(d) {
+  if (!K.isMine(d)) return false;
+  const sec = K.sections(d), base = id => (card(id) && card(id).alt) || id;
+  let n = 0;
+  for (const k of ['main', 'extra', 'side']) sec[k] = sec[k].map(id => { const b = base(id); if (b !== id) n++; return b; });
+  if (!n) return false;
+  K.saveMyDeck(Object.assign({}, d, sec, { cover: base(+d.cover) }));
+  toast(`${n} ${n === 1 ? 'carta con illustrazione alternativa sistemata' : 'carte con illustrazione alternativa sistemate'}`);
+  return true;
 }
 
 /* ---------- ricerca (nome in italiano o inglese + filtri), 60 carte per pagina ---------- */
@@ -405,7 +434,8 @@ function renderDeck() {
   };
   if (mine) holdToRemove(body); else jig = null;
   jigShow();
-  if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') renderDeck(); }).catch(() => {});
+  if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') { fixAlt(d); renderDeck(); } }).catch(() => {});
+  else if (all.some(id => card(id).alt) && fixAlt(d)) renderDeck();
 }
 /* ---------- tieni premuto una carta: vibra e compare il "−" rosso per toglierla ----------
    il "−" toglie una copia (se ne restano, la carta continua a vibrare); un tocco fuori dalla carta annulla */

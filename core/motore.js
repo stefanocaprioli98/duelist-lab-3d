@@ -200,6 +200,8 @@ function resolveDeck(deck, rules, rv) {
       const names = [].concat((deck.names && deck.names[code]) || []);
       out = 0;
       for (const n of names) { const id = idByName(n); if (id) { imgId.set(+id, +code); out = id; break; } }
+      // illustrazione alternativa che il database non conosce (codice della carta +1, +2…): si usa la carta base
+      if (!out) out = [1, 2, 3, 4, 5].map(k => code - k).find(c => { const ci = info(c); return ci && !ci.data.alias; }) || 0;
       if (!out) { missing.push(names[0] || `#${code}`); out = code; }
     }
     map.set(code, out);
