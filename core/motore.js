@@ -84,10 +84,15 @@ const isExtraType = t => (t & (T.FUSION | T.SYNCHRO | T.XYZ | T.LINK)) !== 0;
    quindi per l'immagine si usa il numero ufficiale della carta del deck */
 const imgId = new Map();
 /* artwork scelto dal giocatore (Deck Builder → scheda della carta): settings.arts = { codice carta: id dell'immagine }.
-   Vale per quella carta ovunque (tavolo, mano, finestre), per tutti e due i giocatori */
-export const artPick = code => { const r = imgId.get(+code) || +code, a = settings.arts; return (a && +a[r]) || r; };
-const imgS = code => `https://images.ygoprodeck.com/images/cards_small/${artPick(code)}.jpg`;
-const imgL = code => `https://images.ygoprodeck.com/images/cards/${artPick(code)}.jpg`;
+   Vale per quella carta ovunque (tavolo, mano, finestre), per tutti e due i giocatori.
+   Valore 'ea' = versione EXTENDED ART (il disegno esce dal riquadro): carta intera messa online dall'automazione in img/ea/
+   (da Yugipedia: YGOPRODeck non le ha). Per l'illustrazione ritagliata (ologrammi) si usa quella normale */
+const baseImg = code => imgId.get(+code) || +code;
+export const isEA = code => { const a = settings.arts; return !!a && a[baseImg(code)] === 'ea'; };
+export const artPick = code => { const r = baseImg(code), a = settings.arts; return (a && +a[r]) || r; };
+const eaUrl = code => new URL(`../img/ea/${baseImg(code)}.webp`, import.meta.url).href;
+const imgS = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/images/cards_small/${artPick(code)}.jpg`;
+const imgL = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/images/cards/${artPick(code)}.jpg`;
 const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${artPick(code)}.jpg`;
 
 /* ---------- dati (caricati una volta) ---------- */

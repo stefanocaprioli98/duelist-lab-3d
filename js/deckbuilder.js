@@ -12,6 +12,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
+import { eaAvail, eaUrlOf, ready as imagesReady } from './carte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,8 +76,12 @@ const nameOf = id => { const c = card(id); return c ? c.ni || c.n || '#' + id : 
 const kindOf = c => !c ? 'monster' : /spell/.test(c.f) ? 'spell' : /trap/.test(c.f) ? 'trap' : 'monster';
 const isExtra = c => !!c && /fusion|synchro|xyz|link/.test(c.f);
 /* immagine da mostrare: l'artwork scelto dal giocatore (settings.arts), altrimenti quello base */
-const artOf = id => { const a = M.getSettings().arts; return a && +a[+id] ? +a[+id] : null; };
-const imgId = id => artOf(id) || (card(id) && card(id).img) || id;
+const artOf = id => { const a = M.getSettings().arts, v = a && a[+id]; return v === 'ea' ? 'ea' : +v || null; };
+const isEA = id => artOf(id) === 'ea' && eaAvail(id);
+const imgId = id => (!isEA(id) && +artOf(id)) || (card(id) && card(id).img) || id;
+/* immagine piccola e grande della carta: con l'extended art scelta è la scansione messa online dall'automazione */
+const thumb = id => isEA(id) ? eaUrlOf(id) : IMG(imgId(id));
+const bigImg = id => isEA(id) ? eaUrlOf(id) : IMG_L(imgId(id));
 /* sceglie l'artwork di una carta (imgId = uno degli id in card(id).ims; quello base = nessuna scelta).
    Si salva nelle impostazioni, quindi anche nell'account; le immagini già a schermo si aggiornano subito */
 /* tutti gli artwork di una carta (card.ims, il primo è quello base). YGOPRODeck li dà tutti solo cercando per nome:
@@ -96,9 +101,9 @@ function loadArts(id) {
 function setArt(id, img) {
   const arts = Object.assign({}, M.getSettings().arts || {});
   const c = card(id), def = (c && c.img) || +id;       // l'immagine normale di questa carta (o della versione nel deck)
-  if (!img || +img === +def) delete arts[+id]; else arts[+id] = +img;
+  if (!img || (img !== 'ea' && +img === +def)) delete arts[+id]; else arts[+id] = img === 'ea' ? 'ea' : +img;
   M.setSettings({ arts });
-  document.querySelectorAll(`.dcard[data-c="${+id}"] img`).forEach(im => { im.src = IMG(imgId(id)); });
+  document.querySelectorAll(`.dcard[data-c="${+id}"] img`).forEach(im => { im.src = thumb(id); });
 }
 
 async function api(params) {
@@ -251,8 +256,8 @@ function hoverHide() { if (hov) hov.classList.remove('on'); hovCard = null; }
 function hoverShow(c) {
   if (!hov) { hov = document.createElement('div'); hov.id = 'dbhover'; hov.innerHTML = '<img alt="">'; document.body.append(hov); }
   hovCard = c;
-  const id = imgId(+c.dataset.c), img = hov.firstChild, small = c.querySelector('img')?.src || '';
-  if (img.dataset.id !== String(id)) { img.dataset.id = id; img.src = small; const big = new Image(); big.onload = () => { if (img.dataset.id === String(id)) img.src = big.src; }; big.src = IMG_L(id); }
+  const cid = +c.dataset.c, id = isEA(cid) ? 'ea' + cid : imgId(cid), img = hov.firstChild, small = c.querySelector('img')?.src || '';
+  if (img.dataset.id !== String(id)) { img.dataset.id = id; img.src = small; const big = new Image(); big.onload = () => { if (img.dataset.id === String(id)) img.src = big.src; }; big.src = bigImg(cid); }
   // grandezza: il più grande possibile entro l'88% dell'altezza, massimo 420px di larghezza
   const w = Math.min(420, innerHeight * 0.88 * 59 / 86), h = w * 86 / 59, r = c.getBoundingClientRect(), gap = 14;
   let x = r.right + gap;
@@ -435,7 +440,7 @@ function renderDeck() {
         <div class="db-sec-h"><b>${label}</b><span class="dcount${st}">${n}<small> / ${s === 'main' ? '40–60' : max}</small></span><span class="sp"></span>
           ${mine ? `<button class="zadd" data-add="${s}" aria-label="Aggiungi carte al ${label}">＋</button>` : ''}</div>
         ${s === 'main' && n ? `<p class="small muted">${nK('monster')} mostri · ${nK('spell')} magie · ${nK('trap')} trappole</p>` : ''}
-        <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}${id === +d.cover && !starred++ ? '<i class="db-star" title="Copertina">★</i>' : ''}</button>`).join('')
+        <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${thumb(id)}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}${id === +d.cover && !starred++ ? '<i class="db-star" title="Copertina">★</i>' : ''}</button>`).join('')
           : `<p class="muted small">${mine ? 'Tocca ＋ per aggiungere carte.' : 'Vuoto.'}</p>`}</div></div>`;
     }).join('')}
     ${mine || d.src === 'sample' ? '<div class="db-del"><button class="btn" data-a="del">🗑 Elimina il deck</button></div>' : ''}`;
@@ -552,7 +557,7 @@ function coverPicker() {
   const S = K.sections(d), ids = sortIds([...new Set([...S.main, ...S.extra, ...S.side])]);
   if (!ids.length) return toast('Aggiungi prima qualche carta al deck');
   const s = openSheet(`<h2 class="q">Scegli la copertina</h2><p class="small muted">Tocca la carta che vuoi come immagine del deck.</p>
-    <div class="db-grid big">${ids.map(id => `<button class="dcard${id === +d.cover ? ' on' : ''}" data-c="${id}"><img src="${IMG(imgId(id))}" alt="" loading="lazy"><span>${esc(nameOf(id))}</span></button>`).join('')}</div>`, { tall: true });
+    <div class="db-grid big">${ids.map(id => `<button class="dcard${id === +d.cover ? ' on' : ''}" data-c="${id}"><img src="${thumb(id)}" alt="" loading="lazy"><span>${esc(nameOf(id))}</span></button>`).join('')}</div>`, { tall: true });
   s.querySelector('.db-grid').onclick = e => { const c = e.target.closest('[data-c]'); if (c) { closeSheet(); setCover(+c.dataset.c); } };
 }
 function moreMenu(d) {
@@ -614,19 +619,22 @@ function cardHTML(id, rules) {
   } else sub.push(`${kind === 'spell' ? 'Magia' : 'Trappola'} ${it(kind === 'spell' ? SPELL_IT : TRAP_IT, c.r) || ''}`.trim());
   const stats = kind === 'monster' ? `ATK ${c.atk ?? '?'}${c.lk ? '' : ` / DEF ${c.def ?? '?'}`}${c.sc != null ? ` · Scala ${c.sc}` : ''}` : '';
   const b = r => { const l = limit(id, r); return `<span class="banst b${l}">${RULES[r]}: ${BAN_TXT[l]}</span>`; };
-  return `<div class="db-card"><img src="${IMG_L(imgId(id))}" alt="" onerror="this.src='${IMG(imgId(id))}'">
+  return `<div class="db-card"><img src="${bigImg(id)}" alt="" onerror="this.src='${IMG(imgId(id))}'">
     <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
     <p class="small"><b>${esc(sub.join(' · '))}</b>${stats ? '<br>' + stats : ''}</p>
     <p class="db-bans">${b(rules || 'modern')} ${b(rules === 'edison' ? 'modern' : 'edison')}</p></div></div>
     <p class="db-desc">${esc(c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>`;
 }
 /* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
+/* scelte possibili: gli artwork di YGOPRODeck e, se esiste, la versione extended art ('ea') */
+const artOpts = id => { const ims = (card(id) && card(id).ims) || [imgId(id)]; return eaAvail(id) ? [...ims, 'ea'] : ims; };
+const artNow = id => isEA(id) ? 'ea' : imgId(id);
 function artPicker(id) {
-  const ims = card(id) && card(id).ims;
-  if (!ims || ims.length < 2) return '';
-  const k = Math.max(0, ims.indexOf(imgId(id)));
+  const ims = artOpts(id);
+  if (ims.length < 2) return '';
+  const k = Math.max(0, ims.indexOf(artNow(id)));
   return `<div class="art-pick"><button class="btn" data-ap="-1" aria-label="Artwork precedente">‹</button>
-    <span><b>Artwork ${k + 1}/${ims.length}</b><small>${artOf(id) ? 'scelto da te: lo vedi ovunque' : 'quello normale'}</small></span>
+    <span><b>${ims[k] === 'ea' ? '✨ Extended art' : 'Artwork'} ${k + 1}/${ims.length}</b><small>${artOf(id) ? 'scelto da te: lo vedi ovunque' : 'quello normale'}</small></span>
     <button class="btn" data-ap="1" aria-label="Artwork successivo">›</button></div>`;
 }
 function peek(id, rules, acts) {
@@ -641,7 +649,7 @@ function peek(id, rules, acts) {
     el.querySelector('.sheet-x').onclick = closePeek;
     el.querySelector('[data-x]').onclick = closePeek;
     el.querySelectorAll('[data-ap]').forEach(b => { b.onclick = () => {
-      const ims = card(id).ims, k = Math.max(0, ims.indexOf(imgId(id)));
+      const ims = artOpts(id), k = Math.max(0, ims.indexOf(artNow(id)));
       setArt(id, ims[(k + +b.dataset.ap + ims.length) % ims.length]); draw();
     }; });
     el.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const a = acts[+b.dataset.i]; if (a.run() !== 'stay') closePeek(); else if (acts.redraw) { acts = acts.redraw(); draw(); } }; });
@@ -651,7 +659,7 @@ function peek(id, rules, acts) {
   document.body.appendChild(el);
   if (!card(id) || !card(id).d && !card(id).di) ensureCards([id]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
   // elenco degli artwork: si chiede una volta a YGOPRODeck (poi resta salvato con la carta)
-  if (!card(id) || !card(id).ims) (card(id) ? Promise.resolve() : ensureCards([id])).then(() => loadArts(id)).then(ims => { if (ims && ims.length > 1 && el.isConnected) draw(); }).catch(() => {});
+  if (!card(id) || !card(id).ims) (card(id) ? Promise.resolve() : ensureCards([id])).then(() => loadArts(id)).then(ims => { if (artOpts(id).length > 1 && el.isConnected) draw(); }).catch(() => {});
 }
 function deckCard(s, id) {
   const d = deckById(cur), mine = canEdit(d);
@@ -691,7 +699,7 @@ function searchUI(st, mount, onCard, badge) {
   const show = () => {
     if (st.err) { res.innerHTML = `<p class="small err">${esc(st.err)}</p>`; return; }
     if (!st.ids.length) { res.innerHTML = st.busy ? `<p class="small muted ldline">${LOADING}Cerco…</p>` : st.q || active(st.f) ? '<p class="small muted">Nessuna carta trovata.</p>' : '<p class="small muted">Scrivi un nome o scegli un filtro.</p>'; return; }
-    res.innerHTML = `<div class="db-grid big">${st.ids.map(id => `<button class="dcard" data-c="${id}"><img src="${IMG(imgId(id))}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, st.rules)}${badge ? badge(id) : ''}<span>${esc(nameOf(id))}</span></button>`).join('')}</div>
+    res.innerHTML = `<div class="db-grid big">${st.ids.map(id => `<button class="dcard" data-c="${id}"><img src="${thumb(id)}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, st.rules)}${badge ? badge(id) : ''}<span>${esc(nameOf(id))}</span></button>`).join('')}</div>
       ${st.more ? `<div class="row"><button class="btn" data-more>${st.busy ? LOADING + 'Carico…' : 'Altre carte'}</button></div>` : ''}`;
   };
   const run = async (more = false) => {

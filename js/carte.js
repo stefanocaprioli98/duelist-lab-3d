@@ -12,11 +12,11 @@ import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
 
 const T = M.T;
-let avail = new Set(), siteArt = new Set(), siteCard = new Set(), siteField = new Set(), artExt = 'webp';
+let avail = new Set(), siteArt = new Set(), siteCard = new Set(), siteField = new Set(), siteEA = new Set(), artExt = 'webp';
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); siteField = new Set(j.field || []); artExt = (j.fmt && j.fmt.art) || (j.art ? 'jpg' : 'webp'); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); siteField = new Set(j.field || []); siteEA = new Set(j.ea || []); artExt = (j.fmt && j.fmt.art) || (j.art ? 'jpg' : 'webp'); })
 ]);
 // se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
 const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.${artExt}`, import.meta.url).href
@@ -35,7 +35,10 @@ export async function artCheck() {
 export const artUrlOf = code => artUrl(realId(code));
 
 /* numero ufficiale della carta (le carte nuove nel motore hanno un numero provvisorio) */
-export const realId = code => { const m = /(\d+)\.jpg$/.exec(M.imgS(code)); return m ? +m[1] : +code; };
+export const realId = code => M.artPick(code);
+/* versione extended art online per questa carta (id della carta base)? */
+export const eaAvail = id => siteEA.has(+id);
+export const eaUrlOf = id => new URL(`../img/ea/${+id}.webp`, import.meta.url).href;
 
 const ATTR_TINT = { 1: [0.85, 0.7, 0.45], 2: [0.4, 0.72, 1], 4: [1, 0.45, 0.3], 8: [0.45, 1, 0.7], 16: [1, 0.86, 0.45], 32: [0.74, 0.5, 1], 64: [1, 0.95, 0.6] };
 /* colore dell'ologramma e degli effetti: Attributo per i mostri, verde Magie, rosa Trappole */
@@ -173,8 +176,16 @@ function withImage(tex, url) {
 export function faceTex(code) {
   code = +code;
   if (!code) return null;
-  const id = realId(code), key = code + ':' + id;     // con l'artwork scelto nella chiave: cambiandolo arriva la texture nuova
+  const id = realId(code), ea = M.isEA(code) && siteEA.has(id);
+  const key = code + ':' + id + (ea ? ':ea' : '');     // con l'artwork scelto nella chiave: cambiandolo arriva la texture nuova
   if (faces.has(key)) return faces.get(key);
+  if (ea) {
+    // extended art: la scansione della carta vera, messa online dall'automazione (img/ea/)
+    const t = drawFace(code);
+    withImage(t, eaUrlOf(id));
+    faces.set(key, t);
+    return t;
+  }
   const t = drawFace(code), au = artUrl(id), cu = cardUrl(id);
   const framed = () => {
     if (!au) return;

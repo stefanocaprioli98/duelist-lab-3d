@@ -7,12 +7,14 @@ Uso: python3 tools/immagini-sito.py <cartella> [--max N] [--minuti M]      (serv
   <cartella>/art/<id>.webp    illustrazione, 384 px, WebP (circa 24 KB; tutte insieme circa 350 MB): per gli ologrammi
                               (prima erano JPG a 280 px: i vecchi file si cancellano man mano che arrivano i nuovi)
   <cartella>/card/<id>.webp   carta intera, 360 px, WebP (circa 30 KB; tutte insieme circa 450 MB): la faccia sul tavolo
-  <cartella>/elenco.json      {"art": [...], "card": [...], "fmt": {...}}: gli id disponibili e il formato dei file
+  <cartella>/ea/<id>.webp     carta intera in versione EXTENDED ART (il disegno esce dal riquadro), da Yugipedia:
+                              solo le carte che Konami ha stampato così (circa 124, elenco nella pagina «Extended art»)
+  <cartella>/elenco.json      {"art": [...], "card": [...], "ea": [...], "fmt": {...}}: gli id disponibili e il formato dei file
 Senza la carta intera il tavolo disegna una cornice (nome, Livello, ATK/DEF) con l'illustrazione vera.
 Il sito intero resta sotto il limite di GitHub Pages (1 GB): circa 860 MB.
 Scarica solo quello che manca. --max limita le carte nuove (per le prove); --minuti ferma il lavoro dopo M minuti
 (quello che manca arriva alla pubblicazione successiva). Rispetta il limite di YGOPRODeck (20 richieste al secondo)."""
-import io, json, os, sys, threading, time, urllib.request
+import io, json, os, re, sys, threading, time, unicodedata, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
@@ -23,6 +25,7 @@ SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 384,
        # Magie Terreno: illustrazione a piena risoluzione (proiettata su tutto il tavolo, a 384 px era sfocata). Larghezza 0 = com'è
        'field': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 0, 'webp', 88)}
 FIELD = set()      # id delle Magie Terreno (solo queste hanno anche 'field')
+NAMES = {}         # nome inglese → id della carta (per le extended art di Yugipedia)
 def kinds(cid):
     return [k for k in SRC if k != 'field' or cid in FIELD]
 RATE = 12          # richieste al secondo al massimo (YGOPRODeck ne permette 20)
@@ -55,6 +58,7 @@ def all_ids():
     data = json.loads(get(API) or b'{}').get('data', [])
     ids = []
     for c in data:
+        NAMES[c.get('name', '').lower()] = int(c['id'])
         for im in c.get('card_images', []):   # comprende gli artwork alternativi
             ids.append(int(im['id']))
             if c.get('race') == 'Field' and 'Spell' in c.get('type', ''):
@@ -84,6 +88,66 @@ def save(cid, kind, out):
     except Exception as e:
         print('immagine non valida', kind, cid, e)
         return False
+
+# ---------- extended art da Yugipedia ----------
+WIKI = 'https://yugipedia.com/api.php'
+EA_W = 512           # larghezza massima della carta extended art (le scansioni sono 450-800 px)
+def wiki(params):
+    time.sleep(0.4)     # Yugipedia: con calma
+    q = urllib.parse.urlencode(dict(params, format='json'))
+    raw = get(WIKI + '?' + q)
+    return json.loads(raw) if raw else {}
+
+def ea_cards():
+    """nomi delle carte con extended art, dalla pagina «Extended art» di Yugipedia"""
+    w = wiki({'action': 'parse', 'page': 'Extended_art', 'prop': 'wikitext'}).get('parse', {}).get('wikitext', {}).get('*', '')
+    names = []
+    for page, shown in re.findall(r'^\* "\[\[([^\]|]+)(?:\|([^\]]+))?\]\]', w, re.M):
+        names.append((shown or re.sub(r' \(card\)$', '', page)).strip())
+    return names
+
+def ea_pick(files):
+    """tra le immagini «-EA» di una carta: prima quella del videogioco (VG, pulita, senza riflessi), poi inglese,
+    poi inglese asiatico (AE), poi la più grande; giapponese solo se non c'è altro.
+    Mai le immagini promozionali di Konami (-OP-): hanno la scritta «YU-GI-OH! 無断転載禁止» sopra"""
+    files = [f for f in files if '-OP-' not in f['name']]
+    def score(f):
+        n = f['name']
+        return ('-VG-' in n, '-EN-' in n, '-AE-' in n, f.get('width', 0))
+    return max(files, key=score) if files else None
+
+def extended(out):
+    os.makedirs(os.path.join(out, 'ea'), exist_ok=True)
+    done, missing = [], []
+    for name in ea_cards():
+        cid = NAMES.get(name.lower())
+        if not cid:
+            missing.append(name); continue
+        path = os.path.join(out, 'ea', f'{cid}.webp')
+        if os.path.exists(path):
+            done.append(cid); continue
+        prefix = re.sub(r'[^0-9A-Za-z]', '', unicodedata.normalize('NFKD', name))
+        files, cont = [], {}
+        while True:       # le carte famose hanno centinaia di immagini: si leggono tutte le pagine
+            r = wiki(dict({'action': 'query', 'list': 'allimages', 'aiprefix': prefix, 'ailimit': 500, 'aiprop': 'url|size'}, **cont))
+            files += r.get('query', {}).get('allimages', [])
+            if 'continue' not in r: break
+            cont = r['continue']
+        f = ea_pick([x for x in files if re.search(r'-EA\.(png|jpe?g|webp)$', x['name'], re.I)])
+        if not f:
+            missing.append(name); continue
+        raw = get(f['url'])
+        try:
+            im = Image.open(io.BytesIO(raw)).convert('RGB')
+            if im.width > EA_W:
+                im = im.resize((EA_W, round(im.height * EA_W / im.width)), Image.LANCZOS)
+            im.save(path + '.tmp', 'WEBP', quality=82, method=6)
+            os.replace(path + '.tmp', path)
+            done.append(cid)
+        except Exception as e:
+            print('extended art non valida', name, e); missing.append(name)
+    print(f'extended art: {len(done)} pronte' + (f', non trovate {len(missing)}: ' + ', '.join(missing[:20]) if missing else ''))
+    return sorted(set(done))
 
 def main():
     args = sys.argv[1:]
@@ -116,6 +180,14 @@ def main():
         list(ex.map(job, todo))
     elenco = {k: sorted(i for i in have[k] if i in set(ids)) for k in SRC}
     elenco['fmt'] = {k: SRC[k][2] for k in SRC}
+    eadir = os.path.join(out, 'ea')
+    ea_before = len(os.listdir(eadir)) if os.path.isdir(eadir) else 0
+    try:
+        elenco['ea'] = extended(out)
+    except Exception as e:         # Yugipedia non risponde: si pubblica lo stesso, con le extended art già scaricate
+        print('extended art saltate:', e)
+        d = os.path.join(out, 'ea')
+        elenco['ea'] = sorted(int(f.split('.')[0]) for f in os.listdir(d) if f.endswith('.webp')) if os.path.isdir(d) else []
     # i vecchi JPG rimasti (carte non più scaricabili) non vanno pubblicati; solo se il lavoro è finito tutto
     for k in ([] if stop_at and time.monotonic() > stop_at else SRC):
         if SRC[k][2] != 'jpg':
@@ -125,7 +197,7 @@ def main():
     print('pronte: ' + ', '.join(f'{k} {len(elenco[k])}' for k in SRC))
     if os.environ.get('GITHUB_OUTPUT'):   # per l'automazione: salvare la scorta solo se è cambiata
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-            f.write(f'nuove={sum(len(v) for v in have.values()) - before}\n')
+            f.write(f'nuove={sum(len(v) for v in have.values()) - before + len(elenco["ea"]) - ea_before}\n')
 
 if __name__ == '__main__':
     main()
