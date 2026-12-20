@@ -16,6 +16,7 @@
    ============================================================ */
 import createCore, { OcgDuelMode, OcgProcessResult, cardMatchesOpcode } from '../engine/index.js';
 import { KEY } from '../config.js';
+import { COMBOS, NON_SCARTARE } from './combo-libro.js';
 
 /* ---------- ganci dell'interfaccia (li imposta la vista con setUI) ---------- */
 const noop = () => {};
@@ -780,6 +781,15 @@ function step(resumeSt) {
       render();
       later(() => { if (D === myD && !D.over) step(s2); }, Math.max(0, fxBusyUntil - vnow()) + 350);
       return;
+    }
+    // CPU Difficile: combo del libro (core/combo-libro.js), se ha in mano le carte giuste
+    if (isCpu && D.cfg.ai === 'hard' && !D.sim) {
+      const r = comboAnswer(req);
+      if (r) {
+        send(r);
+        if (D.fx.some(f => f.kind !== 'sound')) return afterCpuMove();
+        continue;
+      }
     }
     if (isCpu && D.cfg.ai === 'hard' && !D.sim && req.type === 11 && !(D.aiStepTurn === D.turn && (D.aiSteps || 0) > 70)) {
       const bumpSteps = () => { D.aiSteps = (D.aiStepTurn === D.turn ? D.aiSteps || 0 : 0) + 1; D.aiStepTurn = D.turn; };
@@ -1852,6 +1862,147 @@ function idleFind(req, id) {
     if (!id.startsWith(k + ':')) continue;
     const i = (list || []).findIndex(c => idleId(k, c) === id);
     if (i >= 0) return { resp: { type: 1, action, index: i }, c: (k === 'a' || k === 's') ? list[i] : null };
+  }
+  return null;
+}
+
+/* ---------- LIBRO DELLE COMBO (solo CPU Difficile) ----------
+   Nel suo turno, in Main Phase 1, se la CPU ha in mano le carte di una combo del libro la esegue passo passo.
+   D.combo = { c: combo, i: passo attuale, k: risposta dentro il passo, sel: carte già scelte nella domanda «una alla volta» }.
+   Se un passo non si può fare, la combo si abbandona e la CPU torna a decidere da sola (piano o mossa per mossa). */
+const COMBO_DA = { M: L.HAND, C: L.GRAVE, T: L.MZONE | L.SZONE | 0x100, X: L.EXTRA };
+const comboLog = t => { log('🎓 ' + t); console.debug('[combo] ' + t); };
+function comboStart(req) {
+  if (req.type !== 11 || D.tp !== aiCpu() || D.phase !== 4) return null;
+  D.comboDone = D.comboDoneTurn === D.turn ? D.comboDone || [] : [];
+  D.comboDoneTurn = D.turn;
+  const hand = q(aiCpu(), L.HAND).map(c => c && c.code);
+  const c = COMBOS.find(x => !D.comboDone.includes(x.nome) && x.serve.every(code => hand.includes(code)));
+  if (!c) return null;
+  D.comboDone.push(c.nome);
+  comboLog(`la CPU parte con la combo «${c.nome}»`);
+  return D.combo = { c, i: 0, k: 0, sel: [] };
+}
+function comboStop(why) {
+  if (D.combo) comboLog(`combo «${D.combo.c.nome}» ${why}`);
+  D.combo = null;
+}
+const comboStep = () => D.combo && D.combo.c.passi[D.combo.i];
+/* carte che serviranno ancora nei passi successivi (da non scartare) */
+function comboNeeds() {
+  const out = new Set(), ps = D.combo.c.passi;
+  for (let j = D.combo.i; j < ps.length; j++) {
+    out.add(ps[j].carta);
+    for (const s of (j === D.combo.i ? (ps[j].scelte || []).slice(D.combo.k) : ps[j].scelte || [])) [].concat(s).forEach(x => typeof x === 'number' && out.add(x));
+  }
+  return out;
+}
+const locOk = (c, da) => !da || ((c.location & COMBO_DA[da]) !== 0);
+/* la mossa del passo tra quelle possibili nella Main Phase */
+function comboIdle(req, p) {
+  const lists = { attiva: [req.activates, 5], evoca: [req.special_summons, 1], normale: [req.summons, 0], posiziona: [req.spell_sets.concat ? req.spell_sets : [], 4] };
+  if (p.fa === 'posiziona' && !(req.spell_sets || []).some(c => c.code === p.carta) && (req.monster_sets || []).some(c => c.code === p.carta)) lists.posiziona = [req.monster_sets, 3];
+  const [list, action] = lists[p.fa] || [];
+  if (!list) return null;
+  const ok = list.map((c, i) => [c, i]).filter(([c]) => c.code === p.carta && locOk(c, p.da));
+  if (!ok.length) return null;
+  const pick = p.eff != null ? ok.find(([c]) => Number(c.description || 0) - p.carta * 1048576 === p.eff) || null : ok[0];
+  return pick ? { type: 1, action, index: pick[1] } : null;
+}
+/* scelta di carte: la prossima risposta del passo */
+function comboPick(cards, want, n) {
+  const need = comboNeeds(), used = new Set(), out = [];
+  for (const w of [].concat(want)) {
+    let i = -1;
+    if (w === 'scarto') {
+      const ok = (c, j) => !used.has(j) && !need.has(c.code);
+      i = cards.findIndex((c, j) => ok(c, j) && c.location === L.HAND && !NON_SCARTARE.includes(c.code));
+      if (i < 0) i = cards.findIndex((c, j) => ok(c, j) && !NON_SCARTARE.includes(c.code));
+      if (i < 0) i = cards.findIndex((c, j) => ok(c, j) && c.location === L.HAND);
+      if (i < 0) i = cards.findIndex((c, j) => !used.has(j) && !need.has(c.code));
+      if (i < 0) i = cards.findIndex((c, j) => !used.has(j));
+    } else if (typeof w === 'number') i = cards.findIndex((c, j) => !used.has(j) && c.code === w);
+    if (i >= 0) { used.add(i); out.push(i); }
+  }
+  return out.length >= Math.min(n, [].concat(want).length) ? out : null;
+}
+// log di debug delle combo: solo nei test da riga di comando (DBG=1), mai nel browser
+const COMBO_DBG = typeof process !== 'undefined' && !!(process.env && process.env.DBG);
+function comboAnswer(req) {
+  // combo finita: il campo finale si tiene così com'è; nel resto del turno la CPU non fa altre mosse nella Main Phase
+  // (va in Battle Phase se può attaccare, altrimenti chiude il turno)
+  if (!D.combo && D.comboKept === D.turn && req.type === 11 && D.tp === aiCpu()) {
+    if (D.phase === 4 && req.to_bp && D.turn > 1) return { type: 1, action: 6, index: null };
+    if (req.to_ep) return { type: 1, action: 7, index: null };
+  }
+  if (!D.combo) {
+    if (req.type !== 11 || !comboStart(req)) return null;
+  }
+  const z = D.combo;
+  // nuova mossa sul campo: il passo successivo
+  if (req.type === 11) {
+    if (z.k > 0 || z.started) { z.i++; z.k = 0; z.sel = []; z.started = false; }
+    // effetti innescati che non sono stati chiesti (già risolti da soli) e passi inutili (la carta da cercare è già in mano)
+    while (comboStep() && (comboStep().fa === 'catena' || (comboStep().saltaSe && q(aiCpu(), L.HAND).some(c => c && c.code === comboStep().saltaSe)))) z.i++;
+    const p = comboStep();
+    if (!p) { comboStop('finita: la CPU tiene questo campo'); D.comboKept = D.turn; return comboAnswer(req); }
+    const r = comboIdle(req, p);
+    if (!r && COMBO_DBG) console.debug('[combo] campo:', JSON.stringify(q(aiCpu(), L.MZONE).map(c => c && nameOf(c.code))), 'mano:', JSON.stringify(q(aiCpu(), L.HAND).map(c => c && nameOf(c.code))), 'GY:', JSON.stringify(q(aiCpu(), L.GRAVE).map(c => c && nameOf(c.code))));
+    if (!r && COMBO_DBG) console.debug('[combo] possibili:', JSON.stringify((req.activates || []).map(c => [nameOf(c.code), c.location, Number(c.description || 0) - c.code * 1048576])));
+    if (!r) {
+      comboStop(`interrotta: non posso più fare «${nameOf(p.carta)}» (passo ${z.i + 1})`);
+      // interrotta quasi alla fine: il campo è già quasi completo, meglio tenerlo che lasciarlo smontare all'IA libera
+      if (z.i >= z.c.passi.length * 0.6) { D.comboKept = D.turn; return comboAnswer(req); }
+      return null;
+    }
+    z.started = true;
+    return r;
+  }
+  let p = comboStep();
+  if (!p) return null;
+  // effetto innescato da scegliere nella catena (o «vuoi attivare…?»)
+  if (req.type === 16 || req.type === 12) {
+    let nx = z.c.passi[z.i + (z.started ? 1 : 0)];
+    if (nx && nx.fa === 'catena') {
+      if (req.type === 12 && req.code === nx.carta) { if (z.started) z.i++; z.k = 0; z.sel = []; z.started = true; return { type: 2, yes: true }; }
+      if (req.type === 16) {
+        const j = req.selects.findIndex(c => c.code === nx.carta);
+        if (j >= 0) { if (z.started) z.i++; z.k = 0; z.sel = []; z.started = true; return { type: 8, index: j }; }
+      }
+    }
+    // effetti non previsti dalla combo (es. Desirae quando diventa materiale): si lasciano stare, se si può
+    if (req.type === 16 && !req.forced && req.selects.every(c => c.controller === aiCpu())) return { type: 8, index: null };
+    if (req.type === 12 && D.chainBy !== D.me && req.player === aiCpu()) return { type: 2, yes: false };
+    return null;
+  }
+  if (req.type !== 26) z.fin = false;
+  const want = (p.scelte || [])[z.k];
+  if (req.type === 13) return { type: 3, yes: !p.no };
+  if (want == null || want === '*') return null;
+  if (req.type === 15 || req.type === 20) {
+    const n = Math.max(req.min, 1), idx = comboPick(req.selects, want, n);
+    if (!idx || idx.length < req.min) return null;
+    z.k++;
+    return req.type === 15 ? { type: 5, indicies: idx.slice(0, req.max) } : { type: 12, indicies: idx.slice(0, req.max) };
+  }
+  if (req.type === 26 && z.fin) {   // lista già completa: si chiude la scelta (se il motore lo chiede ancora)
+    if (req.can_finish) { z.fin = false; return { type: 7, index: null }; }
+    z.fin = false;
+  }
+  if (req.type === 26) {
+    // una carta alla volta: si prende la prossima della lista non ancora scelta, poi si chiude
+    const list = [].concat(want);
+    const left = list.slice();
+    for (const code of z.sel) { const j = left.indexOf(code); if (j >= 0) left.splice(j, 1); }
+    let j = req.select_cards.findIndex(c => left.includes(c.code) || (left.includes('scarto') && !comboNeeds().has(c.code) && !NON_SCARTARE.includes(c.code)));
+    if (j < 0 && left.includes('scarto')) j = req.select_cards.findIndex(c => !comboNeeds().has(c.code));
+    if (j >= 0) {
+      z.sel.push(req.select_cards[j].code);
+      if (z.sel.length >= list.length) { z.k++; z.sel = []; z.fin = true; }
+      return { type: 7, index: j };
+    }
+    if (req.can_finish) { z.k++; z.sel = []; return { type: 7, index: null }; }
+    return null;
   }
   return null;
 }
