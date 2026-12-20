@@ -415,6 +415,7 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .stbadge b{display:inline-block;padding:6px 22px;font:700 italic 22px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;
   clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);text-shadow:0 2px 0 rgba(0,0,0,.6)}
 .stbadge.quick b{background:linear-gradient(90deg,#0f8a6c,#2fe0a8 50%,#0f8a6c);box-shadow:0 0 30px #2fe0a8}
+.stbadge.gy b{background:linear-gradient(90deg,#3b1a7a,#9b5cff 50%,#3b1a7a);box-shadow:0 0 30px #9b5cff}
 .stbadge.counter b{background:linear-gradient(90deg,#8a0f2e,#ff2d55 50%,#8a0f2e);font-size:24px}
 .stbadge.counter{animation:stbStamp 1.3s cubic-bezier(.2,1.2,.3,1) both}
 @keyframes stb{0%{opacity:0;transform:translateX(-60%) skewX(-20deg)}18%{opacity:1;transform:none}80%{opacity:1;transform:translateX(4%)}100%{opacity:0;transform:translateX(70%) skewX(-20deg)}}

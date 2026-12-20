@@ -1052,7 +1052,9 @@ function onMsgCore(m) {
       for (const c of m.cards || []) {
         const el = UI.locEl(c);
         const loc = c.location & 0x3ff;
+        const cell = loc === L.MZONE || loc === L.SZONE || !D.state ? null : cardAt(keyOf(c.controller, loc, c.sequence));
         D.fx.push({ kind: 'target', key: loc === L.MZONE || loc === L.SZONE ? keyOf(c.controller, loc, c.sequence) : null,
+          p: c.controller, loc, seq: c.sequence, pcode: cell && cell.c ? cell.c.code || 0 : 0, ppos: cell && cell.c ? cell.c.position || 0 : 0,
           rect: el ? UI.cardRect(el) : null, mine: by === D.me, hold: D.chainBy !== null && D.chainBy !== undefined, link: D.chainMax || 0, code: c.code,
           label: D.chainBy !== null && D.chainBy !== undefined ? targetLabel(c) : '' });   // per l'anello della catena nel 3D
       }

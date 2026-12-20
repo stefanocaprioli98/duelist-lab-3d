@@ -13,7 +13,7 @@ import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
 
-const { THREE, CT, spot } = S;
+const { THREE, CT, CH, spot } = S;
 const L = M.L, T = M.T;
 const exists = c => !!c && !!(c.code || c.position);
 const keyOf = (p, loc, seq) => `${p}|${loc}|${seq}`;
@@ -311,7 +311,7 @@ async function doMove(f) {
   const toField = (tl === L.MZONE || tl === L.SZONE) && !tOver;
   if (fl === L.DECK && tl === L.HAND && side(fp) > 0) return;    // pescata: la mostra la mano
   let card = null, from;
-  if (fromField) stopMarks(m => m.key === keyOf(fp, fl, f.from.sequence));   // il bersaglio lascia il campo: via il mirino
+  if (!fOver) stopMarks(m => m.key === keyOf(fp, fl, f.from.sequence));   // il bersaglio lascia il suo posto: via il mirino
   if (fOver) {
     // materiale staccato: esce da sotto il mostro Xyz
     if (fl !== L.MZONE) return;
@@ -492,7 +492,28 @@ async function doChain(f) {
     await S.tween(0.5, k => { h.glow.material.opacity = (0.55 + 0.6 * Math.sin(k * Math.PI)) * h.dim; });
     return;
   }
-  // dalla mano, dal Cimitero, ecc. (es. Ash Blossom): la carta appare sopra il campo di chi la attiva, senza cerchio magico
+  // dal Cimitero, dalle bandite o dall'Extra Deck: il mucchio si accende (cerchio, colonna di luce) e la carta
+  // si alza dal mucchio verso chi guarda, poi ci ritorna; scritta "Effetto dal Cimitero"
+  const pileLoc = { [L.GRAVE]: 'Cimitero', [L.REMOVED]: 'bandite', [L.EXTRA]: 'Extra Deck' }[loc];
+  if (pileLoc) {
+    const base = pileTop(p, loc), x = base.x, z = base.z;
+    overlay('stbadge gy ' + (p === me ? 'mine' : 'opp'), `<b>⚡ Effetto ${loc === L.GRAVE ? 'dal Cimitero' : loc === L.REMOVED ? 'da bandita' : "dall'Extra Deck"}</b>`, 1300);
+    S.punch(x * 0.6, z * 0.8, 0.78, 0.9);
+    S.magicCircle(x, z, tint, 2.4); S.skyPillar(x, z, tint); S.ring(x, z, tint, 2.2); S.flash(0.25);
+    const card = S.makeCard(faceTex(f.code));
+    card.position.copy(base); card.rotation.set(0, side(p) < 0 ? Math.PI : 0, 0);
+    S.get().scene.add(card);
+    const q0 = card.quaternion.clone(), q1 = S.camFacing(), b0 = base.clone();
+    const top = new THREE.Vector3(x * 0.6, 1.25, z * 0.68);
+    await S.tween(0.45, k => { const e = S.easeOut(k); card.position.lerpVectors(b0, top, e); card.quaternion.copy(q0).slerp(q1, e); card.scale.setScalar(1 + 0.45 * e); });
+    S.flare(top.clone().setZ(top.z - 0.35), S.mixWhite(tint, 0.3), 3, 0.8, f.n || 0);   // dietro la carta: non copre l illustrazione
+    S.burst(top.x, top.y, top.z, 70, tint, 1.8, 1);
+    await S.wait(0.75);
+    await S.tween(0.35, k => { const e = S.easeIO(k); card.position.lerpVectors(top, b0, e); card.quaternion.copy(q1).slerp(q0, e); card.scale.setScalar(1.45 - 0.45 * e); S.setOpacity(card, 1 - k * 0.6); });
+    S.disposeCard(card);
+    return;
+  }
+  // dalla mano (es. Ash Blossom): la carta appare sopra il campo di chi la attiva, senza cerchio magico
   // (il cerchio resta solo per le Magie/Trappole sul terreno)
   const card = S.makeCard(faceTex(f.code));
   card.position.set(0, 1.3, s * 1.1);
@@ -529,11 +550,11 @@ let marks = [];
 function stopMarks(test) { marks = marks.filter(m => { if (!test(m)) return true; m.h.stop(); return false; }); }
 async function doTarget(f) {
   if (f.link && f.label) addTarget(f.link, f.label);
-  if (!f.key) return S.wait(0.1);
-  const tint = f.mine ? [0.45, 0.8, 1] : [1, 0.3, 0.38];
+  const link = f.hold ? chainShown.find(l => l.n === f.link) : null;
+  const tint = (link ? link.mine : f.mine) ? [0.45, 0.8, 1] : [1, 0.3, 0.38];   // colore di chi prende di mira
+  if (!f.key) return floatTarget(f, link, tint);
   const t = whereIs(f.key, f.mine);
   const at = t.kind === 'holo' ? t.at.clone().setY(t.at.y + 0.95) : t.at.clone().setY(0.62);
-  const link = f.hold ? chainShown.find(l => l.n === f.link) : null;
   let from = null;
   if (link && link.key && link.key !== f.key) {
     const b = whereIs(link.key, link.mine);
@@ -546,6 +567,33 @@ async function doTarget(f) {
   const [x, z] = posOf(f.key);
   S.reticle(x, z, tint);
   if (t.o && t.o.holo) t.o.holo.mat.uniforms.uFlick.value = 0.6;
+  return S.wait(0.6);
+}
+/* bersaglio fuori dal campo (Cimitero, bandite, Extra Deck, mano): la carta si alza sopra il suo mucchio,
+   girata verso chi guarda, con freccia "BERSAGLIO" e raggio; resta finché l'anello non si risolve */
+async function floatTarget(f, link, tint) {
+  const loc = f.loc, p = f.p;
+  if (p === undefined || ![L.GRAVE, L.REMOVED, L.EXTRA, L.HAND, L.DECK].includes(loc)) return S.wait(0.1);
+  const secret = ((loc === L.HAND || loc === L.DECK || loc === L.EXTRA) && p !== me && !peekSide(p)) || (loc === L.REMOVED && (f.ppos & 0xA) && p !== me) || !f.pcode;
+  let base, up;
+  if (loc === L.HAND) { base = new THREE.Vector3(0, 0.05, side(p) * 2.9); up = 1.15; }
+  else { base = pileTop(p, loc); up = 1.05; }
+  const pos = new THREE.Vector3(base.x * 0.55, up, base.z * 0.62);   // verso il centro: non finisce sotto i Life Points
+  const card = S.makeCard(secret ? null : faceTex(f.pcode));
+  card.position.copy(base); card.quaternion.copy(S.camFacing()); card.scale.setScalar(0.6); S.setOpacity(card, 0);
+  if (secret) card.rotateY(Math.PI);
+  S.get().scene.add(card);
+  const b0 = base.clone();
+  await S.tween(0.35, k => { const e = S.easeOut(k); card.position.lerpVectors(b0, pos, e); card.scale.setScalar(0.6 + 0.75 * e); S.setOpacity(card, Math.min(1, k * 2)); });
+  let from = null;
+  if (link && link.key) { const b = whereIs(link.key, link.mine); from = b.kind === 'card' ? b.at.clone().setY(0.2) : b.at.clone(); }
+  const at = pos.clone().setY(pos.y + CH * 1.35 / 2 + 0.42);
+  const k = keyOf(p, loc, f.seq);
+  stopMarks(m => m.key === k);
+  const mk = S.targetMark(at, from, tint), h = { stop() { mk.stop(); S.tween(0.3, q => S.setOpacity(card, 1 - q)).then(() => S.disposeCard(card)); } };
+  marks.push({ key: k, n: f.hold ? f.link : -1, h });
+  if (!f.hold) setTimeout(() => stopMarks(m => m.h === h), 1800);
+  S.burst(pos.x, pos.y, pos.z, 30, tint, 1.2, 0.6);
   return S.wait(0.6);
 }
 /* testo breve dell'effetto attivato (per l'anello della catena) */
