@@ -520,6 +520,10 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
    ============================================================ */
 #menu.home{display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--h-bg);place-items:stretch;align-items:stretch}
 .home-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+/* sfondo 3D (home3d.js): sostituisce aurore, griglia, particelle 2D e disegni del tema */
+#home3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.home-bg.on3d .aur,.home-bg.on3d .grid3d,.home-bg.on3d #homefx{display:none}
+.home-bg.on3d::before,.home-bg.on3d::after{display:none!important}
 .home-bg .aur{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.42;mix-blend-mode:screen;will-change:transform;animation:aur 18s ease-in-out infinite alternate}
 .aur.a1{left:-30vmax;top:-30vmax;background:radial-gradient(circle,var(--h-a1) 0,transparent 62%)}
 .aur.a2{right:-35vmax;top:5vh;background:radial-gradient(circle,var(--h-a2) 0,transparent 60%);animation-duration:23s;animation-delay:-6s}

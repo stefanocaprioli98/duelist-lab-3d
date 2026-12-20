@@ -1,0 +1,209 @@
+/* ============================================================
+   Duelist Lab 3D · SFONDO 3D DELLA HOME
+   - scena scura in WebGL dietro al menu: nucleo olografico (anelli che ruotano su assi diversi + cristallo a fil di ferro),
+     carte coperte che orbitano intorno, pavimento a griglia che scorre verso di te, particelle che salgono;
+   - colori presi dal tema (--acc, --h-a1, --h-a2, --h-a3, --h-bg, --h-fx): cambiando tema cambia anche la scena;
+   - la visuale segue un poco il mouse / il dito (parallasse);
+   - si ferma quando la home non si vede o l'app è in secondo piano; grafica «Bassa» = niente 3D (resta lo sfondo 2D);
+     con «riduci movimento» la scena resta ferma (un solo fotogramma).
+   initHome3d(menu) → true se la scena 3D è partita
+   ============================================================ */
+import { paintBack } from './dorso.js';
+const THREE = window.THREE;
+
+let R = null;   // { renderer, scene, cam, mats…, recolor() }
+
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const col = (v, def) => { try { return new THREE.Color(v || def); } catch { return new THREE.Color(def); } };
+const fxColors = () => (cssVar('--h-fx') || '').split(',').map(t => t.trim().split(/\s+/).map(Number))
+  .filter(c => c.length === 3 && c.every(n => n >= 0)).map(([r, g, b]) => new THREE.Color(r / 255, g / 255, b / 255));
+
+/* bagliore rotondo (per nucleo e particelle) */
+function glowTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); return t;
+}
+/* griglia del pavimento: linee bianche (il colore lo dà il materiale), più luminose ogni 4 */
+function gridTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2;
+  for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 4;
+  g.strokeRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); t.anisotropy = 4;
+  return t;
+}
+function backTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 372;
+  paintBack(c.getContext('2d'), 256, 372);
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function initHome3d(menu, quality) {
+  if (!THREE || R) return !!R;
+  if (quality === 'bassa') return false;
+  const host = menu.querySelector('.home-bg');
+  if (!host) return false;
+  const cv = document.createElement('canvas');
+  cv.id = 'home3d';
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: devicePixelRatio < 2, alpha: false, powerPreference: 'low-power' }); }
+  catch { return false; }
+  host.prepend(cv);
+  host.classList.add('on3d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+  const look = new THREE.Vector3(0, 1.3, 0);
+
+  // pavimento a griglia che scorre (con nebbia: sparisce all'orizzonte)
+  const grid = gridTex();
+  const floorMat = new THREE.MeshBasicMaterial({ map: grid, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6;
+  scene.add(floor);
+  // cerchio luminoso sotto il nucleo
+  const glow = glowTex();
+  const padMat = new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), padMat);
+  pad.rotation.x = -Math.PI / 2; pad.position.y = -1.58;
+  scene.add(pad);
+
+  // nucleo: anelli su assi diversi + cristallo + bagliore
+  const core = new THREE.Group(); core.position.set(0, 1.4, 0); scene.add(core);
+  const ringMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const rings = [[2.6, 0.025], [2.15, 0.02], [1.7, 0.03]].map(([r, t], i) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 160), ringMats[i]);
+    m.rotation.set(Math.PI / 2 + (i - 1) * 0.5, i * 0.7, 0); core.add(m); return m;
+  });
+  // anello tratteggiato esterno (rune)
+  const dashMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const dash = new THREE.Group();
+  for (let i = 0; i < 48; i++) {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.05), dashMat);
+    const a = i / 48 * Math.PI * 2; s.position.set(Math.cos(a) * 3.2, 0, Math.sin(a) * 3.2); s.rotation.set(-Math.PI / 2, 0, -a);
+    dash.add(s);
+  }
+  core.add(dash);
+  const crystalMat = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), crystalMat);
+  crystal.scale.y = 1.5; core.add(crystal);
+  const innerMat = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+  const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), innerMat); core.add(inner);
+  const haloMat = new THREE.SpriteMaterial({ map: glow, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+  const halo = new THREE.Sprite(haloMat); halo.scale.set(4.2, 4.2, 1); core.add(halo);
+
+  // carte coperte in orbita (ellisse inclinata) che girano su sé stesse
+  const back = backTex();
+  const cardGeo = new THREE.BoxGeometry(0.86, 1.25, 0.02);
+  const edgeMat = new THREE.MeshBasicMaterial({ color: 0x1a1208 });
+  const faceMat = new THREE.MeshBasicMaterial({ map: back });
+  const rimMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+  const orbit = new THREE.Group(); orbit.position.y = 1.4; orbit.rotation.x = 0.28; orbit.rotation.z = -0.12; scene.add(orbit);
+  const N = 10, cards = [];
+  for (let i = 0; i < N; i++) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(cardGeo, [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat]);
+    const rim = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.42), rimMat); rim.position.z = -0.02;
+    const rim2 = rim.clone(); rim2.position.z = 0.02; rim2.rotation.y = Math.PI;
+    g.add(rim, m, rim2);
+    g.userData = { a: i / N * Math.PI * 2, spin: (i % 2 ? 1 : -1) * (0.4 + (i % 3) * 0.15), bob: i * 1.7 };
+    orbit.add(g); cards.push(g);
+  }
+
+  // particelle che salgono
+  const PN = innerWidth < 700 ? 160 : 320;
+  const pos = new Float32Array(PN * 3), pcol = new Float32Array(PN * 3), spd = new Float32Array(PN);
+  for (let i = 0; i < PN; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 26; pos[i * 3 + 1] = Math.random() * 10 - 1.6; pos[i * 3 + 2] = (Math.random() - 0.5) * 20 - 3;
+    spd[i] = 0.15 + Math.random() * 0.45;
+  }
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  pgeo.setAttribute('color', new THREE.BufferAttribute(pcol, 3));
+  const pmat = new THREE.PointsMaterial({ size: 0.13, map: glow, vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+  scene.add(new THREE.Points(pgeo, pmat));
+
+  // colori dal tema
+  function recolor() {
+    const bg = col(cssVar('--h-bg') || cssVar('--bg'), '#060812');
+    const acc = col(cssVar('--acc'), '#7cc4ff'), a1 = col(cssVar('--h-a1'), '#3b7dff'), a2 = col(cssVar('--h-a2'), '#a87cff'), a3 = col(cssVar('--h-a3'), '#ff5ad1');
+    renderer.setClearColor(bg, 1);
+    scene.fog = new THREE.Fog(bg, 9, 34);
+    floorMat.color.copy(a1).lerp(acc, 0.3); padMat.color.copy(acc);
+    ringMats[0].color.copy(acc); ringMats[1].color.copy(a2).lerp(new THREE.Color(1, 1, 1), 0.15); ringMats[2].color.copy(a3);
+    dashMat.color.copy(acc); crystalMat.color.copy(acc).lerp(new THREE.Color(1, 1, 1), 0.35); innerMat.color.copy(a3);
+    haloMat.color.copy(acc).lerp(a1, 0.4); rimMat.color.copy(acc);
+    const fx = fxColors(), list = fx.length ? fx : [acc, a1, a2, a3];
+    for (let i = 0; i < PN; i++) { const c = list[i % list.length]; pcol[i * 3] = c.r; pcol[i * 3 + 1] = c.g; pcol[i * 3 + 2] = c.b; }
+    pgeo.attributes.color.needsUpdate = true;
+    if (still) draw(0);
+  }
+
+  // dimensioni: telefono in verticale = camera più lontana (si vede tutto il nucleo)
+  function size() {
+    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.5 : 1.25));
+    renderer.setSize(w, h, false);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+    R.dist = w / h < 0.8 ? 15 : 11;
+    if (still) draw(0);
+  }
+  // parallasse col mouse / dito
+  const aim = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
+  addEventListener('pointermove', e => { aim.x = e.clientX / innerWidth - 0.5; aim.y = e.clientY / innerHeight - 0.5; }, { passive: true });
+
+  function draw(t) {
+    const s = t / 1000;
+    cur.x += (aim.x - cur.x) * 0.04; cur.y += (aim.y - cur.y) * 0.04;
+    const d = R.dist, ang = Math.sin(s * 0.07) * 0.25 + cur.x * 0.5;
+    cam.position.set(Math.sin(ang) * d, 2.4 - cur.y * 1.2 + Math.sin(s * 0.13) * 0.2, Math.cos(ang) * d);
+    cam.lookAt(look);
+    rings[0].rotation.z = s * 0.35; rings[0].rotation.x = Math.PI / 2 + Math.sin(s * 0.3) * 0.35;
+    rings[1].rotation.y = s * -0.5; rings[1].rotation.x = Math.PI / 2 - 0.5 + Math.sin(s * 0.4) * 0.2;
+    rings[2].rotation.z = s * -0.7; rings[2].rotation.y = 0.7 + s * 0.25;
+    dash.rotation.y = s * 0.12;
+    crystal.rotation.y = s * 0.6; crystal.position.y = Math.sin(s * 1.1) * 0.12;
+    inner.rotation.x = s * 0.9; inner.rotation.y = s * -0.7;
+    haloMat.opacity = 0.55 + Math.sin(s * 1.6) * 0.15;
+    padMat.opacity = 0.45 + Math.sin(s * 1.6) * 0.1;
+    for (const g of cards) {
+      const u = g.userData, a = u.a + s * 0.16;
+      g.position.set(Math.cos(a) * 5.2, Math.sin(s * 0.9 + u.bob) * 0.25, Math.sin(a) * 5.2);
+      g.rotation.y = s * u.spin + u.bob; g.rotation.x = Math.sin(s * 0.5 + u.bob) * 0.2;
+    }
+    grid.offset.y = (s * 0.12) % 1;   // il pavimento scorre verso di te
+    for (let i = 0; i < PN; i++) {
+      let y = pos[i * 3 + 1] + spd[i] * 0.016;
+      if (y > 8.5) y = -1.6;
+      pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(s + i) * 0.002;
+    }
+    pgeo.attributes.position.needsUpdate = true;
+    renderer.render(scene, cam);
+  }
+
+  R = { renderer, recolor, dist: 11 };
+  new ResizeObserver(size).observe(host); size();
+  recolor();
+  if (still) { draw(0); return true; }
+  // animazione: solo se la home si vede e l'app è davanti
+  let last = 0;
+  const loop = t => {
+    requestAnimationFrame(loop);
+    if (document.hidden || menu.hidden || menu.offsetParent === null) return;
+    if (t - last < 15) return;   // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz
+    last = t;
+    draw(t);
+  };
+  requestAnimationFrame(loop);
+  return true;
+}
+/* cambio tema: nuovi colori alla scena */
+export function home3dTheme() { if (R) R.recolor(); }

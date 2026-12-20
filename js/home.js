@@ -37,7 +37,7 @@ export function initHome() {
   fitHome(); addEventListener('resize', fitHome);
   const menu = document.getElementById('menu');
   const cv = document.getElementById('homefx');
-  if (cv && !reduce) sparks(menu, cv);
+  if (cv && !reduce && !menu.querySelector('.home-bg.on3d')) sparks(menu, cv);   // con lo sfondo 3D le particelle le fa la scena
   tilt(menu);
 }
 
