@@ -199,6 +199,13 @@ export function play(name, opts = {}) {
     case 'phase': tone('sine', 1046, 1046, t, 0.18, 0.06, bus); tone('sine', 1568, 1568, t + 0.05, 0.15, 0.04, bus); break;
     case 'win': [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, t + i * 0.12, i === 6 ? 1.2 : 0.3, 0.13, bus)); break;
     case 'lose': [392, 349, 311, 262].forEach((f, i) => tone('triangle', f, f * 0.98, t + i * 0.28, i === 3 ? 1.3 : 0.4, 0.12, bus)); break;
+    case 'diceRoll':  // dadi scossi in mano: tanti piccoli clic di plastica
+      for (let i = 0; i < 9; i++) { const k = t + i * 0.045 + Math.random() * 0.02; hiss('bandpass', 2500 + Math.random() * 2500, 2000, k, 0.035, 0.22, 4); }
+      break;
+    case 'diceHit':   // il dado batte sul tavolo
+      tone('sine', 260, 90, t, 0.12, 0.25 + big * 0.3); hiss('bandpass', 1800, 900, t, 0.08, 0.3 * (0.4 + big), 2.5);
+      for (let i = 1; i < 3; i++) hiss('bandpass', 3000, 2000, t + i * 0.05, 0.03, 0.1 * big, 4);
+      break;
   }
 }
 /* dagli eventi del duello (vista.js) al suono giusto */

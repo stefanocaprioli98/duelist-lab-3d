@@ -17,6 +17,7 @@ import { initHome, themeFx } from './home.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
+import { rollDice } from './dado.js';
 A.initUI();
 
 const $ = id => document.getElementById(id);
@@ -189,6 +190,7 @@ $('offline').addEventListener('click', () => prepareOffline());
 let lastCfg = null;
 /* «Chi inizia?» dopo aver premuto DUELLA (in Sperimentale e Test mani: dopo aver preparato le carte).
    Risponde 'me' | 'opp' | 'random', oppure null se chiudi la finestra (si torna indietro). Il tasto acceso è l'ultima scelta */
+let firstNow = 'me';   // chi inizia questo duello (con 🎲 è l'esito dei dadi)
 function askFirst() {
   return new Promise(res => {
     let done = false;
@@ -197,7 +199,12 @@ function askFirst() {
     const s = UIx.openSheet(`<h2 class="q">Chi inizia?</h2>
       <div class="firstpick">${opts.map(([v, l, d]) => `<button class="btn${choices.first === v ? ' primary' : ''}" data-f="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`, { onClose: () => end(null) });
     const x = s.querySelector('.sheet-x'); if (x) { x.textContent = '✕'; x.setAttribute('aria-label', 'Chiudi'); }
-    s.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { choices.first = b.dataset.f; setOpt('first', choices.first); end(choices.first); UIx.closeSheet(); }; });
+    s.querySelectorAll('[data-f]').forEach(b => { b.onclick = async () => {
+      choices.first = b.dataset.f; setOpt('first', choices.first);
+      if (choices.first !== 'random') { firstNow = choices.first; end(choices.first); UIx.closeSheet(); return; }
+      done = true; UIx.closeSheet();           // 🎲: si lanciano i dadi, poi si parte con chi ha vinto
+      firstNow = await rollDice(); res(firstNow);
+    }; });
   });
 }
 async function play() {
@@ -278,10 +285,14 @@ function start(cfg) {
   layout();
   M.endDuel();
   V.clearAll();
-  M.startDuel(cfg, { first: choices.first });   // il primo render() prepara il tavolo
+  M.startDuel(cfg, { first: firstNow });   // il primo render() prepara il tavolo
   A.duelStart();
 }
-function again() { if (lastCfg) start(lastCfg); }
+async function again() {
+  if (!lastCfg) return;
+  if (choices.first === 'random') firstNow = await rollDice();   // «Rigioca» con 🎲: nuovo lancio
+  start(lastCfg);
+}
 function toMenu() {
   if (VR.recording()) VR.stop();                    // uscendo la registrazione si butta
   $('histp').hidden = true; clearInterval(histTimer);
