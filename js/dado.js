@@ -1,7 +1,8 @@
 /* ============================================================
    🎲 Roll The Dice: chi inizia lo decide un lancio di dadi in 3D
    - Due dadi (Tu e CPU) volano sul tavolo, rimbalzano rotolando e si fermano sulla faccia uscita
-   - Vince il numero più alto; in caso di pareggio si rilancia
+   - Vince il numero più alto; in caso di pareggio si rilancia (il pareggio resta scritto sotto)
+   - Numeri casuali veri (crypto.getRandomValues), dado girato quasi di fronte: si legge solo la faccia uscita
    - Dadi a cubo veri in CSS 3D (6 facce con i puntini), colori del tema
    - Suono del lancio e dell'atterraggio; più veloce con «Animazioni veloci»; con «riduci movimento» niente volo
    - Un tocco sulla schermata salta l'attesa finale
@@ -21,7 +22,9 @@ const dieHTML = () => `<div class="dc-tilt"><div class="dc-die">${[1, 2, 3, 4, 5
 const fast = () => { try { return JSON.parse(localStorage.getItem('dl3d-settings') || '{}').anim === 'fast'; } catch { return false; } };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const d6 = () => 1 + Math.floor(Math.random() * 6);
+// dado vero: numero casuale crittografico (uniforme, senza preferenze); Math.random solo se crypto non c'è
+const d6 = () => { if (globalThis.crypto && crypto.getRandomValues) { const u = new Uint8Array(1); do crypto.getRandomValues(u); while (u[0] >= 252); return 1 + u[0] % 6; }
+  return 1 + Math.floor(Math.random() * 6); };
 
 /* un dado lanciato: vola da un lato, rimbalza due volte rotolando, si ferma sulla faccia n */
 function throwDie(box, n, fromLeft, T) {
@@ -54,13 +57,14 @@ export async function rollDice() {
     <div class="dc-table">
       <div class="dc-col me"><div class="dc-stage"><div class="dc-shadow"></div>${dieHTML()}</div><b>Tu</b><span class="dc-n"></span></div>
       <div class="dc-col opp"><div class="dc-stage"><div class="dc-shadow"></div>${dieHTML()}</div><b>CPU</b><span class="dc-n"></span></div>
-    </div><p class="dc-res" aria-live="polite">&nbsp;</p></div>`;
+    </div><p class="dc-res" aria-live="polite">&nbsp;</p><p class="dc-log"></p></div>`;
   document.body.appendChild(ov);
   let skip = null;
   ov.addEventListener('pointerdown', () => skip && skip());
   const res = ov.querySelector('.dc-res'), cols = ov.querySelectorAll('.dc-col');
   const T = still() ? 1 : fast() ? 900 : 1500;
   let me, opp;
+  const hist = [], log = ov.querySelector('.dc-log');
   for (let round = 0; ; round++) {
     me = d6(); opp = d6();
     cols.forEach(c => { c.classList.remove('win', 'lose'); c.querySelector('.dc-n').textContent = ''; });
@@ -68,13 +72,15 @@ export async function rollDice() {
     await Promise.all([throwDie(cols[0], me, true, T), sleep(still() ? 0 : 90).then(() => throwDie(cols[1], opp, false, T))]);
     cols[0].querySelector('.dc-n').textContent = me; cols[1].querySelector('.dc-n').textContent = opp;
     if (me !== opp) break;
-    res.textContent = `Pareggio (${me})! Si rilancia…`;
-    await sleep(fast() ? 600 : 1000);
+    hist.push(`${me}–${opp}`);
+    res.textContent = `Pareggio ${me} a ${opp}! Si rilancia…`;
+    await sleep(fast() ? 1500 : 2200);
     res.innerHTML = '&nbsp;';
+    log.textContent = `Pareggi: ${hist.join(' · ')} — ${round + 2}° lancio`;
   }
   const first = me > opp ? 'me' : 'opp';
   cols[first === 'me' ? 0 : 1].classList.add('win'); cols[first === 'me' ? 1 : 0].classList.add('lose');
-  res.textContent = first === 'me' ? 'Inizi tu!' : 'Inizia la CPU!';
+  res.textContent = `${me} contro ${opp}: ` + (first === 'me' ? 'inizi tu!' : 'inizia la CPU!');
   res.classList.add('show');
   A.play(first === 'me' ? 'heal' : 'phase');
   // risultato fermo ~3 secondi per capire chi ha vinto (un tocco lo salta)
