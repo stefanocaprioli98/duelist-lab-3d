@@ -287,8 +287,18 @@ function start(cfg) {
   M.endDuel();
   V.clearAll();
   M.startDuel(cfg, { first: firstNow });   // il primo render() prepara il tavolo
+  $('undo').hidden = !cfg.sandbox;           // ↶ Annulla: solo nella Modalità Sperimentale
   A.duelStart();
 }
+/* ↶ ANNULLA (Sperimentale): torna a prima dell'ultima mossa; si può premere quante volte si vuole */
+$('undo').addEventListener('click', () => {
+  if (!M.canUndo()) { UIx.toast('Niente da annullare: sei all\'inizio del duello'); return; }
+  UIx.dismissSheet();
+  $('end').hidden = true;
+  V.clearAll();
+  M.undo();
+  UIx.toast('↶ Mossa annullata');
+});
 async function again() {
   if (!lastCfg) return;
   if (choices.first === 'random') firstNow = await rollDice();   // «Rigioca» con 🎲: nuovo lancio
@@ -390,6 +400,7 @@ async function watchReplay(r) {
     M.endDuel();
     V.clearAll();
     watching(true);
+    $('undo').hidden = true;
     A.duelStart();
     M.startDuel(cfg, { replay: r });
     replayBar();

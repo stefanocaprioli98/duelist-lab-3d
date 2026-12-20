@@ -2790,6 +2790,28 @@ export function seekReplay(n) {
   return D;
 }
 
+/* ANNULLA (Modalità Sperimentale): si torna all'ultima volta che toccava a te scegliere una mossa sul tavolo,
+   prima di quella che hai fatto (Evocazione, effetto, attacco… con tutte le sue scelte e le risposte della CPU).
+   Il motore è deterministico: si ricrea il duello con lo stesso seme e si rigiocano in silenzio le risposte registrate
+   fino a quel punto, quindi lo stato è esattamente quello di allora (niente da sistemare a mano).
+   Si può premere più volte: ogni volta si torna indietro di una mossa. Ritorna false se non c'è niente da annullare. */
+export const canUndo = () => !!(D && D.cfg.sandbox && !D.watch && !D.sim && D.checkpoints.some(n => n < D.history.length));
+export function undo() {
+  if (!canUndo()) return false;
+  const old = D, target = old.checkpoints.filter(n => n < old.history.length).pop();
+  const prefix = old.history.slice(0, target), cps = old.checkpoints.filter(n => n < target);
+  try { E.core.destroyDuel(old.h); } catch {}
+  D = null;
+  createDuel(old.cfg, null, old.setup);
+  D.checkpoints = cps;
+  D.replay = prefix.length ? prefix : null;
+  D.paused = false;
+  D.undone = (old.undone || 0) + 1;
+  D.state = readState();
+  step();
+  return true;
+}
+
 /* chiude il duello (una partita interrotta finisce lo stesso nei replay) */
 export function endDuel() {
   if (D && !D.over) saveReplay();
