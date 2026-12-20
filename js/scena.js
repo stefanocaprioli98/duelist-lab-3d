@@ -182,6 +182,11 @@ function makeTextures() {
     g.shadowColor = '#fff'; g.shadowBlur = 22; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 8;
     rr(g, 26, 26, w - 52, h - 52, 14); g.stroke(); g.stroke();
   });
+  /* contorno netto delle carte sul campo che puoi usare: una linea precisa attorno alla carta (niente alone sfocato) */
+  T.outline = canvasTex(256, 360, (g, w, h) => {
+    g.strokeStyle = '#fff'; g.lineWidth = 9; g.shadowColor = '#fff'; g.shadowBlur = 3;
+    rr(g, 12, 12, w - 24, h - 24, 16); g.stroke();
+  });
   /* mirino: carta presa come bersaglio */
   T.reticle = canvasTex(256, 256, (g, S) => {
     const c = S / 2;
@@ -1031,6 +1036,20 @@ export function addFrame(card, tint) {
 }
 /* bagliore sotto la carta: si può usare (giallo effetto, azzurro evocazione, rosso attacco) o è scelta */
 const glowGeo = new THREE.PlaneGeometry(CW * 1.7, CH * 1.5);
+/* contorno netto: 'eff' = effetto attivabile (oro, pulsa piano, con una seconda linea esterna sottile); 'act' = può evocare/attaccare (linea piena);
+   'soft' = la carta ha altre azioni ma non un effetto da attivare (linea sottile e tenue) */
+const edgeGeo = new THREE.PlaneGeometry(CW * 1.16, CH * 1.13), edgeGeo2 = new THREE.PlaneGeometry(CW * 1.32, CH * 1.27);
+export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
+  const g = new THREE.Group();
+  const a = new THREE.Mesh(edgeGeo, fxMat(tint, { map: T.outline, opacity: kind === 'soft' ? 0.35 : 0.95 }));
+  a.rotation.x = -Math.PI / 2; g.add(a);
+  if (kind === 'eff') { const b = new THREE.Mesh(edgeGeo2, fxMat(tint, { map: T.outline, opacity: 0.3 })); b.rotation.x = -Math.PI / 2; b.position.y = -0.001; g.add(b); g.userData.pulse = b; }
+  g.rotation.y = rot; g.position.set(x, 0.014, z);
+  scene.add(g);
+  g.material = { dispose() { g.children.forEach(m => m.material.dispose()); } };   // come un Mesh per chi lo toglie
+  g.geometry = { dispose() {} };
+  return g;
+}
 export function makeGlow(x, z, tint, rot = 0) {
   const m = new THREE.Mesh(glowGeo, fxMat(tint, { map: T.frame, opacity: 0.8 }));
   m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, 0.012, z);

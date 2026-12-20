@@ -12,11 +12,11 @@ import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
 
 const T = M.T;
-let avail = new Set(), siteArt = new Set(), siteCard = new Set(), artExt = 'webp';
+let avail = new Set(), siteArt = new Set(), siteCard = new Set(), siteField = new Set(), artExt = 'webp';
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); artExt = (j.fmt && j.fmt.art) || (j.art ? 'jpg' : 'webp'); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); siteField = new Set(j.field || []); artExt = (j.fmt && j.fmt.art) || (j.art ? 'jpg' : 'webp'); })
 ]);
 // se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
 const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.${artExt}`, import.meta.url).href
@@ -186,6 +186,19 @@ export function faceTex(code) {
   else if (cu) loader.load(cu, x => { t.dispose(); t.image = x.image; t.needsUpdate = true; x.dispose(); }, undefined, framed);   // se la carta intera non arriva: cornice disegnata
   else framed();
   faces.set(code, t);
+  return t;
+}
+/* Magia Terreno proiettata sul tavolo: illustrazione a piena risoluzione (img/field/), se l'automazione l'ha preparata;
+   altrimenti quella normale. Texture a parte, così l'ologramma della carta non usa memoria in più */
+const fields = new Map();
+export function fieldTex(code) {
+  code = +code;
+  const id = realId(code);
+  if (!siteField.has(id)) return artTex(code);
+  if (fields.has(code)) return fields.get(code);
+  const t = drawArt(code);
+  withImage(t, new URL(`../img/field/${id}.webp`, import.meta.url).href);
+  fields.set(code, t);
   return t;
 }
 export function artTex(code) {

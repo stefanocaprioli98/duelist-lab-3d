@@ -55,6 +55,7 @@ S.init($('stage'), $('c'));
 document.documentElement.style.setProperty('--back', `url(${S.backURL()})`);   // carte coperte nelle finestre
 // il ventaglio della mano può coprire un po' il bordo del tavolo: conta solo per tre quarti
 const layout = () => {
+  V.wideLayout();
   S.setPad($('top').offsetHeight, $('bottom').offsetHeight - $('hand').offsetHeight * 0.25);
   document.documentElement.style.setProperty('--bh', $('bottom').offsetHeight + 'px');   // i tuoi LP stanno appena sopra la barra in basso
 };

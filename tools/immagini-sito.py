@@ -19,7 +19,12 @@ from PIL import Image
 API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
 # tipo → (indirizzo, larghezza, formato, qualità)
 SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 384, 'webp', 65),
-       'card': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 360, 'webp', 70)}
+       'card': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 360, 'webp', 70),
+       # Magie Terreno: illustrazione a piena risoluzione (proiettata su tutto il tavolo, a 384 px era sfocata). Larghezza 0 = com'è
+       'field': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 0, 'webp', 88)}
+FIELD = set()      # id delle Magie Terreno (solo queste hanno anche 'field')
+def kinds(cid):
+    return [k for k in SRC if k != 'field' or cid in FIELD]
 RATE = 12          # richieste al secondo al massimo (YGOPRODeck ne permette 20)
 UA = {'User-Agent': 'duelist-lab-3d-immagini'}
 
@@ -52,6 +57,8 @@ def all_ids():
     for c in data:
         for im in c.get('card_images', []):   # comprende gli artwork alternativi
             ids.append(int(im['id']))
+            if c.get('race') == 'Field' and 'Spell' in c.get('type', ''):
+                FIELD.add(int(im['id']))
     return sorted(set(ids))
 
 def save(cid, kind, out):
@@ -64,7 +71,8 @@ def save(cid, kind, out):
         return False
     try:
         im = Image.open(io.BytesIO(raw)).convert('RGB')
-        im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        if w and im.width > w:
+            im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
         tmp = path + '.tmp'
         if ext == 'webp': im.save(tmp, 'WEBP', quality=q, method=6)
         else: im.save(tmp, 'JPEG', quality=q, optimize=True, progressive=True)
@@ -90,7 +98,7 @@ def main():
         sys.exit('Elenco delle carte non disponibile')
     have = {k: {int(f.split('.')[0]) for f in os.listdir(os.path.join(out, k)) if f.endswith('.' + SRC[k][2])} for k in SRC}
     before = sum(len(v) for v in have.values())
-    todo = [i for i in ids if any(i not in have[k] for k in SRC)]
+    todo = [i for i in ids if any(i not in have[k] for k in kinds(i))]
     if lim is not None:
         todo = todo[:lim]
     print(f'{len(ids)} immagini nell\'elenco, già presenti: ' + ', '.join(f'{k} {len(have[k])}' for k in SRC) + f'; carte con qualcosa da scaricare {len(todo)}')
@@ -98,7 +106,7 @@ def main():
     def job(cid):
         if stop_at and time.monotonic() > stop_at:
             return
-        for k in SRC:
+        for k in kinds(cid):
             if save(cid, k, out):
                 have[k].add(cid)
         done[0] += 1

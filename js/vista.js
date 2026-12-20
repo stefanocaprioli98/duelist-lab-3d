@@ -9,7 +9,7 @@
    ============================================================ */
 import * as S from './scena.js';
 import * as M from '../core/motore.js';
-import { faceTex, artTex, tintOf, artUrlOf } from './carte.js';
+import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
 
@@ -270,7 +270,7 @@ function reconcile(st) {
   // (una per giocatore: con le regole attuali possono esserci la tua e quella dell'avversario insieme)
   for (const p of [0, 1]) {
     const c = (st[p].s || [])[5], fc = exists(c) && c.code && !(c.position & 0xA) ? c.code : 0, s = side(p);
-    if (fc !== fieldCode[s]) { fieldCode[s] = fc; S.setFieldProjection(fc ? artTex(fc) : null, fc ? tintOf(fc) : null, s, D.cfg.rules === 'edison'); }
+    if (fc !== fieldCode[s]) { fieldCode[s] = fc; S.setFieldProjection(fc ? fieldTex(fc) : null, fc ? tintOf(fc) : null, s, D.cfg.rules === 'edison'); }
   }
   hand(st);
   lockUI();
@@ -1117,19 +1117,23 @@ export function layoutHand() {
 
 /* ---------- carte che si possono usare, bersagli, zone ---------- */
 function clearGlows() { glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
+// il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
+S.everyFrame(now => { for (const g of glows) if (g.userData.pulse) g.userData.pulse.material.opacity = 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(now * 3.2)); });
 const GLOW = { 'g-eff': [1, 0.85, 0.3], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
 export function interactive() {
   clearGlows();
   D = M.getDuel();
   if (!D || D.over) { handGlow(new Map()); return; }
   const acts = M.actionMap();
-  const glowAt = (key, tint) => {
+  const glowAt = (key, tint, kind) => {
     const [p, loc, seq] = parseKey(key);
     if (loc !== L.MZONE && loc !== L.SZONE) return;
-    const [x, z] = spot(side(p), loc, seq), o = shown.get(key);
-    glows.push(S.makeGlow(x, z, tint, o && loc === L.MZONE && (o.pos & 0xC) ? Math.PI / 2 : 0));
+    const [x, z] = spot(side(p), loc, seq), o = shown.get(key), rot = o && loc === L.MZONE && (o.pos & 0xC) ? Math.PI / 2 : 0;
+    glows.push(kind ? S.makeEdge(x, z, tint, rot, kind) : S.makeGlow(x, z, tint, rot));
   };
-  for (const [k, list] of acts) { const g = M.glowOf(list); if (g) glowAt(k, GLOW[g]); else glowAt(k, [0.75, 0.75, 0.9]); }
+  // carte sul campo che puoi usare: contorno netto. Oro che pulsa = effetto attivabile; rosso/azzurro = attacco/evocazione;
+  // linea sottile e tenue = solo altre azioni (es. cambiare posizione), nessun effetto da attivare
+  for (const [k, list] of acts) { const g = M.glowOf(list); glowAt(k, g ? GLOW[g] : [0.8, 0.85, 1], g === 'g-eff' ? 'eff' : g ? 'act' : 'soft'); }
   for (const [k, i] of M.targetSet()) glowAt(k, D.tsel && D.tsel.has(i) ? [1, 1, 1] : [1, 0.35, 0.4]);
   for (const [k] of M.placeSet()) {
     const [p, loc, seq] = parseKey(k), [x, z] = spot(side(p), loc, seq);
@@ -1166,3 +1170,47 @@ export function pickables() {
 export const isBusy = () => pending > 0;
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- PC (schermo largo): Life Points vicino ai deck, fasi sotto al campo ----------
+   - il riquadro dei tuoi LP sta subito sotto il tuo Deck, quello della CPU subito sopra il suo (dal suo lato del tavolo)
+   - seguono il tavolo quando zoomi o giri la visuale (si ricalcolano dopo ogni immagine disegnata)
+   - le fasi (Turno, DP SP M1 BP M2 EP) passano dalla barra in alto a sotto il campo, sopra i tasti
+   Su telefono tutto resta com'era. */
+const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5)');
+let wideOn = false, lpOff = null;
+const lpHome = { phase: null, opp: null };
+function placeLPs() {
+  if (!D || $('game').hidden) return;
+  const st = $('stage').getBoundingClientRect();
+  for (const [cls, p] of [['me', me], ['opp', 1 - me]]) {
+    const el = document.querySelector('#game > .lp.' + cls);
+    if (!el) continue;
+    const s = side(p), [x, z] = spot(s, L.DECK, 0);
+    // bordo del Deck verso chi lo controlla: il tuo in basso, quello della CPU in alto (sullo schermo)
+    const q = S.toScreen(new THREE.Vector3(x, 0, z + s * (S.CH / 2 + 0.06)));
+    const w = el.offsetWidth, h = el.offsetHeight;
+    let left = q.x - w / 2, top = s > 0 ? q.y + 4 : q.y - h - 4;
+    left = Math.max(st.left + 8, Math.min(st.right - w - 8, left));
+    top = Math.max(st.top + 4, Math.min(st.bottom - h - 4, top));
+    el.style.left = Math.round(left - st.left) + 'px'; el.style.top = Math.round(top - st.top) + 'px';
+  }
+}
+export function wideLayout() {
+  const on = wideMQ.matches;
+  if (on === wideOn) return;
+  wideOn = on;
+  const ph = $('phase'), opp = document.querySelector('.lp.opp'), game = $('game');
+  if (!lpHome.phase) { lpHome.phase = [ph.parentNode, ph.nextSibling]; lpHome.opp = [opp.parentNode, opp.nextSibling]; }
+  game.classList.toggle('wide', on);
+  if (on) {
+    $('bottom').prepend(ph);           // fasi sotto al campo
+    game.appendChild(opp);             // LP della CPU fuori dalla barra in alto, vicino al suo Deck
+    lpOff = S.afterDraw(placeLPs);
+  } else {
+    lpHome.phase[0].insertBefore(ph, lpHome.phase[1]);
+    lpHome.opp[0].insertBefore(opp, lpHome.opp[1]);
+    if (lpOff) { lpOff(); lpOff = null; }
+    for (const el of document.querySelectorAll('#top .lp, #game > .lp')) { el.style.left = ''; el.style.top = ''; }
+  }
+}
+wideMQ.addEventListener('change', wideLayout);
