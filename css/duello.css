@@ -826,6 +826,16 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .db-dragging .db-deck:not(.dragging){transition:transform .15s}
 .db-grip{flex:none;width:26px;text-align:center;font-size:20px;line-height:1;color:var(--dim);order:9;margin-left:auto}
 .db-ordering .db-dtext{flex:1}
+/* deck: comando ☰ Elenco / ▦ Griglia e visuale a griglia (copertina grande, nome sotto) */
+.db-view{flex:none;gap:4px}.db-view button{flex:none;width:38px;min-height:34px!important;font-size:16px!important;padding:0}
+.dk-gridview .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dk-gridview .db-deck{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;transition:transform .15s,border-color .15s}
+.dk-gridview .db-deck:active{transform:scale(.97)}
+@media (hover:hover){.dk-gridview .db-deck:hover{border-color:var(--acc);transform:translateY(-2px)}}
+.dk-gridview .db-thumb{width:100%;height:auto;aspect-ratio:4/3;border-radius:0}
+.dk-gridview .db-dtext{padding:8px 10px 10px;min-width:0}
+.dk-gridview .db-dtext b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk-gridview .db-dtext small{font-size:11px;line-height:1.35}
 .db-ordhint{margin:-2px 0 6px}
 
 /* «Chi inizia?» dopo DUELLA */

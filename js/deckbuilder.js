@@ -299,6 +299,8 @@ function saveOrderFromDom(body) {
 }
 function renderDeckList() {
   const body = $('dbbody');
+  // visuale scelta (☰ Elenco / ▦ Griglia), salvata nelle impostazioni; mentre ordini si usa sempre l'elenco
+  const grid = M.getSettings().deckView === 'grid' && !ordering;
   const mine = sortByOrder(K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)));
   const lab = sortByOrder(K.labDecks());
   const row = d => `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
@@ -309,7 +311,7 @@ function renderDeckList() {
   const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
     .map(([r, l]) => `<div class="db-fmt-h"><span class="fmt f-${r}">${RULES[r]}</span><small class="muted">${l.length} deck</small></div><div class="db-list">${l.map(row).join('')}</div>`).join('');
   body.innerHTML = `
-    <div class="db-sec-h"><h2>I miei deck</h2><span class="muted small">${mine.length}</span></div>
+    <div class="db-sec-h"><h2>I miei deck</h2><span class="muted small">${mine.length}</span><span class="sp"></span>${ordering ? '' : `<div class="seg db-view" role="group" aria-label="Visuale"><button data-a="vlist" class="${grid ? '' : 'on'}" title="Elenco" aria-label="Elenco">☰</button><button data-a="vgrid" class="${grid ? 'on' : ''}" title="Griglia" aria-label="Griglia">▦</button></div>`}</div>
     <div class="row db-new">${ordering ? '<button class="btn primary" data-a="orddone">✓ Fine</button><button class="btn" data-a="ordreset">↺ Ordine iniziale</button>'
       : '<button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button><button class="btn" data-a="order">⇅ Ordina</button>'}</div>
     ${ordering ? '<p class="muted small db-ordhint">Trascina i deck dove vuoi (anche con il dito). Si spostano dentro lo stesso gruppo.</p>' : ''}
@@ -317,8 +319,10 @@ function renderDeckList() {
     ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${lab.length}</span></div>${byFmt(lab)}` : ''}
     ${K.sampleHidden() ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
   body.classList.toggle('db-ordering', ordering);
+  body.classList.toggle('dk-gridview', grid);
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
+    if (a && (a.dataset.a === 'vlist' || a.dataset.a === 'vgrid')) { M.setSettings({ deckView: a.dataset.a === 'vgrid' ? 'grid' : 'list' }); return renderDeckList(); }
     if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }
     if (a && a.dataset.a === 'orddone') { ordering = false; return renderDeckList(); }
     if (a && a.dataset.a === 'ordreset') { M.setSettings({ deckOrder: [] }); toast('Ordine iniziale'); return renderDeckList(); }
