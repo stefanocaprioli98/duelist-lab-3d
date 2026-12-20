@@ -7,6 +7,7 @@
 import * as M from '../core/motore.js';
 import { KEY, DUELIST_LAB } from '../config.js';
 import { openSheet, closeSheet, toast, readCard, closePeek } from './scelte.js';
+import { fitLab } from './home.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -145,6 +146,7 @@ export function openLab(mode, deckMine, deckOpp) {
         ${dl ? '<button class="btn ghost small-btn" id="sbDl">⬇ Usa la situazione salvata in Duelist Lab</button>' : ''}
         <div class="sbbar"><button class="btn" id="sbBack">Indietro</button><button class="btn" id="sbClear">Svuota</button><button class="btn primary" id="sbGo">Duella</button></div>
       </div>`;
+      fitLab();
     }
     root.onclick = e => {
       const t = e.target.closest('button');

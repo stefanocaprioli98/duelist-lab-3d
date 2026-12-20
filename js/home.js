@@ -23,6 +23,15 @@ const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5)');
 function fitHome() {
   const k = wideMQ.matches ? Math.max(1, Math.min(1.4, innerHeight / 1050, innerWidth / 1500)) : 1;
   document.documentElement.style.setProperty('--hz', k.toFixed(3));
+  fitLab();
+}
+/* schermata della Sperimentale / Test mani: da PC si ingrandisce fino a riempire quasi tutta l'altezza (al massimo 1,6 volte) */
+export function fitLab() {
+  const box = document.querySelector('.menu-box.sb');
+  if (!box) return;
+  const h = box.offsetHeight;   // altezza senza ingrandimento
+  const k = wideMQ.matches && h ? Math.max(1, Math.min(1.6, (innerHeight - 48) / h)) : 1;
+  box.style.zoom = k.toFixed(3);
 }
 export function initHome() {
   fitHome(); addEventListener('resize', fitHome);
