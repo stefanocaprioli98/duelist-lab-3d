@@ -12,7 +12,7 @@ export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- posizioni sul tavolo (lato 1 = tu, lato -1 = avversario) ---------- */
 export const COL = i => (i - 2) * 1.3;
-export const ROW_M = 1.05, ROW_S = 2.2, SIDE_X = 3.35;
+export const ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // file distanziate: un po' di spazio tra le zone
 export const CW = 0.64, CH = 0.93, CT = 0.016;
 const L = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64 };
 /* luogo del motore → punto [x, z] sul tavolo */
@@ -123,8 +123,8 @@ function resize() {
    la mano dell'avversario e gli ologrammi stanno tra la barra in alto e la mano in basso */
 const FIT_PTS = [];
 // angoli del tavolo (pile comprese): devono entrare tutti nello schermo
-for (const x of [-3.75, 3.75]) for (const z of [-2.72, 2.72]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
-FIT_PTS.push(new THREE.Vector3(-2.6, 1.75, -1.05), new THREE.Vector3(2.6, 1.75, -1.05));
+for (const x of [-3.75, 3.75]) for (const z of [-(ROW_S + 0.52), ROW_S + 0.52]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
+FIT_PTS.push(new THREE.Vector3(-2.6, 1.75, -ROW_M), new THREE.Vector3(2.6, 1.75, -ROW_M));
 const tmpV = new THREE.Vector3();
 function fit(w, h) {
   const top = pad.top + 4, bot = h - pad.bottom - 4;
