@@ -1,7 +1,7 @@
 /* ============================================================
    Duelist Lab 3D · SFONDO 3D DELLA HOME
    - scena scura in WebGL dietro al menu: nucleo olografico (anelli che ruotano su assi diversi + cristallo a fil di ferro),
-     carte coperte che orbitano intorno, pavimento a griglia che scorre verso di te, particelle che salgono;
+     carte coperte (retro originale, assets/dorso-konami.webp) che orbitano intorno, pavimento a griglia che scorre verso di te, particelle che salgono;
    - colori presi dal tema (--acc, --h-a1, --h-a2, --h-a3, --h-bg, --h-fx): cambiando tema cambia anche la scena;
    - la visuale segue un poco il mouse / il dito (parallasse);
    - si ferma quando la home non si vede o l'app è in secondo piano; grafica «Bassa» = niente 3D (resta lo sfondo 2D);
@@ -38,11 +38,17 @@ function gridTex() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); t.anisotropy = 4;
   return t;
 }
-function backTex() {
+/* retro delle carte in orbita: quello originale (assets/dorso-konami.webp); finché non è caricato, il retro disegnato */
+function backTex(onReady) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 372;
   paintBack(c.getContext('2d'), 256, 372);
   const t = new THREE.CanvasTexture(c);
   if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  new THREE.TextureLoader().load('assets/dorso-konami.webp', img => {
+    if ('colorSpace' in img) img.colorSpace = THREE.SRGBColorSpace;
+    img.anisotropy = 4;
+    onReady(img);
+  });
   return t;
 }
 
@@ -101,11 +107,11 @@ export function initHome3d(menu, quality) {
   const halo = new THREE.Sprite(haloMat); halo.scale.set(4.2, 4.2, 1); core.add(halo);
 
   // carte coperte in orbita (ellisse inclinata) che girano su sé stesse
-  const back = backTex();
   const cardGeo = new THREE.BoxGeometry(0.86, 1.25, 0.02);
   const edgeMat = new THREE.MeshBasicMaterial({ color: 0x1a1208 });
-  const faceMat = new THREE.MeshBasicMaterial({ map: back });
-  const rimMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+  const faceMat = new THREE.MeshBasicMaterial();
+  faceMat.map = backTex(img => { faceMat.map = img; faceMat.needsUpdate = true; if (still) draw(0); });
+  const rimMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
   const orbit = new THREE.Group(); orbit.position.y = 1.4; orbit.rotation.x = 0.28; orbit.rotation.z = -0.12; scene.add(orbit);
   const N = 10, cards = [];
   for (let i = 0; i < N; i++) {
