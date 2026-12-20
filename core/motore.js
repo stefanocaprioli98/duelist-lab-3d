@@ -985,7 +985,10 @@ function onMsgCore(m) {
       if (m.controller === D.me && D.tp === D.me) D.ignPrio = D.sumPrio = true;   // dopo una mia evocazione ho io la priorità (in Edison anche con un effetto Ignizione)
       log(`${who(m.controller)}: ${{ 60: 'Evocazione Normale', 62: 'Evocazione Speciale', 64: 'Evocazione di Scoperta' }[m.type]} di ${nameOf(m.code)}`);
       if (m.type === 64) pushFlip(keyOf(m.controller, m.location, m.sequence), m.code);
-      D.fx.push({ kind: 'summon', key: keyOf(m.controller, m.location, m.sequence), code: m.code, how: m.type, mine: m.controller === D.me });
+      // evocazioni Normali e Speciali dell'avversario in questo turno (contatore su Nibiru in mano)
+      if (m.controller !== D.me && m.type !== 64) { if (!D.oppSum || D.oppSum.turn !== D.turn) D.oppSum = { turn: D.turn, n: 0 }; D.oppSum.n++; }
+      D.fx.push({ kind: 'summon', key: keyOf(m.controller, m.location, m.sequence), code: m.code, how: m.type, mine: m.controller === D.me,
+        oppSum: D.oppSum && D.oppSum.turn === D.turn ? D.oppSum.n : 0 });
       break;
     case 53: // POS_CHANGE: una carta coperta viene scoperta: si gira in 3D
       if ((m.location === L.MZONE || m.location === L.SZONE) && (m.prev_position & 0xA) && (m.position & 0x5)) {

@@ -80,7 +80,7 @@ export function clearAll() {
   shown.clear();
   for (const p of piles.values()) p.dispose();
   piles.clear();
-  oppSig = ''; $('ohand').innerHTML = '';
+  oppSig = ''; $('ohand').innerHTML = ''; oppSumShown = -1;
   drawCont = null; if (drawTap) tapDraw(null);
   { const el = $('bpbox'); el.hidden = true; el.innerHTML = ''; el.className = ''; }
   clearGlows();
@@ -150,7 +150,7 @@ async function play(f) {
   switch (f.kind) {
     case 'move': return doMove(f);
     case 'draw': return doDraw(f);
-    case 'summon': return doSummon(f);
+    case 'summon': if (!f.mine && f.how !== 64) setOppSum(f.oppSum); return doSummon(f);
     case 'flip': return doFlip(f.key, f.code);
     case 'chain': return doChain(f);
     case 'resolve': { const o = shown.get(f.key); if (o) { const [x, z] = posOf(f.key); S.ring(x, z, tintOf(f.code), 1.2); } return S.wait(0.25); }
@@ -161,7 +161,7 @@ async function play(f) {
     case 'attack': return doAttack(f);
     case 'strike': return doStrike();
     case 'atkcancel': return atkBack();
-    case 'banner': return banner(f);
+    case 'banner': if (f.turn) setOppSum(0); return banner(f);
     case 'phaseui': return;
   }
 }
@@ -1180,8 +1180,17 @@ function hand(st) {
   const old = handCodes ? handCodes.split(',') : [];
   handCodes = sig;
   el.innerHTML = list.map((c, i) => `<button class="hcard${old.length && i >= old.length ? ' new' : ''}" data-k="${keyOf(me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}">
-    <img src="${M.imgS(c.code)}" alt="${esc(M.nameOf(c.code))}" draggable="false" onerror="this.classList.add('noimg')"></button>`).join('');
+    <img src="${M.imgS(c.code)}" alt="${esc(M.nameOf(c.code))}" draggable="false" onerror="this.classList.add('noimg')">${NIBIRU.has(c.code) ? '<b class="nibc" title="Evocazioni Normali/Speciali dell\'avversario in questo turno"></b>' : ''}</button>`).join('');
   layoutHand();
+  if (oppSumShown < 0) { const s = D && D.oppSum; oppSumShown = s && s.turn === D.turn ? s.n : 0; }   // dopo «Annulla» o all'inizio: dal motore
+  setOppSum(oppSumShown);
+}
+/* NIBIRU in mano: numerino con le evocazioni Normali/Speciali dell'avversario in questo turno (a 5 si accende) */
+const NIBIRU = new Set([27204311]);
+let oppSumShown = -1;
+function setOppSum(n) {
+  oppSumShown = n;
+  document.querySelectorAll('#hand .nibc').forEach(b => { b.textContent = n; b.classList.toggle('ready', n >= 5); });
 }
 /* mano a ventaglio: le carte si sovrappongono quanto serve e ruotano intorno a un punto sotto lo schermo */
 export function layoutHand() {
