@@ -129,7 +129,10 @@ $('zin').addEventListener('click', () => S.zoomBy(1.35));
 $('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 
 /* ---------- schermata iniziale ---------- */
-const choices = { rules: opt('rules', 'edison'), ai: opt('ai', 'normal'), first: opt('first', 'random'), quality: opt('quality', 'auto'),
+/* CPU: solo «Ferma» o «Difficile» (Facile e Normale tolte dal menu; chi le aveva scelte passa a Difficile).
+   Il codice della CPU Normale resta nel motore: la Difficile lo usa per le scelte di tutti i giorni, e i replay vecchi si rivedono uguali. */
+const aiOk = v => v === 'off' ? 'off' : 'hard';
+const choices = { rules: opt('rules', 'edison'), ai: aiOk(opt('ai', 'hard')), first: opt('first', 'random'), quality: opt('quality', 'auto'),
   mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), anim: V.isAnimFast() ? 'fast' : 'normal', draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode() };
 document.querySelectorAll('#menu [data-opt]').forEach(group => {
   const name = group.dataset.opt;
@@ -161,6 +164,7 @@ C.init(changed => {
     applyTheme();
     const p = M.getSettings();
     for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
+    choices.ai = aiOk(choices.ai);
     choices.draw = M.manualDraw() ? 'manual' : 'auto'; choices.chain = M.chainMode();
     if (p.anim && (p.anim === 'fast') !== V.isAnimFast()) { V.setAnimFast(p.anim === 'fast'); syncFast(); }
     choices.anim = V.isAnimFast() ? 'fast' : 'normal';

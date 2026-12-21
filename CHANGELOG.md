@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.29.8 · 2026-12-21
+- Menu: CPU solo «Ferma» o «Difficile» (tolte Facile e Normale; chi le aveva scelte passa a Difficile)
+- (documenti) `docs/cpu-istruzioni.md`: risposte 6–11 e regola dei danni completata
+
 ## 0.29.7 · 2026-12-21
 - Replay: tasto «📝 Log» accanto a ogni replay, genera il log completo del duello in testo (Copia / Scarica .txt), con tutte le carte visibili, la situazione a ogni Main Phase e i deck usati
 - (documenti) Nuovo `docs/cpu-istruzioni.md`: istruzioni per la CPU annotate, non ancora applicate

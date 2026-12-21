@@ -44,7 +44,9 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 3bis. **Danni che farebbero perdere** (regola aggiunta il 21/12/2026): se la CPU, attivando una carta o un effetto,
    perderebbe LP per l'effetto di una carta dell'avversario fino ad arrivare a 0 e perdere il duello (esempio:
    Angelechy Destrier, 500 danni ogni volta che l'avversario della Destrier attiva un effetto), allora si ferma:
-   non attiva più niente, dichiara la End Phase e, se può, mette i suoi mostri in Difesa.
+   non attiva più niente, dichiara la End Phase e, se può, mette in Difesa i mostri che rischiano di morire in battaglia.
+   - Prima può ancora attaccare o fare danni senza attivare effetti: se può andare avanti senza perdere, va avanti.
+   - Vale anche per i costi: se pagare LP la porterebbe a 0, non lo fa.
 
 ## Deck Sacred Beast + Fiendsmith
 
@@ -130,6 +132,11 @@ Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
 5. **Hamon e Ash:** se Ash nega Hamon, si attiva lo stesso Released e la combo continua. Se Hamon risolve, prende
    Thunderclap e subito dopo si va avanti con Released e il resto della combo.
 
-Ancora senza risposta: 6 (Gustav Rocket: si fa o si salta), 7 (Engraver e Tract insieme), 8 (Engraver bloccato),
-9 (Desirae: manda al GY, non in mano; 1 o 2 carte negate), 10 (contano le carte coperte?), 11 (solo CPU Difficile?),
-e i dubbi sulla regola 3bis (vedi conversazione).
+6. **Gustav Rocket** (rami Engraver e Tract): si fa, poi si continua con i passi nuovi.
+7. **Engraver e Tract entrambi in mano:** si segue il ramo **Tract**.
+8. **Engraver bloccato** (es. Ash): solo la combo normale di Raviel/Hamon.
+9. **Desirae:** quando va al GY manda al GY un'altra carta del terreno (dell'avversario). *Ancora da chiarire:
+   con Sequence equipaggiata può negare fino a 2 carte: 1 o 2?*
+10. **Carte coperte per S:P:** nel Modern l'avversario mette raramente carte coperte → si contano solo le carte
+    scoperte (mostri, Magie/Trappole Continue, Equipaggiamenti, Terreno).
+11. **Livelli:** tutto vale per la CPU Difficile. Nel menu restano solo «Ferma» e «Difficile» (fatto nella 0.29.8).
