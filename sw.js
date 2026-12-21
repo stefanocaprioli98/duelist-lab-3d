@@ -7,7 +7,7 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '0.28.7';   // uguale a APP_VERSION in config.js
+const VERSION = '0.28.8';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'assets/dorso-konami.webp', 'css/duello.css',

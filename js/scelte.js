@@ -91,8 +91,10 @@ function activeEff(code, k, desc) {
   if (!D) return null;
   const links = Object.values(D.chainLinks || {}).filter(l => l && l.n <= (D.chainMax || 0) && l.code === code && (!k || l.key === k));
   if (links.length) { const l = links[links.length - 1]; return { desc: l.desc, label: `Effetto attivato · Catena ${l.n}` }; }
-  const u = D.effUsed && D.effUsed[code];
-  if (u && u.turn === D.turn) return { desc: u.desc, label: 'Effetto attivato in questo turno' };
+  // solo se l'ha attivato chi possiede questa carta (k = "giocatore|zona|posto"); senza k (cronologia) va bene chiunque
+  const pl = k ? [+k.split('|')[0]] : [0, 1];
+  const u = D.effUsed && pl.map(p => D.effUsed[`${p}|${code}`]).find(x => x && x.turn === D.turn);
+  if (u) return { desc: u.desc, label: 'Effetto attivato in questo turno' };
   return null;
 }
 /* testo della carta con la parte dell'effetto attivato colorata */
@@ -168,7 +170,7 @@ export function openPile(pk) {
     b.onclick = () => {
       const { c } = M.cardAt(b.dataset.k);
       if (!c || !c.code) return;
-      showCard(c.code, c, title, acts.get(b.dataset.k) || [], activeEff(c.code, null));
+      showCard(c.code, c, title, acts.get(b.dataset.k) || [], activeEff(c.code, b.dataset.k));
     };
   });
 }

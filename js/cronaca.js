@@ -235,7 +235,7 @@ function story(m, duel) {
       // quale effetto: la sua parte di testo (toccando il nome si apre la carta con l'effetto evidenziato)
       c.d = `${m.description ?? ''}@${m.location}`;
       e.eff = effText(m.code, c.d);
-      (D.effUsed || (D.effUsed = {}))[m.code] = { desc: c.d, turn: D.turn };
+      (D.effUsed || (D.effUsed = {}))[`${m.controller}|${m.code}`] = { desc: c.d, turn: D.turn };   // per giocatore: il Droll dell'avversario non è il tuo
       break;
     }
     case 83: { // bersagli dell'effetto appena attivato
