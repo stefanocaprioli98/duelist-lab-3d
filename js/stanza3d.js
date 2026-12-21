@@ -7,6 +7,7 @@
    - toccando un oggetto (fuori dai pannelli) si apre la sua scheda: pick(ndc, cam) → indice
    - computer: oggetto a sinistra del pannello; telefono: oggetto in alto e telecamera più lontana
    - stessa luce «RTX» dei nuclei (nuclei3d.js): pavimento a specchio, bloom, mappa d'ambiente
+   - colori della stanza: STANZA_COL (6 palette scure), scelti con data-stanza su <html>
    makeStanza(renderer, retro) → { go(i), pick(ndc, cam), render(cam, rtx, t, dt, par), dispose() }
    ============================================================ */
 import { RTX } from './nuclei3d.js';
@@ -15,8 +16,15 @@ const { glowTex, skyMat, floorMat, makePost, makeEnv, glowSprite, points } = RTX
 const C = h => new T.Color(h);
 const H = (h, k) => new T.Color(h).multiplyScalar(k);
 const SEZ = [{ col: '#ff3f8e' }, { col: '#3b8bff' }, { col: '#a35cff' }, { col: '#2bd99f' }];   // Gioca, Deck, Replay, Impostazioni
-const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const hexOk = v => /^#[0-9a-f]{3,8}$/i.test(v) ? v : null;
+// colori della stanza (Impostazioni, con il tema Piedistalli): sfondo, luci, griglia, polvere; k = luce dei colori delle schede
+export const STANZA_COL = {
+  notte:    { bg: '#04050d', a1: '#2a6bff', a2: '#9a3cff', a3: '#ff3f8e', grid: '#7cc4ff', dust: '#9fb2ff', k: 1 },
+  abisso:   { bg: '#010409', a1: '#0a2f5c', a2: '#0b4f63', a3: '#1ec8d8', grid: '#3aa6c8', dust: '#5fb8d0', k: 0.8 },
+  brace:    { bg: '#060102', a1: '#4a0a10', a2: '#6e1f06', a3: '#ff5a2a', grid: '#c0503a', dust: '#e08060', k: 0.8 },
+  smeraldo: { bg: '#010604', a1: '#073a24', a2: '#0f4f3a', a3: '#34d58a', grid: '#3fae7a', dust: '#6fd0a0', k: 0.8 },
+  ametista: { bg: '#040108', a1: '#2a0b4f', a2: '#4a0f6b', a3: '#c04dff', grid: '#8a5ad0', dust: '#b08ae0', k: 0.8 },
+  carbone:  { bg: '#030304', a1: '#1c1e24', a2: '#2a2d35', a3: '#8a93a8', grid: '#5a6070', dust: '#8890a0', k: 0.7 }
+};
 function pedestal(sez) {
   const g = new T.Group();
   g.add(new T.Mesh(new T.CylinderGeometry(0.75, 0.9, 0.5, 48).translate(0, 0.25, 0), new T.MeshPhysicalMaterial({ color: 0x0c0e1c, metalness: 0.6, roughness: 0.2, clearcoat: 1 })));
@@ -70,7 +78,8 @@ const oggetti = (ctx) => ctx.objs.map((o, i) => {
     const fly = g.getObjectByName('fly'); if (fly) { fly.position.set(0, 0.1 + 0.25 * on + Math.sin(t * 1.4) * 0.06, 0); fly.rotation.set(-0.2, t * sp, 0.1); }
     const reel = g.getObjectByName('reel'); if (reel) reel.rotation.z = -t * sp;
     const g1 = g.getObjectByName('g1'), g2 = g.getObjectByName('g2'); if (g1) { g1.rotation.z = t * sp * 0.5; g2.rotation.z = -t * sp * 0.5 * 10 / 6 + 0.3; }
-    light.intensity = 2.5 * on; glow.material.color.copy(H(sez.col, 0.3 + 0.6 * on)); glowM.color.copy(H(sez.col, 1.5 + 2.5 * on)); ped.ring.material.color.copy(H(sez.col, 1.5 + 2.5 * on));
+    const K = ctx.k;   // palette scure: i colori delle schede brillano un po' meno
+    light.intensity = 2.5 * on * K; glow.material.color.copy(H(sez.col, (0.3 + 0.6 * on) * K)); glowM.color.copy(H(sez.col, (1.5 + 2.5 * on) * K)); ped.ring.material.color.copy(H(sez.col, (1.5 + 2.5 * on) * K));
   } };
 });
 
@@ -79,7 +88,7 @@ const RAD = 3.4;
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 export function makeStanza(renderer, back) {
-  const P = { bg: hexOk(cssVar('--h-bg')) || '#04050d', a1: hexOk(cssVar('--h-a1')) || '#2a6bff', a2: hexOk(cssVar('--h-a2')) || '#9a3cff', a3: hexOk(cssVar('--h-a3')) || '#ff3f8e', grid: '#7cc4ff' };
+  const P = STANZA_COL[document.documentElement.dataset.stanza] || STANZA_COL.notte;
   const scene = new T.Scene(), root = new T.Group(); scene.add(root);
   const tex = glowTex();
   const sky = new T.Mesh(new T.SphereGeometry(40, 32, 16), skyMat(P)); sky.renderOrder = -1; root.add(sky);
@@ -88,8 +97,8 @@ export function makeStanza(renderer, back) {
   const floor = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), floorMat(P, { rough: 1.3 })); scene.add(floor);
   const envTex = makeEnv(renderer, P);
   const objs = SEZ.map((s, i) => { const o = new T.Group(), a = i * Math.PI / 2; o.position.set(Math.sin(a) * RAD, 0, Math.cos(a) * RAD); o.rotation.y = a; root.add(o); return o; });
-  const items = oggetti({ objs, tex, back });
-  const dust = points(300, tex, '#9fb2ff', 1.4, 0.04); root.add(dust);
+  const items = oggetti({ objs, tex, back, k: P.k });
+  const dust = points(300, tex, P.dust, 1.4, 0.04); root.add(dust);
   const seeds = Array.from({ length: 300 }, () => [(Math.random() - 0.5) * 16, Math.random() * 6, (Math.random() - 0.5) * 16, Math.random() * 6]);
   const post = makePost(renderer);
   const buf = new T.Vector2(), look = new T.Vector3(), ray = new T.Raycaster();

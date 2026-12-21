@@ -1103,3 +1103,20 @@ html:not([data-light]) .dk3 b,html:not([data-light]) .dk3 small,html:not([data-l
 html[data-light] .dk.dk3{color:var(--ink)}html[data-light] .dk.dk3 small{color:var(--dim)}
 html[data-light] .dk.dk3 .dk-ch{color:var(--acc);text-shadow:none}
 html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light] .dk.dk3.opp .dk-who{color:#8a1032}
+/* tema Piedistalli: colori della stanza (Impostazioni), anche i menu prendono le tinte della palette */
+.stcol{margin:8px 0 2px}.stcol>small{display:block;margin-bottom:6px}
+.stcol>div{display:flex;flex-wrap:wrap;gap:6px}
+.stcol button{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--h-glass2,#0b1026);color:var(--ink);font:600 12px Inter,sans-serif;cursor:pointer}
+.stcol button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.stcol i{width:20px;height:20px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.18)}
+.stcol [data-v=notte] i{background:radial-gradient(circle at 35% 35%,#ff3f8e,#2a6bff 55%,#04050d)}
+.stcol [data-v=abisso] i{background:radial-gradient(circle at 35% 35%,#1ec8d8,#0a2f5c 55%,#010409)}
+.stcol [data-v=brace] i{background:radial-gradient(circle at 35% 35%,#ff5a2a,#4a0a10 55%,#060102)}
+.stcol [data-v=smeraldo] i{background:radial-gradient(circle at 35% 35%,#34d58a,#073a24 55%,#010604)}
+.stcol [data-v=ametista] i{background:radial-gradient(circle at 35% 35%,#c04dff,#2a0b4f 55%,#040108)}
+.stcol [data-v=carbone] i{background:radial-gradient(circle at 35% 35%,#8a93a8,#1c1e24 55%,#030304)}
+[data-theme=stanza][data-stanza=abisso]{--h-bg:#010409;--h-a1:#0a2f5c;--h-a2:#0b4f63;--h-a3:#1ec8d8;--h-grid:58,166,200;--h-glow:30,150,190;--h-label:#8fb8c8;--h-glass:rgba(2,10,18,.6);--h-glass2:rgba(3,12,22,.76)}
+[data-theme=stanza][data-stanza=brace]{--h-bg:#060102;--h-a1:#4a0a10;--h-a2:#6e1f06;--h-a3:#ff5a2a;--h-grid:192,80,58;--h-glow:200,70,40;--h-label:#d0a090;--h-glass:rgba(16,4,4,.62);--h-glass2:rgba(20,5,5,.78)}
+[data-theme=stanza][data-stanza=smeraldo]{--h-bg:#010604;--h-a1:#073a24;--h-a2:#0f4f3a;--h-a3:#34d58a;--h-grid:63,174,122;--h-glow:40,170,110;--h-label:#90c8a8;--h-glass:rgba(2,14,8,.6);--h-glass2:rgba(3,16,10,.76)}
+[data-theme=stanza][data-stanza=ametista]{--h-bg:#040108;--h-a1:#2a0b4f;--h-a2:#4a0f6b;--h-a3:#c04dff;--h-grid:138,90,208;--h-glow:140,70,220;--h-label:#b8a0d8;--h-glass:rgba(10,4,20,.62);--h-glass2:rgba(12,5,24,.78)}
+[data-theme=stanza][data-stanza=carbone]{--h-bg:#030304;--h-a1:#1c1e24;--h-a2:#2a2d35;--h-a3:#8a93a8;--h-grid:90,96,112;--h-glow:110,116,130;--h-label:#a0a6b4;--h-glass:rgba(8,8,10,.62);--h-glass2:rgba(10,10,12,.78)}

@@ -163,8 +163,9 @@ export function initHome3d(menu, quality) {
     pgeo.attributes.color.needsUpdate = true;
     // nucleo del tema (Reattore, Tesseract, Forgia): si crea al cambio di tema, quello vecchio si libera
     const nn = nucleoPer(document.documentElement.dataset.theme);
-    const sn = document.documentElement.dataset.theme === 'stanza';
-    if (R && (nn !== R.nucName || sn !== !!R.stanza)) {
+    const sn = document.documentElement.dataset.theme === 'stanza', sc = sn ? document.documentElement.dataset.stanza || 'notte' : null;
+    if (R && (nn !== R.nucName || sn !== !!R.stanza || sc !== R.stanzaCol)) {
+      R.stanzaCol = sc;   // tema Piedistalli: cambiando colore la stanza si ricrea
       if (R.nuc) R.nuc.dispose();
       if (R.stanza) R.stanza.dispose();
       R.nuc = nn ? makeNucleo(renderer, nn, 'assets/dorso-konami.webp') : null; R.nucName = R.nuc ? nn : null;

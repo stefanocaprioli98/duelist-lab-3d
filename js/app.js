@@ -235,18 +235,25 @@ const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyb
 const DEFAULT_THEME = 'perla';   // chi non ha mai scelto un tema parte da uno neutro (chiaro, fermo); gli altri si scelgono in Impostazioni
 const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
 const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano al tema predefinito
+const STANZA_COLS = ['notte', 'abisso', 'brace', 'smeraldo', 'ametista', 'carbone'];
 function applyTheme() {
   const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : DEFAULT_THEME;
   document.documentElement.dataset.theme = t;
   if (STATIC_THEMES.includes(t)) document.documentElement.dataset.static = '1'; else delete document.documentElement.dataset.static;
   if (LIGHT_THEMES.includes(t)) document.documentElement.dataset.light = '1'; else delete document.documentElement.dataset.light;
   document.querySelectorAll('#themes button, #themes4 button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  // tema Piedistalli: colori della stanza (scuri), la riga dei colori si vede solo con questo tema
+  const sc = STANZA_COLS.includes(M.getSettings().stanzaCol) ? M.getSettings().stanzaCol : 'notte';
+  document.documentElement.dataset.stanza = sc;
+  $('stanzacol').hidden = t !== 'stanza';
+  document.querySelectorAll('#stanzacol button').forEach(b => b.classList.toggle('on', b.dataset.v === sc));
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--h-bg').trim();
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
   themeFx();
   home3dTheme();
 }
 for (const id of ['themes', 'themes4', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
+$('stanzacol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ stanzaCol: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
 // tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.

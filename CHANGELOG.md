@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.33.0 · 2026-12-21
+- Tema Piedistalli: 6 colori della stanza, tendenti allo scuro (Notte, Abisso, Brace, Smeraldo, Ametista, Carbone); si scelgono in Impostazioni sotto i temi (la riga si vede solo con Piedistalli); anche i menu prendono le tinte del colore scelto. Predefinito: Notte (come prima)
+
 ## 0.32.0 · 2026-12-21
 - Impostazioni → Aspetto: cursore «Sfocatura dello sfondo» (da spenta a 12 px) per lo sfondo della home dietro i pannelli; predefinito spenta
 - Impostazioni → Aspetto: interruttore «Deck della sfida in 3D»: nella scheda Gioca i due deck diventano porta-deck 3D girati verso il centro; predefinito spento (restano le due schede)
