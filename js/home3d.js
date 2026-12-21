@@ -8,9 +8,13 @@
      con «riduci movimento» la scena resta ferma (un solo fotogramma).
    - scheda Deck: la telecamera vola dentro il nucleo (0,8 s, sincronizzato col cambio di scheda), poi lo sfondo rallenta quasi fino a fermarsi:
      resta scuro e si muove appena (tempo della scena a ~1/8, 30 fotogrammi al secondo); tornando si esce e riprende la velocità normale
-   initHome3d(menu) → true se la scena 3D è partita
+   - temi Reattore, Tesseract e Forgia: al posto della scena classica c'è il loro nucleo (nuclei3d.js),
+     con la stessa telecamera, parallasse e volo nella scheda Deck; luce «RTX» (riflessi, bloom, vetro) con Grafica Alta o Auto,
+     in Auto si spegne da sola se il telefono non tiene ~40 fotogrammi al secondo; con Grafica Media resa normale
+   initHome3d(menu, qualità) → true se la scena 3D è partita · home3dQuality(qualità) quando cambia l'impostazione Grafica
    ============================================================ */
 import { paintBack } from './dorso.js';
+import { nucleoPer, makeNucleo } from './nuclei3d.js';
 const THREE = window.THREE;
 
 let R = null;   // { renderer, scene, cam, mats…, recolor() }
@@ -154,6 +158,12 @@ export function initHome3d(menu, quality) {
     const fx = fxColors(), list = fx.length ? fx : [acc, a1, a2, a3];
     for (let i = 0; i < PN; i++) { const c = list[i % list.length]; pcol[i * 3] = c.r; pcol[i * 3 + 1] = c.g; pcol[i * 3 + 2] = c.b; }
     pgeo.attributes.color.needsUpdate = true;
+    // nucleo del tema (Reattore, Tesseract, Forgia): si crea al cambio di tema, quello vecchio si libera
+    const nn = nucleoPer(document.documentElement.dataset.theme);
+    if (R && nn !== R.nucName) {
+      if (R.nuc) R.nuc.dispose();
+      R.nuc = nn ? makeNucleo(renderer, nn, 'assets/dorso-konami.webp') : null; R.nucName = R.nuc ? nn : null;
+    }
     if (still) draw(0);
   }
 
@@ -184,6 +194,15 @@ export function initHome3d(menu, quality) {
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.lookAt(look.x, look.y + (1.4 - look.y) * e, look.z);
     cv.style.opacity = String(1 - 0.8 * Math.max(0, (e - 0.55) / 0.45));   // in fondo al volo la scena sfuma nel buio (resta un filo visibile)
+    if (R.nuc) {   // nucleo del tema: telecamera più vicina (la scena è più piccola), si vola dentro il nucleo
+      const N = R.nuc, d0 = cam.aspect < 0.8 ? 10.5 : 7.4, dn = d0 + (0.15 - d0) * e;
+      cam.position.set(Math.sin(ang) * dn, (1.9 - cur.y * 0.9 + Math.sin(s * 0.13) * 0.15) * (1 - e) + N.core.y * e, Math.cos(ang) * dn);
+      const fn = 42 + 38 * Math.sin(e * Math.PI / 2);
+      if (Math.abs(cam.fov - fn) > 0.01) { cam.fov = fn; cam.updateProjectionMatrix(); }
+      cam.lookAt(N.look.x, N.look.y + (N.core.y - N.look.y) * e, N.look.z);
+      N.render(cam, rtxOn(), s + 3);
+      return;
+    }
     rings[0].rotation.z = s * 0.35; rings[0].rotation.x = Math.PI / 2 + Math.sin(s * 0.3) * 0.35;
     rings[1].rotation.y = s * -0.5; rings[1].rotation.x = Math.PI / 2 - 0.5 + Math.sin(s * 0.4) * 0.2;
     rings[2].rotation.z = s * -0.7; rings[2].rotation.y = 0.7 + s * 0.25;
@@ -207,7 +226,10 @@ export function initHome3d(menu, quality) {
     renderer.render(scene, cam);
   }
 
-  R = { renderer, recolor, dist: 11, dive: { k: 0, to: 0, t0: 0, from: 0 } };
+  R = { renderer, recolor, dist: 11, dive: { k: 0, to: 0, t0: 0, from: 0 }, nuc: null, nucName: null, quality, rtxSlow: false };
+  // luce RTX dei nuclei: Alta sempre, Auto finché il telefono regge, Media mai
+  const rtxOn = () => R.quality === 'alta' || (R.quality === 'auto' && !R.rtxSlow);
+  const perf = { t: 0, n: 0, slow: 0 };
   // stessa durata del cambio di scheda (DIVE_MS, usato anche da app.js): il volo e le pagine vanno insieme
   R.setDive = deep => {
     const v = R.dive, to = deep ? 1 : 0;
@@ -228,6 +250,11 @@ export function initHome3d(menu, quality) {
     if (v.k !== v.to) v.k = v.from + (v.to - v.from) * Math.min(1, (performance.now() - v.t0) / DIVE_MS);
     // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz; dentro al nucleo (scheda Deck) ~30: si muove appena, consuma poco
     if (t - last < (v.k === 1 && v.to === 1 ? 32 : 15)) return;
+    // Auto: con la luce RTX accesa si misurano i fotogrammi; sotto ~40 al secondo per due volte di fila si spegne
+    if (R.nuc && rtxOn() && R.quality === 'auto' && v.k === 0 && last && t - last < 250) {
+      perf.t += t - last; perf.n++;
+      if (perf.t > 3000) { if (perf.n / perf.t * 1000 < 40) { if (++perf.slow >= 2) R.rtxSlow = true; } else perf.slow = 0; perf.t = perf.n = 0; }
+    }
     last = t;
     draw(t);
   };
@@ -236,5 +263,7 @@ export function initHome3d(menu, quality) {
 }
 /* scheda Deck: si vola dentro il nucleo e lo sfondo resta fermo e scuro; tornando indietro si esce (deep = false) */
 export function home3dDive(deep) { if (R) R.setDive(!!deep); }
+/* impostazione Grafica cambiata: la luce RTX dei nuclei la segue (Auto riparte accesa) */
+export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
 /* cambio tema: nuovi colori alla scena */
 export function home3dTheme() { if (R) R.recolor(); }

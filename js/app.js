@@ -14,7 +14,7 @@ import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dDive, DIVE_MS } from './home3d.js';
+import { initHome3d, home3dTheme, home3dDive, home3dQuality, DIVE_MS } from './home3d.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
@@ -169,7 +169,7 @@ C.init(changed => {
     if (p.anim && (p.anim === 'fast') !== V.isAnimFast()) { V.setAnimFast(p.anim === 'fast'); syncFast(); }
     choices.anim = V.isAnimFast() ? 'fast' : 'normal';
     Object.keys(choices).forEach(syncSeg); infos();
-    S.setQuality(choices.quality); qInfo();
+    S.setQuality(choices.quality); home3dQuality(choices.quality); qInfo();
     syncPrefs();
     A.syncUI();
   }
@@ -180,7 +180,7 @@ C.init(changed => {
 // qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
 S.setQuality(choices.quality);
 const qInfo = () => { const q = S.qualityInfo(); $('qinfo').textContent = q.mode === 'auto' ? `· ora ${q.level}` : ''; };
-document.querySelector('#menu [data-opt=quality]').addEventListener('click', () => { S.setQuality(choices.quality); qInfo(); });
+document.querySelector('#menu [data-opt=quality]').addEventListener('click', () => { S.setQuality(choices.quality); home3dQuality(choices.quality); qInfo(); });
 qInfo();
 const MODE_INFO = { normal: '', test: "Scegli le carte della mano iniziale tua e dell'avversario.",
   sandbox: "Prepari tutto: Life Points, mano, mostri, Magie/Trappole, Terreno, Cimitero e bandite, per te e per l'avversario. Puoi accendere anche la Duella Enhanced." };
@@ -219,21 +219,22 @@ $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
+const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
+const DEFAULT_THEME = 'perla';   // chi non ha mai scelto un tema parte da uno neutro (chiaro, fermo); gli altri si scelgono in Impostazioni
 const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
-const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano ad Arena (notte)
+const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano al tema predefinito
 function applyTheme() {
-  const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : 'notte';
+  const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : DEFAULT_THEME;
   document.documentElement.dataset.theme = t;
   if (STATIC_THEMES.includes(t)) document.documentElement.dataset.static = '1'; else delete document.documentElement.dataset.static;
   if (LIGHT_THEMES.includes(t)) document.documentElement.dataset.light = '1'; else delete document.documentElement.dataset.light;
-  document.querySelectorAll('#themes button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  document.querySelectorAll('#themes button, #themes4 button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--h-bg').trim();
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
   themeFx();
   home3dTheme();
 }
-for (const id of ['themes', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
+for (const id of ['themes', 'themes4', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
 // tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.

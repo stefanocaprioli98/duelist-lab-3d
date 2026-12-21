@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.30.0 · 2026-12-21
+- Temi: 3 nuovi temi «Nuclei 3D» (Reattore, Tesseract, Forgia), ognuno col suo nucleo e luce RTX (pavimento a specchio, bagliore, vetro che rifrange); RTX con Grafica Alta, in Auto si spegne da sola se il telefono fatica
+- Tema predefinito: Perla (chiaro, fermo) per chi non ha mai scelto un tema; chi l'ha scelto lo tiene
+
 ## 0.29.9 · 2026-12-21
 - CPU Difficile: regole generali (Uria spacca Continue/Terreno scoperte, Ghost Ogre sulla carta di Opening to e4, nessun effetto o evocazione che farebbe perdere per danni come con Destrier, mostri deboli in Difesa)
 - CPU Difficile: combo Sacred Beast + Fiendsmith coi rami Tract ed Engraver (Hamon prende Thunderclap, Gustav nella Zona Extra Mostro)
