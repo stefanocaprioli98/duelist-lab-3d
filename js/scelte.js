@@ -91,12 +91,10 @@ function activeEff(code, k, desc) {
   if (!D) return null;
   const links = Object.values(D.chainLinks || {}).filter(l => l && l.n <= (D.chainMax || 0) && l.code === code && (!k || l.key === k));
   if (links.length) { const l = links[links.length - 1]; return { desc: l.desc, label: `Effetto attivato · Catena ${l.n}` }; }
-  // solo se l'ha attivato chi possiede questa carta (k = "giocatore|zona|posto"); senza k (cronologia) va bene chiunque
+  // effetti usati che in questo turno non si possono più riattivare (limite «once per turn» & co.): quelli in giallo.
+  // k = "giocatore|zona|posto"; senza k (cronologia) si guarda chi l'ha usato per primo
   const pl = k ? [+k.split('|')[0]] : [0, 1];
-  // solo gli effetti che hanno un pezzo di testo da evidenziare (l'attivazione di una Terreno/Continua da sola non è un effetto usato)
-  const hl = d => { try { const h = M.effectHighlight(code, d); return !!(h && h.range); } catch { return false; } };
-  const u = D.effUsed && pl.map(p => D.effUsed[`${p}|${code}`]).find(x => x && x.turn === D.turn && x.descs.some(hl));
-  if (u) { const ds = u.descs.filter(hl); return { desc: ds[ds.length - 1], descs: ds, label: ds.length > 1 ? `${ds.length} effetti attivati in questo turno` : 'Effetto attivato in questo turno' }; }
+  for (const p of pl) { const ds = M.effSpent(p, code); if (ds.length) return { desc: ds[ds.length - 1], descs: ds, label: ds.length > 1 ? `${ds.length} effetti già usati: non si possono riattivare in questo turno` : 'Effetto già usato: non si può riattivare in questo turno' }; }
   return null;
 }
 /* testo della carta con la parte dell'effetto attivato colorata */

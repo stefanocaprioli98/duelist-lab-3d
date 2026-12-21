@@ -922,22 +922,52 @@ function togglePause() {
   UI.pauseUI(); UI.replayBar();
   if (!D.paused && D.onResume) { const f = D.onResume; D.onResume = null; f(); }
 }
-/* la carta lascia il campo: la copia nuova (es. un'altra Terreno uguale) riparte da zero, tranne gli effetti
-   «hard once per turn» (limitati per nome: «You can only use this/each effect of … once per turn», «only use 1 … effect per turn») */
-const HARD_SEG = /you can only (use|activate) (this|1)\b[^.]*once per turn|you can only activate 1 "[^"]+" per turn/i;
-const HARD_ALL = /you can only use (each|1)\b[^.]*(effect|effects)[^.]*(once )?per turn/i;
-function effLeave(player, code) {
-  const u = D.effUsed && D.effUsed[`${player}|${code}`];
-  if (!u || u.turn !== D.turn) return;
-  const ci = info(code), text = ci ? ci.desc || '' : '';
-  if (HARD_ALL.test(text)) return;
-  u.descs = u.descs.filter(d => { try { const h = effectHighlight(code, d); return h && h.range && HARD_SEG.test(text.slice(h.range.s, h.range.e)); } catch { return false; } });
+/* ---------- effetti usati e «esauriti» ----------
+   Ogni uso: { p, code, desc, turn, gen } (gen = quale copia: cambia quando la carta lascia il campo).
+   Un effetto è esaurito (giallo nella scheda) solo se nel turno non si può più usare:
+   - «Once/Twice per turn» all'inizio dell'effetto (soft): conta gli usi di QUESTA copia;
+   - «You can only use this effect of "X" once/twice/thrice per turn» o «each effect of "X" …» (hard): conta per nome, tutte le copie;
+   - «You can only use 1 "X" effect per turn»: un uso qualsiasi le esaurisce tutte;
+   - «You can only activate 1 "X" per turn»: l'attivazione della carta;
+   senza limiti scritti l'effetto si può riusare: resta bianco. */
+const NUM = { once: 1, twice: 2, thrice: 3 };
+function effLimits(text, seg) {
+  const head = seg.replace(/^\s*(\(\d+\)\s*:|[①-⑳]\s*[:：]?)\s*/, '').replace(/^●\s*/, '');
+  const so = head.match(/^(once|twice) per turn\b/i);
+  let hard = 0, any = false;
+  const h1 = seg.match(/you can only use this effect of "[^"]+" (once|twice|thrice) per turn/i)
+    || text.match(/you can only use each (?:of the following )?effects? of "[^"]+" (once|twice|thrice) per turn/i);
+  if (h1) hard = NUM[h1[1].toLowerCase()];
+  if (/you can only use 1 "[^"]+" effect per turn/i.test(text)) { hard = 1; any = true; }
+  if (/you can only activate 1 "[^"]+" per turn/i.test(seg)) hard = hard || 1;
+  return { soft: so ? NUM[so[1].toLowerCase()] : 0, hard, any };
 }
-/* effetti usati nel turno, per carta e giocatore: tutti (es. Perfect Toon World: add e rimozione), per evidenziarli nella scheda */
+function effLeave(player, code) {
+  const g = D.effGen || (D.effGen = {}), k = `${player}|${code}`;
+  g[k] = (g[k] || 0) + 1;   // copia nuova: i limiti «Once per turn» ripartono, quelli per nome no
+}
 export function effUse(D, player, code, desc) {
-  const m = D.effUsed || (D.effUsed = {}), k = `${player}|${code}`;
-  if (!m[k] || m[k].turn !== D.turn) m[k] = { turn: D.turn, descs: [] };
-  if (!m[k].descs.includes(desc)) m[k].descs.push(desc);
+  const k = `${player}|${code}`;
+  (D.effLog || (D.effLog = [])).push({ p: player, code, desc, turn: D.turn, gen: (D.effGen && D.effGen[k]) || 0 });
+}
+/* effetti usati e non più riattivabili in questo turno, per la copia attuale della carta: elenco di desc (uno per pezzo di testo) */
+export function effSpent(player, code) {
+  if (!D || !D.effLog) return [];
+  const ci = info(code), text = ci ? ci.desc || '' : '', gen = (D.effGen && D.effGen[`${player}|${code}`]) || 0;
+  const uses = D.effLog.filter(u => u.p === player && u.code === code && u.turn === D.turn).map(u => {
+    let r = null; try { const h = effectHighlight(code, u.desc); r = h && h.range; } catch {}
+    return r ? { ...u, key: `${r.s}-${r.e}`, seg: text.slice(r.s, r.e) } : null;
+  }).filter(Boolean);
+  const out = [], seen = new Set();
+  for (const u of uses) {
+    if (seen.has(u.key)) continue;
+    const L = effLimits(text, u.seg);
+    const same = uses.filter(x => x.key === u.key);
+    const spent = (L.soft && same.filter(x => x.gen === gen).length >= L.soft)
+      || (L.hard && (L.any ? uses.length : same.length) >= L.hard);
+    if (spent) { seen.add(u.key); out.push(u.desc); }
+  }
+  return out;
 }
 function send(resp) {
   // Duella Enhanced: lasciando il Battle Step (Main Phase 2 o End Phase) si passa dall'End Step della Battle Phase
