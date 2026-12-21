@@ -1290,7 +1290,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
    Su telefono tutto resta com'era. */
 const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5)');
 let wideOn = false, lpOff = null;
-const lpHome = { phase: null, opp: null };
+const lpHome = { opp: null };
 function placeLPs() {
   if (!D || $('game').hidden) return;
   const st = $('stage').getBoundingClientRect();
@@ -1311,15 +1311,13 @@ export function wideLayout() {
   const on = wideMQ.matches;
   if (on === wideOn) return;
   wideOn = on;
-  const ph = $('phase'), opp = document.querySelector('.lp.opp'), game = $('game');
-  if (!lpHome.phase) { lpHome.phase = [ph.parentNode, ph.nextSibling]; lpHome.opp = [opp.parentNode, opp.nextSibling]; }
+  const opp = document.querySelector('.lp.opp'), game = $('game');   // turno e fasi: sempre sotto al campo (in #bottom)
+  if (!lpHome.opp) lpHome.opp = [opp.parentNode, opp.nextSibling];
   game.classList.toggle('wide', on);
   if (on) {
-    $('bottom').prepend(ph);           // fasi sotto al campo
     game.appendChild(opp);             // LP della CPU fuori dalla barra in alto, vicino al suo Deck
     lpOff = S.afterDraw(placeLPs);
   } else {
-    lpHome.phase[0].insertBefore(ph, lpHome.phase[1]);
     lpHome.opp[0].insertBefore(opp, lpHome.opp[1]);
     if (lpOff) { lpOff(); lpOff = null; }
     for (const el of document.querySelectorAll('#top .lp, #game > .lp')) { el.style.left = ''; el.style.top = ''; }

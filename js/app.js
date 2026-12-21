@@ -344,19 +344,32 @@ async function again() {
   if (choices.first === 'random') firstNow = await rollDice();   // «Rigioca» con 🎲: nuovo lancio
   start(lastCfg);
 }
-function toMenu() {
+function toMenu(save = false) {
   if (VR.recording()) VR.stop();                    // uscendo la registrazione si butta
   $('histp').hidden = true; clearInterval(histTimer);
   qInfo();
   UIx.dismissSheet();
   A.duelStop();
-  M.endDuel();
+  M.endDuel({ save: save === true });
   V.clearAll();
   $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true;
   watching(false);
   $('menu').hidden = false;
 }
-$('quit').addEventListener('click', () => { if (confirm('Uscire dal duello?')) toMenu(); });
+/* ✕ Esci: un duello lasciato a metà chiede se salvare il replay (quelli finiti si salvano da soli) */
+$('quit').addEventListener('click', () => {
+  const D = M.getDuel();
+  const canSave = D && !D.over && !D.watch && D.history && D.history.length >= 4;
+  if (!canSave) { if (confirm('Uscire dal duello?')) toMenu(); return; }
+  const s = UIx.openSheet(`<h3>Uscire dal duello?</h3><p class="muted small">Il duello non è finito. Vuoi tenerne il replay per rivederlo dopo?</p>
+    <div class="quit-acts"><button class="btn primary" data-q="save">💾 Esci e salva il replay</button><button class="btn" data-q="nosave">Esci senza salvare</button><button class="btn ghost" data-q="stay">Continua il duello</button></div>`);
+  s.querySelector('.quit-acts').onclick = e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    UIx.closeSheet();
+    if (b.dataset.q === 'save') { toMenu(true); UIx.toast('Replay salvato'); }
+    else if (b.dataset.q === 'nosave') toMenu(false);
+  };
+});
 /* cronologia: tutto quello che è successo nel duello, turno per turno (si aggiorna da sola mentre è aperta) */
 let histTimer = 0, histLast = '';
 function histRender() {

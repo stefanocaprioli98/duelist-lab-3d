@@ -2822,9 +2822,10 @@ export function undo() {
   return true;
 }
 
-/* chiude il duello (una partita interrotta finisce lo stesso nei replay) */
-export function endDuel() {
-  if (D && !D.over) saveReplay();
+/* chiude il duello. Un duello finito si è già salvato da solo nei replay (finish);
+   uno interrotto a metà si salva solo se lo chiedi (save: true, dalla domanda all'uscita) */
+export function endDuel({ save = false } = {}) {
+  if (D && !D.over && save) saveReplay();
   setTimeScale(1);
   if (D) { try { E.core.destroyDuel(D.h); } catch {} D = null; }
 }
