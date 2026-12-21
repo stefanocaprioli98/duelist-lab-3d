@@ -216,7 +216,7 @@ export function bar(busy) {
     if (r.type === 11 && r.to_bp) can.push(['bp', 'Battle Phase', 'red']);
     if (r.type === 10 && r.to_m2) can.push(['m2', 'Main Phase 2', '']);
     if (r.to_ep) can.push(['ep', 'Fine turno', '']);
-    html = `<span class="hint">${r.type === 10 ? 'Tocca un tuo mostro per attaccare' : 'Tocca una carta illuminata'}</span>${can.map(([d, l, c]) => `<button class="btn ${c}" data-do="${d}">${l}</button>`).join('')}`;
+    html = `${r.type === 10 ? '<span class="hint">Tocca un tuo mostro per attaccare</span>' : ''}${can.map(([d, l, c]) => `<button class="btn ${c}" data-do="${d}">${l}</button>`).join('')}`;
   } else if (D.minimized) html = `<button class="btn primary" data-do="reopen">▲ Riprendi la scelta</button><span class="hint">${esc(D.hint || '')}</span>`;
   el.innerHTML = html;
   el.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => barAction(b.dataset.do); });

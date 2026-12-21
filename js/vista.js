@@ -972,7 +972,7 @@ function hud(f) {
   const ph = shownPhase.phase;
   const el = $('phase');
   el.className = shownPhase.mine ? 'mine' : 'opp';
-  el.innerHTML = `<b>Turno ${shownPhase.turn || D.turn}</b><span class="pills">${M.PHASES.map(([sh, name, mask]) => `<i class="${ph & mask ? 'on' : ''}" title="${name}">${sh}</i>`).join('')}</span><small>${shownPhase.mine ? 'Tocca a te' : 'Avversario'}</small>`;
+  el.innerHTML = `<b>Turno ${shownPhase.turn || D.turn}</b><span class="pills">${M.PHASES.map(([sh, name, mask]) => `<i class="${ph & mask ? 'on' : ''}" title="${name}">${sh}</i>`).join('')}</span>`;
   if (!pending) { $('lpMe').textContent = D.lp[me]; $('lpOpp').textContent = D.lp[1 - me]; lpShown = D.lp.slice(); }
   atkTotal();
   UIx.bar(pending > 0);
