@@ -584,7 +584,9 @@ async function doTarget(f) {
   const t = whereIs(f.key, f.mine);
   const at = t.kind === 'holo' ? t.at.clone().setY(t.at.y + 0.95) : t.at.clone().setY(0.62);
   let from = null;
-  if (link && link.key && link.key !== f.key) {
+  // freccia solo da una carta sul campo: attivata da mano, Cimitero o bandite → solo il mirino sul bersaglio
+  const fromLoc = link && link.key ? +link.key.split('|')[1] : 0;
+  if (link && link.key && link.key !== f.key && (fromLoc === L.MZONE || fromLoc === L.SZONE)) {
     const b = whereIs(link.key, link.mine);
     from = b.kind === 'card' ? b.at.clone().setY(0.2) : b.at.clone();
   }
