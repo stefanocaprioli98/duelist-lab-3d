@@ -360,3 +360,6 @@ export function makeNucleo(renderer, name, back) {
     },
   };
 }
+
+/* pezzi della luce RTX usati anche dalla stanza con i piedistalli (stanza3d.js) */
+export const RTX = { glowTex, skyMat, floorMat, makePost, makeEnv, glowSprite, points };

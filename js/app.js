@@ -14,7 +14,7 @@ import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dDive, home3dQuality, DIVE_MS } from './home3d.js';
+import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, DIVE_MS } from './home3d.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
@@ -192,8 +192,9 @@ artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: ele
 $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
 let homeTab = 'play', leaveTimer = 0;
+const TABS = ['play', 'deck', 'replay', 'opts'];
 export function showTab(t) {
-  const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d');   // si entra o si esce dal nucleo: le pagine seguono il volo
+  const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
   const prev = homeTab;
   homeTab = t;
   clearTimeout(leaveTimer);
@@ -207,7 +208,8 @@ export function showTab(t) {
   });
   if (dive) leaveTimer = setTimeout(() => document.querySelectorAll('#menu .hpage.leave').forEach(p => { p.classList.remove('leave'); p.hidden = true; }), DIVE_MS / 2);
   document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
-  home3dDive(t === 'deck');   // sfondo 3D: dentro il nucleo nella scheda Deck, scuro e quasi fermo (si muove appena)
+  home3dDive(t === 'deck');
+  home3dTab(TABS.indexOf(t));   // tema Piedistalli: la telecamera vola all'oggetto della scheda   // sfondo 3D: dentro il nucleo nella scheda Deck, scuro e quasi fermo (si muove appena)
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
   else UIx.closeSheet();
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
@@ -217,9 +219,10 @@ export function showTab(t) {
 document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
+home3dOnPick(i => { if (TABS[i] !== homeTab) showTab(TABS[i]); });   // tema Piedistalli: toccando un oggetto si apre la sua scheda
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
+const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'stanza', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
 const DEFAULT_THEME = 'perla';   // chi non ha mai scelto un tema parte da uno neutro (chiaro, fermo); gli altri si scelgono in Impostazioni
 const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
 const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano al tema predefinito

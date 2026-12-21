@@ -11,10 +11,13 @@
    - temi Reattore, Tesseract e Forgia: al posto della scena classica c'è il loro nucleo (nuclei3d.js),
      con la stessa telecamera, parallasse e volo nella scheda Deck; luce «RTX» (riflessi, bloom, vetro) con Grafica Alta o Auto,
      in Auto si spegne da sola se il telefono non tiene ~40 fotogrammi al secondo; con Grafica Media resa normale
+   - tema Piedistalli (stanza3d.js): 4 oggetti in cerchio, uno per scheda; cambiando scheda la telecamera vola all'oggetto
+     (niente volo nel nucleo), toccando un oggetto si apre la sua scheda (home3dOnPick)
    initHome3d(menu, qualità) → true se la scena 3D è partita · home3dQuality(qualità) quando cambia l'impostazione Grafica
    ============================================================ */
 import { paintBack } from './dorso.js';
 import { nucleoPer, makeNucleo } from './nuclei3d.js';
+import { makeStanza } from './stanza3d.js';
 const THREE = window.THREE;
 
 let R = null;   // { renderer, scene, cam, mats…, recolor() }
@@ -160,9 +163,14 @@ export function initHome3d(menu, quality) {
     pgeo.attributes.color.needsUpdate = true;
     // nucleo del tema (Reattore, Tesseract, Forgia): si crea al cambio di tema, quello vecchio si libera
     const nn = nucleoPer(document.documentElement.dataset.theme);
-    if (R && nn !== R.nucName) {
+    const sn = document.documentElement.dataset.theme === 'stanza';
+    if (R && (nn !== R.nucName || sn !== !!R.stanza)) {
       if (R.nuc) R.nuc.dispose();
+      if (R.stanza) R.stanza.dispose();
       R.nuc = nn ? makeNucleo(renderer, nn, 'assets/dorso-konami.webp') : null; R.nucName = R.nuc ? nn : null;
+      R.stanza = sn ? makeStanza(renderer, 'assets/dorso-konami.webp') : null;
+      if (R.stanza) { R.stanza.go(R.tab); R.dive.k = R.dive.to = R.dive.from = 0; }   // nella stanza non si vola nel nucleo
+      else { cam.clearViewOffset(); cam.fov = 50; cam.updateProjectionMatrix(); }
     }
     if (still) draw(0);
   }
@@ -194,6 +202,11 @@ export function initHome3d(menu, quality) {
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.lookAt(look.x, look.y + (1.4 - look.y) * e, look.z);
     cv.style.opacity = String(1 - 0.8 * Math.max(0, (e - 0.55) / 0.45));   // in fondo al volo la scena sfuma nel buio (resta un filo visibile)
+    if (R.stanza) {   // tema Piedistalli: la stanza muove da sé la telecamera
+      cv.style.opacity = '1';
+      R.stanza.render(cam, rtxOn(), s + 3, dt, cur, still);
+      return;
+    }
     if (R.nuc) {   // nucleo del tema: telecamera più vicina (la scena è più piccola), si vola dentro il nucleo
       const N = R.nuc, d0 = cam.aspect < 0.8 ? 10.5 : 7.4, dn = d0 + (0.15 - d0) * e;
       cam.position.set(Math.sin(ang) * dn, (1.9 - cur.y * 0.9 + Math.sin(s * 0.13) * 0.15) * (1 - e) + N.core.y * e, Math.cos(ang) * dn);
@@ -226,17 +239,25 @@ export function initHome3d(menu, quality) {
     renderer.render(scene, cam);
   }
 
-  R = { renderer, recolor, dist: 11, dive: { k: 0, to: 0, t0: 0, from: 0 }, nuc: null, nucName: null, quality, rtxSlow: false };
+  R = { renderer, recolor, dist: 11, dive: { k: 0, to: 0, t0: 0, from: 0 }, nuc: null, nucName: null, stanza: null, tab: 0, onPick: null, quality, rtxSlow: false };
   // luce RTX dei nuclei: Alta sempre, Auto finché il telefono regge, Media mai
   const rtxOn = () => R.quality === 'alta' || (R.quality === 'auto' && !R.rtxSlow);
   const perf = { t: 0, n: 0, slow: 0 };
   // stessa durata del cambio di scheda (DIVE_MS, usato anche da app.js): il volo e le pagine vanno insieme
   R.setDive = deep => {
+    if (R.stanza) return;   // tema Piedistalli: le schede sono oggetti, niente volo nel nucleo
     const v = R.dive, to = deep ? 1 : 0;
     if (v.to === to) return;
     v.from = v.k; v.to = to; v.t0 = performance.now();
     if (still) { v.k = to; draw(0); }
   };
+  // tocco su un oggetto della stanza (solo fuori da pulsanti, campi e riquadri dei pannelli)
+  menu.addEventListener('click', e => {
+    if (!R.stanza || !R.onPick || e.target.closest('button, a, input, select, textarea, label, [role=button], .card, .panel, .tabbar, .hpage > *')) return;
+    const r = cv.getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const i = R.stanza.pick(ndc, cam);
+    if (i >= 0) R.onPick(i);
+  });
   new ResizeObserver(size).observe(host); size();
   recolor();
   if (still) { draw(0); return true; }
@@ -251,7 +272,7 @@ export function initHome3d(menu, quality) {
     // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz; dentro al nucleo (scheda Deck) ~30: si muove appena, consuma poco
     if (t - last < (v.k === 1 && v.to === 1 ? 32 : 15)) return;
     // Auto: con la luce RTX accesa si misurano i fotogrammi; sotto ~40 al secondo per due volte di fila si spegne
-    if (R.nuc && rtxOn() && R.quality === 'auto' && v.k === 0 && last && t - last < 250) {
+    if ((R.nuc || R.stanza) && rtxOn() && R.quality === 'auto' && v.k === 0 && last && t - last < 250) {
       perf.t += t - last; perf.n++;
       if (perf.t > 3000) { if (perf.n / perf.t * 1000 < 40) { if (++perf.slow >= 2) R.rtxSlow = true; } else perf.slow = 0; perf.t = perf.n = 0; }
     }
@@ -265,5 +286,9 @@ export function initHome3d(menu, quality) {
 export function home3dDive(deep) { if (R) R.setDive(!!deep); }
 /* impostazione Grafica cambiata: la luce RTX dei nuclei la segue (Auto riparte accesa) */
 export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
+/* tema Piedistalli: la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) e cosa fare toccando un oggetto */
+export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) R.stanza.go(i); } }
+export function home3dOnPick(fn) { if (R) R.onPick = fn; }
+export const home3dStanza = () => !!(R && R.stanza);
 /* cambio tema: nuovi colori alla scena */
 export function home3dTheme() { if (R) R.recolor(); }
