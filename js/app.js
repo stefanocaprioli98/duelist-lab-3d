@@ -189,7 +189,7 @@ export function showTab(t) {
   });
   if (dive) leaveTimer = setTimeout(() => document.querySelectorAll('#menu .hpage.leave').forEach(p => { p.classList.remove('leave'); p.hidden = true; }), DIVE_MS / 2);
   document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
-  home3dDive(t === 'deck');   // sfondo 3D: dentro il nucleo nella scheda Deck, fermo e scuro
+  home3dDive(t === 'deck');   // sfondo 3D: dentro il nucleo nella scheda Deck, scuro e quasi fermo (si muove appena)
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
   else UIx.closeSheet();
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck

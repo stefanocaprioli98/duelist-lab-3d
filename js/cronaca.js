@@ -117,7 +117,10 @@ function move(m) {
   const src = source(r);
     const gk = s => `${s}|${src ? src.c : ''}|${D.solving || 0}`;
 
-  if (t === L.GRAVE) {
+  // Token che lascia il campo: sparisce (il motore lo sposta "da nessuna parte"); stesse righe del Cimitero, senza dire "al Cimitero"
+  const gone = !t && f === L.MZONE;
+  if (t === L.GRAVE || gone) {
+    if (gone && !(r & (R.DESTROY | R.RELEASE | R.MATERIAL))) return add('dim', [{ objs: 1 }, ' ', { v: ['lascia', 'lasciano'] }, ' il campo', src ? [' per ', src] : '', r & R.COST && !src ? ' come costo' : ''].flat(), obj, gk('tok'));
     if (f === L.OVERLAY) {
       const x = from.location === L.MZONE ? fieldRef({ controller: from.controller, location: L.MZONE, sequence: from.sequence }) : null;
       const per = src && !(x && src.c === x.c) ? [' per ', src] : r & R.COST ? [' come costo'] : [];
@@ -230,8 +233,8 @@ function story(m, duel) {
       const e = add('chain', [`Catena ${m.chain_size} · `, ...act]);
       e.link = m.chain_size;
       // quale effetto: la sua parte di testo (toccando il nome si apre la carta con l'effetto evidenziato)
-      c.d = String(m.description ?? '');
-      e.eff = effText(m.code, m.description);
+      c.d = `${m.description ?? ''}@${m.location}`;
+      e.eff = effText(m.code, c.d);
       (D.effUsed || (D.effUsed = {}))[m.code] = { desc: c.d, turn: D.turn };
       break;
     }
@@ -244,7 +247,7 @@ function story(m, duel) {
         const loc = c.location & 0x3ff;
         const r = loc === L.MZONE || loc === L.SZONE ? fieldRef({ ...c, location: loc })
           : ref(c.code || codeAt(c.controller, loc, c.sequence), c.controller, !isMe(c.controller) && (loc === L.HAND || loc === L.DECK || (loc === L.REMOVED && (c.position & FACEDOWN))));
-        (e.tg || (e.tg = [])).push(r);
+        (e.tg || (e.tg = [])).push(r && r.h && !r.ht ? { ...r, ht: loc === L.MZONE || loc === L.SZONE ? "una carta coperta dell'avversario" : loc === L.REMOVED ? "una carta bandita coperta dell'avversario" : "una carta dell'avversario" } : r);
       }
       break;
     }
@@ -306,19 +309,19 @@ function story(m, duel) {
       const a = fieldRef(m.card), b = fieldRef(m.target), y = onField(m.target);
       const def = y && (y.position & 0xC);
       add('dim', ['⚔ Calcolo dei danni: ', a, ` (ATK ${m.card.attack})`, ' contro ', b, def ? ` (DEF ${m.target.defense})` : ` (ATK ${m.target.attack})`,
-        m.card.destroyed || m.target.destroyed ? { small: [m.card.destroyed && 'l\'attaccante viene distrutto', m.target.destroyed && 'il bersaglio viene distrutto'].filter(Boolean).join(', ') } : '']);
+        m.card.destroyed || m.target.destroyed ? { small: '→ ' + [m.card.destroyed && 'l\'attaccante viene distrutto', m.target.destroyed && 'il bersaglio viene distrutto'].filter(Boolean).join(', ') } : '']);
       break;
     }
     case 101: case 102: {
       const x = (m.location === L.MZONE || m.location === L.SZONE) && fieldRef({ controller: m.controller, location: m.location, sequence: m.sequence });
       if (!x || !m.count) break;
-      add('dim', [m.type === 101 ? `+${m.count} ` : `−${m.count} `, m.count === 1 ? 'segnalino ' : 'segnalini ', m.type === 101 ? 'su ' : 'da ', x]);
+      add('dim', [m.type === 101 ? `+${m.count} ` : `−${m.count} `, (m.count === 1 ? 'segnalino ' : 'segnalini ') + ((m.counter_type & 0xffff) === 1 ? 'Magia ' : ''), m.type === 101 ? 'su ' : 'da ', x]);
       break;
     }
     case 130: add('', [`Lancio di una moneta: ${(m.results || []).map(r => r ? 'Testa' : 'Croce').join(', ')}`]); break;
     case 131: add('', [`Lancio di un dado: ${(m.results || []).join(', ')}`]); break;
     case 5: add('big', [m.player === D.me ? 'Hai vinto il duello!' : m.player === 1 - D.me ? 'Hai perso il duello' : 'Pareggio']); break;
-    case 50: if (m.from && m.to && m.from.location && m.to.location) move(m); break;
+    case 50: if (m.from && m.to && m.from.location && (m.to.location || m.from.location === L.MZONE)) move(m); break;   // verso "nessun luogo": un Token che sparisce
   }
 }
 

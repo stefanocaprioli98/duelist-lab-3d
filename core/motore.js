@@ -1003,12 +1003,12 @@ function onMsgCore(m) {
       D.chainBy = m.controller;
       if (m.controller === D.me) D.humanActs = (D.humanActs || 0) + 1;
       if (m.controller === D.me && D.tp === D.me) D.oppActs = (D.oppActsTurn === D.turn ? D.oppActs || 0 : 0) + 1, D.oppActsTurn = D.turn;
-      D.chainLinks[m.chain_size] = { code: m.code, key: keyOf(m.controller, m.location, m.sequence), mine: m.controller === D.me, desc: m.description, n: m.chain_size };
+      D.chainLinks[m.chain_size] = { code: m.code, key: keyOf(m.controller, m.location, m.sequence), mine: m.controller === D.me, desc: `${m.description ?? ''}@${m.location}`, n: m.chain_size };
       D.lastLink = D.chainLinks[m.chain_size];
       D.chainMax = Math.max(D.chainMax || 0, m.chain_size);
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
       log(`Catena ${m.chain_size}: ${nameOf(m.code)} (${who(m.controller)})`, 'chain');
-      D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me, desc: m.description });
+      D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me, desc: `${m.description ?? ''}@${m.location}` });
       break;
     case 75: case 76: {
       const link = D.chainLinks[m.chain_size];
@@ -2584,6 +2584,10 @@ function effectHighlight(code, desc) {
   const ci = info(code);
   const text = ci ? ci.desc || '' : '';
   const t = ci ? ci.data.type : 0;
+  // "descrizione@luogo": il luogo da cui si attiva (Cimitero, bandite, mano, Extra Deck) aiuta a scegliere tra effetti simili
+  let loc = 0;
+  if (typeof desc === 'string' && desc.includes('@')) { const [a, b] = desc.split('@'); desc = a; loc = Number(b) || 0; }
+  const whereRe = loc === L.REMOVED ? /banish/i : loc === L.GRAVE ? /\bGY\b|Graveyard/ : loc === L.HAND ? /\bhand\b|discard this card/i : loc === L.EXTRA ? /Extra Deck/i : null;
   const d = BigInt(desc || 0);
   let n = -1, hint = '';
   if (d >= 10000n) {
@@ -2597,7 +2601,8 @@ function effectHighlight(code, desc) {
   const pick = cands => {
     if (!cands || !cands.length) return null;
     let best = -1, bs = 0;
-    cands.forEach((pt, i) => { const sc = kw(text.slice(pt.s, pt.e)) + (i === n ? 3 : 0); if (sc > bs) { bs = sc; best = i; } });
+    const at = seg => whereRe && whereRe.test(seg.split(/[:;]/)[0]) ? 4 : 0;   // la condizione nomina il luogo da cui si attiva (conta più del numero del testo)
+    cands.forEach((pt, i) => { const seg = text.slice(pt.s, pt.e); const sc = kw(seg) + at(seg) + (i === n ? 3 : 0); if (sc > bs) { bs = sc; best = i; } });
     if (best < 0 && cands.length === 1) best = 0;
     if (best < 0 && n < 0 && (t & (T.SPELL | T.TRAP))) best = 0;     // attivazione della Magia/Trappola stessa
     return best >= 0 ? cands[best] : null;
@@ -2837,5 +2842,6 @@ export {
 export const _test = {
   createDuel, onMsg, send, bot, proxyAnswer, aiAnswer, resolveDeck, prepareScripts, loadData,
   planSearch, hardCandidates, simulate, evaluateBoard, cpuAnswer, idleFind, aiMark, branchSel, selFind,
-  get D() { return D; }, set D(v) { D = v; }, get E() { return E; }
+  get D() { return D; }, set D(v) { D = v; }, get E() { return E; },
+  setOpp(f) { oppHook = f || null; }
 };

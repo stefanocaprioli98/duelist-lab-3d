@@ -6,7 +6,8 @@
    - la visuale segue un poco il mouse / il dito (parallasse);
    - si ferma quando la home non si vede o l'app è in secondo piano; grafica «Bassa» = niente 3D (resta lo sfondo 2D);
      con «riduci movimento» la scena resta ferma (un solo fotogramma).
-   - scheda Deck: la telecamera vola dentro il nucleo (0,8 s, sincronizzato col cambio di scheda), poi lo sfondo si ferma, scuro e neutro; tornando si esce
+   - scheda Deck: la telecamera vola dentro il nucleo (0,8 s, sincronizzato col cambio di scheda), poi lo sfondo rallenta quasi fino a fermarsi:
+     resta scuro e si muove appena (tempo della scena a ~1/8, 30 fotogrammi al secondo); tornando si esce e riprende la velocità normale
    initHome3d(menu) → true se la scena 3D è partita
    ============================================================ */
 import { paintBack } from './dorso.js';
@@ -169,17 +170,20 @@ export function initHome3d(menu, quality) {
   const aim = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
   addEventListener('pointermove', e => { aim.x = e.clientX / innerWidth - 0.5; aim.y = e.clientY / innerHeight - 0.5; }, { passive: true });
 
+  let st = 0, lastT = 0;   // tempo della scena: scorre più piano dentro il nucleo
   function draw(t) {
-    const s = t / 1000;
+    const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
     cur.x += (aim.x - cur.x) * 0.04; cur.y += (aim.y - cur.y) * 0.04;
     // volo dentro il nucleo (scheda Deck): 0 = fuori, 1 = dentro; curva morbida all'inizio e alla fine
     const k = R.dive.k, e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    st += dt * (1 - 0.87 * e);   // dentro al nucleo: tutto gira a ~1/8 della velocità
+    const s = st;
     const d = R.dist + (0.15 - R.dist) * e, ang = (Math.sin(s * 0.07) * 0.25 + cur.x * 0.5) * (1 - e);
     cam.position.set(Math.sin(ang) * d, (2.4 - cur.y * 1.2 + Math.sin(s * 0.13) * 0.2) * (1 - e) + 1.4 * e, Math.cos(ang) * d);
     const fov = 50 + 38 * Math.sin(e * Math.PI / 2);   // l'inquadratura si allarga entrando: senso di velocità
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.lookAt(look.x, look.y + (1.4 - look.y) * e, look.z);
-    cv.style.opacity = String(1 - 0.88 * Math.max(0, (e - 0.55) / 0.45));   // in fondo al volo la scena sfuma nel buio
+    cv.style.opacity = String(1 - 0.8 * Math.max(0, (e - 0.55) / 0.45));   // in fondo al volo la scena sfuma nel buio (resta un filo visibile)
     rings[0].rotation.z = s * 0.35; rings[0].rotation.x = Math.PI / 2 + Math.sin(s * 0.3) * 0.35;
     rings[1].rotation.y = s * -0.5; rings[1].rotation.x = Math.PI / 2 - 0.5 + Math.sin(s * 0.4) * 0.2;
     rings[2].rotation.z = s * -0.7; rings[2].rotation.y = 0.7 + s * 0.25;
@@ -195,9 +199,9 @@ export function initHome3d(menu, quality) {
     }
     grid.offset.y = (s * 0.12) % 1;   // il pavimento scorre verso di te
     for (let i = 0; i < PN; i++) {
-      let y = pos[i * 3 + 1] + spd[i] * 0.016;
+      let y = pos[i * 3 + 1] + spd[i] * dt;
       if (y > 8.5) y = -1.6;
-      pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(s + i) * 0.002;
+      pos[i * 3 + 1] = y; pos[i * 3] += Math.sin(s + i) * 0.12 * dt;
     }
     pgeo.attributes.position.needsUpdate = true;
     renderer.render(scene, cam);
@@ -221,8 +225,8 @@ export function initHome3d(menu, quality) {
     if (document.hidden || menu.hidden || menu.offsetParent === null) return;
     const v = R.dive;
     if (v.k !== v.to) v.k = v.from + (v.to - v.from) * Math.min(1, (performance.now() - v.t0) / DIVE_MS);
-    else if (v.to === 1) return;   // dentro al nucleo (scheda Deck): sfondo fermo e scuro, niente movimento
-    if (t - last < 15) return;   // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz
+    // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz; dentro al nucleo (scheda Deck) ~30: si muove appena, consuma poco
+    if (t - last < (v.k === 1 && v.to === 1 ? 32 : 15)) return;
     last = t;
     draw(t);
   };
