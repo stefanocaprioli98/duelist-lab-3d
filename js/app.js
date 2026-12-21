@@ -6,10 +6,10 @@ import * as M from '../core/motore.js';
 import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
-import { storyHook, storyHTML } from './cronaca.js';
+import { storyHook, storyHTML, logText } from './cronaca.js';
 import * as VR from './video.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
-import { KEY } from '../config.js';
+import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
@@ -440,12 +440,49 @@ function watching(on) { $('game').classList.toggle('watching', on); if (!on) { $
 function renderReplays() {
   const list = M.loadReplays(), el = $('rplist');
   const when = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  el.innerHTML = `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video.</p>
-    ${list.length ? `<div class="rp-list">${list.map((r, i) => `<button class="rp-item ${r.result}" data-i="${i}" style="--d:${Math.min(i, 12) * 40}ms">
+  el.innerHTML = `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>
+    ${list.length ? `<div class="rp-list">${list.map((r, i) => `<div class="rp-row" style="--d:${Math.min(i, 12) * 40}ms"><button class="rp-item ${r.result}" data-i="${i}">
       <b>${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</b>
-      <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>`).join('')}</div>`
+      <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>
+      <button class="rp-log" data-log="${i}" aria-label="Genera log completo" title="Genera log completo">📝<small>Log</small></button></div>`).join('')}</div>`
       : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`;
   el.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => watchReplay(list[+b.dataset.i]); });
+  el.querySelectorAll('.rp-log').forEach(b => { b.onclick = () => replayLogSheet(list[+b.dataset.log]); });
+}
+/* 📝 LOG COMPLETO: il replay si rigioca di nascosto (senza animazioni) e diventa un testo da copiare o scaricare.
+   Si vedono tutte le carte, anche quelle segrete dell'avversario: serve a rileggere le scelte della CPU. */
+async function replayLogSheet(r) {
+  const s = UIx.openSheet('<h3>📝 Log completo</h3><p class="muted small" id="rplogst">Preparo il duello…</p>', { tall: true });
+  const st = t => { const x = s.querySelector('#rplogst'); if (x) x.textContent = t; };
+  try {
+    await imagesReady;
+    const { cfg } = await M.prepareDuel(Object.assign({}, r.cfg, { ai: 'off' }), st);
+    st('Rigioco il duello…');
+    await new Promise(ok => setTimeout(ok, 30));   // lascia disegnare la scritta prima del lavoro pesante
+    if (s.hidden) return;                           // finestra chiusa nel frattempo
+    const duel = M.replayLog(cfg, r);
+    if (!duel) throw new Error('replay non leggibile');
+    const text = logText(duel, r, APP_VERSION);
+    const name = `log-${new Date(r.at).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`;
+    s.querySelector('.sheet-body').innerHTML = `<h3>📝 Log completo</h3>
+      <p class="muted small">${escH(r.mine)} contro ${escH(r.opp)} · ${text.split('\n').length} righe. Si vedono anche le carte segrete dell'avversario.</p>
+      <div class="rplog-btns"><button class="btn" data-lg="copy">📋 Copia</button><button class="btn" data-lg="dl">⬇ Scarica .txt</button></div>
+      <textarea class="rplog" readonly spellcheck="false"></textarea>`;
+    const ta = s.querySelector('.rplog'); ta.value = text;
+    s.querySelector('[data-lg=copy]').onclick = async () => {
+      try { await navigator.clipboard.writeText(text); UIx.toast('Log copiato'); }
+      catch { ta.focus(); ta.select(); document.execCommand('copy'); UIx.toast('Log copiato'); }
+    };
+    s.querySelector('[data-lg=dl]').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+  } catch (e) {
+    console.error(e);
+    st(`Non sono riuscito a generare il log: ${e.message || e}`);
+  }
 }
 async function watchReplay(r) {
   $('end').hidden = true;

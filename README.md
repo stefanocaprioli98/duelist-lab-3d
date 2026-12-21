@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.29.6.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.29.7.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -103,6 +103,10 @@ Scelte di carte da tutti e due i Cimiteri: prima le tue, poi quelle dell'avversa
 
 **Replay** (scheda Replay): barra per saltare, pausa, velocità, tocco su una carta per leggerla, mano e carte coperte della CPU visibili
 (tasto 👁), **video MP4** (`js/video.js`). I duelli finiti si salvano da soli; uscendo a metà si sceglie se salvarlo.
+**📝 Log completo** (tasto accanto a ogni replay): il duello si rigioca di nascosto, senza animazioni, e diventa un testo
+da copiare o scaricare (.txt): ogni mossa, catena, bersaglio ed effetto attivato, con tutte le carte visibili (anche mano e
+coperte dell'avversario), la situazione completa a inizio di ogni Main Phase, la situazione finale e i deck usati.
+Serve a rileggere le scelte della CPU (`M.replayLog` in `core/motore.js`, `logText` in `js/cronaca.js`).
 
 **CPU e Sperimentale.** CPU Difficile più forte nel Modern, con un libro di combo (`core/combo-libro.js`). Sperimentale: ↶ Annulla mosse,
 Zone Mostri Extra nell'editor, carte piazzate da rileggere, casella «Carte CPU».
@@ -141,7 +145,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `tools/immagini-sito.py`: scarica le illustrazioni che mancano (lo usa l'automazione)
 - `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, ✎ Modifica)
 - `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
-- `js/cronaca.js`: cronologia dettagliata del duello (🕒)
+- `js/cronaca.js`: cronologia dettagliata del duello (🕒) e log completo in testo dei replay (📝)
 - `js/sperimentale.js`: modalità Sperimentale e Test mani
 - `js/video.js`: video MP4 dei replay
 - `js/audio.js`: musica (`music/`, elenco `music/playlist.json` fatto dall'automazione) ed effetti sonori

@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.29.7 · 2026-12-21
+- Replay: tasto «📝 Log» accanto a ogni replay, genera il log completo del duello in testo (Copia / Scarica .txt), con tutte le carte visibili, la situazione a ogni Main Phase e i deck usati
+
 ## 0.29.6 · 2026-12-21
 - Scheda carta: giallo solo sugli effetti usati che non si possono più riattivare nel turno (soft per copia, hard per nome)
 

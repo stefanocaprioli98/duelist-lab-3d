@@ -994,7 +994,7 @@ function answer(resp) {
 /* ogni messaggio del motore: prima lo stato del duello, poi (fuori dalle simulazioni della CPU) la cronologia dettagliata */
 function onMsg(m) {
   onMsgCore(m);
-  if (!D.sim && UI.story !== noop) try { UI.story(m, D); } catch (e) { console.warn('cronologia', e); }
+  if ((!D.sim || D.logAll) && UI.story !== noop) try { UI.story(m, D); } catch (e) { console.warn('cronologia', e); }
 }
 function onMsgCore(m) {
   switch (m.type) {
@@ -2865,6 +2865,39 @@ export function seekReplay(n) {
   if (!D.replay.length) D.replay = null;
   step();
   return D;
+}
+
+/* LOG COMPLETO di un replay (scheda Replay › 📝): si rigioca tutto in un duello "ombra", senza grafica né animazioni,
+   e la cronologia scrive ogni messaggio vedendo tutte le carte (logAll), anche quelle segrete dell'avversario.
+   Alla prima scelta di ogni Main Phase si aggiunge una fotografia completa: LP, mani, campo, Cimiteri, bandite.
+   Ritorna il duello ombra (D.story pronta da scrivere come testo). */
+export function replayLog(cfg, rep) {
+  const real = D;
+  let out = null;
+  try {
+    createDuel(cfg, null, { me: rep.setup.me, seed: rep.setup.seed.map(x => BigInt(x)), orders: rep.setup.orders });
+    D.sim = true; D.logAll = true;
+    D.state = readState();
+    const q = rep.history.slice();
+    const snapped = new Set();
+    let steps = 0;
+    while (steps++ < 50000) {
+      const st = E.core.duelProcess(D.h);
+      for (const m of E.core.duelGetMessage(D.h)) onMsg(m);
+      D.fx = [];
+      if (D.over || st === OcgProcessResult.END || !q.length) break;
+      if (st !== OcgProcessResult.WAITING) continue;
+      if (!D.req) break;
+      D.state = readState();
+      const k = `${D.turn}|${D.phase}`;
+      if (D.req.type === 11 && !snapped.has(k)) { snapped.add(k); (D.story || (D.story = [])).push({ cls: 'state', parts: [], objs: [], st: D.state, lp: [...D.lp] }); }
+      send(q.shift());
+    }
+    D.state = readState();
+    (D.story || (D.story = [])).push({ cls: 'state', parts: [], objs: [], st: D.state, lp: [...D.lp], end: true });
+    out = D;
+  } finally { try { if (D && D !== real) E.core.destroyDuel(D.h); } catch {} D = real; }
+  return out;
 }
 
 /* ANNULLA (Modalità Sperimentale): si torna all'ultima volta che toccava a te scegliere una mossa sul tavolo,

@@ -19,7 +19,8 @@ let D = null, lastSumReason = 0, lastSumFrom = 0;
 const isOvl = x => !!x && x.overlay_sequence !== undefined;
 
 /* riferimento a una carta: {c: codice, p: proprietario}; h = nascosta per me */
-const ref = (code, p, hidden) => hidden || !code ? { h: true, p } : { c: +code, p };
+// log completo (D.logAll): si vedono tutte le carte, anche quelle segrete dell'avversario
+const ref = (code, p, hidden) => (hidden && !(D && D.logAll)) || !code ? { h: true, p } : { c: +code, p };
 const isMe = p => p === D.me;
 /* soggetto: "Tu attivi" / "L'avversario attiva" */
 const subj = (p, tu, lui) => isMe(p) ? `Tu ${tu}` : `L'avversario ${lui}`;
@@ -179,7 +180,10 @@ function story(m, duel) {
     case 41: if (PHASES[m.phase]) add('phase', [PHASES[m.phase]]); break;
     case 90: {
       const n = m.drawn.length;
-      if (isMe(m.player)) {
+      if (D.logAll && !isMe(m.player) && m.drawn.every(c => c.code)) {
+        const e = add('draw', [D.turn === 0 ? "Mano iniziale dell'avversario: " : "L'avversario pesca ", { objs: 1 }]);
+        e.objs = m.drawn.map(c => ref(c.code, 1 - D.me));
+      } else if (isMe(m.player)) {
         const p = D.turn === 0 ? 'Mano iniziale: ' : 'Peschi ';
         const e = add('draw', [p, { objs: 1 }]);
         e.objs = m.drawn.map(c => ref(c.code, D.me));
@@ -211,6 +215,7 @@ function story(m, duel) {
     case 54: {
       const st = m.location === L.SZONE ? 'nella zona Magie & Trappole' : 'in Difesa';
       if (isMe(m.controller) && m.code) add('dim', ['Tu posizioni coperta ', ref(m.code, D.me), ` ${st}`]);
+      else if (D.logAll && m.code) add('dim', ["L'avversario posiziona coperta ", ref(m.code, 1 - D.me), ` ${st}`]);
       else add('dim', [`L'avversario posiziona una carta coperta ${st}`]);
       break;
     }
@@ -398,4 +403,86 @@ export function storyText(duel, e) {
   let h = e.parts.map(p => partHTML(p, e)).join('');
   if (e.tg && e.tg.length) h += ' → ' + listHTML(e.tg);
   return h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+
+/* ============================================================
+   LOG COMPLETO (testo semplice) di un replay: intestazione, tutte le righe della cronologia con le carte
+   segrete scoperte, fotografia del campo a inizio di ogni Main Phase, situazione finale e deck usati.
+   duel = il duello ombra di M.replayLog; rep = il replay salvato; ver = versione dell'app.
+   ============================================================ */
+const AI_NAME = { easy: 'Facile', normal: 'Normale', hard: 'Difficile', off: 'nessuna (giocata a mano)' };
+const POS = p => p & 0x8 ? 'coperto in Difesa' : p & 0x4 ? 'Difesa' : 'Attacco';
+function cardLine(c, where) {
+  if (!c || !c.code) return null;
+  const n = M.nameOf(c.code), ci = M.info(c.code), t = ci ? ci.data.type : 0;
+  const neg = c.status & 1 && !(c.position & FACEDOWN) ? ', negata' : '';
+  if (where === 'm') {
+    const st = t & T.LINK ? `ATK ${c.attack}` : `ATK ${c.attack}/DEF ${c.defense}`;
+    const ov = c.overlayCards && c.overlayCards.length ? `, materiali: ${c.overlayCards.map(x => M.nameOf(x.code || x)).join(', ')}` : '';
+    return `${n} (${POS(c.position)}, ${st}${neg}${ov})`;
+  }
+  if (where === 's') return `${n}${c.position & FACEDOWN ? ' (coperta)' : ''}${neg ? ' (negata)' : ''}`;
+  return n;
+}
+function snapText(e, me) {
+  const out = [];
+  const who = p => p === me ? 'Tu' : 'Avversario';
+  const L1 = x => x.length ? x.join(', ') : '—';
+  out.push(`  ┌ ${e.end ? 'SITUAZIONE FINALE' : 'Situazione'} · LP Tu ${e.lp[me]} · Avversario ${e.lp[1 - me]}`);
+  for (const p of [me, 1 - me]) {
+    const S = e.st[p]; if (!S) continue;
+    const mz = (S.m || []).map((c, i) => { const l = cardLine(c, 'm'); return l && (i >= 5 ? `[Extra] ${l}` : l); }).filter(Boolean);
+    const sz = (S.s || []).slice(0, 5).map(c => cardLine(c, 's')).filter(Boolean);
+    const fz = cardLine((S.s || [])[5], 's');
+    out.push(`  │ ${who(p)} · mano (${(S.hand || []).filter(c => c && c.code).length}): ${L1((S.hand || []).map(c => cardLine(c)).filter(Boolean))}`);
+    out.push(`  │ ${who(p)} · mostri: ${L1(mz)}`);
+    out.push(`  │ ${who(p)} · Magie/Trappole: ${L1(sz)}${fz ? ` · Terreno: ${fz}` : ''}`);
+    out.push(`  │ ${who(p)} · Cimitero (${(S.grave || []).length}): ${L1((S.grave || []).map(c => cardLine(c)).filter(Boolean))}`);
+    if ((S.rem || []).length) out.push(`  │ ${who(p)} · bandite (${S.rem.length}): ${L1(S.rem.map(c => cardLine(c) + (c && c.position & FACEDOWN ? ' (coperta)' : '')).filter(Boolean))}`);
+    out.push(`  │ ${who(p)} · Deck: ${S.deck} carte · Extra Deck: ${(S.extra || []).length}`);
+  }
+  out.push('  └');
+  return out.join('\n');
+}
+function deckText(ids) {
+  const cnt = new Map();
+  for (const id of ids || []) cnt.set(+id, (cnt.get(+id) || 0) + 1);
+  return [...cnt].map(([id, n]) => `${n}x ${M.nameOf(id)}`).join(', ') || '—';
+}
+export function logText(duel, rep, ver) {
+  D = duel;
+  const me = D.me, st = D.story || [];
+  const when = new Date(rep.at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const firstTurn = st.find(e => e.cls === 'turn');
+  const lines = [
+    'DUELIST LAB 3D · LOG COMPLETO DEL DUELLO',
+    `Tu: ${rep.mine}  contro  Avversario: ${rep.opp} (CPU ${AI_NAME[rep.cfg && rep.cfg.ai] || (rep.cfg && rep.cfg.ai) || '?'})`,
+    `Giocato il ${when} · ${rep.cfg && rep.cfg.rules === 'modern' ? 'regole moderne' : `regole: ${rep.cfg && rep.cfg.rules || '?'}`}${rep.cfg && rep.cfg.sandbox ? ' · Modalità Sperimentale' : ''}`,
+    `Inizia: ${firstTurn ? (firstTurn.mine ? 'Tu' : 'Avversario') : '?'} · Risultato: ${M.resultText(rep)} al turno ${rep.turn} · LP finali ${rep.lp[0]} – ${rep.lp[1]}`,
+    `App ${ver} · scelte registrate: ${rep.history.length}`,
+    "Nota: nel log si vedono tutte le carte, anche quelle segrete dell'avversario (mano, coperte, pescate).",
+    ''
+  ];
+  let lastSnap = '';
+  for (let i = 0; i < st.length; i++) {
+    const e = st[i];
+    if (e.cls === 'turn') { lines.push('', `════════ ${e.parts[0]} ════════`); continue; }
+    if (e.cls === 'phase') {
+      // fase senza niente dentro: non si scrive
+      if (!st[i + 1] || st[i + 1].cls === 'phase' || st[i + 1].cls === 'turn') continue;
+      lines.push(`── ${e.parts[0]} ──`); continue;
+    }
+    if (e.cls === 'state') {
+      // fotografia uguale alla precedente (fase in cui non è successo niente): non si ripete
+      const t = snapText(e, me), body = t.split('\n').slice(1).join('\n');
+      if (!e.end && body === lastSnap) continue;
+      lastSnap = body; lines.push(t); continue;
+    }
+    let t = storyText(D, e);
+    if (e.eff) t += `\n      ⚡ effetto: ${e.eff}`;
+    lines.push(`  • ${t}`);
+  }
+  const deck = (x, who) => x ? [`${who} · Deck: ${deckText(x.cards)}`] : [];
+  lines.push('', '════════ DECK USATI ════════', ...deck(rep.cfg && rep.cfg.mine, `Tu (${rep.mine})`), '', ...deck(rep.cfg && rep.cfg.opp, `Avversario (${rep.opp})`));
+  return lines.join('\n');
 }
