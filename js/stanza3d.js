@@ -5,7 +5,8 @@
    - cambiando scheda la telecamera vola all'oggetto (arco più corto, si alza e si allontana a metà volo);
      l'oggetto attivo si illumina, si alza e gira più veloce
    - toccando un oggetto (fuori dai pannelli) si apre la sua scheda: pick(ndc, cam) → indice
-   - computer: oggetto a sinistra del pannello; telefono: oggetto in alto e telecamera più lontana
+   - computer: oggetto a sinistra del pannello; telefono: oggetto a metà schermo e telecamera più lontana
+   - volo: zoom out verso l'alto, giro in cima, discesa veloce sull'oggetto scelto
    - stessa luce «RTX» dei nuclei (nuclei3d.js): pavimento a specchio, bloom, mappa d'ambiente
    - colori della stanza: STANZA_COL (6 palette scure), scelti con data-stanza su <html>
    makeStanza(renderer, retro) → { go(i), pick(ndc, cam), render(cam, rtx, t, dt, par), dispose() }
@@ -107,7 +108,7 @@ export function makeStanza(renderer, back) {
     go(i) {
       i = ((i % 4) + 4) % 4; if (i === cur && !fly) return;
       const d = ((i * Math.PI / 2 - ang) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-      fly = { from: ang, d, t0: performance.now(), dur: 900 + Math.abs(d) * 250 }; cur = i;
+      fly = { from: ang, d, t0: performance.now(), dur: 1300 + Math.abs(d) * 200 }; cur = i;
     },
     pick(ndc, cam) {
       ray.setFromCamera(ndc, cam);
@@ -121,14 +122,21 @@ export function makeStanza(renderer, back) {
       // computer: l'oggetto va a sinistra del pannello centrale; telefono: in alto, sopra i pannelli;
       // telefono in orizzontale (schermo basso): i pannelli prendono tutta la larghezza → oggetto al centro
       if (low) cam.setViewOffset(pw, ph, 0, 0, pw, ph);
-      else if (wide) cam.setViewOffset(pw, ph, pw * (pw / ph > 1.5 ? 0.34 : 0.24), 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.24, pw, ph);
+      else if (wide) cam.setViewOffset(pw, ph, pw * (pw / ph > 1.5 ? 0.34 : 0.24), 0, pw, ph); else cam.clearViewOffset();   // telefono in verticale: oggetto a metà schermo (0.35.1; prima stava in alto)
       if (Math.abs(cam.fov - (wide ? 40 : 50)) > 0.01) { cam.fov = wide ? 40 : 50; }
       cam.updateProjectionMatrix();
       let lift = 0;
-      if (fly) { const k = still ? 1 : Math.min(1, (performance.now() - fly.t0) / fly.dur); ang = fly.from + fly.d * ease(k); lift = Math.sin(k * Math.PI); if (k >= 1) fly = null; }
-      const a = ang + par.x * 0.12, dist = RAD + (low ? 7.2 : wide ? 5.8 : 9.5) + lift * 2.2;
-      cam.position.set(Math.sin(a) * dist, 2.3 + lift * 1.6 - par.y * 0.6, Math.cos(a) * dist);
-      look.set(Math.sin(ang) * RAD * (1 - lift * 0.6), 1.55, Math.cos(ang) * RAD * (1 - lift * 0.6)); cam.lookAt(look);
+      // volo (0.35.1): prima si allontana verso l'alto (zoom out, ~55% del tempo), gira in cima vedendo tutta la stanza,
+      // poi scende veloce sull'oggetto scelto (accelera fino all'arrivo)
+      if (fly) {
+        const k = still ? 1 : Math.min(1, (performance.now() - fly.t0) / fly.dur), P = 0.55;
+        ang = fly.from + fly.d * ease(Math.min(1, Math.max(0, (k - 0.1) / 0.65)));
+        lift = k < P ? 1 - Math.pow(1 - k / P, 3) : 1 - Math.pow((k - P) / (1 - P), 2);
+        if (k >= 1) { fly = null; lift = 0; }
+      }
+      const a = ang + par.x * 0.12, dist = RAD + (low ? 7.2 : wide ? 5.8 : 9.5) + lift * 9;
+      cam.position.set(Math.sin(a) * dist, 2.3 + lift * 6 - par.y * 0.6, Math.cos(a) * dist);
+      look.set(Math.sin(ang) * RAD * (1 - lift * 0.95), 1.55 - lift * 0.6, Math.cos(ang) * RAD * (1 - lift * 0.95)); cam.lookAt(look);
       const camPos = cam.position;
       items.forEach((it, i) => it.update(t, dt, i === cur, camPos));
       sky.material.uniforms.time.value = t; floor.material.uniforms.time.value = t;

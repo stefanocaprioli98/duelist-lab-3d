@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.35.1 · 2026-12-21
+- Tema Piedistalli: sul telefono in verticale l'oggetto della scheda sta a metà schermo (prima in alto, dietro i deck); il volo da un oggetto all'altro ora si allontana verso l'alto (si vede tutta la stanza), gira e poi scende veloce sull'oggetto scelto
+
 ## 0.35.0 · 2026-12-21
 - Deck sul telefono: gesto «indietro». Con un deck aperto, trascinando il dito dal bordo sinistro verso destra la pagina segue il dito; lasciando dopo 90 px (o con uno scatto veloce) si torna all'elenco dei deck, altrimenti la pagina torna al suo posto
 
