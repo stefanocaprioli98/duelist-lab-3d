@@ -352,6 +352,18 @@ function tileHTML(c, i, on) {
   return `<button class="tile${on ? ' on' : ''}" data-i="${i}">${facedown || !c.code ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}
     <span>${esc(facedown || !c.code ? 'Carta coperta' : M.nameOf(c.code))}</span><small>${esc(where + extra)}</small></button>`;
 }
+/* carte da scegliere: se ci sono carte tue e dell'avversario (es. «da qualsiasi Cimitero») prima le tue, poi le sue,
+   ognuna col suo titolo; dentro, in ordine di zona (mano, campo, Cimitero, bandite…). L'indice data-i resta quello del motore */
+const LOC_ORD = [L.HAND, L.MZONE, L.SZONE, L.GRAVE, L.REMOVED, L.EXTRA, L.DECK];
+function tilesHTML(list, isOn) {
+  const D = M.getDuel();
+  const items = list.map((c, i) => ({ c, i }));
+  const mine = items.filter(x => x.c.controller === D.me), theirs = items.filter(x => x.c.controller !== D.me);
+  if (!mine.length || !theirs.length) return `<div class="grid">${items.map(x => tileHTML(x.c, x.i, isOn(x.i))).join('')}</div>`;
+  const ord = x => { const k = LOC_ORD.indexOf(x.c.location & 0x7f); return (k < 0 ? 9 : k) * 1000 + x.i; };
+  const grp = (t, arr, cls) => `<h4 class="tgrp ${cls}">${t} · ${arr.length}</h4><div class="grid">${arr.sort((a, b) => ord(a) - ord(b)).map(x => tileHTML(x.c, x.i, isOn(x.i))).join('')}</div>`;
+  return grp('Le tue carte', mine, 'me') + grp("Carte dell'avversario", theirs, 'opp');
+}
 function askCards(req, onClose) {
   const D = M.getDuel(), chosen = new Set(), isSum = req.type === 23, list = req.selects;
   const valid = () => {
@@ -371,14 +383,14 @@ function askCards(req, onClose) {
   const s = openSheet(`<h2>${esc(title)}</h2>
     <p class="muted small">Tocca una carta per rileggerne l'effetto</p>
     ${isSum && req.selects_must.length ? `<p class="muted">Già incluse: ${esc(req.selects_must.map(c => M.nameOf(c.code)).join(', '))}</p>` : ''}
-    <div class="grid"></div>
+    <div class="tiles"></div>
     <div class="row">${req.can_cancel ? '<button class="btn" data-cancel>Annulla</button>' : ''}<button class="btn primary" data-ok>Conferma</button></div>`, { tall: true, onClose });
   const draw = () => {
-    s.querySelector('.grid').innerHTML = list.map((c, i) => tileHTML(c, i, chosen.has(i))).join('');
+    s.querySelector('.tiles').innerHTML = tilesHTML(list, i => chosen.has(i));
     const ok = s.querySelector('[data-ok]');
     ok.disabled = !valid(); ok.textContent = `Conferma (${chosen.size})`;
   };
-  s.querySelector('.grid').onclick = e => {
+  s.querySelector('.tiles').onclick = e => {
     const b = e.target.closest('.tile');
     if (!b) return;
     const i = +b.dataset.i;
@@ -404,9 +416,9 @@ function askCards(req, onClose) {
 function askUnselect(req, onClose) {
   const D = M.getDuel(), all = [...req.select_cards, ...req.unselect_cards];
   const s = openSheet(`<h2>${esc(D.hint || (req.can_finish ? 'Scegli altre carte o termina' : 'Scegli una carta'))}</h2>
-    <div class="grid">${all.map((c, i) => tileHTML(c, i, i >= req.select_cards.length)).join('')}</div>
+    <div class="tiles">${tilesHTML(all, i => i >= req.select_cards.length)}</div>
     <div class="row">${req.can_cancel ? '<button class="btn" data-cancel>Annulla</button>' : ''}${req.can_finish ? '<button class="btn primary" data-fin>Fine</button>' : ''}</div>`, { tall: true, onClose });
-  s.querySelector('.grid').onclick = e => {
+  s.querySelector('.tiles').onclick = e => {
     const b = e.target.closest('.tile');
     if (!b) return;
     const i = +b.dataset.i, go = () => M.answer({ type: 7, index: i });
