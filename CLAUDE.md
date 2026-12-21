@@ -11,3 +11,6 @@
 - Le immagini delle carte di YGOPRODeck non hanno intestazioni CORS: per usarle come texture WebGL vanno servite dallo stesso dominio.
   Le illustrazioni e le carte intere di tutte le carte (`img/art/`, `img/card/`) le mette online l'automazione `.github/workflows/pubblica.yml`: non aggiungerle alla repo.
 - Dopo ogni modifica dire se è stata provata e come (browser automatico, telefono vero, ecc.).
+- A ogni commit che cambia l'app: aggiungi in cima a `CHANGELOG.md` la versione nuova con data e cosa cambia (anche più righe),
+  e aggiorna il `README.md` se la modifica cambia cosa fa l'app (funzioni, schermate, impostazioni, file nuovi) e la riga «Versione attuale».
+  Commit che non cambiano l'app (solo test o documenti): niente versione nuova, ma una riga sotto la versione in corso se serve.

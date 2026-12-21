@@ -1,0 +1,404 @@
+# Registro delle modifiche
+
+Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
+(uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
+
+## 0.29.6 · 2026-12-21
+- Scheda carta: giallo solo sugli effetti usati che non si possono più riattivare nel turno (soft per copia, hard per nome)
+
+## 0.29.5 · 2026-12-21
+- Deck builder: '✎ Modifica' per spostare le carte trascinandole (tieni premuto dal telefono, trascina col mouse)
+
+## 0.29.4 · 2026-12-21
+- Effetti usati: tutti quelli del turno (anche sì/no fuori catena), reset quando la carta lascia il campo tranne hard OPT
+
+## 0.29.3 · 2026-12-21
+- Effetto evidenziato: una frase con 'you can' senza ':' chiude l'effetto precedente (Perfect Toon World: solo l'add)
+
+## 0.29.2 · 2026-12-21
+- Effetto evidenziato: solo parti attivabili (niente testo sempre attivo di Terreno/Continue/Equip)
+
+## 0.29.1 · 2026-12-21
+- Magie/Trappole con effetto attivabile: contorno oro come i mostri (cornice colorata nascosta)
+
+## 0.29.0 · 2026-12-21
+- Scelta carte: prima le tue, poi quelle dell'avversario, con titolo e in ordine di zona
+
+## 0.28.9 · 2026-12-21
+- Bersaglio: freccia solo da carte sul campo; da mano/Cimitero/bandite solo il mirino
+
+## 0.28.8 · 2026-12-21
+- Scheda carta: 'Effetto attivato in questo turno' solo per il giocatore che l'ha attivato
+
+## 0.28.7 · 2026-12-21
+- Carte negate sul campo: grigie (carta e ologramma) finché restano negate
+- Test confronto: ignora lo stato 'negata' nel campo finale (serve solo alla grafica)
+
+## 0.28.6 · 2026-12-21
+- Duello: turno sopra le fasi, via 'Tocca a te' e 'Tocca una carta illuminata', margine minimo in alto
+
+## 0.28.5 · 2026-12-21
+- Mano CPU visibile: carte più grandi (Mind Scan, rivelate, 👁)
+
+## 0.28.4 · 2026-12-21
+- Temi chiari (Perla, Sabbia, Menta); bordo degli effetti attivabili fermo che brilla appena (0.28.4)
+
+## 0.28.3 · 2026-12-21
+- Replay: mano e carte coperte dell'avversario visibili di base, tasto 👁 per spegnerle (0.28.3)
+
+## 0.28.2 · 2026-12-21
+- Duello: fasce di turno e fasi piu grandi con entrata e uscita pulite (0.28.2)
+
+## 0.28.1 · 2026-12-21
+- Temi statici scuri, bordo animato sugli effetti attivabili, niente scritta Effetto dal Cimitero, replay salvabile anche a inizio duello (0.28.1)
+
+## 0.28.0 · 2026-12-21
+- Duello: turno e fasi sotto il campo; uscendo a meta chiede se salvare il replay (finiti: salvati da soli) (0.28.0)
+
+## 0.27.9 · 2026-12-21
+- Impostazioni: interruttori Ologrammi (spenti di base: solo carte) e porta-deck 3D (spento: elenco) (0.27.9)
+
+## 0.27.8 · 2026-12-21
+- Duello: effetto giusto evidenziato dalle bandite/Cimitero, Token in cronologia, sfondo Deck che si muove appena (0.27.8)
+
+## 0.27.7 · 2026-12-21
+- Cronologia: evocazioni uguali di seguito su una riga (0.27.7)
+
+## 0.27.6 · 2026-12-20
+- Duello: contatore delle evocazioni avversarie su Nibiru in mano (0.27.6)
+
+## 0.27.5 · 2026-12-20
+- Duello: file delle zone un po' piu distanziate (0.27.5)
+
+## 0.27.4 · 2026-12-20
+- Duello: ologrammi della Zona Mostri Extra non piu coperti (0.27.4)
+
+## 0.27.3 · 2026-12-20
+- Duello: bersaglio fuori dal campo solo con mirino rosso sul mucchio (0.27.3)
+
+## 0.27.2 · 2026-12-20
+- Duello: carte bandite coperte restano coperte (0.27.2)
+
+## 0.27.1 · 2026-12-20
+- Duello: bersaglio anche nel Cimitero/bandite/mano, animazione degli effetti dal Cimitero (0.27.1)
+
+## 0.27.0 · 2026-12-20
+- Duello: bersagli visibili, materiali Xyz, effetto attivato evidenziato, cronologia piu dettagliata (0.27.0)
+
+## 0.26.9 · 2026-12-20
+- Formato: «Attuali» diventa «Modern» in tutto il simulatore (0.26.9)
+
+## 0.26.8 · 2026-12-20
+- Deck: porta-deck 3D al posto di elenco/griglia, con apertura animata (coperchio, carte a ventaglio, zoom) (0.26.8)
+
+## 0.26.7 · 2026-12-20
+- Deck: visuale Elenco / Griglia nell'elenco dei deck (0.26.7)
+
+## 0.26.6 · 2026-12-20
+- Sperimentale: con «Carte CPU» si vedono anche le carte che la CPU posa coperte durante il duello; da PC anteprima grande col mouse sulla mano CPU (0.26.6)
+
+## 0.26.5 · 2026-12-20
+- Home: volo nel nucleo sincronizzato col cambio di scheda (stessa durata e curva) (0.26.5)
+
+## 0.26.4 · 2026-12-20
+- Home: passaggio tra le schede più lento; entrando/uscendo da Deck la pagina aspetta il volo nel nucleo (0.26.4)
+
+## 0.26.3 · 2026-12-20
+- Sperimentale: Zone Mostri Extra nell'editor del campo (regole Modern) (0.26.3)
+
+## 0.26.2 · 2026-12-20
+- Home 3D: entrata nel nucleo più veloce (0.26.2)
+
+## 0.26.1 · 2026-12-20
+- Home 3D: volo dentro il nucleo passando a Deck, sfondo fermo e scuro nella scheda Deck (0.26.1)
+
+## 0.26.0 · 2026-12-20
+- Retro originale anche in duello; cornici dei deck col colore del tema, bordo che ruota e bagliore (0.26.0)
+
+## 0.25.1 · 2026-12-20
+- Home 3D: carte in orbita col retro originale (0.25.1)
+
+## 0.25.0 · 2026-12-20
+- Home: sfondo 3D scuro (nucleo olografico, carte in orbita, griglia, particelle) coi colori del tema (0.25.0)
+
+## 0.24.1 · 2026-12-20
+- Dado: chi vince sceglie chi inizia (0.24.1)
+
+## 0.24.0 · 2026-12-20
+- Sperimentale: tasto ↶ Annulla, torna indietro di quante mosse vuoi (0.24.0)
+
+## 0.23.2 · 2026-12-20
+- Dado: numeri crittografici, faccia leggibile, pareggio scritto e risultato con i numeri (0.23.2)
+
+## 0.23.1 · 2026-12-20
+- Combo Sacred Beast più robusta con pezzi già in mano; pausa dopo il dado (0.23.1)
+
+## 0.23.0 · 2026-12-20
+- Temi rifatti: Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo (0.23.0)
+
+## 0.22.0 · 2026-12-20
+- 0.22.0: versioni extended art (da Yugipedia) scegliibili tra gli artwork delle carte
+
+## 0.21.1 · 2026-12-20
+- 0.21.1: tolto lo stile carte «Full art» disegnato (non era quello voluto)
+
+## 0.21.0 · 2026-12-20
+- 0.21.0: stile carte «Full art» (tavolo 3D e mano) nelle Impostazioni
+
+## 0.20.0 · 2026-12-20
+- 0.20.0: scelta dell'artwork alternativo per ogni carta (Deck Builder), visibile ovunque
+
+## 0.19.9 · 2026-12-20
+- 0.19.9: ologrammi più piccoli, quelli della CPU più bassi e avanti (si vedono le sue Magie/Trappole coperte)
+
+## 0.19.8 · 2026-12-20
+- 0.19.8: libro delle combo della CPU Difficile (Sacred Beast Fiendsmith)
+
+## 0.19.7 · 2026-12-20
+- PC: schermata Sperimentale / Test mani più grande (v0.19.7)
+
+## 0.19.6 · 2026-12-20
+- PC: home ingrandita meno (v0.19.6)
+
+## 0.19.5 · 2026-12-20
+- Deck .ydk: le carte con illustrazione alternativa diventano la carta base (v0.19.5)
+
+## 0.19.4 · 2026-12-20
+- PC: home a misura di schermo e titolo centrato (v0.19.4)
+
+## 0.19.3 · 2026-12-20
+- PC: LP vicino ai deck, fasi sotto al campo, mano avversaria più grande; Magia Terreno a piena risoluzione; contorno netto delle carte usabili (v0.19.3)
+
+## 0.19.2 · 2026-12-20
+- Roll The Dice: lancio di due dadi 3D per decidere chi inizia (v0.19.2)
+
+## 0.19.1 · 2026-12-20
+- Volumi di musica ed effetti regolabili dal tasto 🔊 durante il duello (v0.19.1)
+
+## 0.19.0 · 2026-12-20
+- Musica nei duelli (cartella music/) ed effetti sonori sintetizzati, tasto 🔊 e sezione Audio (v0.19.0)
+
+## 0.18.6 · 2026-12-19
+- Fasce delle fasi più lunghe, secondo la Velocità della CPU (v0.18.6)
+
+## 0.18.5 · 2026-12-19
+- Animazioni di caricamento (grande e piccola) con i colori del tema (v0.18.5)
+
+## 0.18.4 · 2026-12-19
+- «Chi inizia?» dopo DUELLA (in Sperimentale e Test mani dopo aver preparato le carte) (v0.18.4)
+
+## 0.18.3 · 2026-12-19
+- Sperimentale: le carte piazzate si possono aprire e rileggere (v0.18.3)
+
+## 0.18.2 · 2026-12-19
+- Deck: tasto ⇅ Ordina, i deck si spostano trascinandoli (v0.18.2)
+
+## 0.18.1 · 2026-12-19
+- 4 temi scuri con glow: Ombra, Eclissi, Cremisi, Spettro (v0.18.1)
+
+## 0.18.0 · 2026-12-19
+- Più fluido su PC, «Scegli questa» conferma subito, deck doppi tolti, animazione scambio deck, Informazioni centrate (v0.18.0)
+
+## 0.17.8 · 2026-12-19
+- Deck building da PC: carta grande passando col mouse (v0.17.8)
+
+## 0.17.7 · 2026-12-19
+- Duello da PC: campo meno zoomato all'avvio (v0.17.7)
+
+## 0.17.6 · 2026-12-19
+- Deck building da PC: si allarga su tutto lo schermo in orizzontale (v0.17.6)
+
+## 0.17.5 · 2026-12-19
+- Deck building da PC: carte più grandi, scheda carta centrata, ricerca più larga (v0.17.5)
+
+## 0.17.4 · 2026-12-19
+- Duello da PC: LP, fasi, tasti e mano più grandi, campo meno zoomato (v0.17.4)
+
+## 0.17.3 · 2026-12-19
+- Grafica da PC: colonna centrale, DUELLA centrato, carte del deck più grandi (v0.17.3)
+
+## 0.17.2 · 2026-12-19
+- Sperimentale: la casella Carte CPU scopre anche le carte coperte sul campo (v0.17.2)
+
+## 0.17.1 · 2026-12-19
+- Sperimentale: casella per mostrare/nascondere la mano della CPU (v0.17.1)
+
+## 0.17.0 · 2026-12-19
+- Temi più ricchi: sfondi, particelle diverse per tema, Cyber e Abisso (v0.17.0)
+
+## 0.16.0 · 2026-12-19
+- Temi nelle Impostazioni; la ✕ nella scelta del deck elimina qualsiasi deck (v0.16.0)
+
+## 0.15.11 · 2026-12-19
+- Si può eliminare anche il deck di prova (v0.15.11)
+
+## 0.15.10 · 2026-12-19
+- Accesso: Firebase dai file salvati e ricarica se il modulo non arriva (v0.15.10)
+
+## 0.15.9 · 2026-12-19
+- Elimina deck per tutti i deck, 'Modern' nella schermata Gioca (v0.15.9)
+
+## 0.15.8 · 2026-12-19
+- Deck: tolta la scritta 'modificato da Duelist Lab' dall'elenco (v0.15.8)
+
+## 0.15.7 · 2026-12-19
+- Deck: vibra la copia premuta, non la prima uguale (v0.15.7)
+
+## 0.15.6 · 2026-12-19
+- Deck: tieni premuto una carta per toglierla (v0.15.6)
+
+## 0.15.5 · 2026-12-19
+- Deck di Duelist Lab modificabili qui come versione tua (v0.15.5)
+
+## 0.15.4 · 2026-12-19
+- Niente zoom della pagina e niente selezione tenendo premuto (v0.15.4)
+
+## 0.15.3 · 2026-12-19
+- Deck: scegli la carta di copertina (v0.15.3)
+
+## 0.15.2 · 2026-12-19
+- v0.15.2: Inizia con Io, Oppo, Roll The Dice
+
+## 0.15.1 · 2026-12-19
+- v0.15.1: sezione Deck divisa tra Attuali ed Edison
+
+## 0.15.0 · 2026-12-19
+- v0.15.0: nuova schermata principale a 4 schede
+
+## 0.14.0 · 2026-12-19
+- v0.14.0: sezione Deck e carte
+- Schermata principale a 4 schede (Gioca, Deck, Replay, Impostazioni) con sfondo animato e carte 3D
+
+## 0.13.0 · 2026-12-19
+- v0.13.0: dati salvati nell'account (deck .ydk, replay, impostazioni) e creazione account
+- Sezione Deck e carte: crea e modifica i tuoi deck, ricerca carte con filtri, banlist
+
+## 0.12.2 · 2026-12-19
+- v0.12.2: «Password dimenticata?» nell'accesso all'account
+- Account: crea account, accesso che resta, deck .ydk, replay e impostazioni salvati nell'account
+
+## 0.12.1 · 2026-12-19
+- v0.12.1: pulsante dell'account nella schermata iniziale
+
+## 0.12.0 · 2026-12-19
+- v0.12.0: video MP4 dei replay, barra per saltare, replay interattivo, anteprima effetto nelle scelte
+- Menu: pulsante dell'account in alto a destra con l'email in parte nascosta
+
+## 0.11.0 · 2026-12-18
+- v0.11.0: CPU Difficile più forte nel Moderno
+- Replay: barra per saltare a un punto, video MP4 del replay, anteprima effetto nelle scelte
+- Replay interattivo: toccando una carta il replay va in pausa e si apre la scheda
+
+## 0.10.6 · 2026-12-18
+- v0.10.6: cronologia dettagliata (chi fa cosa, con quale carta)
+- CPU Difficile più forte nel Moderno
+
+## 0.10.5 · 2026-12-18
+- v0.10.5: i tuoi Life Points in basso, quelli dell'avversario in alto
+
+## 0.10.4 · 2026-12-18
+- v0.10.4: niente cerchio magico per le carte attivate dalla mano o dal Cimitero
+
+## 0.10.3 · 2026-12-18
+- v0.10.3: leggera rotazione del campo con un dito
+
+## 0.10.2 · 2026-12-18
+- v0.10.2: campo uniforme (zone dello stesso colore, tavolo senza bordi netti)
+
+## 0.10.1 · 2026-12-17
+- v0.10.1: la CPU aspetta la fine vera delle animazioni e fa una pausa; didascalia delle sue mosse
+
+## 0.10.0 · 2026-12-17
+- v0.10.0: effetti per Attributo, entrata dei boss, attivazioni, animazioni veloci, replay
+
+## 0.9.0 · 2026-12-17
+- v0.9.0: colpo finale cinematico
+- Effetti per Attributo, entrata dei boss, Magie Rapide e Trappole Contro, animazioni veloci, replay
+- Unione di effetti per Attributo, boss, attivazioni, animazioni veloci e replay
+
+## 0.8.3 · 2026-12-17
+- Come in Duella: bersaglio negli anelli della catena, ATK totale sotto i Life Points, zone bloccate segnate sul campo (v0.8.3)
+- Colpo finale cinematico: bande nere, energia che converge, rallentatore, impatto con onde d'urto e fermo immagine, K.O. con VITTORIA/SCONFITTA
+- Colpo finale: regia da ultimate (cut-in HD, raggio, impact frame, cupola, KO con LP in frantumi)
+- Colpo finale: tre varianti di esplosione (nova, vortice, spuntoni) al posto della cupola
+- Colpo finale: tenuta solo l'esplosione nova, tolte cupola e varianti di prova
+- Unione del colpo finale cinematico
+
+## 0.8.2 · 2026-12-16
+- Bagliore più leggero, niente righe sulle carte coperte (profondità a 24 bit), le carte che l'avversario mette coperte non mostrano la faccia (v0.8.2)
+
+## 0.8.1 · 2026-12-16
+- Più fluido: nebulosa disegnata una volta sola, Alta a 2x, qualità automatica che misura solo quando qualcosa si muove (v0.8.1)
+
+## 0.8.0 · 2026-12-16
+- v0.8.0: nuova grafica (bloom, nebulosa, foil, frantumi, danni, negate di ghiaccio) e illustrazioni WebP 384
+
+## 0.7.1 · 2026-12-16
+- Menu: titolo "Scegli i deck" al posto di "Duello olografico" (v0.7.1)
+- Allinea il ramo delle animazioni con main
+- Grafica: bloom, nebulosa, pulviscolo, carte arrotondate con ombre, foil sui boss, frantumi, numeri dei danni, art WebP 384
+
+## 0.7.0 · 2026-12-16
+- Carte intere sul tavolo: l'automazione scarica tutte le carte (WebP 360 px) e la faccia sul tavolo è identica a quella vera (v0.7.0)
+
+## 0.6.9 · 2026-12-16
+- Faccia delle carte sul tavolo: doppia risoluzione, nome intero, testo che si adatta, tipo di Magia/Trappola (v0.6.9)
+
+## 0.6.8 · 2026-12-16
+- Pulsante Cronologia: tutto quello che è successo nel duello, turno per turno (v0.6.8)
+- Prova di confronto: della cronologia conta il numero di righe, non il testo
+
+## 0.6.7 · 2026-12-16
+- Carta pescata in primo piano con l'immagine vera, nitida (v0.6.7)
+- Prototipo: negate a tema ghiaccio (blocco che imprigiona la carta e va in frantumi)
+
+## 0.6.6 · 2026-12-16
+- Tavolo sempre dritto: niente ondeggiamento della telecamera (v0.6.6)
+
+## 0.6.5 · 2026-12-16
+- Edison: la Magia Terreno si proietta su tutto il tavolo (v0.6.5)
+
+## 0.6.4 · 2026-12-16
+- Magia Terreno: una proiezione per giocatore, intensità media (v0.6.4)
+
+## 0.6.3 · 2026-12-16
+- Magia Terreno più evidente sul tavolo (v0.6.3)
+
+## 0.6.2 · 2026-12-16
+- Sperimentale: ricerca anche tra le carte appena uscite, con illustrazione (v0.6.2)
+
+## 0.6.1 · 2026-12-16
+- Tavolo sempre dritto e controllo delle illustrazioni (v0.6.1)
+
+## 0.6.0 · 2026-12-16
+- Fase 6: Modalità Sperimentale, Test mani e opzioni del duello (v0.6.0)
+- Scelta del deck divisa per formato: Edison e Attuali
+- Unisce la fase 6: Modalità Sperimentale, Test mani, opzioni del duello (v0.6.0)
+
+## 0.5.1 · 2026-12-16
+- Mano avversaria fuori dal 3D e animazione della pescata (v0.5.1)
+
+## 0.5.0 · 2026-12-16
+- Fase 5: effetti per tipo di evocazione, qualità grafica, risparmio batteria (v0.5.0)
+- Unisce la fase 5: rifiniture (v0.5.0)
+
+## 0.4.2 · 2026-12-16
+- Retro delle carte più simile a quello classico
+
+## 0.4.1 · 2026-12-16
+- Retro delle carte in stile Yu-Gi-Oh! e mano dell'avversario in ordine
+
+## 0.4.0 · 2026-12-16
+- Fase 4: i tuoi deck (Duelist Lab, account, .ydk) e gioco offline
+- Fase 4: i tuoi deck e gioco offline
+- Illustrazioni di tutte le carte sul tavolo 3D, pubblicate dall'automazione
+- Togli la cache di Python dalla repo
+
+## 0.0.1 · 2026-12-16
+- Fase 0: repo di Duelist Lab 3D con motore copiato da Duelist Lab v141
+- Fase 1: motore del duello separato dalla grafica (core/motore.js)
+- Fase 2: campo 3D collegato al motore, partite vere contro la CPU
+- Fase 3: giocabile in verticale sul telefono
+- Zoom del campo con due dita, rotella e trascinamento
+- Fase 3: giocabile in verticale, con zoom a due dita
+- Zoom più robusto sui telefoni veri, pulsanti + e −, versione nel menu

@@ -1,13 +1,17 @@
 # Duelist Lab 3D
 
 Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-lab):
-qui si gioca la **Duella in 3D**, con mostri olografici sopra le carte, pensata per iPhone in verticale.
-Deck building, combo, Magic e guide restano in Duelist Lab.
+qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
+Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
+
+**Versione attuale: 0.29.6.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
 
 ## Stato
+
+Questa parte descrive le fasi 0–6; le funzioni arrivate dopo sono in «Aggiunte dopo la fase 6», più sotto.
 
 **Fase 6: Modalità Sperimentale.** Si gioca contro la CPU di Duelist Lab (Facile, Normale, Difficile), con regole Edison o attuali.
 Nella schermata iniziale scegli il tuo deck e quello della CPU tra:
@@ -65,6 +69,43 @@ La vecchia demo grafica è in `demo.html`.
 | 4 | Deck dall'account di Duelist Lab (solo lettura) o `.ydk`, modalità offline | fatta |
 | 5 | Rifiniture: effetti per tipo di evocazione, qualità grafica, prestazioni | fatta |
 | 6 | Modalità Sperimentale e Test mani, Enhanced, Decido io per l'avversario, opzioni del duello | fatta |
+| 7 | Home a schede, account, sezione Deck, temi, audio, replay e video, informazioni di gioco nel duello | fatta (0.11–0.29) |
+
+## Aggiunte dopo la fase 6 (0.11 – 0.29)
+
+**Schermata principale.** Quattro schede: Gioca, Deck, Replay, Impostazioni. Sfondo 3D scuro con nucleo olografico,
+carte in orbita col retro originale, griglia e particelle; passando a Deck si vola dentro il nucleo e lo sfondo rallenta.
+«Chi inizia?» dopo DUELLA: Io, Oppo o 🎲 Roll The Dice (due dadi 3D, chi vince sceglie).
+
+**Temi** (Impostazioni): 8 temi animati (Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo), temi **fermi scuri** (Ossidiana, Grafite, Nero OLED: niente 3D né particelle) e **temi chiari** (Perla, Sabbia, Menta).
+Il campo del duello resta sempre scuro.
+
+**Account** (email e password, Firebase): deck `.ydk`, replay e impostazioni salvati nell'account e uguali su ogni dispositivo
+(`js/cloud.js`, Firestore `users/<uid>/dl3d`). I dati di Duelist Lab si leggono e basta.
+
+**Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
+copertina del deck; artwork alternativo ed extended art per ogni carta; i deck di Duelist Lab si modificano come «versione tua».
+Elenco dei deck (o porta-deck 3D, dalle Impostazioni), ordinabile trascinando (⇅ Ordina).
+In un deck: tieni premuta una carta per toglierla (−); **✎ Modifica** per spostare le carte trascinandole
+(telefono: tieni premuto; PC: clicca e trascina), anche tra Main e Side; l'ordine scelto resta.
+
+**Duello: grafica.** Ologrammi accendibili dalle Impostazioni (spenti di base: solo le carte, che negli attacchi si muovono).
+Turno e fasi sotto il campo, con fasce grandi all'inizio di ogni fase. Carte con effetto attivabile: contorno oro fermo che brilla appena
+(anche Magie/Trappole). Carte **negate**: grigie finché restano negate. Mano della CPU: dorsi piccoli, carte grandi quando sono visibili
+(Mind Scan, rivelate, 👁). Musica (`music/`) ed effetti sonori, tasto 🔊.
+
+**Duello: informazioni.** Bersagli con mirino (blu tuoi, rossi della CPU) e freccia dalla carta che bersaglia (solo se è sul campo);
+materiali Xyz; contatore di Nibiru; carte bandite coperte che restano coperte. **🕒 Cronologia** dettagliata (`js/cronaca.js`): chi fa cosa,
+con quale carta, su quali carte. Nella scheda di una carta: in catena è evidenziata la parte di testo dell'effetto attivato;
+dopo, è **gialla** solo la parte degli effetti già usati che nel turno **non si possono più riattivare**
+(«Once per turn» per copia, «You can only use this effect of X … per turn» per nome; senza limiti resta bianca).
+Scelte di carte da tutti e due i Cimiteri: prima le tue, poi quelle dell'avversario.
+
+**Replay** (scheda Replay): barra per saltare, pausa, velocità, tocco su una carta per leggerla, mano e carte coperte della CPU visibili
+(tasto 👁), **video MP4** (`js/video.js`). I duelli finiti si salvano da soli; uscendo a metà si sceglie se salvarlo.
+
+**CPU e Sperimentale.** CPU Difficile più forte nel Modern, con un libro di combo (`core/combo-libro.js`). Sperimentale: ↶ Annulla mosse,
+Zone Mostri Extra nell'editor, carte piazzate da rileggere, casella «Carte CPU».
 
 ## Da dove viene il motore
 
@@ -98,6 +139,17 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `vendor/fonts/`: caratteri Chakra Petch e Inter (licenza OFL), in locale
 - `.github/workflows/pubblica.yml`: pubblica il sito con le illustrazioni di tutte le carte
 - `tools/immagini-sito.py`: scarica le illustrazioni che mancano (lo usa l'automazione)
+- `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, ✎ Modifica)
+- `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
+- `js/cronaca.js`: cronologia dettagliata del duello (🕒)
+- `js/sperimentale.js`: modalità Sperimentale e Test mani
+- `js/video.js`: video MP4 dei replay
+- `js/audio.js`: musica (`music/`, elenco `music/playlist.json` fatto dall'automazione) ed effetti sonori
+- `js/dado.js`: Roll The Dice (dadi 3D per chi inizia)
+- `js/home.js`, `js/home3d.js`: particelle e sfondo 3D della schermata principale
+- `js/dorso.js`: retro delle carte disegnato (di riserva al retro originale `assets/dorso-konami.webp`)
+- `core/combo-libro.js`: combo della CPU Difficile
+- `CHANGELOG.md`: cosa cambia in ogni versione; `CLAUDE.md`: regole per chi sviluppa
 - `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)
 - `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, ologrammi, particelle, effetti)
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
