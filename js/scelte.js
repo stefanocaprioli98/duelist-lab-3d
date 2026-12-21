@@ -93,19 +93,24 @@ function activeEff(code, k, desc) {
   if (links.length) { const l = links[links.length - 1]; return { desc: l.desc, label: `Effetto attivato · Catena ${l.n}` }; }
   // solo se l'ha attivato chi possiede questa carta (k = "giocatore|zona|posto"); senza k (cronologia) va bene chiunque
   const pl = k ? [+k.split('|')[0]] : [0, 1];
-  const u = D.effUsed && pl.map(p => D.effUsed[`${p}|${code}`]).find(x => x && x.turn === D.turn);
-  if (u) return { desc: u.desc, label: 'Effetto attivato in questo turno' };
+  // solo gli effetti che hanno un pezzo di testo da evidenziare (l'attivazione di una Terreno/Continua da sola non è un effetto usato)
+  const hl = d => { try { const h = M.effectHighlight(code, d); return !!(h && h.range); } catch { return false; } };
+  const u = D.effUsed && pl.map(p => D.effUsed[`${p}|${code}`]).find(x => x && x.turn === D.turn && x.descs.some(hl));
+  if (u) { const ds = u.descs.filter(hl); return { desc: ds[ds.length - 1], descs: ds, label: ds.length > 1 ? `${ds.length} effetti attivati in questo turno` : 'Effetto attivato in questo turno' }; }
   return null;
 }
 /* testo della carta con la parte dell'effetto attivato colorata */
 function descHTML(code, ci, eff) {
   const br = t => esc(t).replace(/\n/g, '<br>');
   if (!eff) return br(ci.desc);
-  let h = null;
-  try { h = M.effectHighlight(code, eff.desc); } catch {}
-  if (!h || !h.range) return br(ci.desc);
-  const t = h.text, { s, e } = h.range;
-  return `${br(t.slice(0, s))}<mark class="effon">${br(t.slice(s, e))}</mark>${br(t.slice(e))}`;
+  // uno o più effetti usati: ogni parte in giallo (in ordine nel testo, senza sovrapposizioni)
+  const rs = [];
+  for (const d of eff.descs || [eff.desc]) { try { const h = M.effectHighlight(code, d); if (h && h.range) rs.push(h.range); } catch {} }
+  if (!rs.length) return br(ci.desc);
+  const t = ci.desc; rs.sort((a, b) => a.s - b.s);
+  let out = '', at = 0;
+  for (const { s, e } of rs) { if (s < at) continue; out += br(t.slice(at, s)) + `<mark class="effon">${br(t.slice(s, e))}</mark>`; at = e; }
+  return out + br(t.slice(at));
 }
 /* materiali Xyz attaccati: miniature che si toccano per leggerle */
 function matsHTML(c) {

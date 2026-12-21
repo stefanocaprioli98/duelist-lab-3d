@@ -922,10 +922,31 @@ function togglePause() {
   UI.pauseUI(); UI.replayBar();
   if (!D.paused && D.onResume) { const f = D.onResume; D.onResume = null; f(); }
 }
+/* la carta lascia il campo: la copia nuova (es. un'altra Terreno uguale) riparte da zero, tranne gli effetti
+   «hard once per turn» (limitati per nome: «You can only use this/each effect of … once per turn», «only use 1 … effect per turn») */
+const HARD_SEG = /you can only (use|activate) (this|1)\b[^.]*once per turn|you can only activate 1 "[^"]+" per turn/i;
+const HARD_ALL = /you can only use (each|1)\b[^.]*(effect|effects)[^.]*(once )?per turn/i;
+function effLeave(player, code) {
+  const u = D.effUsed && D.effUsed[`${player}|${code}`];
+  if (!u || u.turn !== D.turn) return;
+  const ci = info(code), text = ci ? ci.desc || '' : '';
+  if (HARD_ALL.test(text)) return;
+  u.descs = u.descs.filter(d => { try { const h = effectHighlight(code, d); return h && h.range && HARD_SEG.test(text.slice(h.range.s, h.range.e)); } catch { return false; } });
+}
+/* effetti usati nel turno, per carta e giocatore: tutti (es. Perfect Toon World: add e rimozione), per evidenziarli nella scheda */
+export function effUse(D, player, code, desc) {
+  const m = D.effUsed || (D.effUsed = {}), k = `${player}|${code}`;
+  if (!m[k] || m[k].turn !== D.turn) m[k] = { turn: D.turn, descs: [] };
+  if (!m[k].descs.includes(desc)) m[k].descs.push(desc);
+}
 function send(resp) {
   // Duella Enhanced: lasciando il Battle Step (Main Phase 2 o End Phase) si passa dall'End Step della Battle Phase
   if (D.cfg.steps && D.req && D.req.type === 10 && resp && (resp.action === 2 || resp.action === 3)) { D.bp = {}; bpEnter('end'); }
   D.prioAsk = false;
+  // «Vuoi usare l'effetto di …?» (SELECT_EFFECTYN) con sì: effetto usato anche se non passa dalla catena
+  // (es. Perfect Toon World che bandisce un Toon prima della risoluzione): così la scheda lo evidenzia
+  if (D.req && D.req.type === 12 && resp && resp.yes && !D.sim && D.req.code)
+    effUse(D, D.req.player, D.req.code, `${D.req.description ?? ''}@${D.req.location ?? 0}@yn`);
   D.history.push(resp);
   E.core.duelSetResponse(D.h, resp);
   D.lastReq = D.req; D.req = null;
@@ -1082,6 +1103,7 @@ function onMsgCore(m) {
       break;
     case 50: { // MOVE: una carta cambia posto
       const { from, to } = m;
+      if (from && m.card && (from.location === L.MZONE || from.location === L.SZONE) && from.overlay_sequence === undefined && (!to || to.location !== from.location)) effLeave(from.controller, m.card);
       if (!from || !to || !from.location || !to.location) break;
       const el = UI.locEl(from);
       if (!D.sim) D.fx.push({ kind: 'move', code: m.card, from, to, rect: el ? UI.cardRect(el) : null, reason: m.reason });
@@ -2579,7 +2601,7 @@ function effectGroups(text, isExtra) {
   const groups = [];
   for (const x of sents) {
     const g = groups[groups.length - 1];
-    if (!g || x.colon || x.brk) groups.push({ s: x.s, e: x.e, colon: x.colon });
+    if (!g || x.colon || x.brk) groups.push({ s: x.s, e: x.e, colon: x.colon, brk: x.brk });
     else g.e = x.e;
   }
   return groups.length ? groups : null;
@@ -2590,7 +2612,9 @@ function effectHighlight(code, desc) {
   const t = ci ? ci.data.type : 0;
   // "descrizione@luogo": il luogo da cui si attiva (Cimitero, bandite, mano, Extra Deck) aiuta a scegliere tra effetti simili
   let loc = 0;
-  if (typeof desc === 'string' && desc.includes('@')) { const [a, b] = desc.split('@'); desc = a; loc = Number(b) || 0; }
+  // «@yn»: effetto usato rispondendo sì a «vuoi usare l'effetto?» (non in catena): può essere anche una frase senza «:»
+  let yn = false;
+  if (typeof desc === 'string' && desc.includes('@')) { const [a, b, c] = desc.split('@'); desc = a; loc = Number(b) || 0; yn = c === 'yn'; }
   const whereRe = loc === L.REMOVED ? /banish/i : loc === L.GRAVE ? /\bGY\b|Graveyard/ : loc === L.HAND ? /\bhand\b|discard this card/i : loc === L.EXTRA ? /Extra Deck/i : null;
   const d = BigInt(desc || 0);
   let n = -1, hint = '';
@@ -2606,13 +2630,16 @@ function effectHighlight(code, desc) {
     if (!cands || !cands.length) return null;
     let best = -1, bs = 0;
     const at = seg => whereRe && whereRe.test(seg.split(/[:;]/)[0]) ? 4 : 0;   // la condizione nomina il luogo da cui si attiva (conta più del numero del testo)
-    cands.forEach((pt, i) => { const seg = text.slice(pt.s, pt.e); const sc = kw(seg) + at(seg) + (i === n ? 3 : 0); if (sc > bs) { bs = sc; best = i; } });
+    // pezzi senza «:» (brk): niente bonus del numero, e solo se le parole della descrizione ci sono davvero
+    cands.forEach((pt, i) => { const seg = text.slice(pt.s, pt.e), k = kw(seg); if (pt.brk && !k) return; const sc = k + at(seg) + (!pt.brk && i === n ? 3 : 0); if (sc > bs) { bs = sc; best = i; } });
     if (best < 0 && cands.length === 1) best = 0;
     // attivazione della Magia/Trappola stessa: la prima parte (non per Terreno/Continue/Equipaggiamento, dove è testo sempre attivo)
     if (best < 0 && n < 0 && (t & (T.SPELL | T.TRAP)) && !(t & (0x80000 | 0x20000 | 0x40000))) best = 0;
     return best >= 0 ? cands[best] : null;
   };
   let range = null;
+  // attivazione di una Terreno/Continua/Equipaggiamento senza effetto (descrizione 0): non c'è niente da evidenziare
+  if (d === 0n && (t & (T.SPELL | T.TRAP)) && (t & (0x80000 | 0x20000 | 0x40000))) return { text, range: null, hint };
   const parts = effectParts(text);
   if (parts) range = pick(parts);
   else if (text) {
@@ -2621,8 +2648,9 @@ function effectHighlight(code, desc) {
     // solo i pezzi attivabili (con «:» o «;»): le frasi sempre attive («this card's name becomes…») non si evidenziano.
     // Magie/Trappole Normali e Rapide: la prima parte è l'attivazione della carta; Terreno/Continue/Equipaggiamento no (0x80000|0x20000|0x40000)
     const cardAct = st && !(t & (0x80000 | 0x20000 | 0x40000));
-    const act = gs && gs.filter((g, i) => g.colon || (cardAct && i === 0));
-    range = pick(act && act.length ? act : gs);
+    // in coda gli effetti senza «:» con «you can» (brk): in coda, così non spostano la numerazione dei pezzi con «:»
+    const act = gs && [...gs.filter((g, i) => g.colon || (cardAct && i === 0)), ...(yn ? gs.filter(g => g.brk && !g.colon) : [])];
+    range = pick(act && act.length ? act : gs.map(g => ({ ...g, brk: false })));   // carte senza «:»: tutte le frasi alla pari
   }
   return { text, range, hint };
 }
