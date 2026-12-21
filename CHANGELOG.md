@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.31.2 · 2026-12-21
+- CPU Difficile, combo Sacred Beast + Fiendsmith corrette (PDF aggiornato): ramo Engraver con Engraver che torna dal GY (Lurrie nel Deck) e Sequence da Lacrima + Engraver; ramo Tract nuovo (Requiem all'inizio, I:P sotto Requiem, Sequence da Lacrima + Martyr, campo finale con W:P)
+
 ## 0.31.1 · 2026-12-21
 - Tema Piedistalli: col telefono in orizzontale l'oggetto ora sta al centro (prima finiva tagliato a sinistra, dietro i pannelli)
 

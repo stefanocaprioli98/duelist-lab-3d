@@ -67,15 +67,12 @@ const MEZZO_BASE = [
 ];
 const MEZZO = MEZZO_BASE;
 const ROCKET = { fa: 'evoca', carta: C.gustavRocket, da: 'X', scelte: [C.gustavMax, 'scarto'] };   // scarto 1 carta, uso Gustav Max
-// ramo Tract: Lacrima resta in campo dall'inizio, quindi Gustav Max e Rocket vanno nella Zona Mostri Extra
-// (emz: true), altrimenti dopo restano libere meno di 2 zone e Martire non può evocare gli altri due
-const MEZZO_EMZ = MEZZO_BASE.map(p => p.carta === C.gustavMax && p.fa === 'evoca' ? Object.assign({ emz: true }, p) : p);
-const ROCKET_EMZ = Object.assign({ emz: true }, ROCKET);
 const MARTIRI_IP = [
   { fa: 'attiva', carta: C.martire, da: 'T', scelte: [[C.martire, C.martire]] },            // altri due Martire
   { fa: 'evoca', carta: C.ip, da: 'X', scelte: [[C.martire, C.martire]] }
 ];
 // ramo Engraver: Engraver all'inizio (prende Tract); dopo I:P la parte Fiendsmith fino a Desirae con Sequence equipaggiata
+// (PDF corretto del 21/12/2026: Engraver torna dal GY rimettendo Lurrie nel Deck; Sequence con Lacrima + Engraver)
 const ENGRAVER_INIZIO = { fa: 'attiva', carta: C.incisore, da: 'M', scelte: [C.tract] };
 const ENGRAVER_FINE = [
   { fa: 'attiva', carta: C.tract, da: 'M', scelte: [C.lurrie, C.lurrie] },                 // prendo Lurrie e lo scarto
@@ -83,38 +80,38 @@ const ENGRAVER_FINE = [
   { fa: 'evoca', carta: C.requiem, da: 'X', scelte: [[C.lurrie]] },
   { fa: 'attiva', carta: C.requiem, da: 'T', scelte: [C.lacrima] },                        // Requiem → Lacrima
   { fa: 'catena', carta: C.lacrima, scelte: [C.incisore] },                                // Lacrima manda al GY un Engraver
-  { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[C.lacrima, C.martire]] },
-  // Desirae vuole "Fiendsmith Engraver" + 2 mostri LIGHT Fiend: Engraver (nel GY) + Lurrie + Requiem
-  { fa: 'attiva', carta: C.sequence, da: 'T', scelte: [C.desirae, [C.incisore, C.lurrie, C.requiem]] },
+  { fa: 'attiva', carta: C.incisore, da: 'C', scelte: [C.lurrie] },                        // rimetto Lurrie nel Deck, evoco Engraver
+  { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[C.lacrima, C.incisore]] },
+  // Desirae: "Fiendsmith Engraver" + 2 mostri LIGHT Fiend, dal Cimitero: Engraver, Requiem e Lacrima
+  { fa: 'attiva', carta: C.sequence, da: 'T', scelte: [C.desirae, [C.incisore, C.requiem, C.lacrima]] },
   { fa: 'attiva', carta: C.sequence, da: 'T', scelte: [C.desirae] }                        // Sequence si equipaggia a Desirae
 ];
-// ramo Tract: Tract all'inizio (Lurrie → Requiem → Lacrima, che manda Engraver al GY)
+// ramo Tract (PDF corretto del 21/12/2026): all'inizio solo Tract → Lurrie → Requiem (Requiem nella Zona Mostri Extra);
+// il resto dopo Gustav Rocket
 const TRACT_INIZIO = [
   { fa: 'attiva', carta: C.tract, da: 'M', scelte: [C.lurrie, C.lurrie] },
   { fa: 'catena', carta: C.lurrie },
-  { fa: 'evoca', carta: C.requiem, da: 'X', scelte: [[C.lurrie]] },
-  { fa: 'attiva', carta: C.requiem, da: 'T', scelte: [C.lacrima] },
-  { fa: 'catena', carta: C.lacrima, scelte: [C.incisore] }
+  { fa: 'evoca', carta: C.requiem, da: 'X', emz: true, scelte: [[C.lurrie]] }
 ];
-// dopo Gustav Rocket: i Martire e I:P (Martire vuole un altro Sacred Beast in campo: prima che Uria diventi materiale),
-// poi Sequence, Fiendsmith's Lacrima, W:P, Engraver dal GY, Paradiso → Uria
+// dopo Gustav Rocket: i Martire e I:P sotto a Requiem, Requiem → Lacrima (manda Engraver al GY),
+// Sequence con Lacrima + Martire, Fiendsmith's Lacrima (Lacrima + Lurrie) evoca Engraver, Engraver + Sequence → W:P
 const TRACT_FINE = [
   ...MARTIRI_IP,
-  { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[C.lacrima, C.uria]] },
+  { fa: 'attiva', carta: C.requiem, da: 'T', scelte: [C.lacrima] },
+  { fa: 'catena', carta: C.lacrima, scelte: [C.incisore] },
+  { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[C.lacrima, C.martire]] },
   { fa: 'attiva', carta: C.sequence, da: 'T', eff: 0, scelte: [C.fsLacrima, [C.lacrima, C.lurrie]] },
   { fa: 'catena', carta: C.fsLacrima, scelte: [C.incisore, { opzione: 1 }] },              // Engraver dal GY: evocato
-  { fa: 'evoca', carta: C.wp, da: 'X', scelte: [[C.incisore, C.sequence]] },
-  { fa: 'attiva', carta: C.incisore, da: 'C', scelte: [C.requiem] },                       // rimetto Requiem nell'Extra Deck, evoco Engraver
-  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, scelte: [[C.fsLacrima, C.incisore, C.martire], C.uria] }
+  { fa: 'evoca', carta: C.wp, da: 'X', scelte: [[C.incisore, C.sequence]] }
 ];
 
 /* L'ordine conta: la CPU usa la prima combo di cui ha in mano tutte le carte di «serve».
    Con Engraver e Tract tutti e due in mano si segue il ramo Tract. */
 export const COMBOS = [
   { nome: 'Sacred Beast + Fiendsmith: Hamon + Tract', serve: [C.hamon, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
-    passi: [...TRACT_INIZIO, ...INIZIO_HAMON, ...MEZZO_EMZ, ROCKET_EMZ, ...TRACT_FINE] },
+    passi: [...TRACT_INIZIO, ...INIZIO_HAMON, ...MEZZO, ROCKET, ...TRACT_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Raviel + Tract', serve: [C.raviel, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
-    passi: [...TRACT_INIZIO, ...INIZIO_RAVIEL, ...MEZZO_EMZ, ROCKET_EMZ, ...TRACT_FINE] },
+    passi: [...TRACT_INIZIO, ...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...TRACT_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Hamon + Engraver', serve: [C.hamon, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
     passi: [ENGRAVER_INIZIO, ...INIZIO_HAMON, ...MEZZO, ROCKET, ...MARTIRI_IP, ...ENGRAVER_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Raviel + Engraver', serve: [C.raviel, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.raviel],

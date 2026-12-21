@@ -78,39 +78,40 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 
 ### Se in mano hai Raviel / Hamon + Engraver oppure Tract
 
-**Se hai Engraver:**
-- Prima attivi Engraver e, se risolve, tieni Tract in mano e parti con la combo di Raviel o Hamon a seconda di chi hai.
-- Quando arrivi al passo «Scarto una carta ed evoco Gustav Rocket usando Gustav Max»:
+**Se hai Engraver** (PDF corretto del 21/12/2026):
+- Prima attivi Engraver e, se risolve, tieni Tract in mano e parti con la combo di Raviel o Hamon a seconda di chi hai
+  (con Hamon: Released prende Raviel, Martyr ed Evocatore; Raviel prende Uria).
+- Dopo «Scarto una carta che non serve ed evoco Gustav Rocket usando Gustav Max» e Paradiso → Uria:
   1. Effetto Martyr: evoco altri due Martyr.
   2. Con 2 Martyr evoco Link I:P.
   3. Attivi Tract, prendi Lurrie e lo scarti.
   4. Effetto di Lurrie: si evoca dal GY.
   5. Con Lurrie fai Link-1 Requiem.
   6. Effetto Requiem: evochi Lacrima; effetto Lacrima: mandi al GY Engraver.
-  7. Lacrima + Martyr: Link Sequence.
-  8. Effetto Sequence: evochi Desirae usando come materiali Lurrie, Requiem e Lacrima.
-  9. Effetto Sequence: si equipaggia a Desirae.
+  7. Effetto Engraver dal GY: rimetti Lurrie nel Deck ed evochi Engraver.
+  8. Lacrima + Engraver: Link Sequence.
+  9. Effetto Sequence: evochi Desirae usando come materiali Engraver, Requiem e Lacrima.
+  10. Effetto Sequence: si equipaggia a Desirae.
 - Interruzioni nel turno dell'avversario:
   - Usa l'effetto di Desirae dopo che l'avversario ha attivato l'effetto di una carta sul terreno, e negalo.
   - Solo dopo aver usato Desirae puoi usare l'effetto di I:P per evocare Link S:P usando come materiali I:P e Desirae.
     Usalo quando l'avversario mette in campo mostri, o Magie/Trappole Continue o Terreno che gli servono: aspetta che
     abbia due o più carte sul terreno, così con l'effetto di S:P ne bandisci una e con l'effetto di Desirae ne fai
     tornare un'altra in mano.
+  - Poi con Assalto combinato puoi evocare Raviel, che al momento giusto tributa due Sacred Beast e spacca i mostri
+    dell'avversario.
 
-**Se hai Tract:**
+**Se hai Tract** (nuova combo Tract, PDF corretto del 21/12/2026):
 1. Prima attivi Tract: prendi Lurrie e lo scarti, poi attivi il suo effetto di evocarsi dal GY.
 2. Con Lurrie evochi Link-1 Requiem.
-3. Effetto Requiem: evochi Lacrima; effetto Lacrima: mandi al GY Engraver.
-4. Poi parti con la combo di Hamon o Raviel a seconda di chi hai in mano.
-5. Quando arrivi al passo «Scarto una carta ed evoco Gustav Rocket usando Gustav Max»:
-   1. Lacrima + Uria: Link Sequence.
-   2. Effetto Sequence: evochi la Fusione Fiendsmith's Lacrima usando come materiali Lacrima e Lurrie.
-   3. Effetto di Fiendsmith's Lacrima: evoco Engraver.
-   4. Engraver + Sequence: Link W:P.
-   5. Effetto Martyr: evoco altri due Martyr.
-   6. Con 2 Martyr evoco I:P.
-   7. Effetto di Engraver dal GY, rimettendo Requiem nell'Extra Deck, e lo evoco.
-   8. Effetto Fallen Paradise: mando al GY Fiendsmith's Lacrima, Engraver e Martyr per evocare Uria.
+3. Poi parti con la combo di Hamon o Raviel a seconda di chi hai in mano, fino a Gustav Rocket e Paradiso → Uria.
+4. Effetto Martyr: evoco altri due Martyr.
+5. Con 2 Martyr evoco I:P sotto a Requiem.
+6. Effetto Requiem: evoco Lacrima. Effetto Lacrima: mando al GY Engraver.
+7. Lacrima + Martyr: Link Sequence.
+8. Effetto Sequence: evochi la Fusione Fiendsmith's Lacrima usando come materiali Lacrima e Lurrie.
+9. Effetto di Fiendsmith's Lacrima: evoco Engraver.
+10. Engraver + Sequence: Link W:P.
 - Interruzioni nel turno dell'avversario:
   - Usa Assalto combinato per evocare Hamon o Raviel quando l'avversario attiva un effetto di una carta sul terreno.
   - Poi, al momento del bisogno, I:P con un Sacred Beast per evocare S:P per bandire.
@@ -146,12 +147,8 @@ Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
 
 Provando le combo nel motore alcune cose non tornavano. Ecco cosa è cambiato e perché:
 
-- **Ramo Tract, ordine:** Martyr e I:P vengono fatti **prima** di Sequence. L'effetto di Martyr vuole un altro
-  Sacred Beast sul terreno: se Uria è già stato usato per Sequence, Martyr non si può attivare.
-- **Zone Extra Mostro:** nei rami Tract, Gustav Max e Gustav Rocket vanno nella Zona Extra Mostro. Altrimenti più
-  avanti non restano 2 zone mostri libere.
-- **Materiali di Desirae:** il motore chiede che tra i materiali ci sia Fiendsmith Engraver. Si usano Engraver,
-  Lurrie e Requiem (non Lurrie, Requiem e Lacrima).
+- **Combo corrette (0.31.2):** con il PDF corretto i rami Engraver e Tract seguono il documento passo per passo;
+  non servono più gli spostamenti di ordine né la Zona Extra Mostro per Gustav (Requiem sta nella Zona Extra Mostro).
 - **Desirae e Assalto combinato** reagiscono solo a carte già sul terreno. Una Magia attivata dalla mano (es. una
   Magia Terreno appena giocata) non conta come «effetto di una carta sul terreno».
 - **Danni letali (Destrier):** oltre a non attivare effetti, la CPU non evoca mostri che hanno un effetto
