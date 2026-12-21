@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#060812">
-<script>/* tema scelto subito, prima che la pagina si disegni (niente lampo di colori sbagliati) */try{var t=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').theme||'perla',d=document.documentElement.dataset;d.theme=t;if(/^(perla|sabbia|menta)$/.test(t))d.light=d.static='1';else if(/^(ossidiana|grafite|oled)$/.test(t))d.static='1'}catch(e){}</script>
+<script>/* tema scelto subito, prima che la pagina si disegni (niente lampo di colori sbagliati) */try{var t=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').theme||'perla',d=document.documentElement.dataset;d.theme=t;if(/^(perla|sabbia|menta)$/.test(t))d.light=d.static='1';else if(/^(ossidiana|grafite|oled)$/.test(t))d.static='1';var b=+JSON.parse(localStorage.getItem('dl3d-settings')||'{}').bgBlur||0;if(b>0){d.blur='1';document.documentElement.style.setProperty('--bg-blur',b+'px')}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DL 3D">
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.31.2</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.32.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -62,7 +62,9 @@
         <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Aspetto</span>
           <label class="tgl"><input type="checkbox" data-pref="holo"><i aria-hidden="true"></i><span>✨ Ologrammi dei mostri<small>Spenti: sul tavolo restano solo le carte (più pulito e leggero)</small></span></label>
-          <label class="tgl"><input type="checkbox" data-pref="deckBox"><i aria-hidden="true"></i><span>🗃 Deck come porta-deck 3D<small>Spento: i deck sono un elenco semplice</small></span></label></div>
+          <label class="tgl"><input type="checkbox" data-pref="deckBox"><i aria-hidden="true"></i><span>🗃 Deck come porta-deck 3D<small>Spento: i deck sono un elenco semplice</small></span></label>
+          <label class="tgl"><input type="checkbox" data-pref="duelBox"><i aria-hidden="true"></i><span>🎴 Deck della sfida in 3D<small>Scheda Gioca: i due deck che si sfidano diventano porta-deck 3D. Spento: le due schede di adesso</small></span></label>
+          <div class="snd-opt bl-opt"><label for="bgblur">🌫 Sfocatura dello sfondo <b id="bgblurv"></b></label><input id="bgblur" type="range" min="0" max="12" step="1" aria-label="Sfocatura dello sfondo"></div></div>
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
         <div class="mopt"><span>Audio</span>
           <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>

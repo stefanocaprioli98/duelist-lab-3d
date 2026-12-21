@@ -153,15 +153,24 @@ const syncPrefs = () => document.querySelectorAll('#menu [data-pref]').forEach(i
 document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('change', () => {
   M.setSettings({ [i.dataset.pref]: i.checked });
   if (i.dataset.pref === 'holo') S.setHolos(i.checked);
+  if (i.dataset.pref === 'duelBox') reloadPicks();   // i due deck della scheda Gioca si ridisegnano (schede o porta-deck 3D)
 }));
 syncPrefs();
+/* sfocatura dello sfondo della home (0 = nitido, predefinito; fino a 12 px) */
+function applyBlur() {
+  const n = Math.max(0, Math.min(12, Math.round(+M.getSettings().bgBlur || 0))), h = document.documentElement;
+  if (n > 0) { h.dataset.blur = '1'; h.style.setProperty('--bg-blur', n + 'px'); } else { delete h.dataset.blur; h.style.removeProperty('--bg-blur'); }
+  $('bgblur').value = n; $('bgblurv').textContent = n ? n + ' px' : 'spenta';
+}
+$('bgblur').addEventListener('input', e => { M.setSettings({ bgBlur: +e.target.value }); applyBlur(); });
+applyBlur();
 // il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
 initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
 /* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
 C.init(changed => {
   if (changed.includes('settings')) {
-    applyTheme();
+    applyTheme(); applyBlur();
     const p = M.getSettings();
     for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
     choices.ai = aiOk(choices.ai);

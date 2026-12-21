@@ -1084,3 +1084,22 @@ html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--a
 }
 /* con «👁 Carte CPU» visibile (Sperimentale) la catena scende sotto il pulsante */
 body:has(#oppeye:not([hidden])) #chain{top:calc(92px + var(--safe-t))}
+/* Impostazioni «Deck della sfida in 3D» (scheda Gioca): i due deck come porta-deck 3D girati verso il centro */
+#menu.home .dk.dk3,.dk.dk3{align-items:center;text-align:center;background:none;border:0;box-shadow:none;animation:none;min-height:0;padding:4px 2px 2px;overflow:visible}
+#menu.home .dk.dk3::before,#menu.home .dk.dk3::after,.dk.dk3::after,#menu.home .dk.dk3>.dk-rim{display:none}
+.dk3 .dk-box{display:block;margin:6px auto 16px;animation:float 5s ease-in-out infinite}
+.dk3.opp .dk-box{animation-delay:-2.5s}
+.dk3 .bx3{--w:104px;--h:146px;--d:34px;--back:url(../assets/dorso-konami.webp)}
+.dk3.mine .bx{transform:rotateX(8deg) rotateY(24deg)}
+.dk3.opp .bx{transform:rotateX(8deg) rotateY(-24deg)}
+.dk3.mine .bx-sh{--acc:#59b8ff}.dk3.opp .bx-sh{--acc:#ff5f86}
+.dk3.mine .bf{--acc:#59b8ff}.dk3.opp .bf{--acc:#ff5f86}
+@media (hover:hover){.dk3:hover .bx{transform:rotateX(4deg) rotateY(0deg) translateY(-6px)}}
+.dk3:active .bx{transform:rotateX(6deg) rotateY(0deg) scale(.96)}
+@media (min-width:900px){.dk3 .bx3{--w:132px;--h:184px;--d:42px}}
+/* sfocatura dello sfondo della home (Impostazioni, 0–12 px): leggermente ingrandito, così i bordi sfocati non si vedono */
+html[data-blur] .home-bg{filter:blur(var(--bg-blur,0px));transform:scale(1.04)}
+html:not([data-light]) .dk3 b,html:not([data-light]) .dk3 small,html:not([data-light]) .dk3 .dk-ch{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8)}
+html[data-light] .dk.dk3{color:var(--ink)}html[data-light] .dk.dk3 small{color:var(--dim)}
+html[data-light] .dk.dk3 .dk-ch{color:var(--acc);text-shadow:none}
+html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light] .dk.dk3.opp .dk-who{color:#8a1032}

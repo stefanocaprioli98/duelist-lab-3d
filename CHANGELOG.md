@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.32.0 · 2026-12-21
+- Impostazioni → Aspetto: cursore «Sfocatura dello sfondo» (da spenta a 12 px) per lo sfondo della home dietro i pannelli; predefinito spenta
+- Impostazioni → Aspetto: interruttore «Deck della sfida in 3D»: nella scheda Gioca i due deck diventano porta-deck 3D girati verso il centro; predefinito spento (restano le due schede)
+
 ## 0.31.2 · 2026-12-21
 - CPU Difficile, combo Sacred Beast + Fiendsmith corrette (PDF aggiornato): ramo Engraver con Engraver che torna dal GY (Lurrie nel Deck) e Sequence da Lacrima + Engraver; ramo Tract nuovo (Requiem all'inizio, I:P sotto Requiem, Sequence da Lacrima + Martyr, campo finale con W:P)
 

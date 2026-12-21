@@ -65,6 +65,15 @@ export function reloadPicks() {
 
 function tile(side) {
   const d = pick[side];
+  // Impostazioni «Deck della sfida in 3D»: porta-deck 3D (stessa scatola della scheda Deck) con la copertina sul fronte
+  if (M.getSettings().duelBox === true) return `<button class="dk dk3 ${side}" data-side="${side}">
+    <span class="dk-box" aria-hidden="true"><span class="bx3"><span class="bx">
+      <i class="bf fr">${d.cover ? `<img src="${art(d.cover)}" alt="" onerror="this.remove()">` : ''}</i>
+      <i class="bf bk"></i><i class="bf lf"></i><i class="bf rt"></i><i class="bf st"></i><i class="bf tp"></i><i class="bf bt"></i></span><span class="bx-sh"></span></span></span>
+    <span class="dk-who">${side === 'mine' ? 'Il tuo deck' : 'CPU'}</span>
+    <b>${esc(d.name)}</b>
+    <small>${d.counts.join('-')} · ${RULES_IT[d.rules]}</small>
+    <span class="dk-ch">Cambia</span></button>`;
   return `<button class="dk ${side}" data-side="${side}"><span class="dk-rim" aria-hidden="true"></span>
     <span class="dk-art">${d.cover ? `<img src="${art(d.cover)}" alt="" onerror="this.remove()">` : ''}</span>
     <span class="dk-who">${side === 'mine' ? 'Il tuo deck' : 'CPU'}</span>
