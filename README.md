@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.29.8.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.29.9.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -110,7 +110,11 @@ Serve a rileggere le scelte della CPU (`M.replayLog` in `core/motore.js`, `logTe
 
 **CPU e Sperimentale.** Nel menu la CPU è solo **Ferma** o **Difficile** (Facile e Normale tolte dalla 0.29.8: chi le
 aveva scelte passa a Difficile; il codice della Normale resta nel motore perché la Difficile lo usa). CPU Difficile più forte nel Modern, con un libro di combo (`core/combo-libro.js`).
-Istruzioni da insegnarle (combo, interruzioni, regole): `docs/cpu-istruzioni.md`. Sperimentale: ↶ Annulla mosse,
+Istruzioni insegnate (combo, interruzioni, regole): `docs/cpu-istruzioni.md`; dalla 0.29.9 applicate nella
+Difficile: regole generali (Uria su Continue/Terreno scoperte, Ghost Ogre contro Opening to e4, niente effetti che
+farebbero perdere per danni, mostri in Difesa), combo Sacred Beast + Fiendsmith (rami Tract ed Engraver) e
+interruzioni nel turno dell'avversario (Desirae, Assalto combinato, S:P, Perfectron). Nel registro le scelte
+appaiono come «[IA] regola: …». Sperimentale: ↶ Annulla mosse,
 Zone Mostri Extra nell'editor, carte piazzate da rileggere, casella «Carte CPU».
 
 ## Da dove viene il motore

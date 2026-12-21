@@ -790,6 +790,15 @@ function step(resumeSt) {
       later(() => { if (D === myD && !D.over) step(s2); }, Math.max(0, fxBusyUntil - vnow()) + 350);
       return;
     }
+    // CPU Difficile: regole scritte a mano (docs/cpu-istruzioni.md), prima di tutto il resto
+    if (isCpu && D.cfg.ai === 'hard' && !D.sim && !askForOpp(req, true)) {
+      const r = hardRules(req);
+      if (r) {
+        send(r);
+        if (D.fx.some(f => f.kind !== 'sound')) return afterCpuMove();
+        continue;
+      }
+    }
     // CPU Difficile: combo del libro (core/combo-libro.js), se ha in mano le carte giuste
     if (isCpu && D.cfg.ai === 'hard' && !D.sim) {
       const r = comboAnswer(req);
@@ -970,6 +979,8 @@ export function effSpent(player, code) {
   return out;
 }
 function send(resp) {
+  // CPU Difficile: le regole di docs/cpu-istruzioni.md possono vietare la risposta scelta (mai nei replay e nelle simulazioni)
+  if (D.cfg.ai === 'hard' && !D.sim && !D.watch && !D.replay && !oppHook && D.req && D.req.player !== D.me && D.askOpp !== D.req) resp = hardVeto(D.req, resp);
   // Duella Enhanced: lasciando il Battle Step (Main Phase 2 o End Phase) si passa dall'End Step della Battle Phase
   if (D.cfg.steps && D.req && D.req.type === 10 && resp && (resp.action === 2 || resp.action === 3)) { D.bp = {}; bpEnter('end'); }
   D.prioAsk = false;
@@ -1017,7 +1028,10 @@ function onMsgCore(m) {
       break;
     }
     case 73: D.solving = 0; D.fx.push({ kind: 'resolved', n: m.chain_size }); (D.solvedDone || (D.solvedDone = new Set())).add(m.chain_size); D.solved = Math.max(D.solved || 0, m.chain_size); break;
-    case 74: D.solving = 0; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' }); break;
+    case 74: D.solving = 0; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' });
+      // interruzione della CPU finita (S:P e Perfectron: dopo la catena dei loro effetti innescati)
+      if (D.rq && (D.rq.ends = (D.rq.ends || 0) + 1) >= (D.rq.kind === 'sp' || D.rq.kind === 'perfectron' ? 2 : 1)) D.rq = null;
+      break;
     case 40: D.oppEvent = D.meEvent = false; D.atkBy = null; D.turn++; D.tp = m.player; log(`Turno ${D.turn} · ${who(m.player)}`, 'turn'); D.fx.push({ kind: 'sound', name: 'turn' }); D.fx.push({ kind: 'banner', turn: D.turn, mine: m.player === D.me }); break;
     case 41:
       if (D.atkPose || D.fx.some(f => f.kind === 'attack')) D.fx.push({ kind: 'atkcancel' });   // fase finita: niente colpo in sospeso
@@ -1055,9 +1069,12 @@ function onMsgCore(m) {
       if (m.controller === D.me) D.humanActs = (D.humanActs || 0) + 1;
       if (m.controller === D.me && D.tp === D.me) D.oppActs = (D.oppActsTurn === D.turn ? D.oppActs || 0 : 0) + 1, D.oppActsTurn = D.turn;
       D.chainLinks[m.chain_size] = { code: m.code, key: keyOf(m.controller, m.location, m.sequence), mine: m.controller === D.me, desc: `${m.description ?? ''}@${m.location}`, n: m.chain_size };
+      if (D.handToST && D.handToST === D.chainLinks[m.chain_size].key) D.chainLinks[m.chain_size].fromHand = true;
+      D.handToST = null;
       D.lastLink = D.chainLinks[m.chain_size];
       D.chainMax = Math.max(D.chainMax || 0, m.chain_size);
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
+      if (m.controller === D.me && m.code === RC.e4) D.e4Turn = D.turn;   // regole CPU: Angelechy Opening to e4 attivata dall'avversario della CPU
       log(`Catena ${m.chain_size}: ${nameOf(m.code)} (${who(m.controller)})`, 'chain');
       D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me, desc: `${m.description ?? ''}@${m.location}` });
       break;
@@ -1135,6 +1152,8 @@ function onMsgCore(m) {
       const { from, to } = m;
       if (from && m.card && (from.location === L.MZONE || from.location === L.SZONE) && from.overlay_sequence === undefined && (!to || to.location !== from.location)) effLeave(from.controller, m.card);
       if (!from || !to || !from.location || !to.location) break;
+      // Magia/Trappola attivata dalla mano: si sposta sul campo subito prima dell'anello (regole CPU: non è «una carta già sul terreno»)
+      D.handToST = from.location === L.HAND && to.location === L.SZONE ? keyOf(to.controller, to.location, to.sequence) : null;
       const el = UI.locEl(from);
       if (!D.sim) D.fx.push({ kind: 'move', code: m.card, from, to, rect: el ? UI.cardRect(el) : null, reason: m.reason });
       if ((to.location === L.GRAVE || to.location === L.REMOVED) && from.location !== to.location && m.card)
@@ -1721,6 +1740,278 @@ function aiAnswer(req, lvl) {
 }
 
 /* ============================================================
+   REGOLE DELLA CPU DIFFICILE scritte a mano (le istruzioni sono in docs/cpu-istruzioni.md)
+   - Una Magia/Trappola Normale già attivata non si spacca in risposta: l'effetto si risolve lo stesso.
+     Spaccare serve sulle carte che restano: Continue, Equipaggiamenti, Terreno (e i mostri messi come Magie Continue).
+   - Uria (Inferno of the Sacred Beasts): il suo effetto che spacca si usa solo se l'avversario ha una di queste carte
+     scoperta, e si sceglie quella (prima la Magia Terreno). Le carte coperte non si toccano.
+   - Ghost Ogre & Snow Rabbit: se l'avversario ha attivato Angelechy Opening to e4 in questo turno, appena si attiva
+     l'effetto di un mostro Angelechy piazzato nella zona Magie/Trappole, Ghost Ogre lo spacca (la combo si ferma subito).
+   - Danni che farebbero perdere: se attivare una carta farebbe arrivare la CPU a 0 LP (Angelechy Destrier fa 500 danni
+     a ogni attivazione; costi «paga X LP»), non la attiva. Può ancora evocare e attaccare senza attivare effetti;
+     a fine turno mette in Difesa i mostri in Attacco che i mostri avversari batterebbero.
+   hardRules: mosse che le regole impongono. hardVeto (chiamata da send): toglie una risposta vietata e ne sceglie un'altra.
+   ============================================================ */
+const RC = { uria: 23856331, ogre: 59438930, e4: 80565021, destrier: 55393975 };
+const LASTING = 0x20000 | 0x40000 | 0x80000;   // Continua, Equipaggiamento, Terreno
+function ruleLog(t) { if (COMBO_DBG) console.log('[regole] ' + t); else console.debug('[IA] regola: ' + t); }
+/* carta scoperta nella zona Magie/Trappole che funziona finché resta lì */
+function lastingST(c) {
+  if (!exists(c) || !c.code || (c.position & 0xA)) return false;
+  const t = (c.type || 0) | cardType(c.code);
+  return !!(t & T.MONSTER) || !!(t & LASTING);
+}
+/* le carte di quel tipo dell'avversario della CPU (con la zona), la Magia Terreno per prima */
+function oppLasting() {
+  return q(D.me, L.SZONE).map((c, seq) => ({ c, seq })).filter(({ c }) => lastingST(c)).sort((a, b) => (b.seq === 5) - (a.seq === 5));
+}
+function linkInfo(link) {
+  if (!link) return null;
+  const [p, loc, seq] = link.key.split('|').map(Number);
+  return { p, loc, seq, code: link.code, t: cardType(link.code), fromHand: !!link.fromHand };
+}
+/* l'ultimo anello è una Magia/Trappola che non resta sul campo (Normale, Rapida, Contro) attivata dall'avversario della CPU */
+const normalSTLink = li => !!li && li.p === D.me && !!(li.t & (T.SPELL | T.TRAP)) && !(li.t & LASTING) && !(li.t & T.MONSTER);
+/* danni che la CPU subisce ogni volta che attiva una carta o un effetto */
+function burnPerAct() {
+  let n = 0;
+  for (const c of q(D.me, L.SZONE)) if (exists(c) && c.code === RC.destrier && !(c.position & 0xA)) n += 500;
+  return n;
+}
+function lpCost(code) { const ci = info(code); const m = ci && /pay (\d+) (?:Life Points|LP)/i.exec(ci.desc || ''); return m ? +m[1] : 0; }
+const burnLethal = () => { const b = burnPerAct(); return b > 0 && D.lp[aiCpu()] <= b; };
+const isUriaDestroy = c => !!c && c.code === RC.uria && (c.location & 0x3ff) === L.MZONE;
+/* mostro con un effetto che si attiva per forza quando viene evocato («If this card is Normal Summoned: …» senza «You can») */
+function forcedOnSummon(code) {
+  const ci = info(code);
+  return !!ci && /(?:If|When) this card is (?:Normal |Special |Flip |Tribute )?(?:or (?:Normal |Special |Flip )?)?Summoned[^:.]*:(?!\s*You can)/i.test(ci.desc || '');
+}
+/* perché una carta non si può attivare adesso (null: si può) */
+function ruleBlocks(c, kind) {
+  if (!c) return null;
+  if (burnLethal()) return 'i danni per l\'attivazione la porterebbero a 0 LP';
+  const cost = lpCost(c.code);
+  if (cost && D.lp[aiCpu()] <= cost) return 'il costo in LP la porterebbe a 0';
+  if (isUriaDestroy(c) && !oppLasting().length) return 'Uria: nessuna Continua/Equipaggiamento/Terreno scoperta da spaccare';
+  if (kind === 'chain' && D.chainBy === D.me && D.chainMax) {
+    const li = linkInfo(D.chainLinks[D.chainMax]);
+    const g = effTags(c.code);
+    if (normalSTLink(li) && g.destroy && !g.negate && !isUriaDestroy(c)) return 'non si spacca una Magia/Trappola Normale già attivata';
+  }
+  return null;
+}
+function hardVeto(req, resp) {
+  if (!resp) return resp;
+  let list, kind;
+  // evocazioni: con i danni letali per ogni attivazione non si evoca un mostro che attiverebbe per forza il suo effetto
+  if (req.type === 11 && resp.type === 1 && (resp.action === 0 || resp.action === 1) && burnLethal()) {
+    const lists = { 0: req.summons, 1: req.special_summons }, c = lists[resp.action][resp.index];
+    if (c && forcedOnSummon(c.code)) {
+      ruleLog(`${nameOf(c.code)} non si evoca: il suo effetto obbligatorio la porterebbe a 0 LP`);
+      D.cpuPlan = null;
+      if (D.combo) comboStop('fermata da una regola');
+      const keep = l => l.map((x, i) => i).filter(i => !forcedOnSummon(l[i].code));
+      const okS = keep(req.summons), okP = keep(req.special_summons), okA = req.activates.map((x, i) => i).filter(i => !ruleBlocks(req.activates[i], 'idle'));
+      const sub = Object.assign({}, req, { summons: okS.map(i => req.summons[i]), special_summons: okP.map(i => req.special_summons[i]), activates: okA.map(i => req.activates[i]) });
+      let r = null;
+      try { r = aiAnswer(sub, 'normal'); } catch {}
+      if (r && r.type === 1) {
+        if (r.action === 0) r = { type: 1, action: 0, index: okS[r.index] };
+        else if (r.action === 1) r = { type: 1, action: 1, index: okP[r.index] };
+        else if (r.action === 5) r = { type: 1, action: 5, index: okA[r.index] };
+      }
+      return r || { type: 1, action: req.to_ep ? 7 : 6, index: null };
+    }
+    return resp;
+  }
+  if (req.type === 11 && resp.type === 1 && resp.action === 5) { list = req.activates; kind = 'idle'; }
+  else if (req.type === 16 && !req.forced && resp.index != null) { list = req.selects; kind = 'chain'; }
+  if (!list) return resp;
+  const c = list[resp.index], why = ruleBlocks(c, kind);
+  if (!why) {
+    if (isUriaDestroy(c)) D.ruleTarget = { code: RC.uria, turn: D.turn };   // il bersaglio lo sceglie la regola
+    return resp;
+  }
+  ruleLog(`${nameOf(c.code)} no: ${why}`);
+  D.cpuPlan = null;
+  if (D.combo) comboStop('fermata da una regola');
+  const ok = list.map((x, i) => i).filter(i => !ruleBlocks(list[i], kind));
+  const sub = Object.assign({}, req, kind === 'idle' ? { activates: ok.map(i => list[i]) } : { selects: ok.map(i => list[i]) });
+  let r = null;
+  try { r = aiAnswer(sub, 'normal'); } catch {}
+  if (kind === 'chain') return r && r.index != null ? { type: 8, index: ok[r.index] } : { type: 8, index: null };
+  if (r && r.action === 5) r = { type: 1, action: 5, index: ok[r.index] };
+  return r || { type: 1, action: req.to_ep ? 7 : 6, index: null };
+}
+/* ---------- INTERRUZIONI nel turno dell'avversario (deck Sacred Beast + Fiendsmith, docs/cpu-istruzioni.md) ----------
+   Una sola interruzione per ogni anello dell'avversario, in quest'ordine:
+   1. W:P Fancy Ball → Perfectron Hydradrive Dragon (W:P + S:P) quando l'avversario ha almeno 2 mostri: li distrugge tutti
+   2. Desirae: quando l'avversario attiva l'effetto di una carta sul campo, ne nega gli effetti, e nega anche un'altra
+      sua carta scoperta (mai le carte della CPU)
+   3. I:P Masquerena → S:P Little Knight quando l'avversario ha 2 o più carte scoperte; se c'è Desirae, solo dopo averla usata
+      (materiali I:P + Desirae, altrimenti I:P + un Sacred Beast). S:P bandisce una carta, Desirae (al Cimitero) ne manda un'altra al Cimitero
+   4. Combined Assault: quando l'avversario attiva l'effetto di una carta sul campo e Desirae non c'è (o è già usata):
+      evoca Raviel o Hamon e, se può, nega e distrugge quella carta
+   5. S:P (secondo effetto): quando l'avversario attiva qualcosa, bandisce un suo mostro e un Sacred Beast della CPU
+      (mai S:P stesso se c'è W:P: serve per Perfectron)
+   Le scelte dentro questi effetti le fa interPick (D.rq attivo finché la catena non si chiude). */
+const IC = { desirae: 82135803, ip: 65741786, sp: 29301450, wp: 4993187, perfectron: 13203964, assalto: 50147815,
+  raviel: 96345184, hamon: 50251045, uria: 23856331 };
+const SB = [IC.raviel, IC.hamon, IC.uria];
+const effIdx = c => Number(c.description || 0) - c.code * 1048576;
+const onMyField = code => monsters(aiCpu()).some(m => m.code === code && !(m.position & 0xA));
+/* carte scoperte dell'avversario della CPU: mostri scoperti e Magie/Trappole che restano */
+function oppFaceUp() {
+  const out = monsters(D.me).filter(m => !(m.position & 0xA)).map(m => ({ p: D.me, loc: L.MZONE, seq: m.seq, code: m.code, v: cardValue(Object.assign({ location: L.MZONE }, m)) }));
+  for (const { c, seq } of oppLasting()) out.push({ p: D.me, loc: L.SZONE, seq, code: c.code, v: 900 + (seq === 5 ? 300 : 0) });
+  return out.sort((a, b) => b.v - a.v);
+}
+const sameCard = (c, x) => c.controller === x.p && (c.location & 0x3ff) === x.loc && c.sequence === x.seq;
+function interStart(name, extra) { D.rq = Object.assign({ name, turn: D.turn, used: [] }, extra || {}); ruleLog(name); }
+function interRules(req) {
+  const cpu = aiCpu();
+  if (D.tp !== D.me || req.type !== 16 || req.forced) return null;
+  const mp = D.phase === 4 || D.phase === 256;
+  const linkKey = D.chainMax ? `${D.chainMax}|${D.chainLinks[D.chainMax] && D.chainLinks[D.chainMax].key}` : null;
+  const li = D.chainBy === D.me && D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+  if (li && li.p !== D.me) return null;
+  if (linkKey && D.rqDone === linkKey + '|' + D.turn) return null;   // a questo anello la CPU ha già risposto
+  const find = (code, pred) => req.selects.findIndex(c => c.code === code && (c.location & 0x3ff) === L.MZONE && aiCanUse(c, 1) && (!pred || pred(c)));
+  const take = (i, name, extra) => { if (linkKey) D.rqDone = linkKey + '|' + D.turn; aiMark(req.selects[i]); interStart(name, extra); return { type: 8, index: i }; };
+  const oppMons = monsters(D.me).length;
+  const fu = oppFaceUp();
+  // effetto di una carta che era già sul terreno (non una Magia/Trappola appena attivata dalla mano)
+  const onField = li && (li.loc === L.MZONE || li.loc === L.SZONE) && !li.fromHand;
+  // 1. W:P → Perfectron
+  if (mp && oppMons >= 2 && onMyField(IC.sp)) {
+    const i = find(IC.wp);
+    if (i >= 0 && q(cpu, L.EXTRA).some(c => c && c.code === IC.perfectron)) return take(i, `W:P → Perfectron (l'avversario ha ${oppMons} mostri)`, { kind: 'perfectron' });
+  }
+  // 2. Desirae nega la carta che ha attivato l'effetto (e un'altra dell'avversario)
+  if (onField) {
+    const i = find(IC.desirae, c => effIdx(c) === 0);
+    if (i >= 0) { D.desiraeTurn = D.turn; return take(i, `Desirae nega ${nameOf(li.code)}`, { kind: 'desirae', link: li }); }
+  }
+  // 3. I:P → S:P
+  const desiraeHere = onMyField(IC.desirae);
+  if (mp && fu.length >= 2 && (!desiraeHere || D.desiraeTurn === D.turn) && q(cpu, L.EXTRA).some(c => c && c.code === IC.sp)) {
+    const partner = desiraeHere ? IC.desirae : SB.find(onMyField);
+    const i = partner ? find(IC.ip) : -1;
+    if (i >= 0) return take(i, `I:P → S:P Little Knight (materiale preferito: ${nameOf(partner)}; l'avversario ha ${fu.length} carte scoperte)`, { kind: 'sp', partner });
+  }
+  // 4. Combined Assault (Magia/Trappola coperta o scoperta della CPU)
+  if (onField && !(desiraeHere && D.desiraeTurn !== D.turn)) {
+    const i = req.selects.findIndex(c => c.code === IC.assalto && aiCanUse(c, 1));
+    if (i >= 0) return take(i, `Combined Assault contro ${nameOf(li.code)}`, { kind: 'assalto', link: li });
+  }
+  // 5. S:P bandisce un mostro dell'avversario e un Sacred Beast della CPU
+  if (li && fu.some(x => x.loc === L.MZONE) && SB.some(onMyField)) {
+    const i = find(IC.sp, c => effIdx(c) === 1);
+    if (i >= 0) return take(i, 'S:P bandisce un mostro dell\'avversario e un Sacred Beast', { kind: 'spban', link: li });
+  }
+  return null;
+}
+/* scelte dentro gli effetti delle interruzioni */
+function interPick(req) {
+  const z = D.rq;
+  if (!z || z.turn !== D.turn) { D.rq = null; return null; }
+  const cpu = aiCpu();
+  // effetti innescati della CPU in questa catena (S:P quando arriva, Desirae al Cimitero, Perfectron): si attivano
+  if (req.type === 16) {
+    const i = req.selects.findIndex(c => c.controller === cpu && [IC.sp, IC.desirae, IC.perfectron].includes(c.code) && aiCanUse(c, 1) && (c.location & 0x3ff) !== L.HAND
+      && !(c.code === IC.sp && effIdx(c) === 1) && !(c.code === IC.desirae && effIdx(c) === 0));
+    if (i >= 0) { aiMark(req.selects[i]); return { type: 8, index: i }; }
+    return null;
+  }
+  if (req.type === 12) return { type: 2, yes: true };
+  if (req.type === 13) return { type: 3, yes: true };
+  const cards = req.type === 26 ? req.select_cards : req.selects;
+  if (!cards || !cards.length || ![15, 20, 26].includes(req.type)) return null;
+  const pickCodes = codes => { for (const code of codes) { const i = cards.findIndex(c => c.code === code); if (i >= 0) return i; } return -1; };
+  const isOpp = c => c.controller === D.me && ((c.location & 0x3ff) === L.MZONE || (c.location & 0x3ff) === L.SZONE);
+  const n = req.type === 26 ? 1 : Math.max(req.min || 1, 1);
+  const out = [];
+  // Link da evocare (S:P o Perfectron) dall'Extra Deck
+  const want = z.kind === 'perfectron' ? IC.perfectron : z.kind === 'sp' ? IC.sp : 0;
+  if (want && cards.some(c => c.code === want && (c.location & 0x3ff) === L.EXTRA)) out.push(pickCodes([want]));
+  // materiali (solo mostri sul campo: dopo l'evocazione I:P o W:P al Cimitero possono comparire tra i bersagli)
+  else if (z.kind === 'perfectron' && cards.some(c => c.code === IC.wp && (c.location & 0x3ff) === L.MZONE)) out.push(...[IC.wp, IC.sp].map(code => cards.findIndex(c => c.code === code)).filter(i => i >= 0));
+  else if (z.kind === 'sp' && cards.some(c => c.code === IC.ip && (c.location & 0x3ff) === L.MZONE)) out.push(...[IC.ip, z.partner].map(code => cards.findIndex(c => c.code === code)).filter(i => i >= 0));
+  // Combined Assault: Raviel o Hamon
+  else if (z.kind === 'assalto' && cards.some(c => SB.includes(c.code) && c.controller === cpu && !isOpp(c) && (c.location & 0x3ff) !== L.MZONE)) out.push(pickCodes([IC.raviel, IC.hamon, IC.uria]));
+  // S:P (secondo effetto): un mostro dell'avversario + un Sacred Beast della CPU (mai S:P o W:P)
+  else if (z.kind === 'spban' && cards.some(isOpp)) {
+    const opp = cards.map((c, i) => ({ c, i })).filter(({ c }) => isOpp(c) && (c.location & 0x3ff) === L.MZONE);
+    const first = (z.link && opp.find(({ c }) => sameCard(c, z.link))) || opp.sort((a, b) => cardValue(b.c) - cardValue(a.c))[0];
+    if (first) out.push(first.i);
+    const mine = cards.findIndex(c => c.controller === cpu && SB.includes(c.code));
+    if (mine >= 0) out.push(mine);
+  }
+  // bersagli e carte da negare: solo carte dell'avversario; prima quella che ha attivato l'effetto, poi le più importanti
+  else if (cards.some(isOpp)) {
+    const opp = cards.map((c, i) => ({ c, i })).filter(({ c }) => isOpp(c) && !z.used.some(u => sameCard(c, u)));
+    const val = c => (c.location & 0x3ff) === L.MZONE ? cardValue(c) : 900 + (c.sequence === 5 ? 300 : 0);
+    opp.sort((a, b) => (z.link && sameCard(b.c, z.link)) - (z.link && sameCard(a.c, z.link)) || val(b.c) - val(a.c));
+    const max = req.type === 26 ? 1 : Math.max(n, req.max || 1);
+    for (const o of opp.slice(0, max)) out.push(o.i);
+    if (!out.length && req.type === 26 && req.can_finish) return { type: 7, index: null };
+  } else return null;   // altre scelte (es. il mostro LIGHT Fiend da rimettere nel Deck): decide l'IA
+  const ids = [...new Set(out.filter(i => i >= 0))];
+  if (!ids.length) return null;
+  ids.forEach(i => { const c = cards[i]; if (isOpp(c)) z.used.push({ p: c.controller, loc: c.location & 0x3ff, seq: c.sequence }); });
+  if (req.type === 26) return { type: 7, index: ids[0] };
+  if (ids.length < (req.min || 1)) return null;
+  return req.type === 15 ? { type: 5, indicies: ids.slice(0, req.max || ids.length).sort((a, b) => a - b) } : { type: 12, indicies: ids.slice(0, req.max || ids.length).sort((a, b) => a - b) };
+}
+
+function hardRules(req) {
+  const cpu = aiCpu();
+  // interruzioni nel turno dell'avversario e le scelte dentro i loro effetti
+  if (D.rq && (req.type === 11 || req.type === 10 || D.rq.turn !== D.turn)) D.rq = null;
+  if (D.rq) { const r = interPick(req); if (r) return r; }
+  { const r = interRules(req); if (r) return r; }
+  // Ghost Ogre sul mostro Angelechy nella zona Magie/Trappole, dopo Opening to e4
+  if (req.type === 16 && !req.forced && D.chainBy === D.me && D.e4Turn === D.turn) {
+    const li = linkInfo(D.chainLinks[D.chainMax]);
+    if (li && li.p === D.me && li.loc === L.SZONE && (li.t & T.MONSTER) && /^Angelechy/.test(nameOf(li.code))) {
+      const i = req.selects.findIndex(c => c.code === RC.ogre && aiCanUse(c, 1));
+      if (i >= 0) { ruleLog(`Ghost Ogre su ${nameOf(li.code)} (zona Magie/Trappole, dopo Opening to e4)`); aiMark(req.selects[i]); return { type: 8, index: i }; }
+    }
+  }
+  // Uria: appena l'avversario ha una Continua/Equipaggiamento/Terreno scoperta, la spacca (non durante una combo del libro)
+  if (!D.combo && !burnLethal() && oppLasting().length) {
+    const name = () => nameOf(oppLasting()[0].c.code);
+    const linkKey = D.chainMax ? `${D.chainMax}|${D.chainLinks[D.chainMax] && D.chainLinks[D.chainMax].key}|${D.turn}` : null;
+    if (req.type === 16 && !req.forced && !(linkKey && D.rqDone === linkKey)) {
+      const i = req.selects.findIndex(c => isUriaDestroy(c) && aiCanUse(c, 1));
+      if (i >= 0) { if (linkKey) D.rqDone = linkKey; ruleLog('Uria spacca ' + name()); aiMark(req.selects[i]); D.ruleTarget = { code: RC.uria, turn: D.turn }; return { type: 8, index: i }; }
+    }
+    if (req.type === 11) {
+      const i = req.activates.findIndex(c => isUriaDestroy(c) && aiCanUse(c, 1));
+      if (i >= 0) { ruleLog('Uria spacca ' + name()); aiMark(req.activates[i]); D.ruleTarget = { code: RC.uria, turn: D.turn }; return { type: 1, action: 5, index: i }; }
+    }
+  }
+  // bersaglio di Uria: la carta che resta (prima la Magia Terreno)
+  if (D.ruleTarget && D.ruleTarget.turn === D.turn && req.type === 15) {
+    for (const { seq } of oppLasting()) {
+      const i = req.selects.findIndex(c => c.controller === D.me && (c.location & 0x3ff) === L.SZONE && c.sequence === seq);
+      if (i >= 0) { D.ruleTarget = null; return { type: 5, indicies: [i] }; }
+    }
+    D.ruleTarget = null;
+  }
+  // danni che farebbero perdere: a fine turno in Difesa i mostri in Attacco che i mostri avversari batterebbero
+  if (req.type === 11 && D.tp === cpu && burnLethal() && (D.phase === 256 || !req.to_bp || D.turn === 1)) {
+    const strongest = Math.max(0, ...monsters(D.me).filter(m => !(m.position & 0x8)).map(m => m.attack || 0));
+    const i = (req.pos_changes || []).findIndex(c => {
+      const m = fieldMon(cpu, c.sequence);
+      return m && (m.position & 0x1) && (m.attack || 0) < strongest;
+    });
+    if (i >= 0) { ruleLog(`${nameOf(req.pos_changes[i].code)} in Difesa (rischia in battaglia)`); return { type: 1, action: 2, index: i }; }
+  }
+  return null;
+}
+
+/* ============================================================
    CPU Difficile: prima di ogni scelta importante prova le alternative su un duello "ombra"
    (stesso seme e stesse scelte fatte finora, quindi identico a quello vero), gioca il resto
    del turno con la strategia Normale e valuta il campo a fine turno. Sceglie la mossa migliore.
@@ -2021,7 +2312,7 @@ function comboAnswer(req) {
   const z = D.combo;
   // nuova mossa sul campo: il passo successivo
   if (req.type === 11) {
-    if (z.k > 0 || z.started) { z.i++; z.k = 0; z.sel = []; z.started = false; }
+    if (z.k > 0 || z.started) { z.i++; z.k = 0; z.sel = []; z.started = false; z.alt = null; }
     // effetti innescati che non sono stati chiesti (già risolti da soli) e passi inutili (la carta da cercare è già in mano)
     while (comboStep() && (comboStep().fa === 'catena' || (comboStep().saltaSe && q(aiCpu(), L.HAND).some(c => c && c.code === comboStep().saltaSe)))) z.i++;
     const p = comboStep();
@@ -2044,10 +2335,10 @@ function comboAnswer(req) {
   if (req.type === 16 || req.type === 12) {
     let nx = z.c.passi[z.i + (z.started ? 1 : 0)];
     if (nx && nx.fa === 'catena') {
-      if (req.type === 12 && req.code === nx.carta) { if (z.started) z.i++; z.k = 0; z.sel = []; z.started = true; return { type: 2, yes: true }; }
+      if (req.type === 12 && req.code === nx.carta) { if (z.started) z.i++; z.k = 0; z.sel = []; z.started = true; z.alt = null; return { type: 2, yes: true }; }
       if (req.type === 16) {
         const j = req.selects.findIndex(c => c.code === nx.carta);
-        if (j >= 0) { if (z.started) z.i++; z.k = 0; z.sel = []; z.started = true; return { type: 8, index: j }; }
+        if (j >= 0) { if (z.started) z.i++; z.k = 0; z.sel = []; z.started = true; z.alt = null; return { type: 8, index: j }; }
       }
     }
     // effetti non previsti dalla combo (es. Desirae quando diventa materiale): si lasciano stare, se si può
@@ -2055,10 +2346,23 @@ function comboAnswer(req) {
     if (req.type === 12 && D.chainBy !== D.me && req.player === aiCpu()) return { type: 2, yes: false };
     return null;
   }
+  // emz: il mostro del passo va nella Zona Mostri Extra, se è libera
+  if (req.type === 18 && p.emz) {
+    const zz = zoneList(req).find(x => x.player === req.player && x.location === L.MZONE && x.sequence >= 5);
+    if (zz) return { type: 10, places: [zz] };
+  }
   if (req.type !== 26) z.fin = false;
-  const want = (p.scelte || [])[z.k];
+  // seInMano: se quella carta è già in mano, le scelte sono altre (es. Hamon con Released in mano cerca Thunderclap)
+  if (p.seInMano && z.k === 0 && !z.alt) z.alt = q(aiCpu(), L.HAND).some(c => c && c.code === p.seInMano.carta) ? 'si' : 'no';
+  const want = ((p.seInMano && z.alt === 'si' ? p.seInMano.scelte : p.scelte) || [])[z.k];
   if (req.type === 13) return { type: 3, yes: !p.no };
   if (want == null || want === '*') return null;
+  // «quale effetto?»: la risposta scritta nella combo ({ opzione: n })
+  if (req.type === 14 && typeof want === 'object' && !Array.isArray(want) && want.opzione != null) {
+    if (want.opzione >= req.options.length) return null;
+    z.k++;
+    return { type: 4, index: want.opzione };
+  }
   if (req.type === 15 || req.type === 20) {
     const n = Math.max(req.min, 1), idx = comboPick(req.selects, want, n);
     if (COMBO_DBG) console.debug('[combo] scelta', z.i + 1, JSON.stringify(want), '→', idx && idx.map(j => nameOf(req.selects[j].code)), 'tra', JSON.stringify(req.selects.map(c => [nameOf(c.code), c.location])));

@@ -118,7 +118,7 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
   - Non bandire S:P quando hai W:P: quando l'avversario comincia ad avere almeno un paio di mostri sul terreno, usi
     l'effetto di W:P e con W:P e S:P fai Perfectron, che distrugge tutti i mostri dell'avversario.
 
-## Dubbi da chiarire (in attesa di risposta)
+## Dubbi chiariti
 
 Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
 
@@ -135,8 +135,25 @@ Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
 6. **Gustav Rocket** (rami Engraver e Tract): si fa, poi si continua con i passi nuovi.
 7. **Engraver e Tract entrambi in mano:** si segue il ramo **Tract**.
 8. **Engraver bloccato** (es. Ash): solo la combo normale di Raviel/Hamon.
-9. **Desirae:** quando va al GY manda al GY un'altra carta del terreno (dell'avversario). *Ancora da chiarire:
-   con Sequence equipaggiata può negare fino a 2 carte: 1 o 2?*
+9. **Desirae:** quando va al GY manda al GY un'altra carta del terreno (dell'avversario). Con Sequence
+   equipaggiata nega **2** carte: la carta che l'avversario sta attivando e un'altra sua carta scoperta. Mai le
+   carte della CPU.
 10. **Carte coperte per S:P:** nel Modern l'avversario mette raramente carte coperte → si contano solo le carte
     scoperte (mostri, Magie/Trappole Continue, Equipaggiamenti, Terreno).
 11. **Livelli:** tutto vale per la CPU Difficile. Nel menu restano solo «Ferma» e «Difficile» (fatto nella 0.29.8).
+
+## Differenze rispetto al PDF (come è stato fatto nella 0.29.9)
+
+Provando le combo nel motore alcune cose non tornavano. Ecco cosa è cambiato e perché:
+
+- **Ramo Tract, ordine:** Martyr e I:P vengono fatti **prima** di Sequence. L'effetto di Martyr vuole un altro
+  Sacred Beast sul terreno: se Uria è già stato usato per Sequence, Martyr non si può attivare.
+- **Zone Extra Mostro:** nei rami Tract, Gustav Max e Gustav Rocket vanno nella Zona Extra Mostro. Altrimenti più
+  avanti non restano 2 zone mostri libere.
+- **Materiali di Desirae:** il motore chiede che tra i materiali ci sia Fiendsmith Engraver. Si usano Engraver,
+  Lurrie e Requiem (non Lurrie, Requiem e Lacrima).
+- **Desirae e Assalto combinato** reagiscono solo a carte già sul terreno. Una Magia attivata dalla mano (es. una
+  Magia Terreno appena giocata) non conta come «effetto di una carta sul terreno».
+- **Danni letali (Destrier):** oltre a non attivare effetti, la CPU non evoca mostri che hanno un effetto
+  obbligatorio quando vengono evocati (anche quello conterebbe come effetto attivato).
+- **Uria:** al massimo una risposta per ogni carta attivata dall'avversario.

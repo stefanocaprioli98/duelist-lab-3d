@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.29.9 · 2026-12-21
+- CPU Difficile: regole generali (Uria spacca Continue/Terreno scoperte, Ghost Ogre sulla carta di Opening to e4, nessun effetto o evocazione che farebbe perdere per danni come con Destrier, mostri deboli in Difesa)
+- CPU Difficile: combo Sacred Beast + Fiendsmith coi rami Tract ed Engraver (Hamon prende Thunderclap, Gustav nella Zona Extra Mostro)
+- CPU Difficile: interruzioni nel turno avversario (Desirae nega 2 carte avversarie, Assalto combinato, I:P → S:P, W:P → Perfectron, S:P bandisce), mai sulle proprie carte né su Magie attivate dalla mano
+- (documenti) `docs/cpu-istruzioni.md`: risposta 9, differenze rispetto al PDF
+
 ## 0.29.8 · 2026-12-21
 - Menu: CPU solo «Ferma» o «Difficile» (tolte Facile e Normale; chi le aveva scelte passa a Difficile)
 - (documenti) `docs/cpu-istruzioni.md`: risposte 6–11 e regola dei danni completata
