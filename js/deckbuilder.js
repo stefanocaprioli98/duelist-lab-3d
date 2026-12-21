@@ -244,8 +244,48 @@ export function openBuilder(play) {
     <header class="db-head"><div class="seg db-tabs"><button data-tab="decks">🃏 I deck</button><button data-tab="cards">🔎 Carte</button></div></header>
     <div id="dbbody"></div></div>`;
   el.querySelector('.db-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; cur = null; render(); } };
+  edgeBack(el);
   render();
   refreshBan().then(ch => { if (ch) render(); });
+}
+/* gesto «indietro» sul telefono: con un deck aperto, trascinando il dito dal bordo sinistro dello schermo verso destra
+   la pagina segue il dito; lasciando oltre 90 px (o con uno scatto veloce) si torna all'elenco dei deck, altrimenti torna al suo posto.
+   Se il dito va più in su/giù che di lato è uno scorrimento normale */
+function edgeBack(el) {
+  let g = null;
+  const body = () => $('dbbody');
+  const reset = b => { b.style.transition = 'transform .25s ease-out, opacity .25s'; b.style.transform = ''; b.style.opacity = ''; };
+  el.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    g = (e.touches.length === 1 && cur && tab === 'decks' && !jig && t.clientX < 32 && !document.querySelector('.sheet.open')) ? { x: t.clientX, y: t.clientY, t: performance.now(), dx: 0, on: false } : null;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!g) return;
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // scorrimento in verticale: non è il gesto
+      if (dx < 10) return;
+      g.on = true; body().style.transition = 'none';
+    }
+    g.dx = Math.max(0, dx);
+    const b = body(); b.style.transform = `translateX(${g.dx}px)`; b.style.opacity = String(1 - Math.min(0.5, g.dx / innerWidth));
+    if (e.cancelable) e.preventDefault();   // mentre si trascina di lato la pagina non scorre
+  }, { passive: false });
+  const end = () => {
+    if (!g) return;
+    const { on, dx, t } = g; g = null;
+    if (!on) return;
+    const b = body(), fast = dx > 40 && dx / (performance.now() - t) > 0.5;
+    if (dx > 90 || fast) {
+      b.style.transition = 'transform .18s ease-in, opacity .18s'; b.style.transform = `translateX(${innerWidth}px)`; b.style.opacity = '0';
+      setTimeout(() => {
+        cur = null; jig = null; editing = false; renderDeckList();
+        b.style.transition = 'none'; b.style.transform = 'translateX(-24px)'; b.style.opacity = '0';
+        requestAnimationFrame(() => requestAnimationFrame(() => reset(b)));   // l'elenco entra da sinistra
+      }, 180);
+    } else reset(b);
+  };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
 }
 export function closeBuilder() { closePeek(); closeSheet(); }
 

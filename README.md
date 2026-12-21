@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.34.2.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.35.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -87,7 +87,7 @@ Il campo del duello resta sempre scuro.
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo ed extended art per ogni carta; i deck di Duelist Lab si modificano come «versione tua».
-Elenco dei deck (o porta-deck 3D, dalle Impostazioni), ordinabile trascinando (⇅ Ordina).
+Elenco dei deck (o porta-deck 3D, dalle Impostazioni), ordinabile trascinando (⇅ Ordina). Sul telefono, con un deck aperto, si torna all'elenco trascinando il dito dal bordo sinistro verso destra.
 In un deck: tieni premuta una carta per toglierla (−); **✎ Modifica** per spostare le carte trascinandole
 (telefono: tieni premuto; PC: clicca e trascina), anche tra Main e Side; l'ordine scelto resta.
 

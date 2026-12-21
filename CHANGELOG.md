@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.35.0 · 2026-12-21
+- Deck sul telefono: gesto «indietro». Con un deck aperto, trascinando il dito dal bordo sinistro verso destra la pagina segue il dito; lasciando dopo 90 px (o con uno scatto veloce) si torna all'elenco dei deck, altrimenti la pagina torna al suo posto
+
 ## 0.34.2 · 2026-12-21
 - Duello sul telefono: carte nella mano dell'avversario grandi il doppio (da 26 a 50 px di larghezza; 62 px quando se ne vede il fronte); con tante carte il ventaglio si stringe per non toccare i pulsanti
 
