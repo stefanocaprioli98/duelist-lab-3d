@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.34.1 · 2026-12-21
+- Impostazioni: i temi sono in fondo, dopo tutte le altre impostazioni (prima erano in cima)
+
 ## 0.34.0 · 2026-12-21
 - Scheda Gioca: tasto ⇄ per scambiare i deck rifatto in vetro coi colori del tema (prima era un tondo arancione), con bagliore che pulsa col colore dello sfondo
 - Deck della sfida in 3D: trascinando col dito (o col mouse) il porta-deck gira (fino a ±70° di lato, ±25° in su e in giù) e lasciando torna al suo posto con un piccolo rimbalzo; un tocco senza trascinare apre ancora l'elenco dei deck

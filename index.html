@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.34.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.34.1</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -42,6 +42,21 @@
       <div class="hpage" data-page="opts" hidden>
         <h2 class="hp-title">Impostazioni</h2>
         <button id="accrow" class="btn small-btn acc-row">👤 Account e salvataggio</button>
+        <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
+        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
+        <div class="mopt"><span>Aspetto</span>
+          <label class="tgl"><input type="checkbox" data-pref="holo"><i aria-hidden="true"></i><span>✨ Ologrammi dei mostri<small>Spenti: sul tavolo restano solo le carte (più pulito e leggero)</small></span></label>
+          <label class="tgl"><input type="checkbox" data-pref="deckBox"><i aria-hidden="true"></i><span>🗃 Deck come porta-deck 3D<small>Spento: i deck sono un elenco semplice</small></span></label>
+          <label class="tgl"><input type="checkbox" data-pref="duelBox"><i aria-hidden="true"></i><span>🎴 Deck della sfida in 3D<small>Scheda Gioca: i due deck che si sfidano diventano porta-deck 3D. Spento: le due schede di adesso</small></span></label>
+          <div class="snd-opt bl-opt"><label for="bgblur">🌫 Sfocatura dello sfondo <b id="bgblurv"></b></label><input id="bgblur" type="range" min="0" max="12" step="1" aria-label="Sfocatura dello sfondo"></div></div>
+        <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
+        <div class="mopt"><span>Audio</span>
+          <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>
+          <div class="snd-opt"><label><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label><input type="range" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti"></div>
+          <p class="small muted" id="sndinfo"></p></div>
+        <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
+        <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>
+        <div class="mopt"><span>Gioco offline</span><button id="offline" class="btn small-btn">⬇ Prepara i deck scelti per giocare senza internet</button></div>
         <div class="mopt"><span>Tema</span><div class="themes" id="themes">
           <button data-v="notte"><i></i>Arena</button><button data-v="faraone"><i></i>Millennium</button><button data-v="eroi"><i></i>Eroi</button><button data-v="signer"><i></i>Signer</button>
           <button data-v="barian"><i></i>Barian</button><button data-v="pendulum"><i></i>Pendulum</button><button data-v="cyber"><i></i>Cyberse</button><button data-v="torneo"><i></i>Torneo</button>
@@ -61,21 +76,6 @@
         <div class="themes" id="themes3">
           <button data-v="perla"><i></i>Perla</button><button data-v="sabbia"><i></i>Sabbia</button><button data-v="menta"><i></i>Menta</button>
         </div></div>
-        <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
-        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
-        <div class="mopt"><span>Aspetto</span>
-          <label class="tgl"><input type="checkbox" data-pref="holo"><i aria-hidden="true"></i><span>✨ Ologrammi dei mostri<small>Spenti: sul tavolo restano solo le carte (più pulito e leggero)</small></span></label>
-          <label class="tgl"><input type="checkbox" data-pref="deckBox"><i aria-hidden="true"></i><span>🗃 Deck come porta-deck 3D<small>Spento: i deck sono un elenco semplice</small></span></label>
-          <label class="tgl"><input type="checkbox" data-pref="duelBox"><i aria-hidden="true"></i><span>🎴 Deck della sfida in 3D<small>Scheda Gioca: i due deck che si sfidano diventano porta-deck 3D. Spento: le due schede di adesso</small></span></label>
-          <div class="snd-opt bl-opt"><label for="bgblur">🌫 Sfocatura dello sfondo <b id="bgblurv"></b></label><input id="bgblur" type="range" min="0" max="12" step="1" aria-label="Sfocatura dello sfondo"></div></div>
-        <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
-        <div class="mopt"><span>Audio</span>
-          <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>
-          <div class="snd-opt"><label><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label><input type="range" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti"></div>
-          <p class="small muted" id="sndinfo"></p></div>
-        <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
-        <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>
-        <div class="mopt"><span>Gioco offline</span><button id="offline" class="btn small-btn">⬇ Prepara i deck scelti per giocare senza internet</button></div>
         <details class="more"><summary>Informazioni</summary>
           <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
           <p class="small muted" id="artinfo"></p>
