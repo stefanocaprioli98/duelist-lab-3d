@@ -2570,12 +2570,16 @@ function effectGroups(text, isExtra) {
     if (!body) continue;
     const st = m.index + lead;
     if (isExtra && firstLineEnd > 0 && st < firstLineEnd && !/:/.test(body)) continue;    // riga dei materiali
-    sents.push({ s: st, e: st + body.length, colon: /[:;]/.test(body) });
+    // frase senza «:» ma con «you can» (es. «Before resolving…, you can banish…»): chiude l'effetto precedente (non è il suo seguito)
+    // ma non diventa un effetto da evidenziare; le limitazioni («You can only use this effect…») restano attaccate all'effetto prima
+    const brk = !/[:;]/.test(body) && /\byou can\b/i.test(body) && !/^\W*you can (only|also|use)\b/i.test(body) && !/^\W*\(/.test(body)
+      && !/\binstead\b|following effect|\bthen,? you can\b/i.test(body);   // «…instead», «You can also…», «then you can…»: seguito dell'effetto
+    sents.push({ s: st, e: st + body.length, colon: /[:;]/.test(body), brk });
   }
   const groups = [];
   for (const x of sents) {
     const g = groups[groups.length - 1];
-    if (!g || x.colon) groups.push({ s: x.s, e: x.e, colon: x.colon });
+    if (!g || x.colon || x.brk) groups.push({ s: x.s, e: x.e, colon: x.colon });
     else g.e = x.e;
   }
   return groups.length ? groups : null;
