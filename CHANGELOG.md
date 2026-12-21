@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.34.2 · 2026-12-21
+- Duello sul telefono: carte nella mano dell'avversario grandi il doppio (da 26 a 50 px di larghezza; 62 px quando se ne vede il fronte); con tante carte il ventaglio si stringe per non toccare i pulsanti
+
 ## 0.34.1 · 2026-12-21
 - Impostazioni: i temi sono in fondo, dopo tutte le altre impostazioni (prima erano in cima)
 
