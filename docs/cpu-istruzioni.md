@@ -41,6 +41,11 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 2. Contro Angelechy: se l'avversario attiva **Apertura in E4** nel turno della CPU e la CPU ha in mano **Ghost Ogre**,
    la usa quando si attiva l'effetto del mostro Synchro piazzato nella zona Magie/Trappole dall'effetto di Apertura in E4.
 
+3bis. **Danni che farebbero perdere** (regola aggiunta il 21/12/2026): se la CPU, attivando una carta o un effetto,
+   perderebbe LP per l'effetto di una carta dell'avversario fino ad arrivare a 0 e perdere il duello (esempio:
+   Angelechy Destrier, 500 danni ogni volta che l'avversario della Destrier attiva un effetto), allora si ferma:
+   non attiva più niente, dichiara la End Phase e, se può, mette i suoi mostri in Difesa.
+
 ## Deck Sacred Beast + Fiendsmith
 
 3. Effetto di **Uria** solo su Magie/Trappole Continue o Magie Terreno (così ne annulla l'effetto), mai su
@@ -113,4 +118,18 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 
 ## Dubbi da chiarire (in attesa di risposta)
 
-Elencati nella conversazione del 21/12/2026. Quando arrivano le risposte, scriverle qui sotto ogni punto.
+Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
+
+1. **Normali già attivate:** sì. Di solito non ha senso spaccare una Trappola già attivata: non nega l'attivazione.
+   (Spaccarla quando è ancora coperta invece serve.)
+2. **Equipaggiamenti:** sì, valgono come Continue e Terreno: spaccate smettono di funzionare.
+3. **Ghost Ogre contro Opening to e4:** sulla carta messa nella zona Magie/Trappole, non sul mostro nella zona
+   mostri: così la combo si interrompe il prima possibile.
+4. **Uria:** sulle Magie/Trappole Continue o Magie Terreno **scoperte**. Le coperte no: nel suo turno l'avversario
+   attiva Magie e Trappole per fare la combo e posiziona carte coperte per ultimo.
+5. **Hamon e Ash:** se Ash nega Hamon, si attiva lo stesso Released e la combo continua. Se Hamon risolve, prende
+   Thunderclap e subito dopo si va avanti con Released e il resto della combo.
+
+Ancora senza risposta: 6 (Gustav Rocket: si fa o si salta), 7 (Engraver e Tract insieme), 8 (Engraver bloccato),
+9 (Desirae: manda al GY, non in mano; 1 o 2 carte negate), 10 (contano le carte coperte?), 11 (solo CPU Difficile?),
+e i dubbi sulla regola 3bis (vedi conversazione).
