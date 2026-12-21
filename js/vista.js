@@ -219,6 +219,7 @@ function decorate(o, c, instant) {
   if (isMon && up && !o.holo) {
     const [x, z] = posOf(o.key);
     o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code, o.key));
+    if (o.neg) S.setHoloGray(o.holo, 1);
     o.holo.holo.userData.key = o.key;
     o.holo.card = o.card; o.holo.cardY = CT / 2;   // ologrammi spenti: negli attacchi si muove la carta
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
@@ -260,7 +261,7 @@ function reconcile(st) {
       seen.add(key);
       let o = shown.get(key);
       if (o && o.code && c.code && o.code !== c.code) { dropSlot(o); o = null; }
-      if (!o) { shown.set(key, makeSlot(key, c)); return; }
+      if (!o) { const n = makeSlot(key, c); shown.set(key, n); setNeg(n, c); return; }
       if (o.pos !== c.position || (!o.code && c.code)) {
         const r = rotFor(p, c.position, loc), r0 = o.card.rotation.clone();
         if (c.code && c.code !== o.code) S.setFace(o.card, faceTex(c.code));
@@ -268,6 +269,7 @@ function reconcile(st) {
         S.tween(0.35, k => { const e = S.easeIO(k); o.card.rotation.set(0, r0.y + (r.y - r0.y) * e, r0.z + (r.z - r0.z) * e); o.card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.2; });
       }
       decorate(o, c, false);
+      setNeg(o, c);
       if (o.holo && !o.holo.alive) { const h = o.holo; h.alive = true; S.tween(0.6, k => S.showHolo(h, k)); }
     });
   }
@@ -290,6 +292,13 @@ function reconcile(st) {
   }
   hand(st);
   lockUI();
+}
+/* carta negata (stato del motore, bit 1) e scoperta: carta e ologramma diventano grigi finché resta negata */
+function setNeg(o, c) {
+  const neg = !!(c.status & 1) && !(c.position & 0xA);
+  if (neg === !!o.neg) return;
+  o.neg = neg; const a = neg ? 0 : 1, b = neg ? 1 : 0;
+  S.tween(0.5, k => { const g = a + (b - a) * k; S.setGray(o.card, g); S.setHoloGray(o.holo, g); });
 }
 function setPile(p, loc, n, topCode) {
   const pile = piles.get(`${p}|${loc}`);

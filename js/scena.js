@@ -441,7 +441,7 @@ void main(){
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.,0.,d), 1.);
 }`;
 const HF = `
-uniform sampler2D map; uniform vec3 uTint; uniform float uTime, uReveal, uFlick, uAlpha, uIce;
+uniform sampler2D map; uniform vec3 uTint; uniform float uTime, uReveal, uFlick, uAlpha, uIce, uGray;
 varying vec2 vUv;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -463,6 +463,7 @@ void main(){
   col = col*scan*1.12 + uTint*(.08 + .55*pow(edge,4.)) + uTint*line*2.2;
   col += uTint * .25 * step(.5, fract(vUv.y*3. - uTime*.6)) * smoothstep(.6,1.,edge);
   col = mix(col, vec3(dot(col, vec3(.3,.59,.11)))*vec3(.55,.8,1.3) + vec3(.05,.12,.2), uIce);
+  col = mix(col, vec3(dot(col, vec3(.3,.59,.11))) * .65, uGray);
   float a = mask * max(shown, line) * uAlpha * (.93 + .07*sin(uTime*23.));
   gl_FragColor = vec4(col, a);
 }`;
@@ -521,6 +522,13 @@ export function makeCard(face) {
   const edge = new THREE.MeshStandardMaterial({ color: 0xd8cfb8, roughness: 0.5, transparent: true });
   const back = new THREE.MeshStandardMaterial({ map: T.back, roughness: 0.4, metalness: 0.2, transparent: true });
   const f = new THREE.MeshStandardMaterial({ map: face || T.back, roughness: 0.32, metalness: 0.15, transparent: true });
+  // carta negata: la faccia diventa grigia (uGray 0 → 1)
+  f.userData.gray = { value: 0 };
+  f.onBeforeCompile = sh => {
+    sh.uniforms.uGray = f.userData.gray;
+    sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))) * .7, uGray);');
+  };
   const m = new THREE.Mesh(cardGeo, [edge, edge, f, back, edge, edge]);
   m.rotation.order = 'YXZ';
   const sh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: T.shadow, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
@@ -567,6 +575,8 @@ export function setFoil(card, on) {
 }
 /* retro come immagine, per le carte coperte nell'interfaccia */
 export function backURL() { return T.back.image.toDataURL('image/jpeg', 0.85); }
+export function setGray(card, k) { const g = card.material[2].userData.gray; if (g) g.value = k; }
+export function setHoloGray(h, k) { if (h && h.mat.uniforms.uGray) h.mat.uniforms.uGray.value = k; }
 export function setFace(card, tex) { card.material[2].map = tex || T.back; card.material[2].needsUpdate = true; }
 export function disposeCard(card) {
   if (card.parent) card.parent.remove(card);
@@ -612,7 +622,7 @@ export const holosShown = () => holosOn;
 export function makeHolo(art, tint, x, z, o = {}) {
   const tc = new THREE.Color(...tint);
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: art }, uTint: { value: tc }, uTime: { value: 0 }, uReveal: { value: 0 }, uDepth: { value: o.depth ?? 0.3 }, uFlick: { value: 0 }, uAlpha: { value: 1 }, uIce: { value: 0 } },
+    uniforms: { map: { value: art }, uTint: { value: tc }, uTime: { value: 0 }, uReveal: { value: 0 }, uDepth: { value: o.depth ?? 0.3 }, uFlick: { value: 0 }, uAlpha: { value: 1 }, uIce: { value: 0 }, uGray: { value: 0 } },
     vertexShader: HV, fragmentShader: HF, transparent: true, depthWrite: false, side: THREE.DoubleSide
   });
   const holo = new THREE.Mesh(holoGeo, mat);
