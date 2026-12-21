@@ -177,7 +177,9 @@ function rotFor(p, pos, loc = L.MZONE) {
   return { y: (s < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), z: (pos & 0xA) && !peekSide(p) ? Math.PI : 0 };
 }
 /* modalità Sperimentale con "👁 Carte CPU": le carte coperte della CPU si vedono a faccia in su (senza ologramma) */
-const peekSide = p => oppReveal && p !== me && !!(M.getDuel()?.cfg?.sandbox);
+// si possono scoprire le carte dell'avversario: Modalità Sperimentale e replay
+const canPeek = () => { const D = M.getDuel(); return !!(D && (D.watch || (D.cfg && D.cfg.sandbox))); };
+const peekSide = p => oppReveal && p !== me && canPeek();
 
 /* ---------- zone del campo ---------- */
 function makeSlot(key, c) {
@@ -1028,7 +1030,7 @@ function lockUI() {
 }
 
 /* mano dell'avversario: dorsi piccoli a ventaglio, le carte rivelate scoperte (si toccano per leggerle) */
-/* modalità Sperimentale: interruttore "👁 Carte CPU" in alto: mano e carte coperte dell'avversario scoperte */
+/* modalità Sperimentale e replay: interruttore "👁 Carte CPU" in alto: mano e carte coperte dell'avversario scoperte */
 let oppReveal = false;
 export function setOppReveal(on) {
   oppReveal = !!on; oppSig = '';
@@ -1044,7 +1046,7 @@ export function setOppReveal(on) {
   render();
 }
 function oppHandUI(list) {
-  const D = M.getDuel(), sb = !!(D && D.cfg && D.cfg.sandbox), show = sb && oppReveal;
+  const sb = canPeek(), show = sb && oppReveal;   // Sperimentale o replay: c'è il tasto «👁 Carte CPU»
   const eye = $('oppeye'); if (eye && eye.hidden === sb) eye.hidden = !sb;
   const sig = (show ? 'v:' : '') + list.map(c => (c && (c.isPublic || show) && c.code) || 0).join(',');
   if (sig === oppSig) return;

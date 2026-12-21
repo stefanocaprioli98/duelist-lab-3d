@@ -89,10 +89,16 @@ $('hand').addEventListener('click', e => {
   const r = b.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
   UIx.tapCard(b.dataset.k, { x: r.left + r.width / 2 - st.left, y: r.top - st.top - 30 }, b);
 });
-// modalità Sperimentale: casella per mostrare/nascondere mano e carte coperte della CPU (la scelta resta per i duelli successivi)
+// casella «👁 Carte CPU» per mostrare/nascondere mano e carte coperte dell'avversario (la scelta resta per le volte successive):
+// Modalità Sperimentale = spenta di base (sbShowOpp); replay = accesa di base (rpShowOpp)
+const eyeKey = () => (M.getDuel()?.watch ? 'rpShowOpp' : 'sbShowOpp');
+function syncEye(watch) {
+  const s = M.getSettings(), on = watch ? s.rpShowOpp !== false : !!s.sbShowOpp;
+  document.querySelector('#oppeye input').checked = on; V.setOppReveal(on);
+}
 { const cb = document.querySelector('#oppeye input');
-  cb.checked = !!M.getSettings().sbShowOpp; V.setOppReveal(cb.checked);
-  cb.addEventListener('change', () => { M.setSettings({ sbShowOpp: cb.checked }); V.setOppReveal(cb.checked); }); }
+  syncEye(false);
+  cb.addEventListener('change', () => { M.setSettings({ [eyeKey()]: cb.checked }); V.setOppReveal(cb.checked); }); }
 $('ohand').addEventListener('click', e => {
   const b = e.target.closest('.oc[data-k]');
   if (!b) return;
@@ -329,6 +335,7 @@ function start(cfg) {
   M.endDuel();
   V.clearAll();
   M.startDuel(cfg, { first: firstNow });   // il primo render() prepara il tavolo
+  syncEye(false);
   $('undo').hidden = !cfg.sandbox;           // ↶ Annulla: solo nella Modalità Sperimentale
   A.duelStart();
 }
@@ -458,6 +465,7 @@ async function watchReplay(r) {
     $('undo').hidden = true;
     A.duelStart();
     M.startDuel(cfg, { replay: r });
+    syncEye(true);   // replay: mano e carte coperte dell'avversario visibili (si spengono col tasto 👁)
     replayBar();
   } catch (e) {
     console.error(e);
