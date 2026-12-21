@@ -1052,8 +1052,11 @@ function oppHandUI(list) {
   if (sig === oppSig) return;
   const old = oppSig ? oppSig.replace(/^v:/, '').split(',').length : 0;
   oppSig = sig;
-  const n = list.length;
-  $('ohand').innerHTML = list.map((c, i) => {
+  const n = list.length, oh = $('ohand');
+  // se vedi almeno una carta della sua mano (Mind Scan, carta rivelata, 👁): carte più grandi per leggerle bene
+  oh.classList.toggle('big', list.some(c => c && (c.isPublic || show) && c.code));
+  oh.style.setProperty('--n1', Math.max(n - 1, 1));
+  oh.innerHTML = list.map((c, i) => {
     const pub = c && (c.isPublic || show) && c.code, o = i - (n - 1) / 2;
     return `<span class="oc${pub ? ' pub' : ''}${pub && !c.isPublic ? ' peek' : ''}${old && i >= old ? ' new' : ''}" style="--o:${o.toFixed(1)}"${pub ? ` data-k="${keyOf(1 - me, L.HAND, i)}" title="${esc(M.nameOf(c.code))}"` : ''}>${pub ? `<img src="${M.imgS(c.code)}" alt="" draggable="false">` : ''}</span>`;
   }).join('');
