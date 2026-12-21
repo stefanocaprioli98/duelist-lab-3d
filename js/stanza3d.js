@@ -108,14 +108,16 @@ export function makeStanza(renderer, back) {
     render(cam, rtx, t, dt, par, still) {
       renderer.getDrawingBufferSize(buf);
       if (buf.x !== pw || buf.y !== ph) { pw = buf.x; ph = buf.y; post.size(pw, ph); floor.material.uniforms.res.value.set(pw, ph); }
-      const wide = pw / ph > 1.15;
-      // computer: l'oggetto va a sinistra del pannello centrale; telefono: in alto, sopra i pannelli
-      if (wide) cam.setViewOffset(pw, ph, pw * (pw / ph > 1.5 ? 0.34 : 0.24), 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.24, pw, ph);
+      const wide = pw / ph > 1.15, low = wide && (renderer.domElement.clientHeight || ph) < 520;
+      // computer: l'oggetto va a sinistra del pannello centrale; telefono: in alto, sopra i pannelli;
+      // telefono in orizzontale (schermo basso): i pannelli prendono tutta la larghezza → oggetto al centro
+      if (low) cam.setViewOffset(pw, ph, 0, 0, pw, ph);
+      else if (wide) cam.setViewOffset(pw, ph, pw * (pw / ph > 1.5 ? 0.34 : 0.24), 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.24, pw, ph);
       if (Math.abs(cam.fov - (wide ? 40 : 50)) > 0.01) { cam.fov = wide ? 40 : 50; }
       cam.updateProjectionMatrix();
       let lift = 0;
       if (fly) { const k = still ? 1 : Math.min(1, (performance.now() - fly.t0) / fly.dur); ang = fly.from + fly.d * ease(k); lift = Math.sin(k * Math.PI); if (k >= 1) fly = null; }
-      const a = ang + par.x * 0.12, dist = RAD + (wide ? 5.8 : 9.5) + lift * 2.2;
+      const a = ang + par.x * 0.12, dist = RAD + (low ? 7.2 : wide ? 5.8 : 9.5) + lift * 2.2;
       cam.position.set(Math.sin(a) * dist, 2.3 + lift * 1.6 - par.y * 0.6, Math.cos(a) * dist);
       look.set(Math.sin(ang) * RAD * (1 - lift * 0.6), 1.55, Math.cos(ang) * RAD * (1 - lift * 0.6)); cam.lookAt(look);
       const camPos = cam.position;
