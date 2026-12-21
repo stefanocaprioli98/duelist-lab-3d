@@ -215,19 +215,21 @@ $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'ossidiana', 'grafite', 'oled'];
-const STATIC_THEMES = ['ossidiana', 'grafite', 'oled'];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano ad Arena (notte)
+const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
+const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
+const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano ad Arena (notte)
 function applyTheme() {
   const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : 'notte';
   document.documentElement.dataset.theme = t;
   if (STATIC_THEMES.includes(t)) document.documentElement.dataset.static = '1'; else delete document.documentElement.dataset.static;
-  document.querySelectorAll('#themes button, #themes2 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  if (LIGHT_THEMES.includes(t)) document.documentElement.dataset.light = '1'; else delete document.documentElement.dataset.light;
+  document.querySelectorAll('#themes button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--h-bg').trim();
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
   themeFx();
   home3dTheme();
 }
-for (const id of ['themes', 'themes2']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
+for (const id of ['themes', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
 // tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.

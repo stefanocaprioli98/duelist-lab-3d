@@ -150,7 +150,7 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 /* foglio delle scelte */
 #backdrop{position:absolute;inset:0;z-index:7;background:rgba(2,4,10,.5);opacity:0;transition:opacity .2s}
 #backdrop.open{opacity:1}
-.sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:62dvh;display:flex;flex-direction:column;background:#0b1026;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .22s ease-out;padding-bottom:var(--safe-b)}
+.sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:62dvh;display:flex;flex-direction:column;background:var(--sheet-bg,#0b1026);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .22s ease-out;padding-bottom:var(--safe-b)}
 .sheet.tall{max-height:86dvh}
 .sheet.open{transform:none}
 @media (min-width:700px){.sheet{left:50%;width:560px;margin-left:-280px}}
@@ -813,6 +813,29 @@ html[data-static] .home-bg::after,html[data-static] .home-bg.on3d::after{display
 .themes [data-v=ossidiana] i{background:radial-gradient(circle at 35% 30%,#2b4f8f,#0a1424 70%);animation:none}
 .themes [data-v=grafite] i{background:radial-gradient(circle at 35% 30%,#6b7380,#15171b 70%);animation:none}
 .themes [data-v=oled] i{background:radial-gradient(circle at 35% 30%,#3a2f70,#000 65%);animation:none}
+/* ---- temi chiari (Perla, Sabbia, Menta): menu e finestre luminosi, testo scuro; sono anche statici (html[data-static]).
+   Durante il duello (#game visibile) tutto torna ai colori scuri: il campo 3D e le sue luci sono pensati sul buio ---- */
+html[data-light]{color-scheme:light;--ink:#18202e;--dim:#5b6678;--h-label:#5b6678;--sheet-bg:#fbfcfe}
+[data-theme=perla]{--bg:#eef2f8;--acc:#2f6fe0;--line:rgba(40,70,140,.18);--panel:rgba(255,255,255,.96);--h-bg:#eef2f8;--h-a1:#9db8ff;--h-a2:#c7b3ff;--h-a3:#ffb3cf;--h-grid:40,90,200;
+  --h-p1:#2f6fe0;--h-p2:#5b62e8;--h-p3:#7d5be6;--h-glow:60,110,230;--h-logo:linear-gradient(90deg,#1d3f8f,#3b6fe0 50%,#1d3f8f);
+  --h-duel:linear-gradient(120deg,#2f6fe0,#4f86f0 55%,#7aa6ff);--h-duelglow:60,110,230;--h-glass:rgba(255,255,255,.78);--h-glass2:rgba(255,255,255,.92);--h-mode:none;--h-fx:60 110 230}
+[data-theme=sabbia]{--bg:#f5efe4;--acc:#b5741c;--line:rgba(120,80,20,.2);--panel:rgba(255,252,246,.97);--h-bg:#f5efe4;--h-a1:#f0c987;--h-a2:#e6b0a0;--h-a3:#d9c38f;--h-grid:150,100,30;
+  --h-p1:#c0812a;--h-p2:#d29a45;--h-p3:#a8662a;--h-glow:190,130,50;--h-logo:linear-gradient(90deg,#6b4310,#b5741c 50%,#6b4310);
+  --h-duel:linear-gradient(120deg,#b5741c,#d4963c 55%,#e8b860);--h-duelglow:190,130,50;--h-glass:rgba(255,252,246,.8);--h-glass2:rgba(255,252,246,.94);--h-mode:none;--h-fx:190 130 50}
+[data-theme=menta]{--bg:#eaf6f2;--acc:#0f8f74;--line:rgba(10,110,90,.2);--panel:rgba(252,255,254,.97);--h-bg:#eaf6f2;--h-a1:#9fe3cf;--h-a2:#a9d8f0;--h-a3:#c8ecb0;--h-grid:10,120,100;
+  --h-p1:#0f8f74;--h-p2:#16a58a;--h-p3:#2bb8a0;--h-glow:20,150,120;--h-logo:linear-gradient(90deg,#0a4d40,#0f8f74 50%,#0a4d40);
+  --h-duel:linear-gradient(120deg,#0f8f74,#1fae90 55%,#52c9ad);--h-duelglow:20,150,120;--h-glass:rgba(252,255,254,.8);--h-glass2:rgba(252,255,254,.94);--h-mode:none;--h-fx:20 150 120}
+html[data-light] body:has(#game:not([hidden])){--sheet-bg:#0b1026;color-scheme:dark;--bg:#060812;--ink:#e8ecff;--dim:#9aa6cf;--acc:#7cc4ff;--panel:rgba(10,14,32,.86);--line:rgba(140,170,255,.24);--h-glass:rgba(10,14,34,.55);--h-glass2:rgba(12,16,38,.68);--h-label:#9fb0e8;--h-bg:#04050d;--h-glow:110,120,255;--h-grid:124,196,255;color:var(--ink)}
+.themes [data-v=perla] i{background:radial-gradient(circle at 35% 30%,#fff,#c9d6ee 70%);animation:none}
+.themes [data-v=sabbia] i{background:radial-gradient(circle at 35% 30%,#fffaf0,#e3cfa8 70%);animation:none}
+.themes [data-v=menta] i{background:radial-gradient(circle at 35% 30%,#fbfffd,#a9e0cf 70%);animation:none}
+/* temi chiari: ritocchi dove c'erano colori scuri fissi */
+html[data-light] .db-head{background:var(--sheet-bg)}
+html[data-light] .accbtn{background:rgba(255,255,255,.9);color:var(--ink)}
+html[data-light] .dk{color:#fff}html[data-light] .dk small{color:rgba(255,255,255,.8)}
+html[data-light] .dk .dk-who,html[data-light] .dk .dk-ch{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+html[data-light] .tgl>i{background:rgba(20,30,50,.18);border-color:rgba(20,30,50,.25)}
+html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--acc)}
 /* modalità Sperimentale: casella "👁 Carte CPU" in alto a destra */
 .oppeye{position:absolute;left:8px;top:calc(58px + var(--safe-t));z-index:4;pointer-events:auto;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;border-radius:999px;
   background:rgba(8,12,28,.72);border:1px solid var(--line);font:600 11px Inter,sans-serif;color:var(--dim);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}

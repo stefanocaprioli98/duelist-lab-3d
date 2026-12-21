@@ -1233,8 +1233,8 @@ export function layoutHand() {
 /* ---------- carte che si possono usare, bersagli, zone ---------- */
 function clearGlows() { glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
 // il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
-// effetto attivabile: contorno oro che respira + due scie di luce che girano intorno alla carta
-S.everyFrame(now => { for (const g of glows) { if (g.userData.pulse) g.userData.pulse.material.opacity = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(now * 3.2)); if (g.userData.run) S.edgeRun(g, now); } });
+// effetto attivabile: contorno oro fermo, con un alone appena più luminoso che brilla piano
+S.everyFrame(now => { for (const g of glows) if (g.userData.pulse) g.userData.pulse.material.opacity = 0.3 + 0.2 * (0.5 + 0.5 * Math.sin(now * 2)); });
 const GLOW = { 'g-eff': [1, 0.85, 0.3], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
 export function interactive() {
   clearGlows();
