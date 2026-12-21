@@ -172,7 +172,7 @@ function tilt(menu) {
   let on = null;
   const set = (el, rx, ry, mx, my) => { el.style.setProperty('--rx', rx + 'deg'); el.style.setProperty('--ry', ry + 'deg'); el.style.setProperty('--mx', mx + '%'); el.style.setProperty('--my', my + '%'); };
   const move = e => {
-    const el = e.target.closest && e.target.closest('.dk');
+    const el = e.target.closest && e.target.closest('.dk:not(.dk3)');   // i porta-deck 3D si girano col dito (menu.js)
     if (on && on !== el) { on.classList.remove('tilt'); set(on, 0, 0, 50, 30); }
     on = el;
     if (!el) return;

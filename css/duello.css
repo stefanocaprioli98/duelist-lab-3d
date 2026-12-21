@@ -1120,3 +1120,11 @@ html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light]
 [data-theme=stanza][data-stanza=smeraldo]{--h-bg:#010604;--h-a1:#073a24;--h-a2:#0f4f3a;--h-a3:#34d58a;--h-grid:63,174,122;--h-glow:40,170,110;--h-label:#90c8a8;--h-glass:rgba(2,14,8,.6);--h-glass2:rgba(3,16,10,.76)}
 [data-theme=stanza][data-stanza=ametista]{--h-bg:#040108;--h-a1:#2a0b4f;--h-a2:#4a0f6b;--h-a3:#c04dff;--h-grid:138,90,208;--h-glow:140,70,220;--h-label:#b8a0d8;--h-glass:rgba(10,4,20,.62);--h-glass2:rgba(12,5,24,.78)}
 [data-theme=stanza][data-stanza=carbone]{--h-bg:#030304;--h-a1:#1c1e24;--h-a2:#2a2d35;--h-a3:#8a93a8;--h-grid:90,96,112;--h-glow:110,116,130;--h-label:#a0a6b4;--h-glass:rgba(8,8,10,.62);--h-glass2:rgba(10,10,12,.78)}
+/* porta-deck 3D: si girano col dito (menu.js) */
+.dk3 .dk-box{touch-action:none;cursor:grab}.dk3 .dk-box:active{cursor:grabbing}
+/* ⇄ scambio dei deck: vetro coi colori del tema (prima arancione), bagliore che pulsa col colore dello sfondo */
+#menu.home .decks .vs{width:48px;height:48px;font-size:20px;color:var(--h-label,#cfe0ff);border:1px solid rgba(var(--h-grid),.45);
+  background:radial-gradient(circle at 35% 30%,rgba(var(--h-glow),.35),transparent 60%),var(--h-glass2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 0 0 3px rgba(var(--h-grid),.10),0 0 18px rgba(var(--h-glow),.45),inset 0 0 12px rgba(var(--h-glow),.25);animation:vs2 2.8s ease-in-out infinite}
+@keyframes vs2{50%{box-shadow:0 0 0 6px rgba(var(--h-grid),.06),0 0 30px rgba(var(--h-glow),.7),inset 0 0 14px rgba(var(--h-glow),.35)}}
+html[data-light] #menu.home .decks .vs{color:var(--acc)}

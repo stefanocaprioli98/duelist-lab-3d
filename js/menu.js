@@ -28,11 +28,39 @@ export function initDecks(rulesCb) {
   draw();
   accBtn();
   $('accbtn').addEventListener('click', accountPanel);
+  spinBoxes($('decks'));
   $('decks').addEventListener('click', e => {
     const b = e.target.closest('[data-side]');
     if (b) chooser(b.dataset.side);
     if (e.target.closest('#swap')) swapAnim(() => { pick = { mine: pick.opp, opp: pick.mine }; save(); draw(); onRules(pick.mine.rules); });
   });
+}
+/* porta-deck 3D della scheda Gioca: trascinando col dito (o col mouse) la scatola gira (fino a ±70° di lato, ±25° in su e in giù);
+   lasciando torna piano al suo posto. Se il dito si è mosso, il tocco non apre l'elenco dei deck */
+function spinBoxes(box) {
+  let d = null, moved = false;
+  box.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.dk3 .dk-box'); if (!b) return;
+    const bx = b.querySelector('.bx'), mine = !!b.closest('.dk.mine');
+    d = { bx, x: e.clientX, y: e.clientY, ry: mine ? 24 : -24, id: e.pointerId }; moved = false;
+    bx.style.transition = 'none';
+    try { b.setPointerCapture(e.pointerId); } catch {}
+  });
+  box.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    const ry = Math.max(-70, Math.min(70, d.ry + dx * 0.6)), rx = Math.max(-25, Math.min(25, 8 - dy * 0.35));
+    d.bx.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  const end = () => {
+    if (!d) return;
+    const bx = d.bx; d = null;
+    bx.style.transition = 'transform .7s cubic-bezier(.2,1.4,.4,1)';   // torna al suo posto con un piccolo rimbalzo
+    bx.style.transform = '';
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('click', e => { if (moved && e.target.closest('.dk3')) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 }
 /* ⇄ scambio dei deck con una piccola animazione: i due deck si incrociano ad arco (uno passa sopra, l'altro sotto)
    e il tasto fa mezzo giro. Si usano le proprietà translate/scale/rotate, così non si tocca il "transform" dell'effetto 3D */
