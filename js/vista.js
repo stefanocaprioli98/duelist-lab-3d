@@ -511,11 +511,10 @@ async function doChain(f) {
     return;
   }
   // dal Cimitero, dalle bandite o dall'Extra Deck: il mucchio si accende (cerchio, colonna di luce) e la carta
-  // si alza dal mucchio verso chi guarda, poi ci ritorna; scritta "Effetto dal Cimitero"
+  // si alza dal mucchio verso chi guarda, poi ci ritorna (niente scritta: basta il mucchio che si illumina)
   const pileLoc = { [L.GRAVE]: 'Cimitero', [L.REMOVED]: 'bandite', [L.EXTRA]: 'Extra Deck' }[loc];
   if (pileLoc) {
     const base = pileTop(p, loc), x = base.x, z = base.z;
-    overlay('stbadge gy ' + (p === me ? 'mine' : 'opp'), `<b>⚡ Effetto ${loc === L.GRAVE ? 'dal Cimitero' : loc === L.REMOVED ? 'da bandita' : "dall'Extra Deck"}</b>`, 1300);
     S.punch(x * 0.6, z * 0.8, 0.78, 0.9);
     S.magicCircle(x, z, tint, 2.4); S.skyPillar(x, z, tint); S.ring(x, z, tint, 2.2); S.flash(0.25);
     const card = S.makeCard(faceTex(f.code));
@@ -1230,7 +1229,8 @@ export function layoutHand() {
 /* ---------- carte che si possono usare, bersagli, zone ---------- */
 function clearGlows() { glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
 // il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
-S.everyFrame(now => { for (const g of glows) if (g.userData.pulse) g.userData.pulse.material.opacity = 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(now * 3.2)); });
+// effetto attivabile: contorno oro che respira + due scie di luce che girano intorno alla carta
+S.everyFrame(now => { for (const g of glows) { if (g.userData.pulse) g.userData.pulse.material.opacity = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(now * 3.2)); if (g.userData.run) S.edgeRun(g, now); } });
 const GLOW = { 'g-eff': [1, 0.85, 0.3], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
 export function interactive() {
   clearGlows();

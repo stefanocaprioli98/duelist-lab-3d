@@ -1119,12 +1119,36 @@ export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
   const g = new THREE.Group();
   const a = new THREE.Mesh(edgeGeo, fxMat(tint, { map: T.outline, opacity: kind === 'soft' ? 0.35 : 0.95 }));
   a.rotation.x = -Math.PI / 2; g.add(a);
-  if (kind === 'eff') { const b = new THREE.Mesh(edgeGeo2, fxMat(tint, { map: T.outline, opacity: 0.3 })); b.rotation.x = -Math.PI / 2; b.position.y = -0.001; g.add(b); g.userData.pulse = b; }
+  if (kind === 'eff') {
+    const b = new THREE.Mesh(edgeGeo2, fxMat(tint, { map: T.outline, opacity: 0.3 })); b.rotation.x = -Math.PI / 2; b.position.y = -0.001; g.add(b); g.userData.pulse = b;
+    // effetto attivabile: due scie di luce che corrono lungo il bordo (una di fronte all'altra), ognuna con la coda che sfuma
+    const run = [];
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: new THREE.Color(...mixWhite(tint, 0.35 - i * 0.05)), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 1 - i * 0.18 }));
+      sp.scale.setScalar(0.44 - i * 0.06); sp.userData.t0 = k * 0.5; sp.userData.lag = i * 0.014;
+      g.add(sp); run.push(sp);
+    }
+    g.userData.run = run;
+  }
   g.rotation.y = rot; g.position.set(x, 0.014, z);
   scene.add(g);
   g.material = { dispose() { g.children.forEach(m => m.material.dispose()); } };   // come un Mesh per chi lo toglie
+  if (g.userData.run) edgeRun(g, performance.now() / 1000);
   g.geometry = { dispose() {} };
   return g;
+}
+/* posizione delle scie lungo il bordo (rettangolo della linea del contorno), t da 0 a 1 = un giro */
+const RUN_W = CW * 1.16 * 0.906 / 2, RUN_H = CH * 1.13 * 0.933 / 2, RUN_P = 4 * (RUN_W + RUN_H);
+export function edgeRun(g, now) {
+  if (!g.userData.run) return;
+  for (const sp of g.userData.run) {
+    let d = (((now * 0.32 + sp.userData.t0 - sp.userData.lag) % 1) + 1) % 1 * RUN_P, x, z;
+    if (d < 2 * RUN_W) { x = -RUN_W + d; z = -RUN_H; }
+    else if ((d -= 2 * RUN_W) < 2 * RUN_H) { x = RUN_W; z = -RUN_H + d; }
+    else if ((d -= 2 * RUN_H) < 2 * RUN_W) { x = RUN_W - d; z = RUN_H; }
+    else { d -= 2 * RUN_W; x = -RUN_W; z = RUN_H - d; }
+    sp.position.set(x, 0.03, z);
+  }
 }
 export function makeGlow(x, z, tint, rot = 0) {
   const m = new THREE.Mesh(glowGeo, fxMat(tint, { map: T.frame, opacity: 0.8 }));

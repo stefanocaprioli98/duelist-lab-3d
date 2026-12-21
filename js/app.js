@@ -209,17 +209,19 @@ $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo'];   // i temi vecchi tolti tornano ad Arena (notte)
+const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'ossidiana', 'grafite', 'oled'];
+const STATIC_THEMES = ['ossidiana', 'grafite', 'oled'];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano ad Arena (notte)
 function applyTheme() {
   const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : 'notte';
   document.documentElement.dataset.theme = t;
-  $('themes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  if (STATIC_THEMES.includes(t)) document.documentElement.dataset.static = '1'; else delete document.documentElement.dataset.static;
+  document.querySelectorAll('#themes button, #themes2 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--h-bg').trim();
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
   themeFx();
   home3dTheme();
 }
-$('themes').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
+for (const id of ['themes', 'themes2']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
 // tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.
@@ -359,7 +361,7 @@ function toMenu(save = false) {
 /* ✕ Esci: un duello lasciato a metà chiede se salvare il replay (quelli finiti si salvano da soli) */
 $('quit').addEventListener('click', () => {
   const D = M.getDuel();
-  const canSave = D && !D.over && !D.watch && D.history && D.history.length >= 4;
+  const canSave = D && !D.over && !D.watch && D.history && D.history.length >= 1;   // anche appena iniziato
   if (!canSave) { if (confirm('Uscire dal duello?')) toMenu(); return; }
   const s = UIx.openSheet(`<h3>Uscire dal duello?</h3><p class="muted small">Il duello non è finito. Vuoi tenerne il replay per rivederlo dopo?</p>
     <div class="quit-acts"><button class="btn primary" data-q="save">💾 Esci e salva il replay</button><button class="btn" data-q="nosave">Esci senza salvare</button><button class="btn ghost" data-q="stay">Continua il duello</button></div>`);

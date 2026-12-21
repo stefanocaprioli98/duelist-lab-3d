@@ -223,6 +223,7 @@ export function initHome3d(menu, quality) {
   const loop = t => {
     requestAnimationFrame(loop);
     if (document.hidden || menu.hidden || menu.offsetParent === null) return;
+    if (document.documentElement.dataset.static) return;   // tema statico: la scena 3D è nascosta e non si disegna
     const v = R.dive;
     if (v.k !== v.to) v.k = v.from + (v.to - v.from) * Math.min(1, (performance.now() - v.t0) / DIVE_MS);
     // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz; dentro al nucleo (scheda Deck) ~30: si muove appena, consuma poco

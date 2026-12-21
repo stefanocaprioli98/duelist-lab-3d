@@ -13,7 +13,7 @@ export function themeFx() {
   const l = v ? v.split(',').map(t => t.trim().split(/\s+/).map(Number)).filter(c => c.length === 3 && c.every(n => n >= 0)) : [];
   if (l.length) COLORS = l;
   const m = getComputedStyle(document.documentElement).getPropertyValue('--h-mode').trim();
-  MODE = COUNT[m] ? m : 'sparks';
+  MODE = m in COUNT ? m : 'sparks';   // none = temi statici: niente particelle
 }
 
 /* PC: la home si adatta allo schermo appena si apre l'app (e quando cambia la finestra):
@@ -47,7 +47,7 @@ export function initHome() {
    dust = polvere d'oro e stelline · fireflies = lucciole · bubbles = bolle luminose · neon = scie al neon
    speed = linee di velocità verso destra (Signer) · shards = schegge di cristallo che salgono girando (Barian) · rain = pioggia di dati (Cyberse) */
 let MODE = 'sparks';
-const COUNT = { sparks: 46, embers: 75, snow: 80, petals: 40, dust: 55, fireflies: 30, bubbles: 36, neon: 26, speed: 34, shards: 34, rain: 60 };
+const COUNT = { none: 0, sparks: 46, embers: 75, snow: 80, petals: 40, dust: 55, fireflies: 30, bubbles: 36, neon: 26, speed: 34, shards: 34, rain: 60 };
 function sparks(menu, cv) {
   const g = cv.getContext('2d');
   let W = 0, H = 0, dpr = 1, last = 0, mode = '';

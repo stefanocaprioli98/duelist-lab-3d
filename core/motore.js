@@ -2660,8 +2660,9 @@ function storeReplays(list) {
   }
   return false;
 }
-function saveReplay() {
-  if (!D || D.sim || D.watch || D.savedReplay || D.history.length < 4) return;
+function saveReplay(asked = false) {
+  // salvataggio chiesto da te (uscita a metà): basta che sia successo qualcosa
+  if (!D || D.sim || D.watch || D.savedReplay || D.history.length < (asked ? 1 : 4)) return;
   D.savedReplay = true;
   const c = D.cfg;
   const side = x => ({ name: x.name, cards: x.cards, hand: x.hand || [], board: x.board || null, versions: x.versions || null });
@@ -2825,7 +2826,7 @@ export function undo() {
 /* chiude il duello. Un duello finito si è già salvato da solo nei replay (finish);
    uno interrotto a metà si salva solo se lo chiedi (save: true, dalla domanda all'uscita) */
 export function endDuel({ save = false } = {}) {
-  if (D && !D.over && save) saveReplay();
+  if (D && !D.over && save) saveReplay(true);
   setTimeScale(1);
   if (D) { try { E.core.destroyDuel(D.h); } catch {} D = null; }
 }

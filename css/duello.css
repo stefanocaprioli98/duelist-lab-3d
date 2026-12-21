@@ -784,6 +784,25 @@ body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden]
 .themes [data-v=cyber] i{background:radial-gradient(circle,#01070c 36%,transparent 38%),conic-gradient(#00a8e8,#3df2ff,#00e0a4,#3d5afe,#00a8e8);box-shadow:0 0 12px rgba(40,220,255,.75),inset 0 0 0 2px rgba(255,255,255,.2)}
 .themes [data-v=torneo] i{background:conic-gradient(#7b2bff,#c6ff3d,#ff2bd6,#5b1fd1,#7b2bff);box-shadow:0 0 12px rgba(198,255,61,.6),inset 0 0 0 2px rgba(255,255,255,.2)}
 @media (prefers-reduced-motion:reduce){.themes button i{animation:none}}
+/* ---- temi statici scuri (Ossidiana, Grafite, Nero OLED): stessi colori del resto, ma lo sfondo del menu è fermo ----
+   html[data-static]: niente scena 3D, aurore, griglia e particelle (home3d.js e home.js non disegnano); solo una luce morbida ferma */
+.th-sub{margin:10px 0 6px}
+html[data-static] .duel-btn,html[data-static] .duel-btn::after{animation:none}
+html[data-static] .home-bg>*{display:none!important}
+html[data-static] .home-bg::before,html[data-static] .home-bg.on3d::before{display:block!important;inset:0;animation:none;background:radial-gradient(80% 55% at 50% 0,rgba(var(--h-glow),.16),transparent 70%),radial-gradient(70% 40% at 50% 100%,rgba(var(--h-glow),.07),transparent 70%)}
+html[data-static] .home-bg::after,html[data-static] .home-bg.on3d::after{display:none!important}
+[data-theme=ossidiana]{--bg:#05070c;--acc:#7cb8ff;--line:rgba(120,170,255,.22);--panel:rgba(10,14,24,.94);--h-bg:#04060b;--h-a1:#1d3f7a;--h-a2:#2a2f55;--h-a3:#3b4f8a;--h-grid:120,170,255;
+  --h-p1:#1f4fa8;--h-p2:#3a5bb8;--h-p3:#5a7ad0;--h-glow:90,140,230;--h-logo:linear-gradient(90deg,#dbe8ff,#9cc2ff 50%,#dbe8ff);
+  --h-duel:linear-gradient(120deg,#1a3a78,#2f6fd6 55%,#5d8fe8);--h-duelglow:70,120,220;--h-label:#8ea3c8;--h-glass:rgba(12,16,28,.72);--h-glass2:rgba(14,18,32,.86);--h-mode:none;--h-fx:120 170 255}
+[data-theme=grafite]{--bg:#0b0c0e;--acc:#c9d2de;--line:rgba(200,210,225,.18);--panel:rgba(20,22,26,.95);--h-bg:#0a0b0d;--h-a1:#3a3f47;--h-a2:#2b2f36;--h-a3:#4a515c;--h-grid:200,210,225;
+  --h-p1:#4a515c;--h-p2:#5b636f;--h-p3:#6c7582;--h-glow:170,180,195;--h-logo:linear-gradient(90deg,#f2f4f7,#aeb7c4 50%,#f2f4f7);
+  --h-duel:linear-gradient(120deg,#3a3f47,#68717e 55%,#8a94a2);--h-duelglow:150,160,175;--h-label:#9aa3ae;--h-glass:rgba(22,24,28,.74);--h-glass2:rgba(26,28,33,.88);--h-mode:none;--h-fx:200 210 225}
+[data-theme=oled]{--bg:#000;--acc:#a99bff;--line:rgba(170,155,255,.2);--panel:rgba(8,8,12,.96);--h-bg:#000;--h-a1:#2a2350;--h-a2:#1a1830;--h-a3:#3a2f70;--h-grid:170,155,255;
+  --h-p1:#3d3480;--h-p2:#5446a8;--h-p3:#6f5fd0;--h-glow:140,120,255;--h-logo:linear-gradient(90deg,#efeaff,#b7aaff 50%,#efeaff);
+  --h-duel:linear-gradient(120deg,#2e2668,#5b4bd0 55%,#8c7cff);--h-duelglow:120,100,240;--h-label:#9d97c0;--h-glass:rgba(10,10,16,.8);--h-glass2:rgba(14,14,22,.9);--h-mode:none;--h-fx:170 155 255}
+.themes [data-v=ossidiana] i{background:radial-gradient(circle at 35% 30%,#2b4f8f,#0a1424 70%);animation:none}
+.themes [data-v=grafite] i{background:radial-gradient(circle at 35% 30%,#6b7380,#15171b 70%);animation:none}
+.themes [data-v=oled] i{background:radial-gradient(circle at 35% 30%,#3a2f70,#000 65%);animation:none}
 /* modalità Sperimentale: casella "👁 Carte CPU" in alto a destra */
 .oppeye{position:absolute;left:8px;top:calc(58px + var(--safe-t));z-index:4;pointer-events:auto;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;border-radius:999px;
   background:rgba(8,12,28,.72);border:1px solid var(--line);font:600 11px Inter,sans-serif;color:var(--dim);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
