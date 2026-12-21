@@ -473,8 +473,10 @@ function renderDeck() {
     <div class="db-tools">
       ${mine ? `<button class="fmtbtn" data-a="fmt" title="Cambia formato"><span class="fmt f-${d.rules}">${RULES[d.rules]}</span></button>` : `<span class="fmt f-${d.rules}">${RULES[d.rules]}</span>`}
       <button class="btn primary" data-a="play">▶ Gioca con questo deck</button>
+      ${mine ? `<button class="btn${editing ? ' primary' : ''}" data-a="edit">${editing ? '✓ Fine' : '✎ Modifica'}</button>` : ''}
       <button class="btn" data-a="more" aria-label="Altre azioni">⋯</button>
     </div>
+    ${mine && editing ? `<div class="db-editbar"><span>Tieni premuta una carta e trascinala dove vuoi (anche tra Main e Side). Dal PC: clicca e trascina.</span>${d.ordered ? '<button class="btn" data-a="autosort">↺ Ordine automatico</button>' : ''}</div>` : ''}
     ${mine ? '' : `<div class="db-ro">Deck di prova: qui si guarda e basta. <button class="btn" data-a="copy">✎ Copia e modifica</button></div>`}
     ${K.isLab(d) ? '<div class="db-ro db-labinfo">✎ Puoi modificarlo qui. Le modifiche valgono in Duelist Lab 3D: il deck nell\'altro sito resta com\'è.</div>' : ''}
     ${d.of ? `<div class="db-ro db-labinfo">✎ Versione modificata da te di un deck di Duelist Lab (l'originale non cambia).${K.labOriginal(d.of) ? ' <button class="btn" data-a="orig">↺ Torna all\'originale</button>' : ''}</div>` : ''}
@@ -485,7 +487,7 @@ function renderDeck() {
         <div class="db-sec-h"><b>${label}</b><span class="dcount${st}">${n}<small> / ${s === 'main' ? '40–60' : max}</small></span><span class="sp"></span>
           ${mine ? `<button class="zadd" data-add="${s}" aria-label="Aggiungi carte al ${label}">＋</button>` : ''}</div>
         ${s === 'main' && n ? `<p class="small muted">${nK('monster')} mostri · ${nK('spell')} magie · ${nK('trap')} trappole</p>` : ''}
-        <div class="db-grid">${n ? sortIds(S[s]).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${thumb(id)}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}${id === +d.cover && !starred++ ? '<i class="db-star" title="Copertina">★</i>' : ''}</button>`).join('')
+        <div class="db-grid" data-sec="${s}">${n ? (d.ordered ? S[s] : sortIds(S[s])).map(id => `<button class="dcard" data-s="${s}" data-c="${id}"><img src="${thumb(id)}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, d.rules)}${id === +d.cover && !starred++ ? '<i class="db-star" title="Copertina">★</i>' : ''}</button>`).join('')
           : `<p class="muted small">${mine ? 'Tocca ＋ per aggiungere carte.' : 'Vuoto.'}</p>`}</div></div>`;
     }).join('')}
     ${mine || d.src === 'sample' ? '<div class="db-del"><button class="btn" data-a="del">🗑 Elimina il deck</button></div>' : ''}`;
@@ -494,11 +496,14 @@ function renderDeck() {
   body.onclick = e => {
     const a = e.target.closest('[data-a]'), add = e.target.closest('[data-add]'), c = e.target.closest('[data-c]');
     if (jigTap(e)) return;   // tocco dopo la pressione lunga, sul "−" o per annullare
+    if (dragSkip) { dragSkip = false; return; }   // fine di un trascinamento: non apre la carta
     if (c) return deckCard(c.dataset.s, +c.dataset.c);
     if (add) return addSheet(add.dataset.add);
     if (!a) return;
     const x = deckById(cur);
-    if (a.dataset.a === 'list') { cur = null; jig = null; renderDeckList(); }
+    if (a.dataset.a === 'list') { cur = null; jig = null; editing = false; renderDeckList(); }
+    else if (a.dataset.a === 'edit') { editing = !editing; jig = null; renderDeck(); }
+    else if (a.dataset.a === 'autosort') { const y = own(); if (y) { y.ordered = false; K.saveMyDeck(y); toast('Ordine automatico (mostri, magie, trappole)'); renderDeck(); } }
     else if (a.dataset.a === 'play') { onPlay(x); closeBuilder(); toast(`Il tuo deck: ${x.name}`); }
     else if (a.dataset.a === 'copy') copyDeck(x);
     else if (a.dataset.a === 'orig') restoreOriginal(x);
@@ -507,7 +512,9 @@ function renderDeck() {
     else if (a.dataset.a === 'more') moreMenu(x);
     else if (a.dataset.a === 'cover') coverPicker();
   };
-  if (mine) holdToRemove(body); else jig = null;
+  body.classList.toggle('db-editing', !!(mine && editing));
+  if (!mine) editing = false;
+  if (mine) { holdToRemove(body); dragCards(body); } else jig = null;
   jigShow();
   if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') { fixAlt(d); renderDeck(); } }).catch(() => {});
   else if (all.some(id => card(id).alt) && fixAlt(d)) renderDeck();
@@ -543,7 +550,7 @@ function holdToRemove(body) {
   const stop = () => { clearTimeout(t); t = 0; start = null; };
   body.addEventListener('pointerdown', e => {
     const c = e.target.closest('.db-sec .dcard');
-    if (!c || !cur || !canEdit(deckById(cur)) || e.target.closest('.db-minus')) return;
+    if (!c || !cur || editing || !canEdit(deckById(cur)) || e.target.closest('.db-minus')) return;
     start = { x: e.clientX, y: e.clientY };
     t = setTimeout(() => {
       t = 0;
@@ -561,6 +568,90 @@ function holdToRemove(body) {
     jig = null; jigShow();
     if (body.contains(e.target)) jigSkip = true;   // nel deck quel tocco serve solo ad annullare
   }, true);
+}
+
+/* ---------- «✎ Modifica»: le carte si spostano trascinandole ----------
+   telefono: tieni premuta la carta (~0,3 s), poi trascinala; PC: clicca e trascina. Si può passare tra Main e Side
+   (e tra Extra e Side per i mostri dell'Extra Deck). L'ordine scelto si salva (d.ordered) e resta anche fuori da «Modifica» */
+let editing = false, dragSkip = false;
+const DRAG_MS = 300;
+function dragCards(body) {
+  if (body.dataset.dragc) return; body.dataset.dragc = '1';
+  let it = null, ghost = null, from = null, pend = null, px = 0, py = 0, raf = 0;
+  const scroller = () => body.closest('.hpage') || document.scrollingElement;
+  const okSec = (id, sec) => sec === 'side' || (sec === 'extra') === isExtra(card(id));
+  const begin = (c, x, y) => {
+    it = c; from = c.dataset.s; px = x; py = y;
+    const r = c.getBoundingClientRect();
+    ghost = c.cloneNode(true); ghost.classList.add('db-ghost');
+    Object.assign(ghost.style, { width: r.width + 'px', height: r.height + 'px', left: (x - r.width / 2) + 'px', top: (y - r.height / 2) + 'px' });
+    document.body.append(ghost);
+    c.classList.add('db-drag'); body.classList.add('db-dragging');
+    try { navigator.vibrate && navigator.vibrate(12); } catch {}
+    raf = requestAnimationFrame(auto);
+  };
+  const move = (x, y) => {
+    px = x; py = y;
+    ghost.style.left = (x - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (y - ghost.offsetHeight / 2) + 'px';
+    ghost.style.visibility = 'hidden';
+    const under = document.elementFromPoint(x, y); ghost.style.visibility = '';
+    const sec = under && under.closest('.db-sec'); if (!sec) return;
+    const grid = sec.querySelector('.db-grid'), gs = grid.dataset.sec;
+    if (!okSec(+it.dataset.c, gs)) return;
+    grid.querySelector(':scope > p')?.remove();   // "Vuoto": sparisce appena ci entra una carta
+    // posto: prima della prima carta che viene «dopo» il dito, in ordine di lettura (riga per riga)
+    const cards = [...grid.querySelectorAll(':scope > .dcard')].filter(z => z !== it);
+    let before = null;
+    for (const z of cards) { const r = z.getBoundingClientRect(); if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { before = z; break; } }
+    if (before) { if (it.nextSibling !== before) grid.insertBefore(it, before); } else if (grid.lastElementChild !== it) grid.append(it);
+    it.dataset.s = gs;
+  };
+  const auto = () => {   // scorrimento automatico vicino ai bordi dello schermo
+    if (!it) return;
+    const sc = scroller(), top = 140, bot = innerHeight - 130;   // in basso c'è la barra delle schede
+    const v = py < top ? -(top - py) / 4 : py > bot ? (py - bot) / 4 : 0;
+    if (v && sc) { sc.scrollTop += v; move(px, py); }
+    raf = requestAnimationFrame(auto);
+  };
+  const finish = () => {
+    clearTimeout(pend && pend.t); pend = null;
+    if (!it) return;
+    cancelAnimationFrame(raf);
+    ghost.remove(); ghost = null; it.classList.remove('db-drag'); body.classList.remove('db-dragging');
+    const moved = it.dataset.s !== from; it = null; dragSkip = true; setTimeout(() => { dragSkip = false; }, 400);
+    // nuovo ordine letto dalla pagina, sezione per sezione
+    const d = own(); if (!d) return;
+    const S = {}; for (const [sec] of SECS) S[sec] = [...body.querySelectorAll(`.db-grid[data-sec="${sec}"] > .dcard`)].map(z => +z.dataset.c);
+    Object.assign(d, S, { ordered: true }); K.saveMyDeck(d);
+    if (moved) toast('Carta spostata'); renderDeck();
+  };
+  // telefono: tocco tenuto fermo → si trascina; se il dito si muove prima, è uno scorrimento normale
+  body.addEventListener('touchstart', e => {
+    if (!editing || it || e.touches.length > 1) return;
+    const c = e.target.closest('.db-sec .dcard'); if (!c) return;
+    const t0 = e.touches[0];
+    pend = { x: t0.clientX, y: t0.clientY, t: setTimeout(() => { if (pend) begin(c, pend.x, pend.y); }, DRAG_MS) };
+  }, { passive: true });
+  body.addEventListener('touchmove', e => {
+    const t0 = e.touches[0];
+    if (it) { e.preventDefault(); move(t0.clientX, t0.clientY); return; }
+    if (pend && Math.hypot(t0.clientX - pend.x, t0.clientY - pend.y) > 10) { clearTimeout(pend.t); pend = null; }
+    else if (pend) { pend.x = t0.clientX; pend.y = t0.clientY; }
+  }, { passive: false });
+  body.addEventListener('touchend', finish); body.addEventListener('touchcancel', finish);
+  body.addEventListener('contextmenu', e => { if (editing && e.target.closest('.dcard')) e.preventDefault(); });
+  // PC: mouse premuto e spostato di qualche pixel
+  body.addEventListener('mousedown', e => {
+    if (!editing || it || e.button !== 0) return;
+    const c = e.target.closest('.db-sec .dcard'); if (!c) return;
+    e.preventDefault();
+    pend = { x: e.clientX, y: e.clientY, c, mouse: true };
+  });
+  addEventListener('mousemove', e => {
+    if (it) { move(e.clientX, e.clientY); return; }
+    if (pend && pend.mouse && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 5) { const c = pend.c; pend = null; begin(c, e.clientX, e.clientY); move(e.clientX, e.clientY); }
+  });
+  addEventListener('mouseup', () => { if (pend && pend.mouse) pend = null; finish(); });
 }
 
 /* si può modificare: i tuoi deck e quelli di Duelist Lab (al primo cambio diventano una tua versione modificata) */
