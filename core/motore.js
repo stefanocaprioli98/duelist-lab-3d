@@ -2604,7 +2604,8 @@ function effectHighlight(code, desc) {
     const at = seg => whereRe && whereRe.test(seg.split(/[:;]/)[0]) ? 4 : 0;   // la condizione nomina il luogo da cui si attiva (conta più del numero del testo)
     cands.forEach((pt, i) => { const seg = text.slice(pt.s, pt.e); const sc = kw(seg) + at(seg) + (i === n ? 3 : 0); if (sc > bs) { bs = sc; best = i; } });
     if (best < 0 && cands.length === 1) best = 0;
-    if (best < 0 && n < 0 && (t & (T.SPELL | T.TRAP))) best = 0;     // attivazione della Magia/Trappola stessa
+    // attivazione della Magia/Trappola stessa: la prima parte (non per Terreno/Continue/Equipaggiamento, dove è testo sempre attivo)
+    if (best < 0 && n < 0 && (t & (T.SPELL | T.TRAP)) && !(t & (0x80000 | 0x20000 | 0x40000))) best = 0;
     return best >= 0 ? cands[best] : null;
   };
   let range = null;
@@ -2613,7 +2614,10 @@ function effectHighlight(code, desc) {
   else if (text) {
     const gs = effectGroups(text, !!(t & (T.FUSION | T.SYNCHRO | T.XYZ | T.LINK)));
     const st = !!(t & (T.SPELL | T.TRAP));
-    const act = gs && gs.filter((g, i) => g.colon || (st && i === 0));    // Magie/Trappole: la prima parte è l'attivazione della carta
+    // solo i pezzi attivabili (con «:» o «;»): le frasi sempre attive («this card's name becomes…») non si evidenziano.
+    // Magie/Trappole Normali e Rapide: la prima parte è l'attivazione della carta; Terreno/Continue/Equipaggiamento no (0x80000|0x20000|0x40000)
+    const cardAct = st && !(t & (0x80000 | 0x20000 | 0x40000));
+    const act = gs && gs.filter((g, i) => g.colon || (cardAct && i === 0));
     range = pick(act && act.length ? act : gs);
   }
   return { text, range, hint };
