@@ -185,7 +185,7 @@ function story(m, duel) {
     }
     case 60: case 62: case 64: {
       const c = ref(m.code, m.controller), st = statsOf(m.code);
-      let how;
+      let how, gk = null;
       if (m.type === 60) how = [subj(m.controller, 'evochi', 'evoca'), ' Normalmente ', c];
       else if (m.type === 64) how = [subj(m.controller, 'scopri', 'scopre'), ' ', c, ' (Evocazione di Scoperta)'];
       else {
@@ -196,10 +196,12 @@ function story(m, duel) {
         const k = r & R.SYNCHRO || (proc && ty & T.SYNCHRO) ? 'Synchro' : r & R.FUSION || (proc && ty & T.FUSION) ? 'Fusione' : r & R.XYZ || (proc && ty & T.XYZ) ? 'Xyz'
           : r & R.LINK || (proc && ty & T.LINK) ? 'Link' : r & R.RITUAL ? 'Rituale' : 'Speciale';
         const da = k === 'Speciale' && lastSumFrom && lastSumFrom !== L.HAND ? ` ${LOC_FROM[lastSumFrom] || ''}` : k === 'Speciale' && lastSumFrom === L.HAND ? ' dalla mano' : '';
-        how = [subj(m.controller, 'evochi', 'evoca'), ` tramite Evocazione ${k} `, c, da, ...(src && src.c !== m.code ? [' con l\'effetto di ', src] : [])];
+        // { objs: 1 }: più evocazioni uguali di seguito (es. i 4 Sheep Token di Scapegoat) vanno su una riga sola
+        how = [subj(m.controller, 'evochi', 'evoca'), ` tramite Evocazione ${k} `, { objs: 1 }, da, ...(src && src.c !== m.code ? [' con l\'effetto di ', src] : [])];
+        gk = `sum|${m.controller}|${k}|${da}|${src ? src.c : ''}|${M.nameOf(m.code)}|${m.position & 0xC}|${D.solving || 0}`;
       }
       if (m.position & 0xC) how.push(m.position & 0x8 ? ' coperto in Difesa' : ' in Difesa');
-      add('sum', [...how, st ? { small: st } : '']);
+      add('sum', [...how, st ? { small: st } : ''], gk ? c : null, gk);
       lastSumReason = 0; lastSumFrom = 0;
       break;
     }
@@ -350,7 +352,13 @@ function cardHTML(o) {
   return `<b class="c ${side}" data-code="${o.c}"${o.d ? ` data-desc="${esc(o.d)}"` : ''}>${esc(M.nameOf(o.c))}</b>`;
 }
 function listHTML(objs) {
-  const a = objs.map(cardHTML);
+  // carte con lo stesso nome una dopo l'altra: "Sheep Token ×4"
+  const g = [];
+  for (const o of objs) {
+    const last = g[g.length - 1], nm = o.h ? null : M.nameOf(o.c);
+    if (last && nm && last.nm === nm && isMe(last.o.p) === isMe(o.p)) last.n++; else g.push({ o, nm, n: 1 });
+  }
+  const a = g.map(x => cardHTML(x.o) + (x.n > 1 ? ` <small>×${x.n}</small>` : ''));
   return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
 }
 function partHTML(p, e) {
