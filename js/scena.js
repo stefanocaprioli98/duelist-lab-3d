@@ -604,6 +604,11 @@ const holoGeo = new THREE.PlaneGeometry(1.42, 1.42, 90, 90);
 const beamGeo = new THREE.CylinderGeometry(0.52, 0.36, 1.45, 48, 1, true); beamGeo.translate(0, 0.725, 0);
 export const holos = new Set();
 const poolGeo = new THREE.PlaneGeometry(2.3, 2.3); poolGeo.rotateX(-Math.PI / 2);
+/* Ologrammi spenti (Impostazioni, predefinito): l'oggetto ologramma esiste lo stesso (le animazioni lo usano come punto di riferimento)
+   ma non si vede niente sopra la carta (né figura, né colonna di luce, né riflesso); negli attacchi è la carta stessa a lanciarsi */
+let holosOn = false;
+export function setHolos(on) { holosOn = !!on; }
+export const holosShown = () => holosOn;
 export function makeHolo(art, tint, x, z, o = {}) {
   const tc = new THREE.Color(...tint);
   const mat = new THREE.ShaderMaterial({
@@ -622,7 +627,7 @@ export function makeHolo(art, tint, x, z, o = {}) {
   const pool = new THREE.Mesh(poolGeo, fxMat(tint, { map: T.glow, opacity: 0 }));
   pool.position.set(x, 0.006, z); pool.scale.setScalar(s);
   scene.add(g, beam, light, pool);
-  const h = { tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, (o.height ?? 1.2) * (o.hy ?? 1), z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1, hy: o.hy ?? 1, dz: o.dz ?? 0 };
+  const h = { flat: !holosOn, tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, (o.height ?? 1.2) * (o.hy ?? 1), z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1, hy: o.hy ?? 1, dz: o.dz ?? 0 };
   if (o.top) { holo.renderOrder = 4; glow.renderOrder = 4; }   // Zona Mostri Extra: sopra gli ologrammi davanti
   holos.add(h);
   return h;
@@ -633,7 +638,9 @@ export function moveHolo(h, x, z) {
 }
 export function showHolo(h, k) {
   const e = easeOut(k);
-  h.g.visible = true; h.lift = e;
+  h.lift = e;
+  if (h.flat) { h.g.visible = false; return; }
+  h.g.visible = true;
   h.mat.uniforms.uReveal.value = k;
   h.glow.material.opacity = 0.55 * e * h.s * h.dim;
   h.bmat.uniforms.uAlpha.value = Math.sin(Math.min(1, k * 1.4) * Math.PI / 2) * h.dim;
@@ -641,6 +648,7 @@ export function showHolo(h, k) {
   h.pool.material.opacity = 0.2 * e * h.dim;
 }
 export function hideHolo(h, k) {
+  if (h.flat) return;
   h.mat.uniforms.uFlick.value = 1;
   h.mat.uniforms.uReveal.value = 1 - k;
   h.glow.material.opacity = 0.55 * (1 - k) * h.s * h.dim;
@@ -1613,6 +1621,12 @@ function frame() {
     if (h.face) { const yv = cam.position.y - h.g.position.y, dh = Math.hypot(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
       h.g.rotation.set(h.g.rotation.x * (1 - h.face) + Math.atan2(-yv, dh) * 0.35 * h.face, h.g.rotation.y * (1 - h.face) + ang * h.face, 0); }   // dall'alto l'ologramma si inclina verso chi guarda
     h.mat.uniforms.uTime.value = now; h.bmat.uniforms.uTime.value = now;
+    // solo carte: la carta segue lo spostamento dell'ologramma (attacchi), un po' sollevata; poi torna esattamente al suo posto
+    if (h.flat && h.card) {
+      const d = h.off.length();
+      if (d > 1e-4) { h.card.position.set(h.x + h.off.x, h.cardY + Math.min(0.35, d * 0.25), h.z + h.off.z); h.cardMoved = true; }
+      else if (h.cardMoved) { h.card.position.set(h.x, h.cardY, h.z); h.cardMoved = false; }
+    }
     if (h.orbs) h.orbs.forEach((o, i) => {
       const a = now * 1.4 + i / h.orbs.length * Math.PI * 2;
       o.position.set(h.x + Math.cos(a) * 0.62 * h.s, 0.35 * h.s + Math.sin(now * 2 + i) * 0.08, h.z + Math.sin(a) * 0.62 * h.s);
@@ -1620,7 +1634,7 @@ function frame() {
     });
     if (h.arrows) h.arrows.forEach(a => { a.material.opacity = (0.55 + 0.35 * Math.sin(now * 3)) * h.lift; });
     if (h.alive && !h.hold && h.mat.uniforms.uFlick.value > 0) h.mat.uniforms.uFlick.value = Math.max(0, h.mat.uniforms.uFlick.value - dt * 2);
-    if (h.alive && !reduce && Math.random() < dt * h.motes * h.dim * partsK()) {
+    if (h.alive && !h.flat && !reduce && Math.random() < dt * h.motes * h.dim * partsK()) {
       const a = Math.random() * Math.PI * 2;
       emit(h.x + Math.cos(a) * 0.42 * h.s, 0.05, h.z + Math.sin(a) * 0.42 * h.s, 0, 0.5 + Math.random() * 0.6, 0, 1.6, mixWhite(h.tint, 0.2));
     }

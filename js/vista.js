@@ -76,6 +76,7 @@ export function begin(duel) {
   hud();
 }
 export function clearAll() {
+  S.setHolos(!!M.getSettings().holo);   // Impostazioni: ologrammi accesi solo se scelto (predefinito: solo carte)
   for (const o of shown.values()) dropSlot(o);
   shown.clear();
   for (const p of piles.values()) p.dispose();
@@ -217,6 +218,7 @@ function decorate(o, c, instant) {
     const [x, z] = posOf(o.key);
     o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code, o.key));
     o.holo.holo.userData.key = o.key;
+    o.holo.card = o.card; o.holo.cardY = CT / 2;   // ologrammi spenti: negli attacchi si muove la carta
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
     if (instant) { S.showHolo(o.holo, 1); o.holo.alive = true; }
   }
@@ -337,7 +339,9 @@ async function doMove(f) {
       const destroyed = f.reason & 0x1, material = f.reason & (0x2 | 0x8), banished = tl === L.REMOVED;
       if (destroyed) {
         // distrutto: l'ologramma va in pezzi (tessere della sua illustrazione) con lampo e scossone
-        S.shatterHolo(h); S.burst(h.x, 1.1, h.z, 70, h.tint, 2.3, 1.1); S.shake(0.2); S.flash(0.2);
+        if (h.flat) { S.shards(new THREE.Vector3(h.x, 0.1, h.z), S.mixWhite(h.tint, 0.4), 26, 0.4); S.burst(h.x, 0.25, h.z, 70, h.tint, 2, 1); }   // solo carte: schegge dalla carta
+        else { S.shatterHolo(h); S.burst(h.x, 1.1, h.z, 70, h.tint, 2.3, 1.1); }
+        S.shake(0.2); S.flash(0.2);
         S.hideHolo(h, 1);
         await S.wait(0.35);
       } else if (banished) {
@@ -419,6 +423,7 @@ async function doSummon(f) {
     const [x, z] = posOf(f.key);
     o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, holoOpts(p, f.code, f.key));
     o.holo.holo.userData.key = f.key;
+    o.holo.card = o.card; o.holo.cardY = CT / 2;
     S.setHoloDim(o.holo, !!(o.pos & 0xC));
   }
   const h = o.holo, [x, z] = posOf(f.key), tint = tintOf(f.code);
@@ -488,6 +493,14 @@ async function doChain(f) {
     S.burst(x, lift, z, 70, tint, 1.8, 1);
     await S.wait(counter ? 0.55 : 0.4);
     await S.tween(0.3, k => { const e = S.easeIO(k); card.position.y = CT / 2 + lift * (1 - e); card.rotation.x = tilt * (1 - e); card.scale.setScalar(1 + 0.25 * (1 - e)); });
+    return;
+  }
+  if (o && o.holo && o.holo.flat) {
+    // solo carte: il mostro sul tavolo si alza un attimo e si accende
+    const [x, z] = posOf(f.key), card = o.card;
+    S.ring(x, z, tint, 2); S.burst(x, 0.4, z, 60, tint, 1.8, 1);
+    await S.tween(0.5, k => { card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.35; });
+    card.position.y = CT / 2;
     return;
   }
   if (o && o.holo) {
@@ -602,7 +615,7 @@ function effSnippet(code, desc) {
    si crepa e va in frantumi; banner azzurro e anello della catena congelato */
 function whereIs(key, mine) {
   const o = key && shown.get(key);
-  if (o && o.holo) return { o, at: o.holo.g.position.clone(), kind: 'holo' };
+  if (o && o.holo && !o.holo.flat) return { o, at: o.holo.g.position.clone(), kind: 'holo' };
   if (o && o.card) { const [x, z] = posOf(key); return { o, at: new THREE.Vector3(x, 0.02, z), kind: 'card' }; }
   return { o: null, at: new THREE.Vector3(0, 1.3, side(mine ? me : 1 - me) * 1.1), kind: 'float' };
 }
@@ -683,6 +696,7 @@ async function doStrike() {
   S.punch((from.x + to.x) / 2, (from.z + to.z) / 2, 0.84, 0.25);
   await S.tween(0.18, k => { h.off.lerpVectors(start, end, S.easeIn(k)); S.emit(from.x + h.off.x, from.y + h.off.y - 0.3, from.z + h.off.z, 0, 0.2, 0, 0.4, h.tint); });
   const hit = from.clone().add(h.off);
+  if (h.flat) hit.y = 0.4;   // solo carte: il colpo è all'altezza delle carte
   S.flash(atk.direct ? 0.9 : 0.6); S.shake(atk.direct ? 0.45 : 0.3);
   S.burst(hit.x, hit.y, hit.z, 150, S.mixWhite(h.tint, 0.3), 3.3, 1);
   { const ai = atk.code && M.info(atk.code); if (ai) S.attrFx(atk.direct ? hit.x : to.x, atk.direct ? hit.z : to.z, ai.data.attribute, h.tint, 0.8, true); }

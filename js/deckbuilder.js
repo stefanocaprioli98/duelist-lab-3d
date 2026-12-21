@@ -344,7 +344,8 @@ function renderDeckList() {
       <i class="bf bk"></i><i class="bf lf"></i><i class="bf rt"></i><i class="bf st"></i><i class="bf tp"></i><i class="bf bt"></i></span><span class="bx-sh"></span></span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0}</small>
       <small><span class="fmt f-${d.rules}">${RULES[d.rules]}</span>${issues(d).length ? ' <span class="warn" title="Non valido per il formato">⚠</span>' : ''}</small></span></button>`;
-  const row = d => !ordering ? box(d) : `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
+  const boxes = !ordering && M.getSettings().deckBox === true;   // Impostazioni: porta-deck 3D (predefinito: elenco)
+  const row = d => boxes ? box(d) : `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
@@ -360,14 +361,14 @@ function renderDeckList() {
     ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${lab.length}</span></div>${byFmt(lab)}` : ''}
     ${K.sampleHidden() ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
   body.classList.toggle('db-ordering', ordering);
-  body.classList.toggle('db-boxes', !ordering);
+  body.classList.toggle('db-boxes', boxes);
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
     if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }
     if (a && a.dataset.a === 'orddone') { ordering = false; return renderDeckList(); }
     if (a && a.dataset.a === 'ordreset') { M.setSettings({ deckOrder: [] }); toast('Ordine iniziale'); return renderDeckList(); }
     if (ordering) return;   // mentre ordini, toccare un deck non lo apre
-    if (r) { const id = r.dataset.id; openBox(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
+    if (r) { const id = r.dataset.id; (boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
     else if (a && a.dataset.a === 'new') newDeck();
     else if (a && a.dataset.a === 'ydk') importYdk();
   };

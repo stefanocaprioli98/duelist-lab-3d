@@ -139,6 +139,13 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
   });
   sync();
 });
+/* interruttori delle Impostazioni: ologrammi (vale dal prossimo duello) e porta-deck 3D; spenti di base */
+const syncPrefs = () => document.querySelectorAll('#menu [data-pref]').forEach(i => { i.checked = M.getSettings()[i.dataset.pref] === true; });
+document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('change', () => {
+  M.setSettings({ [i.dataset.pref]: i.checked });
+  if (i.dataset.pref === 'holo') S.setHolos(i.checked);
+}));
+syncPrefs();
 // il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
 initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
@@ -153,6 +160,7 @@ C.init(changed => {
     choices.anim = V.isAnimFast() ? 'fast' : 'normal';
     Object.keys(choices).forEach(syncSeg); infos();
     S.setQuality(choices.quality); qInfo();
+    syncPrefs();
     A.syncUI();
   }
   reloadPicks();
