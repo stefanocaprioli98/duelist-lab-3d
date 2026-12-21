@@ -953,10 +953,12 @@ async function banner(f) {
   b.innerHTML = f.turn ? `<b>Turno ${f.turn}</b><small>${f.mine ? 'Tocca a te' : "Turno dell'avversario"}</small>`
     : `<b>${esc(M.PHASE_BANNER[f.phase] || '')}</b><small>${f.mine ? 'Il tuo turno' : 'Avversario'}</small>`;
   document.querySelectorAll('#stage .banner').forEach(o => o.remove());   // mai due fasce sovrapposte
-  document.getElementById('stage').appendChild(b);
   // durata della fascia: segue «Velocità della CPU» (Lenta = si legge con calma ogni fase, Draw → Standby → Main…)
   const hold = f.turn ? { slow: 1.3, normal: 1.0, fast: 0.75 }[D && D.cfg.speed] || 1.0 : { slow: 1.0, normal: 0.75, fast: 0.45 }[D && D.cfg.speed] || 0.75;
-  setTimeout(() => b.remove(), (hold + 0.55) * 1000 / AF());
+  const total = (hold + 0.55) / AF();
+  b.style.setProperty('--dur', total.toFixed(2) + 's');   // entrata, pausa e uscita stanno dentro la durata della fascia
+  document.getElementById('stage').appendChild(b);
+  setTimeout(() => b.remove(), total * 1000);
   hud(f);
   return S.wait(hold);
 }
