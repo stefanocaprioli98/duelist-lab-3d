@@ -1245,7 +1245,9 @@ export function layoutHand() {
 }
 
 /* ---------- carte che si possono usare, bersagli, zone ---------- */
-function clearGlows() { glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
+// Magia/Trappola scoperta con effetto attivabile: la sua cornice colorata si nasconde, così si vede lo stesso contorno oro dei mostri
+let hiddenFrames = [];
+function clearGlows() { hiddenFrames.forEach(f => { f.visible = true; }); hiddenFrames = []; glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
 // il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
 // effetto attivabile: contorno oro fermo, con un alone appena più luminoso che brilla piano
 S.everyFrame(now => { for (const g of glows) if (g.userData.pulse) g.userData.pulse.material.opacity = 0.3 + 0.2 * (0.5 + 0.5 * Math.sin(now * 2)); });
@@ -1260,6 +1262,7 @@ export function interactive() {
     if (loc !== L.MZONE && loc !== L.SZONE) return;
     const [x, z] = spot(side(p), loc, seq), o = shown.get(key), rot = o && loc === L.MZONE && (o.pos & 0xC) ? Math.PI / 2 : 0;
     glows.push(kind ? S.makeEdge(x, z, tint, rot, kind) : S.makeGlow(x, z, tint, rot));
+    if (kind === 'eff' && loc === L.SZONE && o) o.card.children.forEach(ch => { if (ch.userData.frame && ch.visible) { ch.visible = false; hiddenFrames.push(ch); } });
   };
   // carte sul campo che puoi usare: contorno netto. Oro che pulsa = effetto attivabile; rosso/azzurro = attacco/evocazione;
   // linea sottile e tenue = solo altre azioni (es. cambiare posizione), nessun effetto da attivare
