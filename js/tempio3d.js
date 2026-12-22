@@ -172,6 +172,25 @@ function costruisci(P, back, lucido) {
   }
   /* Deck: muro di blocchi che scorre con la pagina; le carte dei deck si appendono con piastra() */
   /* due bacheche affiancate: 0 = Modern, 1 = Edison; ognuna scorre per conto suo, in mezzo c'è una colonna d'oro */
+  /* papiro: fibre incrociate, macchie, bordi sfrangiati e disegni sbiaditi; in verticale si ripete senza stacco */
+  const tPapiro = b => tela(1024, 1024, (g, w, h) => {
+    const lat = (y, v) => 9 + 4 * Math.sin(y / h * Math.PI * 2 * (5 + v)) + 3 * Math.sin(y / h * Math.PI * 2 * (17 + v * 4)) + 2 * Math.sin(y / h * Math.PI * 2 * 43);
+    g.clearRect(0, 0, w, h); g.save(); g.beginPath(); for (let y = 0; y <= h; y += 4) g.lineTo(lat(y, 0), y); for (let y = h; y >= 0; y -= 4) g.lineTo(w - lat(y, 1), y); g.closePath(); g.clip();
+    g.fillStyle = '#bda478'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? 'rgba(92,62,24,.07)' : 'rgba(240,214,156,.08)'; g.fillRect(0, rnd() * h, w, 1 + rnd() * 3); }
+    for (let i = 0; i < 420; i++) { g.fillStyle = i % 2 ? 'rgba(92,62,24,.06)' : 'rgba(240,214,156,.06)'; g.fillRect(rnd() * w, 0, 1 + rnd() * 5, h); }
+    for (let i = 0; i < 16; i++) { const x = rnd() * w, y = 130 + rnd() * (h - 260), q = 40 + rnd() * 90, d = g.createRadialGradient(x, y, 0, x, y, q); d.addColorStop(0, 'rgba(84,52,18,.16)'); d.addColorStop(1, 'rgba(84,52,18,0)'); g.fillStyle = d; g.fillRect(x - q, y - q, q * 2, q * 2); }
+    for (const v of [0, 1]) { const d = g.createLinearGradient(v ? w : 0, 0, v ? w - 70 : 70, 0); d.addColorStop(0, 'rgba(58,34,10,.6)'); d.addColorStop(1, 'rgba(58,34,10,0)'); g.fillStyle = d; g.fillRect(v ? w - 70 : 0, 0, 70, h); }
+    g.fillStyle = 'rgba(120,42,20,.6)'; g.fillRect(24, 0, 5, h); g.fillRect(w - 29, 0, 5, h);
+    // disegni sbiaditi: occhio, ankh, piramide, onde
+    g.strokeStyle = 'rgba(70,40,14,.26)'; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round';
+    const D = [(x, y) => { g.beginPath(); g.moveTo(x - 80, y); g.quadraticCurveTo(x, y - 74, x + 80, y); g.quadraticCurveTo(x, y + 56, x - 80, y); g.moveTo(x + 20, y - 4); g.arc(x, y - 4, 20, 0, 7); g.moveTo(x - 14, y + 34); g.lineTo(x - 26, y + 84); g.moveTo(x + 14, y + 34); g.quadraticCurveTo(x + 34, y + 84, x + 76, y + 70); g.stroke(); },
+      (x, y) => { g.beginPath(); g.ellipse(x, y - 40, 26, 40, 0, 0, 7); g.moveTo(x, y); g.lineTo(x, y + 90); g.moveTo(x - 44, y + 18); g.lineTo(x + 44, y + 18); g.stroke(); },
+      (x, y) => { g.beginPath(); g.moveTo(x - 76, y + 60); g.lineTo(x, y - 66); g.lineTo(x + 76, y + 60); g.closePath(); g.moveTo(x + 13, y + 18); g.arc(x, y + 18, 13, 0, 7); g.stroke(); },
+      (x, y) => { for (const v of [-34, 0, 34]) { g.beginPath(); for (let k = 0; k < 7; k++) g[k ? 'lineTo' : 'moveTo'](x - 78 + k * 26, y + v + (k % 2 ? -13 : 9)); g.stroke(); } }];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) D[(r * 3 + c + b) % 4](150 + c * 241, 128 + r * 256);
+    g.restore();
+  });
   const muro = { lati: [], colonna: null, fianchi: [] };   // fianchi = pareti della stanza, tolte quando si guarda la seconda bacheca
   function bacheca() {
     const g = new T.Group(), L = 14;
@@ -179,21 +198,24 @@ function costruisci(P, back, lucido) {
       const t = TX['muro' + b] = tPietra(4, 2), m = std(new T.Color(P.pietra).multiplyScalar(0.8), { map: t, bumpMap: t, bumpScale: 0.03, roughness: 0.9 });
       const lato = new T.Group(), p = add(g, new T.PlaneGeometry(L, 9), m, 0, 3, 0), u = p.geometry.attributes.uv;
       for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * L / 2.4, u.getY(i) * 9 / 2.4);
-      g.add(lato); muro.lati.push({ g: lato, p, tex: t, meta: L / 2 });
+      // foglio di papiro srotolato: lungo quanto l'elenco dei deck, arrotolato in cima e in fondo su due aste d'oro
+      const tp = TX['papiro' + b] = tPapiro(b), foglio = add(lato, new T.PlaneGeometry(1, 1), std('#fff', { map: tp, roughness: 1, transparent: true }), 0, 0, 0.03);
+      const rotolo = () => { const o = new T.Group(); lato.add(o); o.userData = { c: cil(o, std('#8f7040', { roughness: 0.95 }), 0.05, 0.05, 1, 0, 0, 0.07, 16), t: [-1, 1].map(v => { const x = cil(o, K, 0.034, 0.034, 0.1, 0, 0, 0.07, 12); x.rotation.z = Math.PI / 2; x.userData.v = v; return x; }) }; o.userData.c.rotation.z = Math.PI / 2; return o; };
+      g.add(lato); muro.lati.push({ g: lato, p, tex: t, meta: L / 2, foglio, tp, rotoli: [rotolo(), rotolo()] });
     }
     const c = muro.colonna = new T.Group(); g.add(c);
     cil(c, M2, 0.16, 0.16, 9, 0, 3, 0.06, 20); for (const y of [1.9, 2.45, 3, 3.55, 4.1]) cil(c, K, 0.185, 0.185, 0.07, 0, y, 0.06, 20);
     return g;
   }
-  const PG = { lastra: new T.BoxGeometry(1.1, 1.56, 0.06), orlo: new T.BoxGeometry(1.03, 1.49, 0.05), carta: new T.PlaneGeometry(0.97, 1.414), nome: new T.PlaneGeometry(1.1, 0.29), chiodo: new T.SphereGeometry(0.045, 12, 8), filo: new T.CylinderGeometry(0.007, 0.007, 0.34, 5) };
-  /* una carta appesa, larga 1: chiodo, due fili, cornice, carta e targhetta col nome. Si appende dal chiodo, così oscilla */
+  const PG = { ombra: new T.PlaneGeometry(1.12, 1.58), orlo: new T.BoxGeometry(1.04, 1.49, 0.03), carta: new T.PlaneGeometry(0.98, 1.43), nome: new T.PlaneGeometry(1.2, 0.47), chiodo: new T.SphereGeometry(0.05, 12, 8) };
+  const mOmbra = new T.MeshBasicMaterial({ color: '#1c0f04', transparent: true, opacity: 0.42, depthWrite: false }), mOrlo = std('#3a2410', { roughness: 0.8 });
+  /* una carta appuntata sul papiro, larga 1: ombra, bordo scuro, carta, borchia d'oro e nome scritto a inchiostro. Gira attorno alla borchia, così oscilla */
   function piastra() {
-    const p = new T.Group(), y = -0.93, mk = (g, m, x, yy, z, rz) => { const a = new T.Mesh(g, m); a.position.set(x, yy, z); if (rz) a.rotation.z = rz; p.add(a); return a; };
-    const tc = tela(320, 466, (g, w, h) => { g.fillStyle = P.tappeto; g.fillRect(0, 0, w, h); }), tn = tela(384, 102, () => {});
-    mk(PG.lastra, M2, 0, y, 0.03); mk(PG.orlo, K, 0, y, 0.07);
-    mk(PG.carta, std('#fff', { map: tc, roughness: 0.5, emissive: '#fff', emissiveMap: tc, emissiveIntensity: 0.22 }), 0, y, 0.098);
-    mk(PG.nome, new T.MeshBasicMaterial({ map: tn, transparent: true }), 0, y - 0.95, 0.05);
-    mk(PG.chiodo, K, 0, 0, 0.08); for (const v of [-1, 1]) mk(PG.filo, K, v * 0.14, -0.09, 0.06, v * 0.99);
+    const p = new T.Group(), y = -0.8, mk = (g, m, x, yy, z) => { const a = new T.Mesh(g, m); a.position.set(x, yy, z); p.add(a); return a; };
+    const tc = tela(320, 466, (g, w, h) => { g.fillStyle = P.tappeto; g.fillRect(0, 0, w, h); }), tn = tela(384, 150, () => {});
+    mk(PG.ombra, mOmbra, 0.05, y - 0.05, 0.012); mk(PG.orlo, mOrlo, 0, y, 0.035);
+    mk(PG.carta, std('#fff', { map: tc, roughness: 0.6, emissive: '#fff', emissiveMap: tc, emissiveIntensity: 0.2 }), 0, y, 0.053);
+    mk(PG.nome, new T.MeshBasicMaterial({ map: tn, transparent: true, depthWrite: false }), 0, y - 1.02, 0.02); mk(PG.chiodo, K, 0, -0.08, 0.07);
     p.userData = { tc, tn }; return p;
   }
   /* Replay: scrigno d'oro con l'occhio del Millennio sul coperchio inclinato; il coperchio gira sul bordo di dietro */
@@ -340,12 +362,14 @@ function dipingiCarta(P, tex, img) {
   if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k); }
   tex.needsUpdate = true;
 }
-/* targhetta col nome piccolo, una o due righe */
+/* nome scritto a inchiostro sul papiro, una o due righe */
 function dipingiNome(P, tex, nome) {
-  const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, max = w - 16;
-  g.fillStyle = 'rgb(10,9,7)'; g.fillRect(0, 0, w, h); g.font = '600 35px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e9dcbc';
-  const L = ['']; for (const p of String(nome).split(/\s+/)) { const n = L.length - 1, t = (L[n] + ' ' + p).trim(); if (!L[n] || g.measureText(t).width <= max || n) L[n] = t; else L.push(p); }
-  L.forEach((t, i) => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); g.fillText(x === t ? t : x.trim() + '…', w / 2, h / 2 + 2 + (i - (L.length - 1) / 2) * 42); });
+  const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, max = w - 8;
+  g.clearRect(0, 0, w, h); g.font = '700 53px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#241204';
+  const parole = String(nome).replace('⚠ ', '⚠\u00a0').split(/ +/);
+  for (let f = 52; f > 38 && parole.some(p => g.measureText(p).width > max); f--) g.font = `700 ${f}px "Chakra Petch",sans-serif`;   // una parola lunga: si scrive più piccolo invece di tagliarla
+  const L = ['']; for (const p of parole) { const n = L.length - 1, t = (L[n] + ' ' + p).trim(); if (!L[n] || g.measureText(t).width <= max || n) L[n] = t; else L.push(p); }
+  L.forEach((t, i) => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); g.fillText(x === t ? t : x.trim() + '…', w / 2, 38 + i * 58); });
   tex.needsUpdate = true;
 }
 
@@ -371,6 +395,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, uPx = 0, scorri = 0, vel = 0, lato = 0, lk = 0, passoL = 4;   // lato = bacheca scelta, lk = dove siamo tra le due (0…1), passoL = distanza tra le due
   function misura() {   // posto di ogni bottone dentro il corpo della pagina (così a ogni fotogramma basta leggere il corpo)
     if (!corpo || !corpo.isConnected) return; const c = corpo.getBoundingClientRect(); if (!c.width) return;
+    const f = corpo.querySelector('.db-papiro'), r = f && f.getBoundingClientRect(); if (r) Object.assign(muro.lati[lato], { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
     corpo.querySelectorAll('.db-deck[data-id]').forEach(b => { const m = carte.get(b.dataset.id), q = b.getBoundingClientRect(); if (m) Object.assign(m, { x: q.left - c.left, y: q.top - c.top, w: q.width, h: q.height, posto: true }); });
   }
   const occhi = new ResizeObserver(() => { misura(); ridisegna(); });
@@ -380,7 +405,13 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       const c = corpo.getBoundingClientRect();
       if (c.width) {
         const nuovo = c.top * uPx; vel += ((dt ? (nuovo - scorri) / dt : 0) - vel) * Math.min(1, dt * 8); scorri = nuovo; muro.lati[lato].tex.offset.y = nuovo / 2.4;
-        for (const m of carte.values()) if (m.b === lato) { m.px = (c.left + m.x + m.w / 2 - w / 2) * uPx; m.py = VISTA[1].a - (c.top + m.y + 8 - h / 2) * uPx; m.s = m.w / 1.1 * uPx; }
+        const f = muro.lati[lato];
+        if (f.w) {
+          const lar = f.w * uPx, alt = f.h * uPx, x = (c.left + f.x + f.w / 2 - w / 2) * uPx, y = VISTA[1].a - (c.top + f.y - h / 2) * uPx;
+          f.foglio.position.set(x, y - alt / 2, 0.03); f.foglio.scale.set(lar, alt, 1); f.tp.repeat.set(1, alt / lar); f.tp.offset.y = -alt / lar;
+          f.rotoli.forEach((o, j) => { o.position.set(x, y - j * alt, 0); o.userData.c.scale.y = lar * 0.985; o.userData.t.forEach(e => { e.position.x = e.userData.v * (lar / 2 + 0.035); }); });
+        }
+        for (const m of carte.values()) if (m.b === lato) { m.px = (c.left + m.x + m.w / 2 - w / 2) * uPx; m.py = VISTA[1].a - (c.top + m.y - h / 2) * uPx; m.s = m.w / 1.1 * uPx; }
       }
     }
     passoL = Math.max(3, w * uPx * 1.3);
@@ -388,7 +419,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     const alto = h * uPx * 0.5 + 1; let i = 0;
     for (const m of carte.values()) {
       const p = m.p; i++; p.visible = !!m.posto && (m.b === lato || lk !== lato) && Math.abs(m.py - VISTA[1].a) < alto + 1; if (!p.visible) continue;
-      p.position.set(m.px, m.py, 0); p.scale.setScalar(m.s); p.rotation.z = still ? 0 : Math.sin(t * 0.9 + i * 1.7) * 0.012 + Math.max(-0.07, Math.min(0.07, vel * 0.012)) * (i % 2 ? 1 : -1);
+      p.position.set(m.px, m.py, 0.03); p.scale.setScalar(m.s); p.rotation.z = still ? 0 : Math.sin(t * 0.9 + i * 1.7) * 0.012 + Math.max(-0.07, Math.min(0.07, vel * 0.012)) * (i % 2 ? 1 : -1);
       if (!m.chiesta) { m.chiesta = true; prendi(m, [m.d.card, m.d.art].filter(Boolean)); }   // l'immagine si scarica solo quando la carta sta per vedersi
     }
   }
@@ -403,7 +434,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       occhio.copy(B).multiplyScalar(dist(1) - ind).addScaledVector(V(-B.z, 0, B.x), x).setY(alt(1)); look.copy(occhio).addScaledVector(B, 4); return;
     }
     if (m && m.posto) {
-      const y = m.py - 0.93 * m.s, fianco = V(-B.z, 0, B.x), x0 = lk * passoL, d = mix(2.3, 0.62 * m.s, e);
+      const y = m.py - 0.8 * m.s, fianco = V(-B.z, 0, B.x), x0 = lk * passoL, d = mix(2.3, 0.62 * m.s, e);
       occhio.copy(B).multiplyScalar(MURO - d).addScaledVector(fianco, x0 + m.px * e).setY(mix(3, y, e)); look.copy(occhio).addScaledVector(B, 4);
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }

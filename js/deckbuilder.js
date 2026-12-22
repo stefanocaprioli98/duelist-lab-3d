@@ -424,9 +424,10 @@ function renderDeckList() {
       : '<button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button><button class="btn" data-a="order">⇅ Ordina</button>'}</div>
     ${ordering ? '<p class="muted small db-ordhint">Trascina i deck dove vuoi (anche con il dito). Si spostano dentro lo stesso gruppo.</p>' : ''}
     ${bach ? `<div class="db-bach" role="tablist" aria-label="Bacheca">${['modern', 'edison'].map(r => `<button role="tab" data-fmt="${r}" aria-selected="${r === bacheca}">${RULES[r]} <small>${quanti(r)}</small></button>`).join('')}</div>` : ''}
+    ${bach ? '<div class="db-papiro">' : ''}
     ${bach && mine.length ? (mieiB.length ? griglia(mieiB) : `<p class="muted small">Nessun deck tuo in ${RULES[bacheca]}.</p>`) : mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
     ${labB.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${labB.length}</span></div>${bach ? griglia(labB) : byFmt(lab)}` : ''}
-    ${!provaB.length ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
+    ${!provaB.length ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}${bach ? '</div>' : ''}`;
   body.classList.toggle('db-ordering', ordering);
   body.classList.toggle('db-boxes', boxes);
   // tema Tempio: gli stessi deck appesi al muro 3D (i bottoni diventano trasparenti e tengono il posto, il tocco e lo scorrimento)

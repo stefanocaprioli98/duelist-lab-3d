@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.49.0 · 2026-12-22
+- Tema Tempio, Deck: le bacheche sono fogli di papiro srotolati (fibre, bordi sfrangiati, disegni egizi sbiaditi, aste d'oro) lunghi quanto l'elenco dei deck
+- Tema Tempio, Deck: deck più piccoli, 4 per riga sul telefono in verticale invece di 3; nomi scritti a inchiostro, più piccoli se una parola è lunga
+
 ## 0.48.0 · 2026-12-22
 - Tema Tempio, Deck: corretti su iPhone (Safari) i deck sovrapposti che non si aprivano: le righe della griglia avevano altezza zero
 - Tema Tempio, Deck: due bacheche separate, Modern (quella iniziale) ed Edison; passando dall'una all'altra la telecamera fa un passo indietro, si sposta di lato e si riavvicina

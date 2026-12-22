@@ -1291,10 +1291,10 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .db-wall .btn:not(.primary){background:color-mix(in srgb,var(--h-bg) 80%,transparent)}
 [data-theme=tempio] #menu.home .db-wall :is(.db-sec-h,.db-fmt-h){text-shadow:0 1px 4px #000,0 0 12px #000}
 [data-theme=tempio] #menu.home .db-wall .db-new .btn{font-size:12.5px;min-height:40px;padding:6px 4px;white-space:nowrap}
-[data-theme=tempio] #menu.home .db-wall .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;margin:0}
+[data-theme=tempio] #menu.home .db-wall .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:12px 11px;margin:0}
 /* aspect-ratio e non un padding in %: dentro una griglia Safari lo conta zero e i deck si sovrappongono. Le proporzioni (chiodo, carta e nome) sono quelle di piastra() in tempio3d.js */
 [data-theme=tempio] #menu.home .db-wall .db-list{align-items:start}
-[data-theme=tempio] #menu.home .db-wall .db-deck{position:relative;display:block;width:100%;height:auto;aspect-ratio:100/184;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none}
+[data-theme=tempio] #menu.home .db-wall .db-deck{position:relative;display:block;width:100%;height:auto;aspect-ratio:100/190;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none}
 [data-theme=tempio] #menu.home:has(.on3d) .db-wall .db-deck>*{opacity:0;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 /* senza 3D: stesse carte, disegnate dalla pagina */
 [data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck>.db-thumb{position:absolute;left:4%;top:6%;width:92%;height:76%;border:2px solid var(--acc);border-radius:6px}
@@ -1303,10 +1303,15 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .scrigno{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:100%;height:100%;padding:0 0 14px;border:0;background:radial-gradient(ellipse 55% 11% at 50% 95%,color-mix(in srgb,var(--h-bg) 85%,transparent) 35%,transparent);color:#f4f0ea;cursor:pointer;text-shadow:0 1px 4px #000,0 0 14px #000;-webkit-tap-highlight-color:transparent}
 [data-theme=tempio] #menu.home .scrigno b{font:700 24px "Chakra Petch",sans-serif}[data-theme=tempio] #menu.home .scrigno small{font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba}
 [data-theme=tempio] #menu.home .rp-chiudi{width:auto;margin:0 0 8px}
-@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .db-list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px}}
+@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .db-list{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:18px}}
 [data-theme=tempio] #menu.home #dbx .db-tools .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
 @media (orientation:landscape) and (max-height:520px){[data-theme=tempio] #menu.home .scrigno b{display:none}[data-theme=tempio] #menu.home .scrigno{padding-bottom:4px}}
 [data-theme=tempio] #menu.home .db-bach{display:flex;gap:4px;padding:4px;margin:10px 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--h-bg) 86%,transparent)}
 [data-theme=tempio] #menu.home .db-bach button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:#d2c9ba;font:600 15px "Chakra Petch",sans-serif;cursor:pointer}
 [data-theme=tempio] #menu.home .db-bach button small{opacity:.7;font-size:12px}
 [data-theme=tempio] #menu.home .db-bach button[aria-selected=true]{background:var(--acc);color:#14100a}
+/* foglio di papiro dietro ai deck: lo disegna tempio3d.js; senza 3D resta un fondo color papiro */
+[data-theme=tempio] #menu.home .db-papiro{box-sizing:border-box;min-height:44vh;margin:22px 4px 20px;padding:22px 18px}
+[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-papiro{background:#a88650;border-radius:4px}
+[data-theme=tempio] #menu.home .db-papiro :is(h2,p,span,b){color:#2a1606;text-shadow:none}
+[data-theme=tempio] #menu.home .db-papiro .db-sec-h{text-shadow:none}
