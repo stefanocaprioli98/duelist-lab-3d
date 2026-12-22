@@ -832,6 +832,14 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 /* ---- temi statici scuri (Ossidiana, Grafite, Nero OLED): stessi colori del resto, ma lo sfondo del menu è fermo ----
    html[data-static]: niente scena 3D, aurore, griglia e particelle (home3d.js e home.js non disegnano); solo una luce morbida ferma */
 .th-sub{margin:10px 0 6px}
+/* menu Temi che "esplode" (js/app.js, temiMenu) */
+.thhead{position:relative;display:block}#thbox{margin-top:10px}
+.themes #thopen{width:100%;flex-direction:row;gap:12px;padding:9px 14px 9px 10px;text-align:left;z-index:1}
+#thopen span{flex:1;min-width:0}#thopen b{display:block;font:700 15px "Chakra Petch",sans-serif}#thopen small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+#thopen em{font-style:normal;font-size:18px;line-height:1;transition:transform .3s}#thopen[aria-expanded=true] em{transform:rotate(180deg)}
+.thonda,.thspark{position:absolute;left:50%;top:50%;pointer-events:none;border-radius:50%;z-index:2}
+.thonda{width:90px;height:90px;margin:-45px;border:3px solid var(--acc)}
+.thspark{width:12px;height:12px;margin:-6px;background:var(--acc)}.thspark:nth-of-type(3n){background:#ffb02e}.thspark:nth-of-type(3n+1){background:#ff4f9a}
 html[data-static] .duel-btn,html[data-static] .duel-btn::after{animation:none}
 html[data-static] .home-bg>*{display:none!important}
 html[data-static] .home-bg::before,html[data-static] .home-bg.on3d::before{display:block!important;inset:0;animation:none;background:radial-gradient(80% 55% at 50% 0,rgba(var(--h-glow),.16),transparent 70%),radial-gradient(70% 40% at 50% 100%,rgba(var(--h-glow),.07),transparent 70%)}

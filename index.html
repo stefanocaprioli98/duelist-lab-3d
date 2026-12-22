@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.41.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.42.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -71,7 +71,9 @@
           <label class="tgl"><input type="checkbox" id="terrfx"><i aria-hidden="true"></i><span>✨ Ambiente animato<small>Lava, acqua, particelle… Spento: sfondo semplice e fermo. Con Grafica Bassa si spegne da solo</small></span></label>
           <label class="tgl"><input type="checkbox" id="terrmagia"><i aria-hidden="true"></i><span>🏞️ Immagine delle Magie Terreno<small>Acceso: la Magia Terreno attiva copre il campo con la sua immagine. Spento: si vede solo la carta e il terreno resta com’è</small></span></label>
           <p class="small muted">Vale dal prossimo duello, che ci mette un po' di più ad aprirsi.</p></div></div>
-        <div class="mopt"><span>Tema</span><div class="themes" id="themes">
+        <div class="mopt"><span>Tema</span>
+        <div class="themes thhead"><button id="thopen" type="button" aria-expanded="false" aria-controls="thbox"><i></i><span><b id="thnow"></b><small>Tocca per vedere tutti i temi</small></span><em aria-hidden="true">▾</em></button></div>
+        <div id="thbox" hidden><div class="themes" id="themes">
           <button data-v="notte"><i></i>Arena</button><button data-v="faraone"><i></i>Millennium</button><button data-v="eroi"><i></i>Eroi</button><button data-v="signer"><i></i>Signer</button>
           <button data-v="barian"><i></i>Barian</button><button data-v="pendulum"><i></i>Pendulum</button><button data-v="cyber"><i></i>Cyberse</button><button data-v="torneo"><i></i>Torneo</button>
         </div>
@@ -89,7 +91,7 @@
         <p class="small muted th-sub">Chiari e fermi: menu luminosi (il campo del duello resta scuro)</p>
         <div class="themes" id="themes3">
           <button data-v="perla"><i></i>Perla</button><button data-v="sabbia"><i></i>Sabbia</button><button data-v="menta"><i></i>Menta</button>
-        </div></div>
+        </div></div></div>
         <details class="more"><summary>Informazioni</summary>
           <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
           <p class="small muted" id="artinfo"></p>
