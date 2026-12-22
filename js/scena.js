@@ -106,7 +106,9 @@ export function init(stageEl, canvasEl) {
 }
 
 /* spazio occupato in alto e in basso dall'interfaccia: il tavolo si centra nel resto */
-export function setPad(top, bottom) { pad = { top, bottom }; resize(); }
+export function setPad(top, bottom, side = 0) { pad = { top, bottom, side }; resize(); }
+/* telefono in orizzontale: schermo basso, interfaccia in due colonne ai lati (stessa misura in css/duello.css) */
+export const lowMQ = matchMedia('(orientation:landscape) and (max-height:520px)');
 function resize() {
   if (!R) return;
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -130,7 +132,8 @@ const tmpV = new THREE.Vector3();
 function fit(w, h) {
   const top = pad.top + 4, bot = h - pad.bottom - 4;
   // PC (schermo largo): il tavolo non riempie tutta la larghezza, resta un po' di respiro ai lati
-  const mx = w >= 900 && w > h * 1.2 ? Math.max(4, w * 0.12) : 4;
+  // telefono in orizzontale: il tavolo sta tra le due colonne (pad.side)
+  const low = lowMQ.matches, mx = low ? Math.max(4, pad.side || 0) : w >= 900 && w > h * 1.2 ? Math.max(4, w * 0.12) : 4;
   if (bot - top < 120) return;
   let best = null;
   for (let d = 6; d <= 34 && !best; d += 0.2) {
@@ -152,7 +155,7 @@ function fit(w, h) {
   }
   if (!best) best = { d: 24, tz: 0.3 };
   // PC: la telecamera parte un po' più lontana (tavolo più piccolo, più respiro); per avvicinarti usi la rotella
-  if (mx > 4) best.d *= 1.2;
+  if (mx > 4 && !low) best.d *= 1.2;
   dist = best.d; camTarget.z = best.tz;
   scene.fog.near = dist + 3; scene.fog.far = dist + 18;
 }

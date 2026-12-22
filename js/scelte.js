@@ -51,7 +51,8 @@ export function tapCard(k, anchor, srcEl) {
   const D = M.getDuel();
   if (!D || !D.state) return;
   const acts = M.actionMap().get(k) || [];
-  if (!acts.length) return openCard(k);
+  // carta sul campo: si apre subito grande, con le azioni sotto; in mano resta il menu piccolo («Dettagli» la apre grande)
+  if (!acts.length || [L.MZONE, L.SZONE].includes(+k.split('|')[1])) return openCard(k);
   const q = $('qmenu');
   if (quickSrc === srcEl && srcEl && !q.hidden) return closeQuick();     // secondo tocco sulla stessa carta: chiude
   closeQuick();
@@ -129,6 +130,25 @@ function infoHTML(code, c, where, eff) {
     <div><h2>${esc(ci.name)}</h2>${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
 }
 
+/* carta intera in grande. ATK e DEF attuali sotto l'immagine (verde = aumentato, rosso = diminuito); se sono cambiati una
+   striscia li scrive anche sulla carta, e «Mostra originale» toglie tutto e fa vedere la carta com'è stampata */
+function zoomHTML(code, c, where, eff) {
+  const ci = M.info(code);
+  if (!ci) return '<p class="muted">Carta coperta.</p>';
+  const t = ci.data.type;
+  let strip = '', nums = '', lvl = '', btn = '';
+  if ((t & T.MONSTER) || (c && c.attack > 0)) {
+    const v = M.statVals(c, ci), link = t & T.LINK, mod = v.atk !== v.atk0 || (!link && v.def !== v.def0);
+    const one = (l, n, n0) => `<span>${l} <b class="znow ${M.statDir(n, n0)}">${n}</b><b class="zold">${n0}</b></span>`;
+    const both = one('ATK', v.atk, v.atk0) + (link ? '' : one('DEF', v.def, v.def0));
+    if (t & T.MONSTER) lvl = `<div class="stats">${link ? 'LINK-' : t & T.XYZ ? 'Rango ' : 'Livello '}${ci.data.level}</div>`;
+    nums = `<div class="znum">${both}</div>`;
+    if (mod) { strip = `<div class="zstrip" aria-hidden="true">${both}</div>`; btn = '<button class="btn zorig" aria-pressed="false">Mostra originale</button>'; }
+  }
+  return `<div class="zcard"><div class="zimg"><img src="${M.imgL(code)}" alt="${esc(ci.name)}" onerror="this.onerror=null;this.src='${M.imgS(code)}'">${strip}</div>
+    <div class="ztxt"><h2>${esc(ci.name)}</h2>${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
+}
+
 /* ---------- carta toccata: scheda con le azioni ---------- */
 export function openCard(k) {
   const D = M.getDuel();
@@ -145,8 +165,11 @@ export function openCard(k) {
 /* scheda di una carta dal solo codice (cronologia) */
 export function showCode(code, desc) { if (M.info(code)) showCard(code, null, '', [], activeEff(code, null, desc)); }
 function showCard(code, c, where, acts, eff) {
-  const s = openSheet(`${infoHTML(code, c, where, eff)}
+  const s = openSheet(`${zoomHTML(code, c, where, eff)}
     ${acts && acts.length ? `<div class="acts">${acts.map((a, i) => `<button class="btn ${a.cat === 'eff' ? 'primary' : a.cat === 'atk' ? 'red' : a.cat === 'sum' ? 'blue' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`, { tall: true });
+  s.classList.add('zoom');
+  const zb = s.querySelector('.zorig');
+  if (zb) zb.onclick = () => { const on = s.querySelector('.zcard').classList.toggle('orig'); zb.textContent = on ? 'Mostra valori attuali' : 'Mostra originale'; zb.setAttribute('aria-pressed', on); };
   s.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => M.answer(acts[+b.dataset.a].resp); });
   s.querySelectorAll('.xm[data-code]').forEach(b => { b.onclick = () => showCode(+b.dataset.code); });
 }

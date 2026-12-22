@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.43.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.44.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -24,7 +24,10 @@ poi il duello parte anche senza internet.
 
 In partita: mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
 Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la telecamera
-zooma da sola su evocazioni, attacchi e attivazioni; ATK/DEF sono etichette leggibili sopra i mostri.
+zooma da sola su evocazioni, attacchi e attivazioni; sopra ogni mostro un solo
+numero: ATK se è in Attacco, DEF se è in Difesa, verde se è aumentato e rosso se è diminuito. Toccando una carta del campo
+si apre intera e in grande, con ATK e DEF attuali, le azioni e «Mostra originale». Il telefono si può usare anche in
+orizzontale: campo al centro, Life Points e fasi a sinistra, strumenti e tasti a destra.
 Con due dita, i pulsanti + e − o la rotella del mouse si ingrandisce il campo; ingrandito, un dito lo sposta;
 un dito (a zoom normale) gira e inclina un po' il campo, al massimo ±11°; il pulsante ⟲ o il doppio clic tornano al tavolo intero e dritto.
 Ogni tipo di evocazione ha il suo effetto: Synchro (stelle quante i Livelli, poi anelli), Xyz (galassia; le sfere dei

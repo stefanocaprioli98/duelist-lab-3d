@@ -2809,16 +2809,21 @@ function visibleCard(k) {
   return c;
 }
 
+/* ATK e DEF di una carta: adesso (atk, def) e originali (atk0, def0). Originale = quello stampato sulla carta;
+   per «?», segna-mostro e Mostri Trappola la carta non lo dice: si usa il valore di base del motore */
+function statVals(c, ci) {
+  const d = ci.data, printed = (d.type & T.MONSTER) && !(d.type & 0x4000);
+  const one = (v, base, pr) => { const now = v ?? Math.max(0, pr); return [now, printed && pr >= 0 ? pr : base ?? now]; };
+  const [atk, atk0] = one(c?.attack, c?.baseAttack, d.attack), [def, def0] = one(c?.defense, c?.baseDefense, d.defense);
+  return { atk, def, atk0, def0 };
+}
+/* 'up' (verde) se il valore è aumentato, 'down' (rosso) se è diminuito, '' se è quello originale */
+const statDir = (v, v0) => v > v0 ? 'up' : v < v0 ? 'down' : '';
 /* "ATK 2500 (orig. 2000)" con colore: verde se aumentato, rosso se diminuito */
 function statLine(c, ci, t) {
-  const one = (label, v, base) => {
-    if (base === undefined || v === base) return `${label} ${v}`;
-    return `${label} <span class="${v > base ? 'up' : 'down'}">${v}</span> <small class="orig">(orig. ${base})</small>`;
-  };
-  const atk = c && c.attack !== undefined ? c.attack : ci.data.attack;
-  const def = c && c.defense !== undefined ? c.defense : ci.data.defense;
-  const bA = c && c.attack !== undefined ? c.baseAttack : undefined, bD = c && c.defense !== undefined ? c.baseDefense : undefined;
-  return one('ATK', atk, bA) + (t & T.LINK ? '' : ' / ' + one('DEF', def, bD));
+  const s = statVals(c, ci);
+  const one = (label, v, v0) => v === v0 ? `${label} ${v}` : `${label} <span class="${statDir(v, v0)}">${v}</span> <small class="orig">(orig. ${v0})</small>`;
+  return one('ATK', s.atk, s.atk0) + (t & T.LINK ? '' : ' / ' + one('DEF', s.def, s.def0));
 }
 /* barra delle fasi: DP → SP → M1 → BP → M2 → EP; si toccano quelle a cui si può passare */
 const PHASES = [['DP', 'Draw Phase', 1], ['SP', 'Standby Phase', 2], ['M1', 'Main Phase 1', 4],
@@ -3238,7 +3243,7 @@ export {
   L, T, LOC_NAME, LOC_IT, PHASE_NAME, PHASE_BANNER, PHASES, RACES, ATTRS, CHAIN_MODES, RULES_V, SELECTS,
   imgS, imgL, imgArt, info, nameOf, descText, keyOf, cardAt, exists, readState, targetLabel,
   effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,
-  isTrapMon, zoneList, freePlaces, isExtraType, cardMatchesOpcode as cardMatches, hiddenFor, visibleCard, statLine, predictLethal, summonKind, isBoss, isBurn, isTribute,
+  isTrapMon, zoneList, freePlaces, isExtraType, cardMatchesOpcode as cardMatches, hiddenFor, visibleCard, statLine, statVals, statDir, predictLethal, summonKind, isBoss, isBurn, isTribute,
   render, answer, step, send, togglePause, vnow, later, setTimeScale, chainMode, manualDraw, resultText, saveReplay,
   bot, proxyAnswer, aiAnswer, cpuAnswer, autoMine, bpOn, bpTitle, bpWhat, bpCan, bpCardText, BP_TXT, bpOrder, bpNum, bpEd, bpSplit
 };

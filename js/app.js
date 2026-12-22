@@ -58,11 +58,14 @@ addEventListener('dl3d-back', () => document.documentElement.style.setProperty('
 // il ventaglio della mano può coprire un po' il bordo del tavolo: conta solo per tre quarti
 const layout = () => {
   V.wideLayout();
-  S.setPad($('top').offsetHeight, $('bottom').offsetHeight - $('hand').offsetHeight * 0.25);
+  const low = S.lowMQ.matches;   // telefono in orizzontale: la mano copre meno campo
+  S.setPad($('top').offsetHeight * (low ? 0.75 : 1), $('bottom').offsetHeight - $('hand').offsetHeight * (low ? 0.08 : 0.25),
+    low ? $('phase').offsetLeft + $('phase').offsetWidth : 0);   // telefono in orizzontale: larghezza delle colonne ai lati
   document.documentElement.style.setProperty('--bh', $('bottom').offsetHeight + 'px');   // i tuoi LP stanno appena sopra la barra in basso
 };
 new ResizeObserver(layout).observe($('top'));
 new ResizeObserver(layout).observe($('bottom'));
+S.lowMQ.addEventListener('change', layout);
 /* replay: toccando una carta (o una pila) il replay si ferma, così leggi con calma; ▶ lo fa ripartire */
 function rpHold() {
   const D = M.getDuel();

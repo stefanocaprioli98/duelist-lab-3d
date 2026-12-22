@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.44.0 · 2026-12-22
+- Telefono in orizzontale: duello ridisegnato per lo schermo basso; campo tutto visibile al centro, a sinistra Life Points e fasi, a destra strumenti e tasti, mano avversaria che sporge dal bordo alto, spazio per la tacca
+- Numeri sul campo: un solo valore per mostro, ATK se è in Attacco e DEF se è in Difesa; verde se è aumentato, rosso se è diminuito rispetto alla carta stampata
+- Tocco su una carta del campo: si apre la carta intera in grande con ATK e DEF attuali (verde/rosso anche sulla carta), le azioni sotto e il tasto «Mostra originale» per rivederla com'è stampata; dalla mano si apre con «Dettagli»
+
 ## 0.43.0 · 2026-12-22
 - Tolto il terreno sperimentale «Libro Toon» (chi lo aveva scelto passa ad Acciaio notte)
 - Vetta Antica: tolta anche la freccia nel cerchio al centro

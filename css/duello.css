@@ -98,10 +98,10 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 
 /* ATK/DEF sopra i mostri: testo HTML che segue la carta sul tavolo */
 #stats{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-.stat{position:absolute;left:0;top:0;font:700 12px/1 "Chakra Petch",sans-serif;padding:3px 6px;border-radius:6px;background:rgba(4,7,18,.85);border:1px solid rgba(120,190,255,.55);color:#fff;white-space:nowrap;will-change:transform}
+.stat{position:absolute;left:0;top:0;font:700 15px/1 "Chakra Petch",sans-serif;padding:3px 6px;border-radius:6px;background:rgba(4,7,18,.85);border:1px solid rgba(120,190,255,.55);color:#fff;white-space:nowrap;will-change:transform}
 .stat.opp{border-color:rgba(255,120,150,.55)}
 .stat.def{color:#b9c6ee}
-.stat.up{color:#7dffb0}.stat.down{color:#ff8a9a}
+.stat.up{color:#4dff94}.stat.down{color:#ff5266}
 
 /* barra (fasi e suggerimenti) e mano a ventaglio */
 #bottom{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:4px 8px calc(4px + var(--safe-b));display:flex;flex-direction:column;gap:2px;background:linear-gradient(transparent,rgba(4,6,14,.88) 45%);pointer-events:none}
@@ -914,7 +914,7 @@ html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--a
 .hpage>button{display:block;width:100%}   /* tasti a tutta larghezza nella colonna (su PC i tasti in linea restavano a sinistra) */
 
 /* ---------- duello su PC (schermo largo e orizzontale): interfaccia più grande ---------- */
-@media (min-width:900px) and (min-aspect-ratio:6/5){
+@media (min-width:900px) and (min-aspect-ratio:6/5) and (min-height:521px){
   #top{padding:calc(10px + var(--safe-t)) 16px 6px}
   .lp{padding:5px 16px;min-width:130px;border-radius:14px}
   .lp span{font-size:14px}
@@ -1147,3 +1147,65 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 .terr button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* sopra lava e acqua le fasi hanno uno sfondo scuro, se no si leggono male */
 #game.terr-on #phase{background:rgba(5,8,18,.72);border-radius:14px;padding:4px 10px;width:fit-content;margin-inline:auto}
+
+/* ---------- carta in grande (scheda della carta toccata) ---------- */
+.zcard{display:flex;flex-direction:column;align-items:center;gap:10px}
+.zimg{position:relative;flex:none;width:min(80vw,46dvh,420px);container-type:inline-size}
+.zimg img{display:block;width:100%;aspect-ratio:59/86;object-fit:cover;border-radius:3.5%;box-shadow:0 0 34px rgba(120,170,255,.35)}
+.zstrip{position:absolute;left:6.5%;right:6.5%;bottom:5.2%;display:flex;justify-content:flex-end;gap:5cqw;padding:1.2cqw 3cqw;border-radius:1.4cqw;background:#0a0e20;color:#fff;font:700 6cqw/1.1 "Chakra Petch",sans-serif}
+.ztxt{width:100%;min-width:0}.ztxt h2{margin-top:0;text-align:center}.ztxt .stats,.ztxt .where{text-align:center}
+.znum{display:flex;justify-content:center;gap:22px;font:600 17px/1.2 "Chakra Petch",sans-serif;color:var(--dim);margin-bottom:8px}
+.znum b{font-size:26px;color:#fff}
+.zcard .zold{display:none}.zcard.orig .zold{display:inline}.zcard.orig .znow,.zcard.orig .zstrip{display:none}
+.zcard .znow.up{color:#4dff94}.zcard .znow.down{color:#ff5266}
+.zorig{display:block;margin:0 auto 10px}
+.sheet.zoom .acts{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 14px;background:var(--sheet-bg,#0b1026);border-top:1px solid var(--line)}
+@media (min-width:700px){
+  .sheet.zoom{width:min(860px,94vw);margin-left:calc(min(860px,94vw) / -2)}
+  .zcard{flex-direction:row;align-items:flex-start;gap:20px}
+  .zimg{width:min(46%,50dvh)}
+  .ztxt h2,.ztxt .stats,.ztxt .where{text-align:left}.znum{justify-content:flex-start}.zorig{margin-left:0}
+}
+
+/* ---------- telefono in orizzontale: schermo basso ----------
+   campo al centro; a sinistra LP e fasi, a destra strumenti e tasti; la mano avversaria sporge dal bordo alto.
+   Stessa misura di S.lowMQ in js/scena.js */
+@media (orientation:landscape) and (max-height:520px){
+  #game{--safe-t:4px;--cl:max(8px,env(safe-area-inset-left,0px));--cr:max(8px,env(safe-area-inset-right,0px));--cw2:122px}
+  #top{height:58px;padding:0;display:block}
+  #top .lp.ghost{display:none}
+  #game .lp{box-sizing:border-box;width:var(--cw2);min-width:0;padding:3px 10px;border-radius:10px;text-align:left}
+  #game .lp span{font-size:11px}#game .lp b{font-size:22px}
+  #top .lp.opp{position:absolute;left:var(--cl);top:8px}
+  #game>.lp.me{z-index:4;left:var(--cl);bottom:calc(8px + var(--safe-b) / 2)}
+  #ohand,#ohand.big{position:absolute;left:0;right:0;top:0;height:58px}
+  #ohand .oc{top:-26px;width:56px;border-radius:4px;transform:translateX(calc(-50% + var(--o) * min(42px,(100vw - 420px) / var(--n1,1)))) rotate(calc(var(--o) * -2deg))}
+  #ohand.big .oc{top:2px;width:52px;transform:translateX(calc(-50% + var(--o) * min(46px,(100vw - 420px) / var(--n1,1))))}
+  .tools{right:var(--cr);top:8px;display:grid;grid-template-columns:repeat(3,36px);gap:7px}
+  .ico{width:36px;height:36px;font-size:16px}
+  .oppeye{left:var(--cl);top:72px}
+  #chain{left:calc(var(--cl) + var(--cw2) + 8px);top:8px}
+  body:has(#oppeye:not([hidden])) #chain{top:8px}
+  #chain .link{max-width:200px}#chain span em{max-width:160px}
+  #thinking{top:64px}#toasts{top:64px}#cpucap{top:64px}
+  #sndp{right:var(--cr);top:96px;max-height:calc(100dvh - 104px);overflow:auto}
+  #bottom{padding:0 0 calc(9px + var(--safe-b) / 2);background:linear-gradient(transparent,rgba(4,6,14,.7))}
+  #hand,#rpbar{margin-left:calc(var(--cl) + var(--cw2) + 8px);margin-right:calc(var(--cr) + var(--cw2) + 8px)}
+  #game #bottom>#phase{position:absolute;left:var(--cl);bottom:calc(84px + var(--safe-b) / 2);width:var(--cw2);margin:0;box-sizing:border-box;padding:6px;gap:5px}
+  #phase .pills{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}
+  #phase .pills i{font-size:12.5px;padding:6px 0;text-align:center}
+  #bar{position:absolute;right:var(--cr);bottom:calc(8px + var(--safe-b) / 2);width:var(--cw2);min-height:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px}
+  #bar .hint{flex:none;font-size:11.5px}
+  #bar .btn{min-height:40px;padding:3px 6px;font-size:14px}
+  #bpbox{position:absolute;right:var(--cr);bottom:calc(104px + var(--safe-b) / 2);width:236px;margin:0;max-height:calc(100dvh - 200px);overflow:auto}
+  .bp-btns .btn{font-size:13px;padding:3px 9px;white-space:nowrap}
+  /* finestre: usano quasi tutta l'altezza */
+  .sheet,.sheet.tall{max-height:96dvh}
+  .sheet.zoom{width:min(860px,100vw - 2 * var(--sx,8px));margin-left:calc(min(860px,100vw - 2 * var(--sx,8px)) / -2);--sx:max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+  .sheet.zoom .sheet-head{position:absolute;right:0;top:0;z-index:2;padding:0;width:48px;height:44px}.sheet.zoom .grab{display:none}
+  .sheet.zoom .sheet-body{padding-top:12px}
+  .zcard{flex-direction:row;align-items:flex-start;gap:16px}
+  .zimg{width:calc((96dvh - 34px - var(--safe-b)) * 59 / 86);max-width:46%;position:sticky;top:0}
+  .ztxt h2{text-align:left;padding-right:40px}.ztxt .stats,.ztxt .where{text-align:left}.znum{justify-content:flex-start}.zorig{margin-left:0}
+  .sheet.zoom .acts{margin-left:calc((96dvh - 34px - var(--safe-b)) * 59 / 86 + 8px);padding-left:8px}
+}

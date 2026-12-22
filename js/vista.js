@@ -239,9 +239,10 @@ function decorate(o, c, instant) {
     if (!o.label) o.label = makeStat();
     const [x, z] = posOf(o.key), s = side(o.p);
     o.label.x = x; o.label.z = z + s * (o.pos & 0xC ? 0.2 : 0.3);
-    const atkV = c.attack ?? ci.data.attack, defV = c.defense ?? ci.data.defense;
-    const up2 = c.baseAttack !== undefined && atkV > c.baseAttack, down = c.baseAttack !== undefined && atkV < c.baseAttack;
-    o.label.set(ci.data.type & T.LINK ? `${atkV}` : `${atkV}/${defV}`, (up2 ? 'up' : down ? 'down' : '') + (o.pos & 0xC ? ' def' : '') + (s < 0 ? ' opp' : ''));
+    // un solo numero: ATK se è in Attacco, DEF se è in Difesa; verde se è aumentato, rosso se è diminuito
+    const v = M.statVals(c, ci), inDef = !!(o.pos & 0xC) && !(ci.data.type & T.LINK);
+    const n = inDef ? v.def : v.atk, n0 = inDef ? v.def0 : v.atk0;
+    o.label.set(`${n}`, M.statDir(n, n0) + (inDef ? ' def' : '') + (s < 0 ? ' opp' : ''));
   } else if (o.label) { o.label.dispose(); o.label = null; }
 }
 function dropSlot(o) {
@@ -1231,7 +1232,8 @@ export function layoutHand() {
   const W = el.clientWidth || 360;
   // PC (schermo largo e orizzontale): carte in mano più grandi, in proporzione all'altezza dello schermo
   const wide = innerWidth >= 900 && innerWidth > innerHeight * 1.2;
-  const cw = Math.max(58, Math.min(wide ? Math.min(150, innerHeight * 0.15) : 86, W / 5.1));
+  const low = S.lowMQ.matches;   // telefono in orizzontale
+  const cw = Math.max(58, Math.min(low ? innerHeight * 0.18 : wide ? Math.min(150, innerHeight * 0.15) : 86, W / 5.1));
   const rot = Math.min(4, 22 / Math.max(1, n));
   // la rotazione attorno a un punto sotto la carta (transform-origin 50% 220%) spinge le carte esterne verso fuori
   const tilt = (n - 1) / 2 * rot * Math.PI / 180, drift = Math.sin(tilt) * cw * 1.46 * 1.7;
@@ -1311,7 +1313,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
    - seguono il tavolo quando zoomi o giri la visuale (si ricalcolano dopo ogni immagine disegnata)
    - le fasi (Turno, DP SP M1 BP M2 EP) passano dalla barra in alto a sotto il campo, sopra i tasti
    Su telefono tutto resta com'era. */
-const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5)');
+const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5) and (min-height:521px)');
 let wideOn = false, lpOff = null;
 const lpHome = { opp: null };
 function placeLPs() {
