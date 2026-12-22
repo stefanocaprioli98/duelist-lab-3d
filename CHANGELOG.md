@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.40.0 · 2026-12-22
+- Terreni sperimentali: nuovo terreno «Vetta Antica», rovine in cima a una montagna sopra le nuvole (colonne spezzate, pilastri, lastricato color sabbia, gradinata, nuvole e foschia che si muovono)
+- Cronologia del duello (🕒): di nuovo un elenco unico, tutto insieme; blu = le tue mosse, rosso = quelle dell'avversario
+
 ## 0.39.0 · 2026-12-22
 - Cronologia del duello (🕒) a due colonne: le tue mosse a destra in blu, quelle dell'avversario a sinistra in rosso, col nome quando cambia chi agisce; gli effetti attivati stanno in un riquadro pieno con scritto «Effetto attivato · Catena N»; i risultati di un effetto hanno il colore di chi lo ha attivato
 - Catena sul campo (in alto a sinistra): riquadri blu per i tuoi effetti, rossi per quelli dell'avversario

@@ -318,19 +318,19 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 #histp .hp-head b{font:700 18px "Chakra Petch",sans-serif}
 #histl{overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:14px;line-height:1.35}
 #histl p.big{font-weight:700;font-size:16px}
-/* cronologia: tu a destra in blu, l'avversario a sinistra in rosso */
-#histl{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px}
-#histl h4{align-self:stretch;margin:14px 0 4px;padding:5px 10px;border-radius:8px;font:700 14px "Chakra Petch",sans-serif;text-align:center;color:#fff}
+/* cronologia: un elenco unico, blu = tu, rosso = avversario */
+#histl{display:flex;flex-direction:column;gap:3px;padding:0 2px}
+#histl h4{margin:14px 0 4px;padding:5px 10px;border-radius:8px;font:700 14px "Chakra Petch",sans-serif;text-align:center;color:#fff}
 #histl h4.mine{background:#2559b0}#histl h4.opp{background:#a32a3f}
-#histl p{margin:0;padding:6px 10px;border-radius:10px;max-width:88%;overflow-wrap:anywhere}
-#histl p.mine{align-self:flex-end;background:rgba(50,120,235,.2);border-right:3px solid #4c94ff}
-#histl p.opp{align-self:flex-start;background:rgba(230,55,80,.18);border-left:3px solid #ff5570}
+#histl p{margin:0;padding:6px 10px;border-radius:10px;border-left:4px solid transparent;overflow-wrap:anywhere}
+#histl p.mine{background:rgba(50,120,235,.2);border-left-color:#4c94ff}
+#histl p.opp{background:rgba(230,55,80,.18);border-left-color:#ff5570}
 #histl p.tutti{background:rgba(255,255,255,.06)}
 #histl p.dim{font-size:12px;padding-block:3px;color:var(--dim)}
-#histl p.chain.mine{background:rgba(40,110,235,.42);border:1px solid #4c94ff;border-right-width:3px}
-#histl p.chain.opp{background:rgba(215,45,72,.4);border:1px solid #ff5570;border-left-width:3px}
+#histl p.chain.mine{background:rgba(40,110,235,.42);border:1px solid #4c94ff;border-left-width:4px}
+#histl p.chain.opp{background:rgba(215,45,72,.4);border:1px solid #ff5570;border-left-width:4px}
 #histl .who{margin-top:6px;font:700 11px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase}
-#histl .who.mine{align-self:flex-end;color:#7db4ff}#histl .who.opp{align-self:flex-start;color:#ff8296}
+#histl .who.mine{color:#7db4ff}#histl .who.opp{color:#ff8296}
 #histl .cat{display:block;font:700 11.5px "Chakra Petch",sans-serif;color:#fff;margin-bottom:2px}
 #histl .ic{font-size:12px}
 #histl .eff{display:block;font-size:12px;color:#dfe5f5;opacity:.9;margin-top:3px}

@@ -9,6 +9,7 @@
    - Le parti ferme con lo stesso materiale sono fuse in un pezzo solo (meno lavoro per il telefono)
    ============================================================ */
 import { creaToon } from './terreno-toon.js';
+import { creaVetta } from './terreno-vetta.js';
 const THREE = window.THREE;
 export const PASSO = 1.2;   // distanza tra le colonne: nel tavolo normale è 1,3, qui le lastre sono più larghe
 const COL = i => (i - 2) * PASSO, ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // come in scena.js
@@ -26,6 +27,8 @@ export const TEMI = {
     fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
+  vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia, punte di lancia incise.',
+    fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', orna: 'lancia', prop: 'stele' },
   toon:     { nome: 'Libro Toon', nota: 'Libro pop-up in un prato da cartone animato: colori piatti e contorni neri.' },
 };
 
@@ -98,6 +101,10 @@ const ORNA = {
   fiamma(L, x, y, u, k) {
     const f = (w, h, dy) => g => { g.beginPath(); g.moveTo(x, y + (dy - h) * u); g.bezierCurveTo(x + w * 0.35 * u, y + (dy - h * 0.45) * u, x + w * 1.25 * u, y + (dy - h * 0.2) * u, x + w * 0.8 * u, y + (dy + h * 0.3) * u); g.bezierCurveTo(x + w * 0.5 * u, y + (dy + h * 0.62) * u, x - w * 0.5 * u, y + (dy + h * 0.62) * u, x - w * 0.8 * u, y + (dy + h * 0.3) * u); g.bezierCurveTo(x - w * 1.1 * u, y + (dy - h * 0.05) * u, x - w * 0.3 * u, y + (dy - h * 0.3) * u, x, y + (dy - h) * u); g.closePath(); };
     L.incidi(f(0.22, 0.32, 0.05), 7, 60); L.luce(f(0.22, 0.32, 0.05), 0.6 * k, 3); L.luce(f(0.1, 0.15, 0.13), 0.5 * k, 2.5);
+  },
+  lancia(L, x, y, u, k) {   // punta di lancia dentro un cerchio
+    const q = (a, b) => [x + a * u, y + b * u], p = g => poli([q(0, -0.27), q(0.12, -0.02), q(0.04, 0.03), q(0.04, 0.27), q(-0.04, 0.27), q(-0.04, 0.03), q(-0.12, -0.02)])(g);
+    L.incidi(g => { g.beginPath(); g.arc(x, y, 0.33 * u, 0, 7); }, 5, 65); L.incidi(p, 6, 50); L.luce(p, 0.32 * k, 2);
   },
   esagoni(L, x, y, u, k) {
     const e = (a, b, r) => g => poli([0, 1, 2, 3, 4, 5].map(i => [a + Math.cos(i * Math.PI / 3 + 0.5236) * r, b + Math.sin(i * Math.PI / 3 + 0.5236) * r]))(g);
@@ -231,6 +238,7 @@ function arena(tema, U, modern) {
     obelisco(g) { add(new THREE.CylinderGeometry(0.24, 0.38, 1.7, 4), mPietra, 0, 0.85, 0, g).rotation.y = 0.785; for (const y of [0.25, 0.9, 1.55]) add(new THREE.CylinderGeometry(0.42 - y * 0.085, 0.43 - y * 0.085, 0.08, 4), mMet, 0, y, 0, g).rotation.y = 0.785; const o = add(new THREE.SphereGeometry(0.24, 24, 16), std({ color: '#0f6b4c', emissive: t.luce, emissiveIntensity: 0.5 }, 0.15, 0.2), 0, 2.15, 0, g); const r = add(new THREE.TorusGeometry(0.38, 0.025, 8, 40), mMet, 0, 2.15, 0, g); alone(0, 2.15, 0, 1.7, 0.45, g); o.userData.vivo = r.userData.vivo = true; anim.push(T => { o.position.y = r.position.y = 2.15 + Math.sin(T * 1.2) * 0.05; r.rotation.set(1.2 + Math.sin(T * 0.6) * 0.3, T * 0.8, 0); }); },
     braciere(g) { add(new THREE.CylinderGeometry(0.1, 0.24, 0.8, 8), mMet, 0, 0.4, 0, g); add(new THREE.CylinderGeometry(0.62, 0.26, 0.42, 10), mPietra, 0, 1, 0, g); add(new THREE.TorusGeometry(0.6, 0.06, 8, 24).rotateX(1.5708), mMet, 0, 1.21, 0, g); add(new THREE.CircleGeometry(0.55, 20).rotateX(-1.5708), mLuce, 0, 1.17, 0, g); const f = []; for (let i = 0; i < 16; i++) { const s = alone(0, 0, 0, 1, 0.5, g); s.material.color.set(i % 3 ? '#ff5a14' : '#ffc04a'); f.push(s); } anim.push(T => f.forEach((s, i) => { const k = (T * 0.75 + i / 16) % 1; s.position.set(Math.sin(i * 7 + T * 2) * 0.26 * (1 - k * 0.7), 1.2 + k * 1.15, Math.cos(i * 5) * 0.24 * (1 - k)); s.scale.setScalar(0.85 * (1 - k) + 0.12); s.material.opacity = 0.55 * (1 - k); })); },
     guglie(g) { const m = std({ color: '#a8dcee', emissive: '#2b7f9c', emissiveIntensity: 0.4, flatShading: true }, 0.1, 0.2); sd = 9; for (let i = 0; i < 9; i++) { const h = i ? 0.6 + rnd() : 2.5, a = i * 0.79, q = add(new THREE.ConeGeometry(i ? 0.16 : 0.32, h, 5), m, i ? Math.cos(a) * 0.4 : 0, h / 2, i ? Math.sin(a) * 0.4 : 0, g); q.rotation.set(i ? Math.sin(a) * 0.2 : 0, a, i ? -Math.cos(a) * 0.2 : 0); } alone(0, 0.9, 0, 2.4, 0.3, g); },
+    stele(g) { add(new THREE.CylinderGeometry(0.13, 0.3, 1.5, 4), mPietra, 0, 0.75, 0, g).rotation.y = 0.785; add(blocco(0.62, 0.14, 0.62, 0.03), mMet, 0, 0, 0, g); add(blocco(0.42, 0.12, 0.42, 0.03), mMet, 0, 1.42, 0, g); const p = add(new THREE.OctahedronGeometry(0.25), std({ color: '#b9e3ee', emissive: t.luce, emissiveIntensity: 0.35, flatShading: true }, 0.15, 0.1), 0, 2.15, 0, g); p.scale.set(0.8, 1.9, 0.8); p.userData.vivo = true; alone(0, 2.15, 0, 1.5, 0.3, g); anim.push(T => { p.position.y = 2.15 + Math.sin(T * 1.1) * 0.06; p.rotation.y = T * 0.5; }); },
     piramide(g) { const p = new THREE.Group(); p.userData.vivo = true; g.add(p); const m = std({ color: '#e2ab3c', emissive: '#6b4300', emissiveIntensity: 0.5, flatShading: true }, 0.28, 0.45); add(new THREE.ConeGeometry(0.62, 0.95, 4), m, 0, 0, 0, p).rotation.x = Math.PI; const e = add(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 4), mMet, 0, 0.51, 0, p); add(new THREE.OctahedronGeometry(0.17), mLuce, 0, 0.82, 0, p); alone(0, 0.6, 0, 1.6, 0.4, p); anim.push(T => { p.position.y = 1.3 + Math.sin(T * 1.1) * 0.07; p.rotation.y = T * 0.45; }); },
   };
   for (const [x, z, ry] of [[-5.72, 0.9, 0.35], [5.72, -0.1, -0.35]]) {
@@ -242,6 +250,7 @@ function arena(tema, U, modern) {
   }
   // pilastri sul fondo e agli angoli (nel Ghiacciaio sono di ghiaccio)
   if (tema === 'ghiaccio') ghiacci(G, alone);
+  else if (tema === 'vetta');   // le colonne le mette terreno-vetta.js
   else for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) { add(blocco(1.2, 0.5, 1.2, 0.08), mPietra, x, -0.55, z); add(blocco(0.8, 2.4, 0.8, 0.1), mPietra, x, -0.1, z); add(blocco(1.05, 0.25, 1.05, 0.06), mMet, x, 2.3, z); add(new THREE.BoxGeometry(0.1, 1.5, 0.82), mLuce, x, 1.1, z + 0.12); alone(x, 1.1, z + 0.6, 1.8, 0.16); }
   fl.userData.vivo = true; fondi(G);
   return { group: G, pavimento: fl, tema: t, anim: T => anim.forEach(f => f(T)), dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (o.material[k] && o.material[k] !== morbido()) o.material[k].dispose(); o.material.dispose(); } }); } };
@@ -407,6 +416,7 @@ function fondi(G) {
 
 /* crea il terreno. modern: con le Zone Mostri Extra; U: punti di disegno per unità; effetti: ambiente acceso */
 export function crea(tema, { modern = true, U = 240, effetti = true, leggero = false } = {}) {
+  if (tema === 'vetta') return creaVetta({ arena, Lastra, rett, cuoci, pietra, fondi, rumoreTex, LAGO_V, PART_V, PART_F, TEMI }, { modern, U, effetti, leggero });
   if (tema === 'toon') return creaToon({ PX, PZ, COL, ROW_M, ROW_S, SIDE_X }, { modern, U, effetti, leggero });
   const A = arena(tema, U, modern), B = effetti ? ambiente(tema, { leggero }) : null, G = new THREE.Group();
   G.add(A.group); if (B) G.add(B.group);

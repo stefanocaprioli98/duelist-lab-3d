@@ -390,7 +390,7 @@ function whoOf(e) {
   return '';
 }
 const ICON = { sum: '✦', atk: '⚔', loss: '💥', heal: '💚', neg: '⛔', draw: '🂠' };
-/* cronologia a due colonne: tu a destra in blu, l'avversario a sinistra in rosso.
+/* cronologia: un elenco unico in ordine di tempo, blu = le tue mosse, rosso = quelle dell'avversario.
    Il nome (TU / AVVERSARIO) si scrive quando cambia chi agisce; gli effetti attivati hanno un riquadro pieno col numero di Catena */
 export function storyHTML(duel) {
   D = duel;
