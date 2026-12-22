@@ -274,7 +274,7 @@ function edgeBack(el) {
 }
 /* ---------- tema Tempio: tuffo dentro un deck e ritorno al muro ---------- */
 const FERMO = matchMedia('(prefers-reduced-motion: reduce)');
-let elencoY = 0, meta = null, inVolo = false;   // elencoY = scorrimento dell'elenco da ritrovare; meta = punto dello schermo dov'è la carta
+let elencoY = 0, meta = null, inVolo = false, bacheca = 'modern';   // bacheca = quella che si vede (all'avvio Modern) · elencoY = scorrimento dell'elenco da ritrovare; meta = punto dello schermo dov'è la carta
 const pagina = () => $('dbx').closest('.hpage');
 /* il pannello del deck nasce e sparisce nel punto della carta toccata */
 function centra() { const el = $('dbx'), r = el.getBoundingClientRect(), m = meta || { x: innerWidth / 2, y: innerHeight / 2 }; el.style.transformOrigin = `${m.x - r.left}px ${m.y - r.top}px`; }
@@ -290,6 +290,15 @@ function tuffati(btn, id, done) {
     inVolo = false; done(); centra();
     $('dbx').animate([{ opacity: 0, transform: 'scale(.35)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' });
   }, 350);
+}
+/* da una bacheca all'altra: la telecamera fa un passo indietro, si sposta di lato e si riavvicina */
+function cambiaBacheca(r) {
+  if (r === bacheca || inVolo) return;
+  bacheca = r; renderDeckList(); pagina().scrollTop = 0;
+  const b = document.querySelector(`#dbbody [data-fmt=${r}]`); if (b) b.focus({ preventScroll: true });
+  if (FERMO.matches || !home3dTempio()) return;
+  inVolo = true; setTimeout(() => { inVolo = false; }, 1150);   // mentre ci si sposta non si apre niente
+  document.querySelectorAll('#dbbody .db-bach ~ *').forEach(x => x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 1150 }));
 }
 function chiudiDeck() {
   const el = $('dbx'), via = () => { cur = null; jig = null; editing = false; renderDeckList(); el.style.transition = el.style.transform = el.style.opacity = ''; pagina().scrollTop = elencoY; };
@@ -402,6 +411,10 @@ function renderDeckList() {
       <span class="db-thumb">${d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
+  // tema Tempio: una bacheca per formato, si passa dall'una all'altra coi due tasti (Ordina resta un elenco unico)
+  const bach = !ordering && document.documentElement.dataset.theme === 'tempio', diFmt = list => bach ? list.filter(d => d.rules === bacheca) : list;
+  const mieiB = diFmt(mine), labB = diFmt(lab), provaB = diFmt(K.sampleHidden() ? [] : [K.SAMPLE]), quanti = r => [...mine, ...lab].filter(d => d.rules === r).length;
+  const griglia = l => `<div class="db-list">${l.map(row).join('')}</div>`;
   // divisi per formato: prima Modern, poi Edison (un gruppo vuoto non si mostra)
   const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
     .map(([r, l]) => `<div class="db-fmt-h"><span class="fmt f-${r}">${RULES[r]}</span><small class="muted">${l.length} deck</small></div><div class="db-list">${l.map(row).join('')}</div>`).join('');
@@ -410,19 +423,22 @@ function renderDeckList() {
     <div class="row db-new">${ordering ? '<button class="btn primary" data-a="orddone">✓ Fine</button><button class="btn" data-a="ordreset">↺ Ordine iniziale</button>'
       : '<button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button><button class="btn" data-a="order">⇅ Ordina</button>'}</div>
     ${ordering ? '<p class="muted small db-ordhint">Trascina i deck dove vuoi (anche con il dito). Si spostano dentro lo stesso gruppo.</p>' : ''}
-    ${mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
-    ${lab.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${lab.length}</span></div>${byFmt(lab)}` : ''}
-    ${K.sampleHidden() ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
+    ${bach ? `<div class="db-bach" role="tablist" aria-label="Bacheca">${['modern', 'edison'].map(r => `<button role="tab" data-fmt="${r}" aria-selected="${r === bacheca}">${RULES[r]} <small>${quanti(r)}</small></button>`).join('')}</div>` : ''}
+    ${bach && mine.length ? (mieiB.length ? griglia(mieiB) : `<p class="muted small">Nessun deck tuo in ${RULES[bacheca]}.</p>`) : mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
+    ${labB.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${labB.length}</span></div>${bach ? griglia(labB) : byFmt(lab)}` : ''}
+    ${!provaB.length ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
   body.classList.toggle('db-ordering', ordering);
   body.classList.toggle('db-boxes', boxes);
   // tema Tempio: gli stessi deck appesi al muro 3D (i bottoni diventano trasparenti e tengono il posto, il tocco e lo scorrimento)
   body.classList.toggle('db-wall', !ordering); home3dZoom(null);
-  imagesReady.then(() => home3dBacheca([...mine, ...lab, ...(K.sampleHidden() ? [] : [K.SAMPLE])].map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? cardUrlOf(d.cover) : '', art: d.cover ? artUrlOf(d.cover) : '' })), body));
+  imagesReady.then(() => home3dBacheca([...mieiB, ...labB, ...provaB].map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? cardUrlOf(d.cover) : '', art: d.cover ? artUrlOf(d.cover) : '' })), body, bacheca === 'edison' ? 1 : 0));
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
     if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }
     if (a && a.dataset.a === 'orddone') { ordering = false; return renderDeckList(); }
     if (a && a.dataset.a === 'ordreset') { M.setSettings({ deckOrder: [] }); toast('Ordine iniziale'); return renderDeckList(); }
+    const f = e.target.closest('[data-fmt]');
+    if (f) return cambiaBacheca(f.dataset.fmt);
     if (ordering) return;   // mentre ordini, toccare un deck non lo apre
     if (r) { const id = r.dataset.id; (home3dTempio() ? (b, d, f) => tuffati(b, id, f) : boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
     else if (a && a.dataset.a === 'new') newDeck();
@@ -515,7 +531,7 @@ const deckById = id => K.findDeck(id);
 function renderDeck() {
   const d = deckById(cur), body = $('dbbody');
   if (!d) { cur = null; return renderDeckList(); }
-  body.classList.remove('db-wall'); home3dZoom(cur);
+  body.classList.remove('db-wall'); home3dZoom(cur); bacheca = d.rules === 'edison' ? 'edison' : 'modern';   // tornando indietro si ritrova la sua bacheca
   const mine = canEdit(d), S = K.sections(d);
   const all = [...S.main, ...S.extra, ...S.side];
   const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;

@@ -1,6 +1,6 @@
 /* ============================================================
    Duelist Lab 3D · TEMA «TEMPIO» (sfondo 3D della home, usato da home3d.js)
-   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Deck (muro coi deck appesi),
+   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Deck (due bacheche coi deck appesi),
      Replay (scrigno d'oro), Impostazioni (banco con gli ingranaggi)
    - cambiando scheda si esce dalla stanza, ci si gira nella sala, la porta di pietra si alza e si entra nell'altra
    - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
@@ -171,11 +171,19 @@ function costruisci(P, back, lucido) {
     return g;
   }
   /* Deck: muro di blocchi che scorre con la pagina; le carte dei deck si appendono con piastra() */
-  const muro = { g: new T.Group(), tex: null };
+  /* due bacheche affiancate: 0 = Modern, 1 = Edison; ognuna scorre per conto suo, in mezzo c'è una colonna d'oro */
+  const muro = { lati: [], colonna: null, fianchi: [] };   // fianchi = pareti della stanza, tolte quando si guarda la seconda bacheca
   function bacheca() {
-    const g = new T.Group(), t = TX.muro = tPietra(4, 2), m = std(new T.Color(P.pietra).multiplyScalar(0.8), { map: t, bumpMap: t, bumpScale: 0.03, roughness: 0.9 });
-    add(g, new T.PlaneGeometry(7, 7), m, 0, 3, 0); const u = g.children[0].geometry.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * 7 / 2.4, u.getY(i) * 7 / 2.4);
-    muro.tex = t; g.add(muro.g); return g;
+    const g = new T.Group(), L = 14;
+    for (const b of [0, 1]) {
+      const t = TX['muro' + b] = tPietra(4, 2), m = std(new T.Color(P.pietra).multiplyScalar(0.8), { map: t, bumpMap: t, bumpScale: 0.03, roughness: 0.9 });
+      const lato = new T.Group(), p = add(g, new T.PlaneGeometry(L, 9), m, 0, 3, 0), u = p.geometry.attributes.uv;
+      for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * L / 2.4, u.getY(i) * 9 / 2.4);
+      g.add(lato); muro.lati.push({ g: lato, p, tex: t, meta: L / 2 });
+    }
+    const c = muro.colonna = new T.Group(); g.add(c);
+    cil(c, M2, 0.16, 0.16, 9, 0, 3, 0.06, 20); for (const y of [1.9, 2.45, 3, 3.55, 4.1]) cil(c, K, 0.185, 0.185, 0.07, 0, y, 0.06, 20);
+    return g;
   }
   const PG = { lastra: new T.BoxGeometry(1.1, 1.56, 0.06), orlo: new T.BoxGeometry(1.03, 1.49, 0.05), carta: new T.PlaneGeometry(0.97, 1.414), nome: new T.PlaneGeometry(1.1, 0.29), chiodo: new T.SphereGeometry(0.045, 12, 8), filo: new T.CylinderGeometry(0.007, 0.007, 0.34, 5) };
   /* una carta appesa, larga 1: chiodo, due fili, cornice, carta e targhetta col nome. Si appende dal chiodo, così oscilla */
@@ -186,7 +194,7 @@ function costruisci(P, back, lucido) {
     mk(PG.carta, std('#fff', { map: tc, roughness: 0.5, emissive: '#fff', emissiveMap: tc, emissiveIntensity: 0.22 }), 0, y, 0.098);
     mk(PG.nome, new T.MeshBasicMaterial({ map: tn, transparent: true }), 0, y - 0.95, 0.05);
     mk(PG.chiodo, K, 0, 0, 0.08); for (const v of [-1, 1]) mk(PG.filo, K, v * 0.14, -0.09, 0.06, v * 0.99);
-    p.userData = { tc, tn }; muro.g.add(p); return p;
+    p.userData = { tc, tn }; return p;
   }
   /* Replay: scrigno d'oro con l'occhio del Millennio sul coperchio inclinato; il coperchio gira sul bordo di dietro */
   const scr = { posa() {} };
@@ -225,14 +233,12 @@ function costruisci(P, back, lucido) {
     });
     const inc = Math.atan2(0.44, DD - 0.3), lung = Math.hypot(0.44, DD - 0.3), oc = std('#fff', { map: TX.occhio, metalness: 0.2, roughness: 0.4, emissive: '#fff', emissiveMap: TX.occhio, emissiveIntensity: 0.7 });
     const pl = add(lid, new T.PlaneGeometry(1.76, lung * 0.94), oc, 0, 0.395, (DD + 0.3) / 2 + 0.013, [inc - Math.PI / 2, 0, 0]); pl.position.y += 0.012;
-    // quello che c'è dentro: luce e carte che salgono
+    // quello che c'è dentro: la luce
     const dentro = new T.Group(); g.add(dentro); const oro = add(dentro, new T.PlaneGeometry(L - 0.2, D - 0.2), luceM(P.f2, 0.75), 0, y0 + 0.5, 0, [-Math.PI / 2, 0, 0]);
     const l1 = alone(dentro, P.luce, 3.2, 0, y0 + 0.9, 0.1, 1), l2 = alone(dentro, P.f2, 1.5, 0, y0 + 0.75, 0.2, 1);
-    const cc = [-2, -1, 0, 1, 2].map(k => carta(dentro, -1, 0, 0, 0, null, 0.95));
     scr.posa = (ap, t) => {
       const e = smooth(ap); lid.rotation.x = -e * 1.85; dentro.visible = ap > 0.01; if (!dentro.visible) return;
       oro.material.opacity = 1; l1.material.opacity = 0.5 * e; l2.material.opacity = 0.45 * e; l1.scale.setScalar(1.2 + e * 2.4);
-      cc.forEach((c, i) => { const v = i - 2, q = smooth(Math.min(1, Math.max(0, (ap - 0.3 - Math.abs(v) * 0.06) / 0.55))); c.visible = q > 0; c.position.set(v * 0.42 * q, y0 + 0.3 + q * (1.15 - Math.abs(v) * 0.1) + Math.sin(t * 1.6 + i) * 0.03 * q, 0.05 + i * 0.012); c.rotation.set(-0.12, 0, -v * 0.16 * q); });
     };
     // sole d'oro sul muro dietro
     const q = new T.Group(); q.position.set(0, 3.05, -1.75); g.add(q); add(q, new T.TorusGeometry(0.95, 0.07, 10, 56), K); add(q, new T.TorusGeometry(1.08, 0.02, 6, 56), n);
@@ -283,8 +289,8 @@ function costruisci(P, back, lucido) {
     const q = new T.Group(); q.position.z = -R0 - 3.9; g.add(q); stanze.push(q);   // la stanza dietro la porta
     box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); box(q, M2, 7, 0.4, 7, 0, ALT, 0);
     for (const s of [-1, 1]) {
-      box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
-      if (i === 1) continue;   // muro dei deck: niente statue davanti
+      const fi = box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
+      if (i === 1) { muro.fianchi.push(fi); continue; }   // muro dei deck: niente statue davanti
       const st = new T.Group(); st.position.set(s * 2.65, 0, -1.9); q.add(st);   // statua con gli occhi accesi
       box(st, M, 0.9, 0.5, 0.9, 0, 0.25, 0); box(st, M, 0.6, 1.5, 0.5, 0, 1.25, 0); add(st, new T.SphereGeometry(0.28, 16, 12), M, 0, 2.25, 0); box(st, K, 0.75, 0.5, 0.3, 0, 2.3, -0.08);
       for (const e of [-1, 1]) add(st, new T.SphereGeometry(0.035, 8, 6), luceM(a, 1.6), e * 0.1, 2.28, 0.27);
@@ -303,7 +309,9 @@ function costruisci(P, back, lucido) {
   const coppie = [0, 1].map(() => { const a = new T.PointLight(P.luce, 1.7 * P.forza, 9, 1.6), b = new T.PointLight('#fff', 0.4 + P.neon * 0.8, 7, 1.6); W.add(a, b); return [a, b]; });
   const accenti = P.acc.map(c => new T.Color(P.lam || c));
   const luci = (n, i) => { const d = dirDi(i), [a, b] = coppie[n]; a.position.copy(d).multiplyScalar(R0 + 2.6).setY(3.4); b.position.copy(d).multiplyScalar(R0 + (i === 1 ? 1.6 : i === 2 ? 5.6 : 6.3)).setY(i === 1 ? 3 : i === 2 ? 3.2 : 2.6); b.color.copy(accenti[i]); b.intensity = (0.4 + P.neon * 0.8) * (i === 1 ? 0.5 : 1); };
-  return { sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
+  /* le luci della stanza dei deck seguono chi guarda, di x a lato */
+  const luciLato = (n, x) => { const d = dirDi(1); coppie[n].forEach((l, j) => l.position.copy(d).multiplyScalar(R0 + (j ? 1.6 : 2.6)).setY(j ? 3 : 3.4).addScaledVector(V(-d.z, 0, d.x), x)); };
+  return { luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
 }
 
 /* fronte del porta-deck: copertina a tutta altezza, chi lo usa in alto, nome del deck in basso */
@@ -347,7 +355,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
   let X; try { X = costruisci(P, back, fx.lucido); } finally { CM.legacyMode = prima; }
-  const { sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
+  const { luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
@@ -360,7 +368,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d;
   const giusti = f => { const p = CM.legacyMode; CM.legacyMode = false; try { return f(); } finally { CM.legacyMode = p; } };
   /* ---- muro dei deck ---- */
-  const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, uPx = 0, scorri = 0, vel = 0;
+  const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, uPx = 0, scorri = 0, vel = 0, lato = 0, lk = 0, passoL = 4;   // lato = bacheca scelta, lk = dove siamo tra le due (0…1), passoL = distanza tra le due
   function misura() {   // posto di ogni bottone dentro il corpo della pagina (così a ogni fotogramma basta leggere il corpo)
     if (!corpo || !corpo.isConnected) return; const c = corpo.getBoundingClientRect(); if (!c.width) return;
     corpo.querySelectorAll('.db-deck[data-id]').forEach(b => { const m = carte.get(b.dataset.id), q = b.getBoundingClientRect(); if (m) Object.assign(m, { x: q.left - c.left, y: q.top - c.top, w: q.width, h: q.height, posto: true }); });
@@ -371,24 +379,32 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     if (zId === null && corpo && corpo.classList.contains('db-wall')) {
       const c = corpo.getBoundingClientRect();
       if (c.width) {
-        const nuovo = c.top * uPx; vel += ((dt ? (nuovo - scorri) / dt : 0) - vel) * Math.min(1, dt * 8); scorri = nuovo; muro.tex.offset.y = nuovo / 2.4;
-        for (const m of carte.values()) { m.px = (c.left + m.x + m.w / 2 - w / 2) * uPx; m.py = VISTA[1].a - (c.top + m.y + 8 - h / 2) * uPx; m.s = m.w / 1.1 * uPx; }
+        const nuovo = c.top * uPx; vel += ((dt ? (nuovo - scorri) / dt : 0) - vel) * Math.min(1, dt * 8); scorri = nuovo; muro.lati[lato].tex.offset.y = nuovo / 2.4;
+        for (const m of carte.values()) if (m.b === lato) { m.px = (c.left + m.x + m.w / 2 - w / 2) * uPx; m.py = VISTA[1].a - (c.top + m.y + 8 - h / 2) * uPx; m.s = m.w / 1.1 * uPx; }
       }
     }
+    passoL = Math.max(3, w * uPx * 1.3);
+    muro.lati.forEach((l, b) => { l.g.position.x = b * passoL; l.p.position.x = passoL / 2 + (b ? l.meta : -l.meta); }); muro.colonna.position.x = passoL / 2;
     const alto = h * uPx * 0.5 + 1; let i = 0;
     for (const m of carte.values()) {
-      const p = m.p; i++; p.visible = !!m.posto && Math.abs(m.py - VISTA[1].a) < alto + 1; if (!p.visible) continue;
+      const p = m.p; i++; p.visible = !!m.posto && (m.b === lato || lk !== lato) && Math.abs(m.py - VISTA[1].a) < alto + 1; if (!p.visible) continue;
       p.position.set(m.px, m.py, 0); p.scale.setScalar(m.s); p.rotation.z = still ? 0 : Math.sin(t * 0.9 + i * 1.7) * 0.012 + Math.max(-0.07, Math.min(0.07, vel * 0.012)) * (i % 2 ? 1 : -1);
       if (!m.chiesta) { m.chiesta = true; prendi(m, [m.d.card, m.d.art].filter(Boolean)); }   // l'immagine si scarica solo quando la carta sta per vedersi
     }
   }
   function prendi(m, L) { if (!L.length) return; const im = new Image(), { card, art } = m.d; im.onload = () => { if (m.d.card === card && m.d.art === art) { dipingiCarta(P, m.p.userData.tc, im); ridisegna(); } }; im.onerror = () => prendi(m, L.slice(1)); im.src = L[0]; }
   /* telecamera nella stanza dei deck (zoom dentro una carta) e davanti allo scrigno (ci si avvicina mentre si apre) */
+  const spost = () => smooth(Math.min(1, Math.max(0, (lk - 0.18) / 0.64))) * passoL;   // quanto si è di lato rispetto alla prima bacheca
   function avvicina(B) {
     const m = zk > 0 && cur === 1 && carte.get(zUlt), e = smooth(zk);
+    // da una bacheca all'altra: un passo indietro, di lato, un passo avanti
+    if (cur === 1 && lk > 0 && !(m && m.posto)) {
+      const x = spost(), ind = smooth(Math.min(1, Math.min(lk, 1 - lk) / 0.3)) * 1.1;
+      occhio.copy(B).multiplyScalar(dist(1) - ind).addScaledVector(V(-B.z, 0, B.x), x).setY(alt(1)); look.copy(occhio).addScaledVector(B, 4); return;
+    }
     if (m && m.posto) {
-      const y = m.py - 0.93 * m.s, lato = V(-B.z, 0, B.x), d = mix(2.3, 0.62 * m.s, e);
-      occhio.copy(B).multiplyScalar(MURO - d).addScaledVector(lato, m.px * e).setY(mix(3, y, e)); look.copy(occhio).addScaledVector(B, 4);
+      const y = m.py - 0.93 * m.s, fianco = V(-B.z, 0, B.x), x0 = lk * passoL, d = mix(2.3, 0.62 * m.s, e);
+      occhio.copy(B).multiplyScalar(MURO - d).addScaledVector(fianco, x0 + m.px * e).setY(mix(3, y, e)); look.copy(occhio).addScaledVector(B, 4);
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }
   let zUlt = null;
@@ -402,6 +418,9 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     occhio.copy(k < 0.47 ? A : B).multiplyScalar(r).setY(k < 0.5 ? mix(alt(da), 1.85, k * 2) : mix(1.85, alt(cur), k * 2 - 1));
     const giu = k < 0.5 ? mix(giuDi(da), 1.7, k * 2) : mix(1.7, giuDi(cur), k * 2 - 1);
     look.set(occhio.x + Math.sin(a) * 4, giu, occhio.z - Math.cos(a) * 4);
+    // si entra e si esce dalla porta anche quando la bacheca scelta è la seconda: di lato solo in fondo alla stanza
+    const via = da === 1 ? 1 - smooth(Math.min(1, k / 0.22)) : cur === 1 ? smooth(Math.max(0, (k - 0.8) / 0.2)) : 0;
+    if (lk > 0 && via > 0) { const B1 = dirDi(1), x = spost() * via; occhio.x -= B1.z * x; occhio.z += B1.x * x; look.x -= B1.z * x; look.z += B1.x * x; }
   }
   return {
     /* { mine, opp } = { id, name, art } dei due deck scelti: art è un'immagine dello stesso sito */
@@ -415,18 +434,20 @@ export function makeTempio(R, back, ridisegna = () => {}) {
         const im = new Image(); im.onload = () => { if (scelti[n] === d && s.userData.lato === l) { fronte(P, tex, d, l, im); ridisegna(); } }; im.src = d.art;
       });
     },
-    /* lista = [{ id, name, card, art }] nell'ordine della pagina; body = contenitore coi bottoni .db-deck[data-id] */
-    bacheca(lista, body) {
+    /* lista = [{ id, name, card, art }] nell'ordine della pagina; body = contenitore coi bottoni .db-deck[data-id]; b = bacheca (0 Modern, 1 Edison).
+       Le carte dell'altra bacheca restano dov'erano: si vedono mentre la telecamera si sposta */
+    bacheca(lista, body, b) {
       if (corpo !== body) { occhi.disconnect(); corpo = body; occhi.observe(body); }
-      const visti = new Set(lista.map(d => d.id));
-      for (const [id, m] of carte) if (!visti.has(id)) { muro.g.remove(m.p); m.p.userData.tc.dispose(); m.p.userData.tn.dispose(); carte.delete(id); }
+      lato = b; vel = 0; const visti = new Set(lista.map(d => d.id));
+      for (const [id, m] of carte) if (m.b === b && !visti.has(id)) { m.p.parent.remove(m.p); m.p.userData.tc.dispose(); m.p.userData.tn.dispose(); carte.delete(id); }
       for (const d of lista) {
         let m = carte.get(d.id); if (!m) carte.set(d.id, m = { p: giusti(piastra), d: {} });
+        if (m.b !== b) { m.b = b; muro.lati[b].g.add(m.p); }
         if (m.d.name !== d.name) dipingiNome(P, m.p.userData.tn, d.name);
         if (m.d.card !== d.card || m.d.art !== d.art) m.chiesta = false;
         m.d = d; m.posto = false;
       }
-      misura(); ridisegna();
+      misura(); if (cur !== 1 || k < 1) lk = lato; ridisegna();
     },
     /* id = ci si tuffa in quella carta; null = si torna davanti al muro */
     zoom(id) { zId = id; if (id !== null && carte.has(id)) zUlt = id; ridisegna(); },
@@ -449,13 +470,17 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       cam.updateProjectionMatrix();
       uPx = 2 * 2.3 * Math.tan(cam.fov * Math.PI / 360) / (R.domElement.clientHeight || 1);   // quanto è grande un pixel della pagina sul muro
       const zv = zId !== null && carte.has(zId) && cur === 1 && k >= 1 ? 1 : 0, av = apri && cur === 2 ? 1 : 0, passo = (v, a, ms) => still ? a : v < a ? Math.min(a, v + dt * 1000 / ms) : Math.max(a, v - dt * 1000 / ms);
-      zk = passo(zk, zv, 560); if (ap !== av) { ap = passo(ap, av, av ? 950 : 650); R.shadowMap.needsUpdate = true; }
-      if (stanze[1].visible || cur === 1) appendi(t, dt, still);
+      zk = passo(zk, zv, 560); if (lk !== lato) lk = zk > 0 ? lato : passo(lk, lato, 1150); if (ap !== av) { ap = passo(ap, av, av ? 950 : 650); R.shadowMap.needsUpdate = true; }
+      if (stanze[1].visible || cur === 1) {
+        appendi(t, dt, still);
+        const x = lk > 0 ? spost() : 0; muro.fianchi.forEach(f => { f.visible = x < 0.3; });
+        if (cur === 1) luciLato(coppia, x); else if (da === 1 && k < 1) luciLato(1 - coppia, x);
+      }
       scr.posa(ap, t);
       cammina();
       const L = 4, lx = -(look.z - occhio.z) / L, lz = (look.x - occhio.x) / L;
       cam.position.copy(occhio); cam.position.y += Math.sin(t * 0.8) * 0.012;
-      const pm = cur === 1 && k >= 1 ? 0.25 : 1;   // davanti ai deck ci si muove appena: i bottoni veri devono restare sopra le carte
+      const pm = (cur === 1 || cur === 2) ? 1 - smooth(k) : 1;   // davanti ai deck e allo scrigno si guarda dritto: tutto centrato, coi bottoni veri sopra le carte
       cam.lookAt(look.x + lx * par.x * 1.4 * pm, look.y - par.y * 0.7 * pm, look.z + lz * par.x * 1.4 * pm);
       porte.forEach((p, i) => {   // si alza la porta davanti; quella dietro si richiude quando sei uscito
         const v = (i === cur && (k > 0.25 || k >= 1)) || (i === da && k < 0.55) ? 1 : 0;
