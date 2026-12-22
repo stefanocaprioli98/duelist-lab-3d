@@ -1023,12 +1023,15 @@ html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--a
 @keyframes ldm{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-3px) rotateY(180deg);opacity:1}}
 
 /* audio: tasto 🔊 nel duello e sezione nelle impostazioni */
-#sndp{position:absolute;z-index:6;right:58px;top:calc(58px + var(--safe-t));width:240px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:pop .18s ease-out}
+#sndp{position:absolute;z-index:6;right:58px;top:calc(58px + var(--safe-t));width:270px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:pop .18s ease-out}
 #sndp .snd-row{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
 #sndp input[type=checkbox],.snd-opt input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
-#sndp .snd-next{width:100%}
-#sndp .snd-now{font-size:12px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sndp .snd-now:empty{display:none}
+#sndp .snd-player{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+#sndp .snd-player .btn{flex:none;width:44px;min-height:44px;padding:0;font-size:18px}
+#sndp .snd-now{flex:1;min-width:0;text-align:center;font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden;overflow-wrap:anywhere}
+.snd-gen{flex-wrap:wrap}
+.seg.snd-gen button{flex:1 1 auto;min-height:40px;padding:0 8px;font-size:12.5px;white-space:nowrap}
+.snd-gen button:disabled,#sndp .snd-player .btn:disabled{opacity:.4;cursor:default}
 #game.cine #sndp{opacity:0;pointer-events:none}
 /* interruttori delle Impostazioni (on/off) */
 .tgl{display:flex;align-items:center;gap:12px;margin:8px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}

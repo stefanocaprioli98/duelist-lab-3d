@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.56.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.57.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -54,6 +54,7 @@
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
         <div class="mopt"><span>Audio</span>
           <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>
+          <div class="seg snd-gen" role="group" aria-label="Genere della musica nei duelli"></div>
           <div class="snd-opt"><label><input type="checkbox" data-snd="menuMusic"> 🎼 Musica del menu</label><input type="range" min="0" max="1" step="0.05" data-snd="menuVol" aria-label="Volume della musica del menu"></div>
           <div class="snd-opt"><label><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label><input type="range" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti"></div>
           <p class="small muted" id="sndinfo"></p>
@@ -135,10 +136,10 @@
     <div id="sndp" hidden role="dialog" aria-label="Audio">
       <label class="snd-row"><input type="checkbox" data-snd="music"> 🎵 Musica</label>
       <input type="range" class="snd-vol" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica">
+      <div class="seg snd-gen" role="group" aria-label="Genere della musica"></div>
+      <div class="snd-player"><button class="btn" data-snd="prev" aria-label="Canzone precedente" title="Precedente">⏮</button><span class="snd-now" aria-live="polite"></span><button class="btn" data-snd="next" aria-label="Canzone successiva" title="Successiva">⏭</button></div>
       <label class="snd-row"><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label>
       <input type="range" class="snd-vol" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti">
-      <button class="btn snd-next" data-snd="next">⏭ Prossima canzone</button>
-      <small class="snd-now muted"></small>
     </div>
     <div id="lngp" class="histp" hidden role="dialog" aria-label="Effetti ancora attivi">
       <div class="hp-box"><div class="hp-head"><b>⏳ Effetti ancora attivi</b><button id="lngx" class="ico" aria-label="Chiudi">✕</button></div><div id="lngl" class="histl"></div></div>

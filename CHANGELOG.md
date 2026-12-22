@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.57.0 · 2026-12-22
+Musica nel duello: genere, brano precedente e successivo
+- Tasto 🔊: scelta Tutte / Metal / Classical, tasti ⏮ ⏭ e titolo della canzone; la scelta del genere è anche in Impostazioni → Audio
+- Il genere si legge dal nome del file (duel_metal_1.mp3, duel_classical_1.mp3); generi nuovi compaiono da soli
+- Se la canzone che suona è già del genere scelto continua, altrimenti sfuma e ne parte un'altra
+
 ## 0.56.0 · 2026-12-22
 Correzioni alla CPU Difficile dal duello commentato (docs/cpu-istruzioni.md, ultima sezione)
 - Scarti nelle combo: mai l'unica copia di un pezzo che serve ancora (es. Raviel con Released)

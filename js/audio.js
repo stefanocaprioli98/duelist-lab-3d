@@ -3,10 +3,12 @@
    - Musica: i file in music/ (mp3, m4a, ogg). L'elenco music/playlist.json lo prepara da solo
      l'automazione che pubblica il sito (.github/workflows): basta caricare i file nella cartella.
      Durante il duello le canzoni vanno in ordine casuale, una dopo l'altra, con dissolvenza.
+   - Genere: è nel nome del file, dopo «duel_» (duel_metal_1.mp3 → metal, duel_classical.mp3 → classical). Si sceglie dal tasto 🔊
+     o dalle impostazioni; un genere nuovo compare da solo. Chi non ha genere suona solo con «Tutte».
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
      sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. Con un file solo va in ciclo.
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
-   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1).
+   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
    ============================================================ */
 import * as M from '../core/motore.js';
@@ -55,31 +57,62 @@ async function playlist() {
 }
 export async function trackCount() { return (await playlist()).length; }
 export const nowPlaying = () => (idx >= 0 && list && list[order[idx]]) ? titleOf(list[order[idx]]) : '';
-const titleOf = t => t.title || decodeURIComponent(t.file.split('/').pop()).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ');
-function shuffle() { order = [...list.keys()]; for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; } idx = -1; }
+const nomeDi = t => decodeURIComponent(t.file.split('/').pop()).replace(/\.[a-z0-9]+$/i, '');
+/* «duel_metal_1» → «Metal 1»: il prefisso serve solo a smistare i file */
+const titleOf = t => { const n = (/^(duel|menu)[_-]./i.test(nomeDi(t)) ? nomeDi(t).replace(/^(duel|menu)[_-]+/i, '') : t.title || nomeDi(t)).replace(/[_-]+/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+/* genere scritto nel nome del file */
+const genereDi = t => { const g = (/^duel[_-]+([a-zà-ù]+)/i.exec(nomeDi(t)) || [])[1]; return g ? g.toLowerCase().replace(/^(classica|classico|classic)$/, 'classical') : ''; };
+const GENERI = { metal: '🎸 Metal', classical: '🎻 Classical' };
+const generi = () => [...new Set([...Object.keys(GENERI), ...(list || []).map(genereDi).filter(Boolean)])];
+const haGenere = g => !g || (list || []).some(t => genereDi(t) === g);
+const genere = () => { const g = set().musicGen || ''; return haGenere(g) ? g : ''; };   // genere senza canzoni: si torna a «Tutte»
+/* ordine casuale delle canzoni del genere scelto («prima» = la canzone da tenere in testa) */
+function shuffle(prima = -1) {
+  const g = genere(); order = [...list.keys()].filter(i => !g || genereDi(list[i]) === g);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+  idx = -1;
+  if (order.includes(prima)) { order = [prima, ...order.filter(i => i !== prima)]; idx = 0; }
+}
 function fadeTo(v, s) {
   if (!ctx) return;
   const g = musicGain.gain, t = ctx.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s);
 }
-async function next() {
+let guasti = 0, tCambio = 0, daCambiare = false;
+/* canzone successiva (+1) o precedente (−1); i tocchi veloci si sommano e parte solo l'ultima scelta */
+async function vai(passo = 1, sfuma = false) {
   const l = await playlist();
-  if (!l.length || !inDuel || !musicOn()) return;
-  if (!ensure()) return;
+  if (!l.length || !inDuel || !musicOn() || !ensure()) return;
+  if (!order.length) shuffle();
+  idx += passo;
+  idx = (idx + order.length) % order.length;   // finito il giro si ricomincia con lo stesso ordine: così «precedente» torna sempre a quella appena sentita
+  daCambiare = false; onTrack(); clearTimeout(tCambio);
+  if (sfuma && el && !el.paused) { fadeTo(0, 0.3); tCambio = setTimeout(suona, 320); } else suona();
+}
+const next = () => vai(1);
+function suona() {
+  if (!inDuel || !musicOn()) { daCambiare = true; return; }   // duello finito o musica spenta nel frattempo: si cambia alla ripresa
   if (!el) {
     el = new Audio(); el.preload = 'auto'; el.crossOrigin = 'anonymous';
-    el.addEventListener('ended', () => next());
-    el.addEventListener('error', () => setTimeout(next, 800));   // file rotto o mancante: si passa alla prossima
+    el.addEventListener('ended', next);
+    el.addEventListener('playing', () => { guasti = 0; });
+    el.addEventListener('error', () => { if (++guasti <= order.length) { clearTimeout(tCambio); tCambio = setTimeout(next, 800); } });   // file rotto o mancante: si passa alla prossima
     src = ctx.createMediaElementSource(el); src.connect(musicGain);
   }
-  if (idx + 1 >= order.length || !order.length) shuffle();
-  idx++;
-  el.src = 'music/' + encodeURIComponent(l[order[idx]].file.replace(/^music\//, ''));
+  el.src = 'music/' + encodeURIComponent(list[order[idx]].file.replace(/^music\//, ''));
   el.dataset.want = '1';
-  musicGain.gain.value = 0;
+  musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setValueAtTime(0, ctx.currentTime);
   el.play().catch(() => {});   // se il browser blocca, riparte al prossimo tocco (unlock)
-  fadeTo(mVol(), 2);
-  onTrack();
+  fadeTo(mVol(), 1.5);
+}
+/* cambia genere: se la canzone che suona ne fa già parte continua, altrimenti ne parte una del genere scelto */
+export async function setGenere(g) {
+  M.setSettings({ musicGen: g || '' });
+  await playlist(); if (!list.length) return syncUI();
+  const ora = idx >= 0 ? order[idx] : -1;
+  shuffle(ora);
+  if (idx < 0) { daCambiare = true; if (inDuel && musicOn()) await vai(1, true); }
+  syncUI();
 }
 let onTrack = () => {};
 export function onTrackChange(fn) { onTrack = fn; }
@@ -87,7 +120,7 @@ export function onTrackChange(fn) { onTrack = fn; }
 export function duelStart() {
   inDuel = true; menuMusica();
   if (!musicOn()) return;
-  if (el && !el.paused) { el.dataset.want = '1'; fadeTo(mVol(), 1); }   // stava sfumando (es. «Rigioca»): riprende la stessa canzone
+  if (el && !el.paused && !daCambiare) { el.dataset.want = '1'; fadeTo(mVol(), 1); }   // stava sfumando (es. «Rigioca»): riprende la stessa canzone
   else next();
 }
 /* fine o uscita: la musica sfuma e si ferma */
@@ -98,11 +131,12 @@ export function duelStop(fade = 1.2) {
   fadeTo(0, fade);
   const e = el; setTimeout(() => { if (!inDuel) e.pause(); }, fade * 1000 + 60);
 }
-export function skipTrack() { if (inDuel && musicOn()) { fadeTo(0, 0.4); setTimeout(next, 420); } }
+export const skipTrack = () => vai(1, true);
+export const prevTrack = () => vai(-1, true);
 export function setMusic(on) {
   M.setSettings({ music: !!on });
   if (!on) { if (el) { el.dataset.want = ''; fadeTo(0, 0.6); const e = el; setTimeout(() => { if (!musicOn()) e.pause(); }, 700); } }
-  else if (inDuel) { if (el && el.src && el.paused) { el.dataset.want = '1'; el.play().catch(() => {}); fadeTo(mVol(), 1); } else next(); }
+  else if (inDuel) { if (el && el.src && !daCambiare) { el.dataset.want = '1'; el.play().catch(() => {}); fadeTo(mVol(), 1); } else next(); }
 }
 export function setSfx(on) { M.setSettings({ sfx: !!on }); if (on) play('ui'); }
 export function setMusicVol(v) { M.setSettings({ musicVol: +v }); if (ctx && el && !el.paused) fadeTo(+v, 0.15); }
@@ -277,10 +311,17 @@ export function syncUI() {
   }
   const b = document.getElementById('snd');
   if (b) b.textContent = musicOn() || sfxOn() ? '🔊' : '🔇';
-  const now = document.querySelector('#sndp .snd-now');
-  if (now) now.textContent = nowPlaying() ? '♪ ' + nowPlaying() : '';
-  const nx = document.querySelector('#sndp [data-snd=next]');
-  if (nx) nx.hidden = !musicOn() || !(list && list.length > 1);
+  const now = document.querySelector('#sndp .snd-now'), n = list ? list.length : 0;
+  if (now) now.textContent = !n ? (list ? 'Nessuna canzone caricata' : '…') : !musicOn() ? 'Musica spenta' : nowPlaying() || '…';
+  for (const x of document.querySelectorAll('#sndp [data-snd=prev],#sndp [data-snd=next]')) x.disabled = !musicOn() || n < 2;
+  // scelta del genere: stessi tasti nel duello e nelle impostazioni
+  for (const box of document.querySelectorAll('.snd-gen')) {
+    const voci = ['', ...generi()], k = voci.join();
+    if (box.dataset.k !== k) {
+      box.dataset.k = k; box.replaceChildren(...voci.map(g => { const t = document.createElement('button'); t.type = 'button'; t.dataset.gen = g; t.textContent = g ? GENERI[g] || '🎵 ' + g.charAt(0).toUpperCase() + g.slice(1) : '🔀 Tutte'; return t; }));
+    }
+    for (const t of box.children) { const on = t.dataset.gen === genere(); t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); t.disabled = !!list && (!n || !haGenere(t.dataset.gen)); }
+  }
 }
 export function initUI() {
   const b = document.getElementById('snd'), p = document.getElementById('sndp');
@@ -288,6 +329,7 @@ export function initUI() {
     b.addEventListener('click', e => { e.stopPropagation(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); syncUI(); });
     document.addEventListener('pointerdown', e => { if (!p.hidden && !p.contains(e.target) && e.target !== b) { p.hidden = true; b.setAttribute('aria-expanded', 'false'); } }, true);
     p.querySelector('[data-snd=next]').addEventListener('click', () => skipTrack());
+    p.querySelector('[data-snd=prev]').addEventListener('click', () => prevTrack());
   }
   const menu = document.getElementById('menu'); if (menu) new MutationObserver(menuMusica).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
   for (const i of document.querySelectorAll('input[data-snd]')) {
@@ -299,6 +341,7 @@ export function initUI() {
     else if (k === 'musicVol') { i.addEventListener('input', () => { if (ctx && el && !el.paused) fadeTo(+i.value, 0.1); }); i.addEventListener('change', () => { setMusicVol(i.value); syncUI(); }); }
     else if (k === 'sfxVol') { i.addEventListener('input', () => { if (sfxGain) sfxGain.gain.value = +i.value; }); i.addEventListener('change', () => { setSfxVol(i.value); syncUI(); play('chain', { n: 2 }); }); }
   }
+  for (const box of document.querySelectorAll('.snd-gen')) box.addEventListener('click', e => { const t = e.target.closest('[data-gen]'); if (t && !t.disabled) setGenere(t.dataset.gen); });
   onTrackChange(syncUI);
   syncUI();
   trackCount().then(n => {
