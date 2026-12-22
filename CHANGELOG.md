@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.37.0 · 2026-12-22
+- Terreni sperimentali: nuovo campo «Libro Toon», in stile cartone animato: un libro pop-up in un prato, con contorni neri, colori piatti e ombre a gradini; zone con stella, saetta, lapide e vortice; attorno fossato, cascate, alberi, funghi, nuvole, stelline e bolle, più una stella e una bomba con gli occhi che saltellano. Con «Ambiente animato» spento o Grafica Bassa restano libro, prato e fossato fermi
+
 ## 0.36.0 · 2026-12-22
 - Impostazioni → «Terreni sperimentali» (spento di base): acceso, si sceglie il campo del duello tra 6 terreni di pietra in rilievo con anteprima: Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro. Vale dal duello (o replay) successivo
 - Ogni terreno ha un ambiente animato attorno: cascate e laghi di acqua, lava o sabbia d'oro, crateri che eruttano, vortice con rocce sospese, neve e aurora; l'interruttore «Ambiente animato» lo toglie, e con Grafica Bassa si spegne da solo

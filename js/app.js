@@ -158,7 +158,7 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
 }));
 syncPrefs();
 /* terreni sperimentali: interruttore spento di base; acceso, si sceglie il campo e se tenere l'ambiente animato */
-const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio'];
+const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'toon'];
 function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false }; }
 function applyTerr() {
   const t = terrNow();

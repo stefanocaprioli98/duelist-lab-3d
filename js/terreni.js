@@ -1,12 +1,14 @@
 /* ============================================================
    Duelist Lab 3D · TERRENI SPERIMENTALI
-   Sei campi di pietra in rilievo, ognuno col suo ambiente vivo attorno (lava, acqua, vortice, ghiaccio, sabbia d'oro).
+   Sei campi di pietra in rilievo, ognuno col suo ambiente vivo attorno (lava, acqua, vortice, ghiaccio, sabbia d'oro),
+   più il Libro Toon, che è disegnato in tutt'altro modo (terreno-toon.js).
    Si accendono in Impostazioni → Terreni sperimentali; questo file si carica solo allora (lo chiama scena.js).
    - Lastre, cornici e scritte: disegnate come mappa di altezza → rilievo, ombre e bordi consumati, su un solo piano
    - Ambiente: lago, cascate, crateri che eruttano, rocce, particelle, aurora e fasci di luce, mossi dalla scheda grafica
    - Particelle attenuate sopra le carte; meno particelle con Grafica Media; con Bassa resta il pavimento di pietra
    - Le parti ferme con lo stesso materiale sono fuse in un pezzo solo (meno lavoro per il telefono)
    ============================================================ */
+import { creaToon } from './terreno-toon.js';
 const THREE = window.THREE;
 export const PASSO = 1.2;   // distanza tra le colonne: nel tavolo normale è 1,3, qui le lastre sono più larghe
 const COL = i => (i - 2) * PASSO, ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // come in scena.js
@@ -24,6 +26,7 @@ export const TEMI = {
     fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
+  toon:     { nome: 'Libro Toon', nota: 'Libro pop-up in un prato da cartone animato: colori piatti e contorni neri.' },
 };
 
 const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -382,6 +385,7 @@ function fondi(G) {
 
 /* crea il terreno. modern: con le Zone Mostri Extra; U: punti di disegno per unità; effetti: ambiente acceso */
 export function crea(tema, { modern = true, U = 240, effetti = true, leggero = false } = {}) {
+  if (tema === 'toon') return creaToon({ PX, PZ, COL, ROW_M, ROW_S, SIDE_X }, { modern, U, effetti, leggero });
   const A = arena(tema, U, modern), B = effetti ? ambiente(tema, { leggero }) : null, G = new THREE.Group();
   G.add(A.group); if (B) G.add(B.group);
   return { group: G,
