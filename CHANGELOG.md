@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.61.0 · 2026-12-22
+- Tempio: geroglifici veri (falco, scarabeo, ankh, Anubi, Thot…) scavati nella pietra di colonne, pareti, tavolo e altare
+- Tempio, Replay: scrigno rifatto con cornici, colonnine, scarabeo alato, occhio di Horus in rilievo 3D, cobra e sole a raggi
+- Tempio, Deck: papiro dipinto con divinità, colonne di geroglifici, bordi colorati, pieghe e rotoli coi pomelli d'oro
+- Tempio, Gioca: stele con l'occhio di Horus in oro e smalto e due cobra sopra l'altare
+- Terreni sperimentali: bordi rifatti in tutti e 8, con un fregio diverso per tema, cordoni di perle, staffe con gemma e angoli 3D
+- Terreni sperimentali: fasce scolpite ai lati e al centro del campo, caselle con cornice lavorata, lastricato con crepe
+
 ## 0.60.0 · 2026-12-22
 - Tempio, stanza Gioca: un gatto nero con gli occhi gialli gira nel buio; si ferma, si siede, ti guarda, si lecca la zampa e riparte
 - Tempio: fiamme di candele e bracieri nuove, che si piegano e guizzano; la cera s'illumina da dentro

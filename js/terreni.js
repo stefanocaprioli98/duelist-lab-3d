@@ -10,6 +10,7 @@
    ============================================================ */
 import { creaVetta } from './terreno-vetta.js';
 import { foresta } from './terreno-foresta.js';
+import { bordo, fascia, girata } from './terreni-bordi.js';
 const THREE = window.THREE;
 export const PASSO = 1.2;   // distanza tra le colonne: nel tavolo normale è 1,3, qui le lastre sono più larghe
 const COL = i => (i - 2) * PASSO, ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // come in scena.js
@@ -140,7 +141,7 @@ function cuoci(L, forza) {
 
 /* ---------- il piano del campo ---------- */
 const PX = 8.4, PZ = 6.24;
-function campo(t, U, modern) {
+function campo(t, U, modern, tema) {
   const W = Math.round(PX * U), H = Math.round(PZ * U), L = new Lastra(W, H, U, t), X = x => W / 2 + x * U, Z = z => H / 2 + z * U;
   sd = 23;
   L.h.fillStyle = 'rgb(62,62,62)'; L.h.fillRect(0, 0, W, H); L.a.fillStyle = '#05060a'; L.a.fillRect(0, 0, W, H);
@@ -149,9 +150,17 @@ function campo(t, U, modern) {
   // binario di mezzo
   const bx = modern ? 2.95 : 2.4, bw = modern ? 2.55 : 3.65;   // regole Edison: niente Zone Mostri Extra, il binario arriva al medaglione
   for (const s of [-1, 1]) { L.smusso(rett(X(s * bx), Z(0), U * bw, U * 0.1, 3), 60, 125, 5, t.cornice); L.smusso(rett(X(s * bx), Z(0), U * (bw - 0.05), U * 0.026, 2), 90, 40, 2, '#05060a'); L.luce(rett(X(s * bx), Z(0), U * (bw - 0.1), U * 0.012, 1), 0.7); }
+  // crepe sottili nel lastricato e due fregi scolpiti ai lati del binario
+  for (let i = 0; i < 26; i++) { let x = rnd() * W, z = rnd() * H, a = rnd() * 6.3; const p = [[x, z]]; for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1; p.push([x += Math.cos(a) * U * 0.07, z += Math.sin(a) * U * 0.07]); } L.incidi(g => { g.beginPath(); p.forEach(v => g.lineTo(...v)); }, 1.5 + rnd() * 1.5, 25); }
+  for (const s of [-1, 1]) for (const z of [-0.33, 0.33]) { const a = X(s * (modern ? 1.86 : 0.72)), b = X(s * 2.84); fascia(L, tema, Math.min(a, b), Math.max(a, b), Z(z), U * 0.26); }
+  for (const s of [-1, 1]) { girata(L, X(s * 3.97), Z(0), s * Math.PI / 2, () => fascia(L, tema, -2.72 * U, 2.72 * U, 0, U * 0.24)); for (const z of [-2.92, 0, 2.92]) { const x = X(s * 3.97), y = Z(z); L.smusso(cerchio(x, y, 0.17 * U), 40, 190, 7, t.cornice); L.smusso(cerchio(x, y, 0.125 * U), 190, 60, 5, t.lastra); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; L.smusso(cerchio(x + Math.cos(a) * 0.08 * U, y + Math.sin(a) * 0.08 * U, 0.024 * U), 60, 200, 4, t.cornice); } L.smusso(cerchio(x, y, 0.045 * U), 60, 235, 7, t.cornice); L.luce(cerchio(x, y, 0.022 * U), 0.7); } }   // fascia lungo i fianchi con tre rosoni
+  // cornice delle caselle: filetto inciso, tacche, borchie a metà lato
+  const rifinisci = (x, y, w, h) => { const q = 0.034 * U; L.incidi(rett(x, y, w - q * 2, h - q * 2, 4), 2, 70); for (const v of [-1, 1]) { for (let i = -4; i <= 4; i++) { if (!i) continue; L.smusso(rett(x + i * w * 0.098, y + v * (h / 2 - q), 0.05 * U, 0.02 * U, 1), 90, 200, 2, t.cornice); L.smusso(rett(x + v * (w / 2 - q), y + i * h * 0.098, 0.02 * U, 0.05 * U, 1), 90, 200, 2, t.cornice); }
+    for (const [a, b] of [[0, v * (h / 2 - q)], [v * (w / 2 - q), 0]]) { const k = r => (g, i) => { const e = r * U - i; poli([[x + a, y + b - e], [x + a + e, y + b], [x + a, y + b + e], [x + a - e, y + b]])(g); }; L.smusso(k(0.042), 60, 215, 5, t.cornice); L.luce(k(0.016), 0.55); } } };
   const zona = (cx, cz, tipo) => {
     const x = X(cx), y = Z(cz), w = 1.13 * U, h = 1.12 * U;
     L.smusso(rett(x, y, w, h, 7), 40, 150, 9, t.cornice);
+    rifinisci(x, y, w, h);
     L.smusso(rett(x, y, w - 0.13 * U, h - 0.13 * U, 3), 150, 70, 6, t.lastra);
     L.smusso(gradini(x, y, w - 0.2 * U, h - 0.2 * U, 0.085 * U), 40, 118, 7, tinta(t.lastra, 0.86 + rnd() * 0.3));
     L.smusso(gradini(x, y, w - 0.34 * U, h - 0.34 * U, 0.075 * U), 118, 88, 5, tinta(t.lastra, 0.72));
@@ -162,13 +171,14 @@ function campo(t, U, modern) {
   const pozzo = (cx, cz, lato, nome, k) => {
     const x = X(cx), y = Z(cz), w = 0.8 * U, h = 1.09 * U, c = 0.17 * U;
     L.smusso(otto(x, y, w, h, c), 40, 160, 9, t.cornice);
+    L.incidi(otto(x, y, w - 0.05 * U, h - 0.05 * U, c * 0.93), 2, 70); for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - c * 0.5 - 0.02 * U), y + b * (h / 2 - c * 0.5 - 0.02 * U), 0.026 * U), 100, 220, 4, t.cornice);
     L.smusso(otto(x, y, w - 0.1 * U, h - 0.1 * U, c * 0.85), 160, 22, 9, '#07080c');
     L.luce(otto(x, y, w - 0.12 * U, h - 0.12 * U, c * 0.85), k, 3);
     const g = L.e; g.save(); g.translate(x, y); if (lato < 0) g.rotate(Math.PI); g.fillStyle = css(t.luce, 0.6); g.font = `600 ${0.095 * U}px Rajdhani,Inter,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nome, 0, 0); g.restore();
   };
   const vassoio = (cx, cz, lato, nome) => {
     const x = X(cx), y = Z(cz), w = 0.8 * U, h = 1.09 * U;
-    L.smusso(rett(x, y, w, h, 8), 40, 170, 9, t.cornice); L.smusso(rett(x, y, w - 0.11 * U, h - 0.11 * U, 4), 170, 60, 6, t.lastra);
+    L.smusso(rett(x, y, w, h, 8), 40, 170, 9, t.cornice); rifinisci(x, y, w, h); L.smusso(rett(x, y, w - 0.11 * U, h - 0.11 * U, 4), 170, 60, 6, t.lastra);
     const g = L.e; g.save(); g.translate(x, y); if (lato < 0) g.rotate(Math.PI); g.fillStyle = css(t.luce, 0.5); g.font = `600 ${0.095 * U}px Rajdhani,Inter,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nome, 0, 0); g.restore();
   };
   for (const s of [1, -1]) {
@@ -179,6 +189,7 @@ function campo(t, U, modern) {
   if (modern) { zona(COL(1), 0, 'extra'); zona(COL(3), 0, 'extra'); }   // Zone Mostri Extra: solo con le regole moderne
   // medaglione al centro
   const cx = X(0), cy = Z(0);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r0 = 0.5 * U, r1 = (i % 2 ? 0.57 : 0.62) * U, q = 0.07; L.smusso((g, k) => poli([[cx + Math.cos(a - q) * r0, cy + Math.sin(a - q) * r0], [cx + Math.cos(a) * (r1 - k), cy + Math.sin(a) * (r1 - k)], [cx + Math.cos(a + q) * r0, cy + Math.sin(a + q) * r0]])(g), 60, 190, 4, t.cornice); }   // raggi attorno al medaglione
   L.smusso(cerchio(cx, cy, 0.52 * U), 40, 185, 10, t.cornice); L.smusso(cerchio(cx, cy, 0.43 * U), 185, 60, 7, t.lastra); L.luce(cerchio(cx, cy, 0.435 * U), 0.8, 3);
   for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; L.smusso(cerchio(cx + Math.cos(a) * 0.475 * U, cy + Math.sin(a) * 0.475 * U, 0.012 * U), 150, 90, 2, '#0a0a0e'); }
   if (t.orna) ORNA[t.orna](L, cx, cy, L.U * 0.92, 1.25);   // senza ornamento: cerchio liscio
@@ -205,22 +216,23 @@ function arena(tema, U, modern) {
   const add = (geo, mat, x = 0, y = 0, z = 0, p = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
   const alone = (x, y, z, s, k, p = G) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: morbido(), color: luce, opacity: k, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); p.add(m); return m; };
 
-  const c = campo(t, U, modern);
+  const c = campo(t, U, modern, tema);
   add(new THREE.PlaneGeometry(PX, PZ).rotateX(-Math.PI / 2), std({ ...c, emissive: 0xffffff, emissiveIntensity: 1.15, normalScale: new THREE.Vector2(1.1, 1.1) }, 0.52, 0.3));
   const mPietra = std(pietra(t, t.lastra), 0.7, 0.15), mMet = std(pietra(t, t.cornice), 0.6, 0.3), mLuce = new THREE.MeshBasicMaterial({ color: luce });
   const pv = pavimento(t); for (const k in pv) pv[k].repeat.set(7, 7);
   const fl = add(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), std({ ...pv, color: 0x8a8a8a }, 0.85, 0.1), 0, -0.55, 0);
 
-  // blocchi della cornice: fianchi leggermente ad arco, come un'arena
+  // fianchi leggermente ad arco, come un'arena: qui il fondo, la cornice sta in terreni-bordi.js
   const blocco = (w, h, d, b = 0.04) => { const s = new THREE.Shape(); s.moveTo(-w / 2, -d / 2); s.lineTo(w / 2, -d / 2); s.lineTo(w / 2, d / 2); s.lineTo(-w / 2, d / 2); const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 1 }); g.rotateX(-Math.PI / 2); return g; };
   const arco = z => 4.36 + 0.42 * (1 - (z / 3.4) ** 2);
-  const riemp = std(pietra(t, t.fondo), 0.8, 0.1);
+  const riemp = std(pietra(t, t.fondo), 0.8, 0.1), lb = new Lastra(512, 512, 240, t); lb.h.fillStyle = 'rgb(50,50,50)'; lb.h.fillRect(0, 0, 512, 512); lb.a.fillStyle = '#05060a'; lb.a.fillRect(0, 0, 512, 512);
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) lb.smusso(rett(c * 171 + (r % 2) * 85 + 85, r * 128 + 64, 166, 123, 5), 50, 78 + (r * 5 + c * 7) % 14, 5, t.fondo);
+  const rl = cuoci(lb, 3.2); rl.emissiveMap.dispose(); delete rl.emissiveMap; for (const k in rl) { rl[k].wrapS = rl[k].wrapT = THREE.RepeatWrapping; rl[k].repeat.set(0.47, 0.47); } const mLastr = std(rl, 0.6, 0.25);   // lastricato delle mezzelune ai lati
   for (const s of [-1, 1]) {
     const sh = new THREE.Shape(); sh.moveTo(4.15, -3.3); for (let i = 0; i <= 24; i++) { const z = -3.3 + i * 0.275; sh.lineTo(arco(z), z); } sh.lineTo(4.15, 3.3);
-    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const m = add(g, riemp, 0, -0.012, 0); if (s < 0) m.rotation.y = Math.PI;
-    for (let i = 0; i < 9; i++) { const z = -3.05 + i * 0.7625, x = arco(z) + 0.12, a = Math.atan2(arco(z + 0.1) - arco(z - 0.1), 0.2); const m = add(blocco(0.34, 0.62, 0.62), i % 2 ? mPietra : mMet, s * x, -0.46, z); m.rotation.y = s * a; if (i % 2) { const l = add(new THREE.BoxGeometry(0.05, 0.012, 0.3), mLuce, s * x, 0.2, z); l.rotation.y = s * a; } }
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const m = add(g, mLastr, 0, -0.012, 0); if (s < 0) m.rotation.y = Math.PI;
   }
-  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) add(blocco(0.86, 0.56, 0.24), i % 2 ? mMet : mPietra, -3.86 + i * 0.965, -0.46, s * 3.3);
+  bordo({ tema, t, G, add, std, mPietra, mMet, mLuce, alone, Lastra, cuoci, arco, fine: U > 200 });   // cornice scolpita, staffe, angoli
   add(new THREE.BoxGeometry(9.2, 0.5, 6.6), riemp, 0, -0.3, 0);
 
   // piedistalli con l'oggetto del tema: uno per parte, come nella foto
