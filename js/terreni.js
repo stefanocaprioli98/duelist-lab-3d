@@ -1,6 +1,7 @@
 /* ============================================================
    Duelist Lab 3D · TERRENI SPERIMENTALI
-   Sei campi di pietra in rilievo, ognuno col suo ambiente vivo attorno (lava, acqua, vortice, ghiaccio, sabbia d'oro).
+   Campi di pietra in rilievo, ognuno col suo ambiente vivo attorno (lava, acqua, vortice, ghiaccio, sabbia d'oro, foresta).
+   Le cascate ci sono solo dove c'è acqua vera: Acciaio notte e Giada.
    Si accendono in Impostazioni → Terreni sperimentali; questo file si carica solo allora (lo chiama scena.js).
    - Lastre, cornici e scritte: disegnate come mappa di altezza → rilievo, ombre e bordi consumati, su un solo piano
    - Ambiente: lago, cascate, crateri che eruttano, rocce, particelle, aurora e fasci di luce, mossi dalla scheda grafica
@@ -8,6 +9,7 @@
    - Le parti ferme con lo stesso materiale sono fuse in un pezzo solo (meno lavoro per il telefono)
    ============================================================ */
 import { creaVetta } from './terreno-vetta.js';
+import { foresta } from './terreno-foresta.js';
 const THREE = window.THREE;
 export const PASSO = 1.2;   // distanza tra le colonne: nel tavolo normale è 1,3, qui le lastre sono più larghe
 const COL = i => (i - 2) * PASSO, ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // come in scena.js
@@ -25,6 +27,8 @@ export const TEMI = {
     fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
+  foresta:  { nome: 'Foresta oscura', nota: 'Pietre coperte di muschio in un bosco nero, lucciole, funghi luminosi e occhi nel buio.',
+    fondo: '#121a12', lastra: '#27352a', cornice: '#5f6a48', luce: '#8dff6a', cielo: '#03070a', orna: 'foglia', prop: 'funghi' },
   vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia.',
     fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', prop: 'stele' },
 };
@@ -103,6 +107,11 @@ const ORNA = {
     const e = (a, b, r) => g => poli([0, 1, 2, 3, 4, 5].map(i => [a + Math.cos(i * Math.PI / 3 + 0.5236) * r, b + Math.sin(i * Math.PI / 3 + 0.5236) * r]))(g);
     for (let i = 0; i < 6; i++) L.incidi(e(x + Math.cos(i * 1.0472) * 0.235 * u, y + Math.sin(i * 1.0472) * 0.235 * u, 0.125 * u), 5, 70);
     L.incidi(e(x, y, 0.125 * u), 6, 50); L.luce(e(x, y, 0.125 * u), 0.7 * k, 3);
+  },
+  foglia(L, x, y, u, k) {
+    const f = q => g => { g.beginPath(); g.moveTo(x, y - 0.36 * u * q); g.bezierCurveTo(x + 0.3 * u * q, y - 0.14 * u * q, x + 0.24 * u * q, y + 0.2 * u * q, x, y + 0.3 * u * q); g.bezierCurveTo(x - 0.24 * u * q, y + 0.2 * u * q, x - 0.3 * u * q, y - 0.14 * u * q, x, y - 0.36 * u * q); };
+    const v = g => { g.beginPath(); g.moveTo(x, y - 0.28 * u); g.lineTo(x, y + 0.38 * u); for (const d of [-0.1, 0.03, 0.15]) for (const s of [-1, 1]) { g.moveTo(x, y + (d + 0.07) * u); g.lineTo(x + s * 0.13 * u, y + (d - 0.05) * u); } };
+    L.incidi(f(1), 7, 55); L.luce(f(1), 0.5 * k, 2.5); L.incidi(v, 5, 60); L.luce(v, 0.4 * k, 2);
   },
   sole(L, x, y, u, k) {
     L.smusso(cerchio(x, y, 0.15 * u), 100, 150, 5, L.t.cornice); L.luce(cerchio(x, y, 0.17 * u), 0.28 * k, 2.5);
@@ -231,6 +240,11 @@ function arena(tema, U, modern) {
     obelisco(g) { add(new THREE.CylinderGeometry(0.24, 0.38, 1.7, 4), mPietra, 0, 0.85, 0, g).rotation.y = 0.785; for (const y of [0.25, 0.9, 1.55]) add(new THREE.CylinderGeometry(0.42 - y * 0.085, 0.43 - y * 0.085, 0.08, 4), mMet, 0, y, 0, g).rotation.y = 0.785; const o = add(new THREE.SphereGeometry(0.24, 24, 16), std({ color: '#0f6b4c', emissive: t.luce, emissiveIntensity: 0.5 }, 0.15, 0.2), 0, 2.15, 0, g); const r = add(new THREE.TorusGeometry(0.38, 0.025, 8, 40), mMet, 0, 2.15, 0, g); alone(0, 2.15, 0, 1.7, 0.45, g); o.userData.vivo = r.userData.vivo = true; anim.push(T => { o.position.y = r.position.y = 2.15 + Math.sin(T * 1.2) * 0.05; r.rotation.set(1.2 + Math.sin(T * 0.6) * 0.3, T * 0.8, 0); }); },
     braciere(g) { add(new THREE.CylinderGeometry(0.1, 0.24, 0.8, 8), mMet, 0, 0.4, 0, g); add(new THREE.CylinderGeometry(0.62, 0.26, 0.42, 10), mPietra, 0, 1, 0, g); add(new THREE.TorusGeometry(0.6, 0.06, 8, 24).rotateX(1.5708), mMet, 0, 1.21, 0, g); add(new THREE.CircleGeometry(0.55, 20).rotateX(-1.5708), mLuce, 0, 1.17, 0, g); const f = []; for (let i = 0; i < 16; i++) { const s = alone(0, 0, 0, 1, 0.5, g); s.material.color.set(i % 3 ? '#ff5a14' : '#ffc04a'); f.push(s); } anim.push(T => f.forEach((s, i) => { const k = (T * 0.75 + i / 16) % 1; s.position.set(Math.sin(i * 7 + T * 2) * 0.26 * (1 - k * 0.7), 1.2 + k * 1.15, Math.cos(i * 5) * 0.24 * (1 - k)); s.scale.setScalar(0.85 * (1 - k) + 0.12); s.material.opacity = 0.55 * (1 - k); })); },
     guglie(g) { const m = std({ color: '#a8dcee', emissive: '#2b7f9c', emissiveIntensity: 0.4, flatShading: true }, 0.1, 0.2); sd = 9; for (let i = 0; i < 9; i++) { const h = i ? 0.6 + rnd() : 2.5, a = i * 0.79, q = add(new THREE.ConeGeometry(i ? 0.16 : 0.32, h, 5), m, i ? Math.cos(a) * 0.4 : 0, h / 2, i ? Math.sin(a) * 0.4 : 0, g); q.rotation.set(i ? Math.sin(a) * 0.2 : 0, a, i ? -Math.cos(a) * 0.2 : 0); } alone(0, 0.9, 0, 2.4, 0.3, g); },
+    funghi(g) {   // ceppo tagliato coi funghi che brillano
+      add(new THREE.CylinderGeometry(0.42, 0.62, 0.8, 11), std({ color: '#3a2f22', flatShading: true }, 0.95, 0), 0, 0.4, 0, g); add(new THREE.CylinderGeometry(0.38, 0.4, 0.03, 11), std({ color: '#7a6646' }, 0.9, 0), 0, 0.81, 0, g);
+      for (const [x, z, y, h, r] of [[0.05, 0, 0.82, 1, 0.42], [-0.26, 0.16, 0.8, 0.55, 0.25], [0.28, 0.2, 0.8, 0.4, 0.2], [0.5, 0.28, 0.1, 0.5, 0.2], [-0.55, 0.3, 0.05, 0.36, 0.17]]) { add(new THREE.CylinderGeometry(0.05 * r / 0.25, 0.09 * r / 0.25, h, 10), std({ color: '#b9cdb4', emissive: '#2f5a3a' }, 0.6, 0), x, y + h / 2, z, g); const c = add(new THREE.SphereGeometry(r, 20, 8, 0, 6.2832, 0, 1.5), std({ color: '#2c7a4a', emissive: t.luce, emissiveIntensity: 0.55 }, 0.35, 0), x, y + h - r * 0.12, z, g); c.scale.y = 0.75; add(new THREE.CircleGeometry(r * 0.96, 20).rotateX(1.5708), mLuce, x, y + h - r * 0.08, z, g); }
+      const a1 = alone(0, 1.75, 0, 2.6, 0.32, g); a1.userData.vivo = true; anim.push(T => { a1.material.opacity = 0.28 + Math.sin(T * 1.2) * 0.08; });
+    },
     stele(g) { add(new THREE.CylinderGeometry(0.13, 0.3, 1.5, 4), mPietra, 0, 0.75, 0, g).rotation.y = 0.785; add(blocco(0.62, 0.14, 0.62, 0.03), mMet, 0, 0, 0, g); add(blocco(0.42, 0.12, 0.42, 0.03), mMet, 0, 1.42, 0, g); const p = add(new THREE.OctahedronGeometry(0.25), std({ color: '#b9e3ee', emissive: t.luce, emissiveIntensity: 0.35, flatShading: true }, 0.15, 0.1), 0, 2.15, 0, g); p.scale.set(0.8, 1.9, 0.8); p.userData.vivo = true; alone(0, 2.15, 0, 1.5, 0.3, g); anim.push(T => { p.position.y = 2.15 + Math.sin(T * 1.1) * 0.06; p.rotation.y = T * 0.5; }); },
     piramide(g) { const p = new THREE.Group(); p.userData.vivo = true; g.add(p); const m = std({ color: '#e2ab3c', emissive: '#6b4300', emissiveIntensity: 0.5, flatShading: true }, 0.28, 0.45); add(new THREE.ConeGeometry(0.62, 0.95, 4), m, 0, 0, 0, p).rotation.x = Math.PI; const e = add(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 4), mMet, 0, 0.51, 0, p); add(new THREE.OctahedronGeometry(0.17), mLuce, 0, 0.82, 0, p); alone(0, 0.6, 0, 1.6, 0.4, p); anim.push(T => { p.position.y = 1.3 + Math.sin(T * 1.1) * 0.07; p.rotation.y = T * 0.45; }); },
   };
@@ -243,7 +257,7 @@ function arena(tema, U, modern) {
   }
   // pilastri sul fondo e agli angoli (nel Ghiacciaio sono di ghiaccio)
   if (tema === 'ghiaccio') ghiacci(G, alone);
-  else if (tema === 'vetta');   // le colonne le mette terreno-vetta.js
+  else if (tema === 'vetta' || tema === 'foresta');   // colonne e alberi li mettono terreno-vetta.js e terreno-foresta.js
   else for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) { add(blocco(1.2, 0.5, 1.2, 0.08), mPietra, x, -0.55, z); add(blocco(0.8, 2.4, 0.8, 0.1), mPietra, x, -0.1, z); add(blocco(1.05, 0.25, 1.05, 0.06), mMet, x, 2.3, z); add(new THREE.BoxGeometry(0.1, 1.5, 0.82), mLuce, x, 1.1, z + 0.12); alone(x, 1.1, z + 0.6, 1.8, 0.16); }
   fl.userData.vivo = true; fondi(G);
   return { group: G, pavimento: fl, tema: t, anim: T => anim.forEach(f => f(T)), dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (o.material[k] && o.material[k] !== morbido()) o.material[k].dispose(); o.material.dispose(); } }); } };
@@ -253,14 +267,15 @@ function arena(tema, U, modern) {
    Lago (lava, acqua, ghiaccio, sabbia d'oro) o vortice, cascate, crateri che eruttano, rocce e particelle.
    Tutto il movimento lo calcola la scheda grafica (shader): ogni gruppo di particelle è un solo disegno.
    ============================================================ */
-/* a = fondo, b = mezzo, c = acceso; modo: 0 lava, 1 acqua, 2 vortice, 3 ghiaccio, 4 sabbia; aria: 0 sale, 1 cade, 2 lucciole */
+/* a = fondo, b = mezzo, c = acceso; modo: 0 lava, 1 acqua, 2 vortice, 3 ghiaccio, 4 sabbia, 5 sottobosco; aria: 0 sale, 1 cade, 2 lucciole */
 const AMB = {
   acciaio:   { modo: 1, a: '#04101f', b: '#0c3f6e', c: '#8fdcff', cascate: 1, crateri: 0, aria: 2, parti: 130, taglia: 0.055 },
   ossidiana: { modo: 2, a: '#06030d', b: '#4a1c8c', c: '#d79bff', cascate: 0, crateri: 1, aria: 0, parti: 220, taglia: 0.07, sospese: 1, nebbia: '#a888e0' },
   giada:     { modo: 1, a: '#03130f', b: '#0c5a46', c: '#a5ffdc', cascate: 1, crateri: 0, aria: 2, parti: 170, taglia: 0.085 },
-  brace:     { modo: 0, a: '#120504', b: '#d93806', c: '#ffc04a', cascate: 1, crateri: 1, aria: 0, parti: 260, taglia: 0.06 },
-  ghiaccio:  { modo: 3, a: '#0d2c40', b: '#3d86a8', c: '#e2fbff', cascate: 1, crateri: 0, aria: 1, parti: 420, taglia: 0.07, aurora: 1 },
-  avorio:    { modo: 4, a: '#17130c', b: '#7d5a1e', c: '#ffdf8a', cascate: 1, crateri: 0, aria: 0, parti: 200, taglia: 0.05, raggi: 1 },
+  brace:     { modo: 0, a: '#120504', b: '#d93806', c: '#ffc04a', cascate: 0, crateri: 1, aria: 0, parti: 260, taglia: 0.06 },
+  ghiaccio:  { modo: 3, a: '#0d2c40', b: '#3d86a8', c: '#e2fbff', cascate: 0, crateri: 0, aria: 1, parti: 420, taglia: 0.07, aurora: 1 },
+  foresta:   { modo: 5, a: '#030605', b: '#12331d', c: '#b8ff6a', cascate: 0, crateri: 0, aria: 2, parti: 230, taglia: 0.085, nebbia: '#3d6357' },
+  avorio:    { modo: 4, a: '#17130c', b: '#7d5a1e', c: '#ffdf8a', cascate: 0, crateri: 0, aria: 0, parti: 200, taglia: 0.05, raggi: 1, piramidi: 1 },
 };
 let RUM = null;
 function rumoreTex() {
@@ -293,6 +308,10 @@ void main(){
   vec2 u = p * .06; float r1 = R(u), r2 = R(u * 2.3 + r1 * .3), f1 = 1. - smoothstep(0., .02, abs(r1 - .5)), f2 = 1. - smoothstep(0., .028, abs(r2 - .47));
   col = mix(a, b, r2 * .75) + c * (f1 * .3 + f2 * .12); float neve = smoothstep(.5, .78, R(u * 1.3 + .37)); col = mix(col, c * .6, neve * .5);
   col += c * smoothstep(.5, .0, d) * .3 + c * pow(R(p * .9 + T * .003), 9.) * .8;
+#elif MODO == 5
+  float w = R(p * .06), k = R(p * .33 + w * .2), h = R(p * .95); col = mix(a, b, smoothstep(.35, .8, w * .6 + k * .5)) * (.55 + h * .8);
+  float rad = 1. - smoothstep(0., .03, abs(R(p * .12 + k * .06) - .5)); col = mix(col, vec3(.075, .055, .035) * (.6 + h), rad * .8);   // radici
+  col += c * pow(smoothstep(.62, .9, R(p * .5 + .2)), 3.) * .16 + b * exp(-max(d, 0.) * 1.4) * .35;
 #else
   float w = S(p * .05); float on = sin((p.y * 1.0 + p.x * .35 + w * 7.) * 5.5 + T * .12) * .5 + .5; col = mix(a, b, .08 + on * .3 + w * .22);
   col += c * pow(on, 7.) * .22 + c * smoothstep(.78, .95, R(p * 1.1 + T * .004)) * .5 + b * exp(-max(d, 0.) * 1.5) * .5;
@@ -356,7 +375,7 @@ function ambiente(tema, opz = {}) {
   const sh = new THREE.Shape(), arco = z => 4.62 + 0.42 * (1 - (z / 3.4) ** 2); for (let i = 0; i <= 16; i++) { const z = -3.42 + i * 0.4275; i ? sh.lineTo(arco(z), z) : sh.moveTo(arco(z), z); } for (let i = 16; i >= 0; i--) { const z = -3.42 + i * 0.4275; sh.lineTo(-arco(z), z); }
   add(new THREE.ExtrudeGeometry(sh, { depth: 0.75, bevelEnabled: false }).rotateX(-Math.PI / 2), muro, 0, -1.2, 0);
   for (const [x, z, r] of [[-5.72, 0.9, 0.95], [5.72, -0.1, 0.95]]) add(new THREE.CylinderGeometry(r, r * 1.12, 0.7, 28), muro, x, -0.88, z);
-  if (tema !== 'ghiaccio') for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) add(new THREE.BoxGeometry(1.4, 0.7, 1.4), muro, x, -0.88, z);
+  if (tema !== 'ghiaccio' && tema !== 'foresta') for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) add(new THREE.BoxGeometry(1.4, 0.7, 1.4), muro, x, -0.88, z);
 
   // rocce: una sola forma ripetuta
   const rg = new THREE.IcosahedronGeometry(1, 1), ps = rg.attributes.position; for (let i = 0; i < ps.count; i++) { const k = 0.8 + 0.4 * Math.abs(Math.sin(ps.getX(i) * 12.9 + ps.getY(i) * 78.2 + ps.getZ(i) * 37.7)); ps.setXYZ(i, ps.getX(i) * k, ps.getY(i) * k * 0.8, ps.getZ(i) * k); } rg.computeVertexNormals();
@@ -374,9 +393,9 @@ function ambiente(tema, opz = {}) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g);
     add(new THREE.BoxGeometry(w + 1.1, 2.9, 1.1), muro, 0, 0.35, -0.35, g); for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.42, 3.4, 1.35), muro, s * (w / 2 + 0.3), 0.55, -0.25, g); add(new THREE.BoxGeometry(0.55, 0.2, 1.5), cappello, s * (w / 2 + 0.3), 2.3, -0.25, g); }
     const f = new THREE.PlaneGeometry(1, 1, 1, 26), p = f.attributes.position, uv = f.attributes.uv; for (let i = 0; i < p.count; i++) { const k = 1 - uv.getY(i), d = k < 0.25 ? -0.8 + k * 4 : 0.2 + (k - 0.25) * 1.75, y = k < 0.25 ? 1.93 : 1.93 - ((k - 0.25) / 0.75) ** 1.7 * (1.93 - LIV); p.setXYZ(i, (uv.getX(i) - 0.5) * w, y, d); }
-    add(f, new THREE.ShaderMaterial({ defines: { MODO: P.modo }, uniforms: uni({ vel: { value: [0.1, 0.42, 0, 0.3, 0.5][P.modo] } }), vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CASC_F, transparent: P.modo !== 0, side: THREE.DoubleSide }), 0, 0, 0, g);
+    add(f, new THREE.ShaderMaterial({ defines: { MODO: P.modo }, uniforms: uni({ vel: { value: [0.1, 0.15, 0, 0.3, 0.5][P.modo] } }), vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CASC_F, transparent: P.modo !== 0, side: THREE.DoubleSide }), 0, 0, 0, g);
     const fu = new THREE.Sprite(new THREE.SpriteMaterial({ map: morbido(), color: C(P.c), opacity: 0.3, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fu.position.set(0, LIV + 0.25, 1.6); fu.scale.set(w * 1.7, 1.5, 1); g.add(fu);
-    const cs = Math.cos(ry), sn = Math.sin(ry); for (let i = 0; i < 46 * q; i++) { const lx = (rnd() - 0.5) * w, vx = (rnd() - 0.5) * 1.3, vz = 0.2 + rnd() * 1.1; getti.push([x + lx * cs + 1.5 * sn, LIV, z - lx * sn + 1.5 * cs, rnd(), vx * cs + vz * sn, 1 + rnd() * 1.5, -vx * sn + vz * cs, 0.7 + rnd() * 0.5]); }
+    const cs = Math.cos(ry), sn = Math.sin(ry); for (let i = 0; i < 46 * q; i++) { const lx = (rnd() - 0.5) * w, vx = (rnd() - 0.5) * 1.3, vz = 0.2 + rnd() * 1.1; getti.push([x + lx * cs + 1.5 * sn, LIV, z - lx * sn + 1.5 * cs, rnd(), (vx * cs + vz * sn) * 0.6, 0.7 + rnd(), (-vx * sn + vz * cs) * 0.6, 0.7 + rnd() * 0.5]); }
   }
   // crateri: coni di roccia con la bocca accesa che sputa lapilli
   if (P.crateri) for (const [x, z, s] of [[-6.7, 3.5, 1], [6.7, -2.5, 1.05], [0.1, -5.6, 0.95], [-3.3, 5.5, 0.8], [3.1, 5.7, 1]]) {
@@ -390,8 +409,11 @@ function ambiente(tema, opz = {}) {
   if (P.nebbia) for (const [y, f] of opz.leggero ? [[-0.55, 0.75], [0.4, 0.5]] : [[-0.6, 0.7], [-0.15, 0.55], [0.45, 0.5]]) { const m = add(new THREE.PlaneGeometry(27, 27).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: uni({ b: { value: C(P.nebbia) }, forza: { value: f } }), vertexShader: LAGO_V, fragmentShader: NEBBIA_F, transparent: true, depthWrite: false }), 0, y, 0); m.renderOrder = 3; }
   if (P.aurora) for (const [z, y] of [[-5.6, 1.1], [-7.4, 2.2]]) tenda('uniform sampler2D n; uniform float T; uniform vec3 b, c; varying vec2 u; void main(){ float r = texture2D(n, vec2(u.x * 1.6 + T * .012, .3)).r, s = texture2D(n, vec2(u.x * 5. - T * .02, .7)).r; float al = pow(1. - u.y, 1.3) * smoothstep(0., .12, u.y) * smoothstep(.35, .7, r) * (.5 + s) * smoothstep(0., .15, u.x) * smoothstep(1., .85, u.x); gl_FragColor = vec4(mix(vec3(.15, 1., .65), vec3(.45, .4, 1.), u.y * 1.3) * al * .55, 1.); }', 19, 3, 0, y, z);
   if (P.raggi) for (const [x, z, r] of [[-5.9, -2.9, -0.35], [-2, -5, -0.3], [6.3, 2.6, -0.35], [3.4, -5.6, -0.3]]) tenda('uniform float T; uniform vec3 c; varying vec2 u; void main(){ float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .35, u.y) * smoothstep(1., .5, u.y); gl_FragColor = vec4(c * al * (.24 + .06 * sin(T * .6 + u.x * 9.)), 1.); }', 1.5, 7, x, 2, z, 0, r);
+  // piramidi d'oro che spuntano dalla sabbia sul fondo
+  if (P.piramidi) { const m = new THREE.MeshStandardMaterial({ ...px, color: '#d9a63f', roughness: 0.55, metalness: 0.2, flatShading: true, emissive: '#6b4710', emissiveIntensity: 0.7 }); for (const [x, z, s] of [[-3, -8.6, 2.1], [2.7, -9.6, 2.9], [-9.8, -2, 1.9], [10, 1.2, 1.7]]) add(new THREE.ConeGeometry(s, s * 1.25, 4).rotateY(Math.PI / 4), m, x, LIV + s * 0.55, z); }
+  const bosco = tema === 'foresta' ? foresta(G, { LIV, morbido, tenda, leggero: opz.leggero }) : null;
   fondi(G);
-  return { group: G, parti, anim(T, H) { tempo.value = T; alt.value = H; if (P.sospese) posa(T); }, dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); for (const k in px) px[k].dispose(); } };
+  return { group: G, parti, anim(T, H) { tempo.value = T; alt.value = H; if (P.sospese) posa(T); if (bosco) bosco.anim(T); }, dispose() { if (bosco) bosco.dispose(); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); for (const k in px) px[k].dispose(); } };
 }
 /* visore della bozza: stesse luci e stessa inquadratura automatica del duello vero */
 

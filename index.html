@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.49.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.50.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -40,6 +40,8 @@
       <div class="hpage" data-page="replay" hidden><div id="rplist"></div></div>
       <!-- ⚙ Impostazioni: quelle che si scelgono una volta -->
       <div class="hpage" data-page="opts" hidden>
+        <button id="optapri" class="scrigno" aria-label="Apri le impostazioni"><b>Impostazioni</b><small>Tocca gli ingranaggi</small></button>
+        <button id="optchiudi" class="btn ghost rp-chiudi">← Chiudi</button>
         <h2 class="hp-title">Impostazioni</h2>
         <button id="accrow" class="btn small-btn acc-row">👤 Account e salvataggio</button>
         <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
@@ -65,7 +67,8 @@
             <button data-v="giada"><img src="assets/terreni/giada.jpg" alt="" loading="lazy" width="360" height="192"><b>Giada e ottone</b><small>Lago verde e cascate</small></button>
             <button data-v="brace"><img src="assets/terreni/brace.jpg" alt="" loading="lazy" width="360" height="192"><b>Forgia di brace</b><small>Lava e crateri</small></button>
             <button data-v="ghiaccio"><img src="assets/terreni/ghiaccio.jpg" alt="" loading="lazy" width="360" height="192"><b>Ghiacciaio</b><small>Pilastri di ghiaccio e neve</small></button>
-            <button data-v="avorio"><img src="assets/terreni/avorio.jpg" alt="" loading="lazy" width="360" height="192"><b>Marmo e oro</b><small>Cascate di sabbia d’oro</small></button>
+            <button data-v="avorio"><img src="assets/terreni/avorio.jpg" alt="" loading="lazy" width="360" height="192"><b>Marmo e oro</b><small>Sabbia e piramidi d’oro</small></button>
+            <button data-v="foresta"><img src="assets/terreni/foresta.jpg" alt="" loading="lazy" width="360" height="192"><b>Foresta oscura</b><small>Lucciole, funghi e occhi nel buio</small></button>
             <button data-v="vetta"><img src="assets/terreni/vetta.jpg" alt="" loading="lazy" width="360" height="192"><b>Vetta Antica</b><small>Rovine sopra le nuvole</small></button></div>
           <label class="tgl"><input type="checkbox" id="terrfx"><i aria-hidden="true"></i><span>✨ Ambiente animato<small>Lava, acqua, particelle… Spento: sfondo semplice e fermo. Con Grafica Bassa si spegne da solo</small></span></label>
           <label class="tgl"><input type="checkbox" id="terrmagia"><i aria-hidden="true"></i><span>🏞️ Immagine delle Magie Terreno<small>Acceso: la Magia Terreno attiva copre il campo con la sua immagine. Spento: si vede solo la carta e il terreno resta com’è</small></span></label>

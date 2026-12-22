@@ -14,7 +14,7 @@ import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, home3dTempio, home3dScrigno, DIVE_MS } from './home3d.js';
+import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, home3dTempio, home3dScrigno, home3dIngranaggi, DIVE_MS } from './home3d.js';
 import { gestoIndietro } from './indietro.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
@@ -162,7 +162,7 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
 }));
 syncPrefs();
 /* terreni sperimentali: interruttore spento di base; acceso, si sceglie il campo e se tenere l'ambiente animato */
-const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'vetta'];
+const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'foresta', 'vetta'];
 function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false }; }
 function applyTerr() {
   const t = terrNow();
@@ -219,7 +219,8 @@ infos();
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
-let homeTab = 'play', leaveTimer = 0, rpAperto = false, rpVolo = false;   // rpAperto = scrigno dei replay aperto (tema Tempio)
+let homeTab = 'play', leaveTimer = 0, rpAperto = false, rpVolo = false, optAperto = false, optVolo = false;   // tema Tempio: rpAperto = scrigno dei replay aperto, optAperto = impostazioni aperte
+function homeTabOra() { try { return homeTab; } catch { return ''; } }   // all'avvio applyTheme gira prima che la scheda esista
 const TABS = ['play', 'deck', 'replay', 'opts'];
 export function showTab(t) {
   const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
@@ -244,7 +245,8 @@ export function showTab(t) {
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
   if (prev !== t) { rpAperto = false; home3dScrigno(false); }   // lo scrigno dei replay si ritrova chiuso
   if (t === 'replay') renderReplays();
-  if (t === 'opts') qInfo();
+  if (prev !== t) { optAperto = false; home3dIngranaggi(false); }   // e gli ingranaggi pure
+  if (t === 'opts') { qInfo(); optVista(); }
 }
 document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
 // tema Tempio, scheda Gioca: ogni opzione è una riga col solo valore scelto; toccandola si passa al valore dopo
@@ -289,6 +291,7 @@ function applyTheme() {
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
   themeFx();
   home3dTheme();
+  if (homeTabOra() === 'opts') { optAperto = true; optVista(); home3dIngranaggi(true); }   // cambiando tema da qui le impostazioni restano aperte
 }
 for (const id of ['themes', 'themes4', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
 /* menu Temi che "esplode": chiuso si vede solo il tema in uso; aperto, i temi schizzano fuori dal pulsante con uno scoppio di scintille.
@@ -547,6 +550,34 @@ function renderReplays() {
   el.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => watchReplay(list[+b.dataset.i]); });
   el.querySelectorAll('.rp-log').forEach(b => { b.onclick = () => replayLogSheet(list[+b.dataset.log]); });
 }
+/* tema Tempio, Impostazioni: prima si vedono gli ingranaggi; toccandoli girano forte e le impostazioni si aprono a tutto schermo.
+   «← Chiudi» o il gesto indietro riportano agli ingranaggi */
+const optPag = document.querySelector('#menu [data-page=opts]');
+function optVista() { optPag.classList.toggle('opt-chiuso', home3dTempio() && !optAperto); }
+function apriOpt() {
+  if (optVolo) return;
+  home3dIngranaggi(true);
+  const via = () => { optVolo = false; if (homeTab !== 'opts') return; optAperto = true; optPag.classList.remove('enter'); optVista(); optPag.scrollTop = 0; };
+  if (RPF.matches) return via();
+  optVolo = true;
+  setTimeout(() => { via(); if (optAperto) optPag.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); }, 750);
+}
+function chiudiOpt() {
+  if (optVolo) return;
+  const st = optPag.style, via = () => { optVolo = false; optAperto = false; st.transition = st.transform = st.opacity = ''; if (homeTab === 'opts') optVista(); };
+  home3dIngranaggi(false);
+  if (RPF.matches) return via();
+  optVolo = true;
+  optPag.animate([{ opacity: st.opacity || 1, transform: st.transform || 'none' }, { opacity: 0, transform: 'scale(.3)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { via(); a.cancel(); });
+}
+$('optapri').onclick = apriOpt; $('optchiudi').onclick = chiudiOpt;
+gestoIndietro(optPag.parentElement, {   // tutta la zona delle pagine: il dito parte dal bordo dello schermo
+  attivo: () => optAperto && !optVolo && home3dTempio(),
+  inizia() { optPag.style.transition = 'none'; },
+  segui(dx) { const q = dx / innerWidth, s = optPag.style; s.transform = `scale(${1 - q * 0.45})`; s.opacity = String(1 - Math.min(0.5, q)); },
+  annulla() { const s = optPag.style; s.transition = 'transform .25s ease-out, opacity .25s'; s.transform = s.opacity = ''; },
+  torna: chiudiOpt,
+});
 const RPF = matchMedia('(prefers-reduced-motion: reduce)');
 function apriScrigno() {
   if (rpVolo) return;

@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.50.0 · 2026-12-22
+- Tema Tempio, Gioca: la visuale resta centrata e ondeggia appena da sola; il dito e il mouse non la spostano più
+- Tema Tempio: sala più scura e macabra, con candele accese, teschi e colonne egizie nuove (fusto a fascio di papiri, geroglifici luminosi, capitello a loto)
+- Tema Tempio, Gioca: campo sul tavolo ridisegnato con tutte le zone in verticale, più Terreno, Extra Deck, Deck, Cimitero e Zone Mostri Extra
+- Tema Tempio, Impostazioni: prima si vedono gli ingranaggi al centro; toccandoli le impostazioni si aprono a tutto schermo, «← Chiudi» o il gesto indietro riportano agli ingranaggi
+- Terreni sperimentali: nuovo campo Foresta oscura (alberi neri, lucciole, funghi luminosi, raggi di luna, occhi nel buio)
+- Terreni sperimentali: cascate più lente e solo in Acciaio notte e Giada; tolte da Forgia di brace, Ghiacciaio e Marmo e oro (qui ora ci sono piramidi d'oro)
+
 ## 0.49.0 · 2026-12-22
 - Tema Tempio, Deck: le bacheche sono fogli di papiro srotolati (fibre, bordi sfrangiati, disegni egizi sbiaditi, aste d'oro) lunghi quanto l'elenco dei deck
 - Tema Tempio, Deck: deck più piccoli, 4 per riga sul telefono in verticale invece di 3; nomi scritti a inchiostro, più piccoli se una parola è lunga

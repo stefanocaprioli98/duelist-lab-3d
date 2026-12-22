@@ -302,6 +302,7 @@ export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(i
 export const home3dTempio = () => !!(R && R.stanza && R.stanza.bacheca);
 export function home3dBacheca(...a) { deckMuro = a; if (home3dTempio()) R.stanza.bacheca(...a); }
 export function home3dZoom(id) { if (home3dTempio()) R.stanza.zoom(id); }
+export function home3dIngranaggi(on) { if (home3dTempio()) R.stanza.ingranaggi(on); }
 export function home3dScrigno(on) { if (home3dTempio()) R.stanza.scrigno(on); }
 /* i due deck scelti ({ mine, opp } con id, name, art): il tema Tempio li mostra sul tavolo */
 export function home3dDecks(d) { sfida = d; if (R && R.stanza && R.stanza.decks) R.stanza.decks(d); }

@@ -1280,12 +1280,12 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .accbtn{background:color-mix(in srgb,var(--h-bg) 80%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
 [data-theme=tempio] body:has(#menu:not([hidden])) .sheet{background:color-mix(in srgb,var(--h-bg) 94%,#fff);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
 /* ---- Tempio · Deck (muro) e Replay (scrigno): pagina intera e trasparente; il pannello c'è solo dentro un deck, nelle Carte, in Ordina e coi replay aperti ---- */
-[data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay]){inset:0;translate:none;width:auto;max-height:none;padding:0 12px 8px;background:none;border:0;border-radius:0;box-shadow:none;perspective:none}
-[data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay])>*{max-width:1100px}
-[data-theme=tempio] #menu.home:has(.on3d) .hpage:is([data-page=deck],[data-page=replay]).enter{animation:tpfade .35s ease-out .8s both}
+[data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay],[data-page=opts]){inset:0;translate:none;width:auto;max-height:none;padding:0 12px 8px;background:none;border:0;border-radius:0;box-shadow:none;perspective:none}
+[data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay],[data-page=opts])>*{max-width:1100px}
+[data-theme=tempio] #menu.home:has(.on3d) .hpage:is([data-page=deck],[data-page=replay],[data-page=opts]).enter{animation:tpfade .35s ease-out .8s both}
 @keyframes tpfade{from{opacity:0}to{opacity:1}}
 [data-theme=tempio] #menu.home #dbx:not(:has(.db-wall)),[data-theme=tempio] #menu.home #rplist:not(.rp-chiuso){box-sizing:border-box;min-height:100%;padding:10px 10px 18px;border-radius:18px;background:color-mix(in srgb,var(--h-bg) 90%,transparent);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent)}
-[data-theme=tempio] #menu.home:is([data-tab=deck],[data-tab=replay]) .home-top{background:linear-gradient(color-mix(in srgb,var(--h-bg) 92%,transparent) 60%,transparent)}
+[data-theme=tempio] #menu.home:is([data-tab=deck],[data-tab=replay],[data-tab=opts]) .home-top{background:linear-gradient(color-mix(in srgb,var(--h-bg) 92%,transparent) 60%,transparent)}
 [data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-wall) .db-head{top:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 [data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-wall) .db-tabs{background:color-mix(in srgb,var(--h-bg) 86%,transparent)}
 [data-theme=tempio] #menu.home .db-wall .btn:not(.primary){background:color-mix(in srgb,var(--h-bg) 80%,transparent)}
@@ -1315,3 +1315,12 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home:not(:has(.on3d)) .db-papiro{background:#a88650;border-radius:4px}
 [data-theme=tempio] #menu.home .db-papiro :is(h2,p,span,b){color:#2a1606;text-shadow:none}
 [data-theme=tempio] #menu.home .db-papiro .db-sec-h{text-shadow:none}
+/* Impostazioni: i due tasti degli ingranaggi ci sono solo nel Tempio */
+html:not([data-theme=tempio]) :is(#optapri,#optchiudi),[data-theme=tempio] .hpage:not(.opt-chiuso) #optapri{display:none!important}
+[data-theme=tempio] #menu.home .hpage.opt-chiuso{overflow:hidden}[data-theme=tempio] #menu.home .hpage.opt-chiuso>*:not(#optapri){display:none!important}
+[data-theme=tempio] #menu.home .hpage[data-page=opts].opt-chiuso>#optapri{flex:1;zoom:1}
+[data-theme=tempio] #menu.home .hpage[data-page=opts]:not(.opt-chiuso){inset:0 10px 8px;padding:12px 14px 18px;border-radius:18px;background:color-mix(in srgb,var(--h-bg) 90%,transparent);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent)}
+[data-theme=tempio] #menu.home #optchiudi{width:auto;align-self:flex-start}
+/* schermate con la stanza in vista: il dito non trascina la pagina */
+[data-theme=tempio] #menu.home:is([data-tab=play],:has(.hpage:not([hidden]) .scrigno:not(#optapri)),:has(.opt-chiuso:not([hidden]))){touch-action:none;overscroll-behavior:none}
+[data-theme=tempio] #menu.home [data-page=play]{touch-action:pan-y;overscroll-behavior:none}

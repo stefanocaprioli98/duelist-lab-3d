@@ -9,7 +9,7 @@
    - sul tavolo ci sono i due deck scelti, con copertina e nome: decks({ mine, opp }); toccandone uno pick dà 'mine' o 'opp'
    - Deck: ogni deck è una carta appesa al muro; il posto lo decide la pagina (bottoni trasparenti veri): bacheca(lista, corpo), zoom(id | null)
    - Replay: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude
-   makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, par, still), dispose() }   (come stanza3d.js)
+   makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }   (come stanza3d.js)
    ============================================================ */
 const T = window.THREE;
 /* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
@@ -18,7 +18,7 @@ export const TEMPIO_COL = {
   oronero:   { lam: '#fff0dc', pietra: '#232226', met: '#f0b53a', luce: '#ffe2b0', amb: '#4a4038', ambk: 0.3, cielo: '#070503', forza: 0.75, neon: 1.3, tappeto: '#17120a', f1: '#ff9a2e', f2: '#ffe9a8', acc: ['#ffbe2e', '#ffd95e', '#ff9d2a', '#ffcf7a'] },
   smeraldo:  { lam: '#3ddc92', pietra: '#1f2623', met: '#f0b53a', luce: '#ffd584', amb: '#165c3c', ambk: 0.4, cielo: '#020805', forza: 0.65, neon: 1.4, tappeto: '#07170f', f1: '#ff9a2e', f2: '#ffe9a8', acc: ['#ffbe2e', '#24e884', '#ffd05a', '#3fdc8c'] },
   giada:     { lam: '#e6ffd8', pietra: '#143d2b', met: '#e6b24a', luce: '#ffe09a', amb: '#1f6b4a', ambk: 0.36, cielo: '#020a06', forza: 0.7, neon: 1.2, tappeto: '#06170f', f1: '#ffa63a', f2: '#fff0b8', acc: ['#ffcf4a', '#ffd76a', '#ffc23a', '#ffe08a'] },
-  sole:      { lam: '#ffe9b0', pietra: '#6e4d17', met: '#ffcb45', luce: '#ffdf8a', amb: '#7a5a18', ambk: 0.3, cielo: '#0c0702', forza: 0.7, neon: 1.2, tappeto: '#1c1204', f1: '#ffa02e', f2: '#fff2b0', acc: ['#ffd23a', '#ffe780', '#ffb52e', '#ffe08a'] },
+  sole:      { lam: '#ffe9b0', pietra: '#54390f', met: '#ffcb45', luce: '#ffdf8a', amb: '#7a5a18', ambk: 0.2, cielo: '#0c0702', forza: 0.45, neon: 1.2, tappeto: '#1c1204', f1: '#ffa02e', f2: '#fff2b0', acc: ['#ffd23a', '#ffe780', '#ffb52e', '#ffe08a'] },
   serpente:  { pietra: '#1b2420', met: '#2f8f62', luce: '#7dffb4', amb: '#0f4a30', ambk: 0.36, cielo: '#010704', forza: 0.6, neon: 1.4, tappeto: '#04120b', f1: '#1fd870', f2: '#d6ffd0', acc: ['#2bff8a', '#a8ff4a', '#1fe0a0', '#7dffb0'] },
 };
 const R0 = 6, ALT = 6, DENTRO = 5.5, DUR = 1400;   // raggio della sala, altezza dei muri, dove sta la telecamera, durata del cammino (ms)
@@ -38,7 +38,7 @@ function resa(R) {
   const mLuci = pass({ t: { value: null }, s: { value: 0.55 } }, 'uniform sampler2D t;uniform float s;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(6.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(s,s+.6,l),1.);}');
   const mSfoca = pass({ t: { value: null }, d: { value: new T.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}');
   const mFine = pass({ t: { value: null }, a: { value: null }, b: { value: null }, c: { value: null }, e: { value: null } }, `uniform sampler2D t,a,b,c,e;vec3 f(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){vec3 x=texture2D(t,v).rgb+.9*(texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.35+texture2D(c,v).rgb*.4+texture2D(e,v).rgb*.45);vec2 q=v-.5;x*=1.-dot(q,q)*.75;x=f(x*1.35);
+void main(){vec3 x=texture2D(t,v).rgb+.9*(texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.35+texture2D(c,v).rgb*.4+texture2D(e,v).rgb*.45);vec2 q=v-.5;x*=1.-dot(q,q)*1.35;x=f(x*1.35);
 x=mix(x*12.92,1.055*pow(max(x,.0001),vec3(.41666))-.055,step(.0031308,x));x+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.012;gl_FragColor=vec4(x,1.);}`);
   const fai = (m, dove) => { pq.material = m; R.setRenderTarget(dove); R.render(ps, pc); };
   const cr = new T.PerspectiveCamera(), u = { tR: { value: null }, mR: { value: new T.Matrix4() }, kR: { value: 0 } };
@@ -104,7 +104,7 @@ function costruisci(P, back, lucido) {
   const tCarta = c => tela(128, 186, (g, w, h) => {
     g.fillStyle = '#17110d'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(6, 6, w - 12, h - 12);
     g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(13, 13, w - 26, 15);
-    const q = g.createRadialGradient(64, 84, 4, 64, 84, 56); q.addColorStop(0, '#fff'); q.addColorStop(0.35, c); q.addColorStop(1, '#130f22');
+    const q = g.createRadialGradient(64, 84, 4, 64, 84, 56); q.addColorStop(0, '#d8cfb8'); q.addColorStop(0.16, c); q.addColorStop(1, '#130f22');
     g.fillStyle = q; g.fillRect(14, 34, w - 28, w - 28); g.fillStyle = 'rgba(255,250,235,.85)'; g.fillRect(13, 142, w - 26, 30);
   });
   TX.pietra = tPietra(4, 2); TX.pav = tPietra(6, 4); TX.pav.repeat.set(14, 14);
@@ -139,33 +139,113 @@ function costruisci(P, back, lucido) {
     const m = add(b, new T.BoxGeometry(0.8, 1.12, 0.26), [lati, lati, lati, lati, mf, lati]); m.castShadow = true;
     for (const y of [-0.565, 0.565]) box(b, K, 0.84, 0.035, 0.3, 0, y, 0);
     for (const s of [-1, 1]) box(b, luceM(a, 0.5), 0.012, 0.9, 0.03, s * 0.403, 0, 0);
-    b.position.set(v * 0.64, 1.8, 0); b.userData.lato = lato; scatole[n] = b;
+    b.position.set(v * 0.64, 1.95, 0); b.userData.lato = lato; scatole[n] = b;
     let x = v, prima = 0;   // x = lato attuale (-1 … 1): allo scambio le scatole girano l'una attorno all'altra
     anim.push(t => {
       const meta = b.userData.lato === 'mine' ? -1 : 1, dt = Math.min(0.1, Math.max(0, t - prima)); prima = t;
       x += (meta - x) * (1 - Math.exp(-dt * 7)); if (Math.abs(meta - x) < 0.004) x = meta;
       const q = Math.sqrt(Math.max(0, 1 - x * x));
-      b.position.set(x * 0.64, 1.8 + Math.sin(t * 1.4 + n * 1.6) * 0.035, meta * q * -0.45); b.rotation.set(0, -x * 0.32 + Math.sin(t * 0.7 + n) * 0.06, 0);
+      b.position.set(x * 0.64, 1.95 + Math.sin(t * 1.4 + n * 1.6) * 0.035, meta * q * -0.45); b.rotation.set(0, -x * 0.32 + Math.sin(t * 0.7 + n) * 0.06, 0);
     });
     return b;
   }
-  /* Gioca: tavolo di pietra col campo inciso nella luce, carte e una che fluttua */
+  /* ---- arredi della sala: candele, teschi e colonne ---- */
+  const tOcchio = () => TX.occhio || (TX.occhio = tela(768, 380, (c, w, h) => {
+      c.fillStyle = P.tappeto; c.fillRect(0, 0, w, h); c.strokeStyle = P.met; c.lineWidth = 10; c.strokeRect(16, 16, w - 32, h - 32);
+      c.strokeStyle = c.fillStyle = P.acc[2]; c.lineCap = c.lineJoin = 'round'; c.lineWidth = 24;
+      c.beginPath(); c.moveTo(196, 104); c.quadraticCurveTo(370, 14, 588, 104); c.stroke();                                                        // sopracciglio
+      c.lineWidth = 17; c.beginPath(); c.moveTo(190, 186); c.quadraticCurveTo(370, 70, 596, 178); c.quadraticCurveTo(400, 268, 190, 186); c.stroke();   // palpebre
+      c.beginPath(); c.arc(384, 168, 40, 0, 7); c.fill();                                                                                         // pupilla
+      c.beginPath(); c.moveTo(352, 236); c.quadraticCurveTo(346, 292, 322, 334); c.lineTo(300, 246); c.closePath(); c.fill(); c.stroke();             // goccia
+      c.beginPath(); c.moveTo(408, 238); c.quadraticCurveTo(470, 330, 568, 322); c.quadraticCurveTo(622, 312, 612, 274); c.quadraticCurveTo(594, 246, 568, 272); c.stroke();   // ricciolo
+  }));
+  const O3 = new T.Object3D();
+  /* la stessa forma ripetuta in un disegno solo. L = [x, y, z, grandezza, giro, altezza] */
+  const schiera = (p, g, m, L) => { const q = new T.InstancedMesh(g, m, L.length); L.forEach(([x, y, z, s = 1, ry = 0, h = 1], i) => { O3.position.set(x, y, z); O3.rotation.set(0, ry, 0); O3.scale.set(s, s * h, s); O3.updateMatrix(); q.setMatrixAt(i, O3.matrix); }); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; p.add(q); return q; };
+  const tornio = (P2, n, lobi, k) => {   // profilo girato attorno all'asse, con lobi (fasci di papiro, cera colata)
+    const g = new T.LatheGeometry(P2.map(v => new T.Vector2(...v)), n), a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) { const an = Math.atan2(a.getZ(i), a.getX(i)), q = 1 - k * (1 - Math.abs(Math.cos(an * lobi / 2))); a.setX(i, a.getX(i) * q); a.setZ(i, a.getZ(i) * q); }
+    g.computeVertexNormals(); return g;
+  };
+  TX.fiamma = tela(64, 128, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'none';
+    for (const [k, c] of [[1, 'rgb(70,22,2)'], [0.86, 'rgb(150,56,6)'], [0.7, 'rgb(235,120,24)'], [0.52, 'rgb(255,196,90)'], [0.34, 'rgb(255,246,214)']]) { const W = 24 * k, y1 = 116 - 8 * (1 - k), y0 = y1 - 108 * k; g.fillStyle = c; g.beginPath(); g.moveTo(32, y0); g.bezierCurveTo(32 + W * 0.3, y0 + 40 * k, 32 + W, y1 - 44 * k, 32 + W * 0.9, y1 - 20 * k); g.bezierCurveTo(32 + W * 0.8, y1, 32 - W * 0.8, y1, 32 - W * 0.9, y1 - 20 * k); g.bezierCurveTo(32 - W, y1 - 44 * k, 32 - W * 0.3, y0 + 40 * k, 32, y0); g.fill(); }
+  });
+  TX.fiamma.encoding = T.LinearEncoding;
+  const cera = std('#c9b78e', { roughness: 0.55, emissive: '#7a4a18', emissiveIntensity: 0.22 }), gCera = tornio([[0.085, 0], [0.075, 0.03], [0.05, 0.06], [0.046, 0.5], [0.05, 0.93], [0.044, 1], [0.0001, 0.97]], 20, 7, 0.16);
+  const mFiamma = [0, 1, 2].map(i => { const m = new T.SpriteMaterial({ map: TX.fiamma, color: i ? P.f1 : P.f2, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); m.color.lerp(new T.Color('#fff'), 0.45); return m; });
+  /* candele: [x, y, z, altezza]. La fiamma trema, attorno un alone caldo */
+  function candele(p, L) {
+    schiera(p, gCera, cera, L.map(([x, y, z, h], i) => [x, y, z, 1, i * 1.7, h]));
+    L.forEach(([x, y, z, h], i) => {
+      const f = new T.Sprite(mFiamma[i % 3]); f.center.set(0.5, 0.1); f.position.set(x, y + h - 0.005, z); p.add(f);
+      const l = i % 2 ? null : alone(p, P.f1, 0.75, x, y + h + 0.09, z, 0.42);
+      anim.push(t => { const q = 1 + Math.sin(t * 9 + i * 2.3) * 0.08 + Math.sin(t * 15.7 + i * 4.1) * 0.06; f.scale.set(0.095 * (2 - q), 0.21 * q, 1); if (l) l.scale.setScalar(0.75 * q); });
+    });
+  }
+  /* teschi: [x, y, z, grandezza, giro] */
+  const osso = std('#a89a78', { roughness: 0.7 }), nero = new T.MeshBasicMaterial({ color: '#050302' });
+  const gTeschio = (() => { const g = new T.SphereGeometry(0.13, 20, 14), a = g.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); if (y < -0.02) { const k = Math.min(1, (-y - 0.02) / 0.1); x *= 1 - 0.34 * k; z = z * (1 - 0.25 * k) + 0.035 * k; y *= 1.35; } a.setXYZ(i, x * 0.88, y, z * 1.08); } g.translate(0, 0.17, 0); g.computeVertexNormals(); return g; })();
+  function teschi(p, L) {
+    schiera(p, gTeschio, osso, L);
+    const oc = (dx, dy, dz, k) => L.map(([x, y, z, s, ry]) => [x + (dx * Math.cos(ry) + dz * Math.sin(ry)) * s, y + dy * s, z + (-dx * Math.sin(ry) + dz * Math.cos(ry)) * s, s * k, ry]);
+    schiera(p, new T.SphereGeometry(0.034, 10, 8), nero, [...oc(-0.047, 0.155, 0.112, 1), ...oc(0.047, 0.155, 0.112, 1), ...oc(0, 0.1, 0.125, 0.45)]);
+    schiera(p, new T.BoxGeometry(0.075, 0.006, 0.01), nero, [...oc(0, 0.052, 0.112, 1)]);
+  }
+  /* colonna egizia: fusto a fascio di papiri con le fasce di geroglifici che brillano appena, capitello a fiore di loto, anelli di metallo */
+  const FR = [[(g, x, y) => { g.ellipse(x, y - 14, 9, 14, 0, 0, 7); g.moveTo(x, y); g.lineTo(x, y + 28); g.moveTo(x - 15, y + 7); g.lineTo(x + 15, y + 7); }], [(g, x, y) => { g.moveTo(x - 20, y); g.quadraticCurveTo(x, y - 22, x + 20, y); g.quadraticCurveTo(x, y + 16, x - 20, y); g.moveTo(x + 6, y - 1); g.arc(x, y - 1, 6, 0, 7); g.moveTo(x - 4, y + 9); g.lineTo(x - 8, y + 25); }],
+    [(g, x, y) => { g.moveTo(x - 18, y + 22); g.lineTo(x, y - 20); g.lineTo(x + 18, y + 22); g.closePath(); }], [(g, x, y) => { for (const v of [-12, 2, 16]) for (let k = 0; k < 6; k++) g[k ? 'lineTo' : 'moveTo'](x - 20 + k * 8, y + v + (k % 2 ? -5 : 4)); }], [(g, x, y) => { g.moveTo(x + 16, y); g.arc(x, y, 16, 0, 7); g.moveTo(x + 4, y); g.arc(x, y, 4, 0, 7); }]].map(v => v[0]);
+  const incisi = (g, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; for (const y0 of [150, 430, 710]) { for (const v of [-62, 62]) { g.beginPath(); g.moveTo(0, y0 + v); g.lineTo(512, y0 + v); g.stroke(); } for (let c = 0; c < 8; c++) { g.beginPath(); FR[(c * 2 + y0 / 10 + (c > 4)) % 5 | 0](g, 32 + c * 64, y0 - 4); g.stroke(); } } };
+  TX.col = tela(512, 1024, (g, w, h) => {
+    g.fillStyle = '#b9b3a8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${rnd() < 0.55 ? '0,0,0' : '255,255,255'},${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 4, 1 + rnd() * 4); }
+    for (const y of [290, 570, 850]) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, y, w, 5); }   // tamburi di pietra
+    g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x += (rnd() - 0.5) * 34, y += 10 + rnd() * 22); g.stroke(); }   // crepe
+    incisi(g, 'rgba(0,0,0,.75)', 7);
+  });
+  TX.colLuce = tela(512, 1024, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); incisi(g, '#fff', 3); });
+  const mCol = std(new T.Color(P.pietra).multiplyScalar(1.7), { map: TX.col, bumpMap: TX.col, bumpScale: 0.025, roughness: 0.85, emissive: P.luce, emissiveMap: TX.colLuce, emissiveIntensity: 0.5 }), mCap = std(new T.Color(P.pietra).multiplyScalar(1.5), { roughness: 0.8 });
+  const gFusto = tornio([[0.27, 0], [0.33, 0.05], [0.345, 0.16], [0.32, 0.5], [0.285, 0.86], [0.27, 1]], 48, 8, 0.13), gLoto = tornio([[0.27, 0], [0.3, 0.12], [0.36, 0.4], [0.47, 0.72], [0.6, 0.94], [0.58, 1], [0.0001, 1]], 48, 8, 0.2);
+  function colonne(p, L, alt = ALT, s = 1) {   // L = [x, z]
+    const hf = alt - 1.35 * s, C = f => L.map(([x, z], i) => f(x, z, i));
+    const f = schiera(p, gFusto, mCol, C((x, z, i) => [x, 0.34 * s, z, s, i * 0.785, hf / s])); f.castShadow = true;
+    schiera(p, new T.CylinderGeometry(0.46, 0.54, 0.3, 32), mCap, C((x, z) => [x, 0.15 * s, z, s])); schiera(p, new T.CylinderGeometry(0.4, 0.42, 0.06, 32), K, C((x, z) => [x, 0.33 * s, z, s]));
+    schiera(p, gLoto, mCap, C((x, z, i) => [x, 0.34 * s + hf, z, s, i * 0.785, 0.62])); schiera(p, new T.BoxGeometry(0.9, 0.2, 0.9), mCap, C((x, z) => [x, 1.06 * s + hf, z, s]));
+    schiera(p, new T.TorusGeometry(0.283, 0.022, 8, 40).rotateX(Math.PI / 2), K, [0, 0.07, 0.14].flatMap(v => C((x, z) => [x, 0.3 * s + hf - v * s, z, s]))); schiera(p, new T.TorusGeometry(0.585, 0.02, 8, 40).rotateX(Math.PI / 2), K, C((x, z) => [x, 0.93 * s + hf, z, s]));
+  }
+
+  /* Gioca: tavolo di pietra col campo vero disegnato sul panno: zone tutte in verticale, 5 colonne, Terreno, Extra, Deck, Cimitero e le due Zone Mostri Extra */
+  const PASSO = 0.42, FILA = [0, 0.5, 0.97], ZW = 0.32, ZH = 0.43;
   function tavolo(a) {
-    const g = new T.Group();
-    box(g, pietra(0.85), 3.1, 0.13, 2.1, 0, 1, 0); box(g, pietra(0.62), 2.9, 0.16, 1.9, 0, 0.87, 0);
-    for (const x of [-1.35, 1.35]) for (const z of [-0.85, 0.85]) cil(g, K, 0.09, 0.06, 0.86, x, 0.43, z, 12);
-    box(g, std(P.tappeto, { roughness: 0.95 }), 2.75, 0.02, 1.8, 0, 1.072, 0);
-    const n = luceM(a, 0.55 + P.neon * 0.4);
-    for (const r of [-2, -1, 1, 2]) for (let c = -2; c <= 2; c++) {
-      const x = c * 0.46, z = r * 0.36 + (r > 0 ? -0.02 : 0.02);
-      for (const [u, v, w, d] of [[0, -0.155, 0.36, 0.012], [0, 0.155, 0.36, 0.012], [-0.18, 0, 0.012, 0.31], [0.18, 0, 0.012, 0.31]]) box(g, n, w, 0.006, d, x + u, 1.086, z + v);
-    }
-    const giu = -Math.PI / 2;
-    [[-1, 1, 0], [0, 1, 1], [1, 1, 4], [0, -1, 2], [1, -1, -1], [-1, 2, -1], [1, 2, -1], [-2, -2, -1], [0, -2, -1]].forEach(([c, r, i]) => carta(g, i, c * 0.46, 1.095, r * 0.36, [giu, 0, r < 0 ? Math.PI : 0], 0.5));
-    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) carta(g, -1, s * 1.2, 1.095 + i * 0.013, s * 0.62, [giu, 0, rnd() * 0.06], 0.5);
+    const g = new T.Group(); g.scale.setScalar(0.86);
+    box(g, pietra(0.85), 3.5, 0.13, 2.75, 0, 1, 0); box(g, pietra(0.62), 3.3, 0.16, 2.55, 0, 0.87, 0);
+    for (const v of [-1, 1]) { box(g, K, 3.54, 0.03, 0.03, 0, 1.06, v * 1.375); box(g, K, 0.03, 0.03, 2.78, v * 1.75, 1.06, 0); }
+    schiera(g, tornio([[0.2, 0], [0.24, 0.05], [0.13, 0.12], [0.1, 0.5], [0.13, 0.85], [0.24, 0.95], [0.24, 1]], 28, 8, 0.12), pietra(1.1), [-1, 1].flatMap(x => [-1, 1].map(z => [x * 1.4, 0, z * 1.05, 1, 0, 0.8])));
+    const campo = luce => tela(1380, 1080, (c, w, h) => {
+      const U = w / 3.3, X = x => w / 2 + x * U, Z = z => h / 2 + z * U, L = (col, l) => { c.strokeStyle = col; c.lineWidth = l; };
+      c.fillStyle = luce ? '#000' : P.tappeto; c.fillRect(0, 0, w, h);
+      if (!luce) for (let i = 0; i < 3000; i++) { c.fillStyle = `rgba(${i % 2 ? '255,240,200' : '0,0,0'},.05)`; c.fillRect(rnd() * w, rnd() * h, 2, 7); }
+      const ac = '#' + new T.Color(a).getHexString();
+      L(luce ? 'rgba(255,255,255,.25)' : P.met, 5); c.strokeRect(22, 22, w - 44, h - 44); L(luce ? '#000' : P.met, 2); c.strokeRect(36, 36, w - 72, h - 72);
+      // medaglione al centro, sotto le zone
+      L(ac, 3); for (const q of [0.17, 0.2]) { c.beginPath(); c.arc(X(0), Z(0), q * U, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(X(-0.15), Z(0.085)); c.lineTo(X(0), Z(-0.17)); c.lineTo(X(0.15), Z(0.085)); c.closePath(); c.stroke();
+      c.beginPath(); c.moveTo(X(-0.07), Z(0.01)); c.quadraticCurveTo(X(0), Z(-0.05), X(0.07), Z(0.01)); c.quadraticCurveTo(X(0), Z(0.06), X(-0.07), Z(0.01)); c.stroke(); c.fillStyle = ac; c.beginPath(); c.arc(X(0), Z(0.007), 0.02 * U, 0, 7); c.fill();
+      const zona = (x, z, tipo) => {
+        const zx = X(x) - ZW / 2 * U, zy = Z(z) - ZH / 2 * U, zw = ZW * U, zh = ZH * U, col = tipo === 'lato' ? P.met : ac;
+        if (!luce) { c.fillStyle = tipo === 'mostro' || tipo === 'extra' ? 'rgba(255,220,150,.1)' : 'rgba(255,220,150,.045)'; c.fillRect(zx, zy, zw, zh); }
+        c.shadowColor = col; c.shadowBlur = luce ? 12 : 0; L(col, tipo === 'lato' ? 3 : 5); c.beginPath(); c.roundRect(zx, zy, zw, zh, 9); c.stroke(); c.shadowBlur = 0;
+        if (tipo === 'lato') return; L(col, 1.5); c.globalAlpha = 0.6; c.beginPath(); c.roundRect(zx + 11, zy + 11, zw - 22, zh - 22, 5); c.stroke(); c.globalAlpha = 1;
+      };
+      for (const v of [-1, 1]) { for (let i = -2; i <= 2; i++) { zona(i * PASSO, v * FILA[1], 'mostro'); zona(i * PASSO, v * FILA[2], 'magia'); } for (const u of [-1, 1]) for (const f of [1, 2]) zona(u * 3 * PASSO * 1.04, v * FILA[f], 'lato'); }
+      for (const u of [-1, 1]) zona(u * PASSO, 0, 'extra');
+    });
+    TX.campo = campo(false); TX.campoLuce = campo(true);
+    add(g, new T.PlaneGeometry(3.3, 2.58), std('#fff', { map: TX.campo, roughness: 0.9, emissive: '#fff', emissiveMap: TX.campoLuce, emissiveIntensity: 0.35 + P.neon * 0.25 }), 0, 1.068, 0, [-Math.PI / 2, 0, 0]);
+    const giu = -Math.PI / 2, KC = 0.66, sul = (c, r, i) => carta(g, i, c * PASSO, 1.078, Math.sign(r) * FILA[Math.abs(r)], [giu, 0, r < 0 ? Math.PI : 0], KC);
+    [[-1, 1, 0], [0, 1, 1], [1, 1, 4], [0, -1, 2], [1, -1, 5], [-1, 2, -1], [1, 2, -1], [-2, -2, -1], [0, -2, -1]].forEach(v => sul(...v));
+    for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) carta(g, -1, s * 3 * PASSO * 1.04, 1.078 + i * 0.011, s * FILA[2], [giu, 0, rnd() * 0.05], KC); for (let i = 0; i < 4; i++) carta(g, -1, -s * 3 * PASSO * 1.04, 1.078 + i * 0.011, s * FILA[2], [giu, 0, rnd() * 0.05], KC); }
     for (const [n, l] of ['mine', 'opp'].entries()) g.add(scatola(n, l, a));
-    alone(g, a, 1.5, 0, 1.75, -0.3, 0.22);
-    const vs = add(g, new T.PlaneGeometry(0.42, 0.26), new T.MeshBasicMaterial({ map: TX.vs, transparent: true, depthWrite: false }), 0, 1.78, 0.1);
+    alone(g, a, 1.5, 0, 1.9, -0.3, 0.16);
+    const vs = add(g, new T.PlaneGeometry(0.42, 0.26), new T.MeshBasicMaterial({ map: TX.vs, transparent: true, depthWrite: false }), 0, 1.93, 0.1);
     anim.push(t => { vs.scale.setScalar(1 + Math.sin(t * 2.4) * 0.05); });
     for (let k = 0; k < 3; k++) { const r = add(g, new T.TorusGeometry(0.34 + k * 0.1, 0.008, 6, 40), luceM(a, 1), 0, 1.12, 0, [Math.PI / 2, 0, 0]); anim.push(t => { const q = (t * 0.25 + k / 3) % 1; r.position.y = 1.12 + q * 0.45; r.scale.setScalar(1 - q * 0.35); }); }
     return g;
@@ -244,15 +324,7 @@ function costruisci(P, back, lucido) {
     const DD = D + 0.12, s = new T.Shape([[0, 0], [DD, 0], [DD, 0.16], [0.3, 0.6], [0, 0.6]].map(([x, y]) => new T.Vector2(x, y)));
     const lg = new T.ExtrudeGeometry(s, { depth: L + 0.12, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }); lg.rotateY(-Math.PI / 2); lg.translate((L + 0.12) / 2, 0, 0);
     add(lid, lg, K);
-    TX.occhio = tela(768, 380, (c, w, h) => {
-      c.fillStyle = P.tappeto; c.fillRect(0, 0, w, h); c.strokeStyle = P.met; c.lineWidth = 10; c.strokeRect(16, 16, w - 32, h - 32);
-      c.strokeStyle = c.fillStyle = P.acc[2]; c.lineCap = c.lineJoin = 'round'; c.lineWidth = 24;
-      c.beginPath(); c.moveTo(196, 104); c.quadraticCurveTo(370, 14, 588, 104); c.stroke();                                                        // sopracciglio
-      c.lineWidth = 17; c.beginPath(); c.moveTo(190, 186); c.quadraticCurveTo(370, 70, 596, 178); c.quadraticCurveTo(400, 268, 190, 186); c.stroke();   // palpebre
-      c.beginPath(); c.arc(384, 168, 40, 0, 7); c.fill();                                                                                         // pupilla
-      c.beginPath(); c.moveTo(352, 236); c.quadraticCurveTo(346, 292, 322, 334); c.lineTo(300, 246); c.closePath(); c.fill(); c.stroke();             // goccia
-      c.beginPath(); c.moveTo(408, 238); c.quadraticCurveTo(470, 330, 568, 322); c.quadraticCurveTo(622, 312, 612, 274); c.quadraticCurveTo(594, 246, 568, 272); c.stroke();   // ricciolo
-    });
+    tOcchio();
     const inc = Math.atan2(0.44, DD - 0.3), lung = Math.hypot(0.44, DD - 0.3), oc = std('#fff', { map: TX.occhio, metalness: 0.2, roughness: 0.4, emissive: '#fff', emissiveMap: TX.occhio, emissiveIntensity: 0.7 });
     const pl = add(lid, new T.PlaneGeometry(1.76, lung * 0.94), oc, 0, 0.395, (DD + 0.3) / 2 + 0.013, [inc - Math.PI / 2, 0, 0]); pl.position.y += 0.012;
     // quello che c'è dentro: la luce
@@ -262,13 +334,14 @@ function costruisci(P, back, lucido) {
       const e = smooth(ap); lid.rotation.x = -e * 1.85; dentro.visible = ap > 0.01; if (!dentro.visible) return;
       oro.material.opacity = 1; l1.material.opacity = 0.5 * e; l2.material.opacity = 0.45 * e; l1.scale.setScalar(1.2 + e * 2.4);
     };
+    candele(g, [[-1.22, 0.22, 0.86, 0.4], [-1.08, 0.22, 0.98, 0.24], [-1.3, 0.22, 1, 0.15], [1.22, 0.22, 0.86, 0.36], [1.08, 0.22, 0.98, 0.2], [1.3, 0.22, 1, 0.27]]); teschi(g, [[-0.84, 0.22, 0.98, 0.8, 0.35], [0.84, 0.22, 0.98, 0.8, -0.35]]);
     // sole d'oro sul muro dietro
     const q = new T.Group(); q.position.set(0, 3.05, -1.75); g.add(q); add(q, new T.TorusGeometry(0.95, 0.07, 10, 56), K); add(q, new T.TorusGeometry(1.08, 0.02, 6, 56), n);
     for (let i = 0; i < 16; i++) { const b = i / 16 * Math.PI * 2; add(q, new T.ConeGeometry(0.07, 0.26, 4), K, Math.cos(b) * 1.24, Math.sin(b) * 1.24, 0, [0, 0, b - Math.PI / 2]); }
     anim.push(t => { q.rotation.z = t * 0.05; oc.emissiveIntensity = 0.6 + Math.sin(t * 1.8) * 0.22; });   // l'occhio pulsa piano
     return g;
   }
-  /* Impostazioni: banco con ingranaggi, cursori e leve */
+  /* Impostazioni: macchina di ingranaggi; girano più forte quando si aprono le impostazioni */
   function ruota(p, m, r, n, d, x, y, z) {
     const s = new T.Shape(), giro = Math.PI * 2;
     for (let i = 0; i < n; i++) [[0, r * 0.84], [0.22, r * 0.84], [0.32, r], [0.62, r], [0.72, r * 0.84]].forEach(([f, q], j) => { const b = (i + f) * giro / n; s[i || j ? 'lineTo' : 'moveTo'](Math.cos(b) * q, Math.sin(b) * q); });
@@ -276,16 +349,33 @@ function costruisci(P, back, lucido) {
     foro(0, 0, r * 0.2); if (r > 0.5) for (let i = 0; i < 5; i++) foro(Math.cos(i / 5 * giro) * r * 0.5, Math.sin(i / 5 * giro) * r * 0.5, r * 0.16);
     return add(p, new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1, curveSegments: 10 }), m, x, y, z);
   }
+  const ingr = { posa() {} };
   function officina(a) {
-    const g = new T.Group(), scuro = std('#15161a'), K2 = met('#' + new T.Color(P.met).lerp(new T.Color('#000'), 0.45).getHexString());
-    box(g, pietra(0.8), 3.4, 0.12, 1, 0, 0.95, 0); for (const x of [-1.55, 1.55]) box(g, pietra(0.8), 0.14, 0.92, 0.9, x, 0.46, 0);
-    box(g, pietra(0.55), 3, 0.08, 0.8, 0, 0.3, 0); box(g, pietra(0.5), 3.4, 2, 0.08, 0, 2.05, -0.5);
-    [[-0.5, 2.25, 0.66, 16, 0.34], [0.52, 2, 0.42, 10, -0.544], [-0.02, 1.42, 0.3, 8, -0.7], [1.12, 2.42, 0.3, 8, 0.75], [-1.35, 1.75, 0.34, 9, -0.6]].forEach(([x, y, r, n, v], i) => { const o = ruota(g, i % 2 ? K2 : K, r, n, 0.09, x, y, -0.42); anim.push(t => { o.rotation.z = t * v; }); });
-    alone(g, a, 1.6, -0.5, 2.25, -0.2, 0.22);
-    for (let i = 0; i < 4; i++) { box(g, scuro, 0.13, 0.05, 0.5, -1.2 + i * 0.3, 1.03, 0.12); const c = box(g, std(P.acc[i], { emissive: P.acc[i], emissiveIntensity: 0.7 }), 0.12, 0.1, 0.09, -1.2 + i * 0.3, 1.08, 0.12); anim.push(t => { c.position.z = 0.12 + Math.sin(t * 0.7 + i * 1.7) * 0.17; }); }
-    box(g, scuro, 0.75, 0.16, 0.5, 0.95, 1.08, 0.1);
-    for (let i = 0; i < 3; i++) { const l = new T.Group(); l.position.set(0.72 + i * 0.23, 1.15, 0.1); cil(l, K2, 0.015, 0.015, 0.34, 0, 0.17, 0, 8); add(l, new T.SphereGeometry(0.05, 14, 10), std(a, { emissive: a, emissiveIntensity: 0.5 }), 0, 0.36, 0); g.add(l); anim.push(t => { l.rotation.x = Math.sin(t * 0.8 + i * 2) * 0.4; }); }
+    const g = new T.Group(), K2 = met('#' + new T.Color(P.met).lerp(new T.Color('#000'), 0.5).getHexString()), K3 = met('#' + new T.Color(P.met).lerp(new T.Color('#5a2410'), 0.55).getHexString());
+    box(g, pietra(0.55), 3.9, 3.5, 0.3, 0, 1.75, -0.45); for (const v of [-1, 1]) box(g, K, 0.07, 3.5, 0.36, v * 1.95, 1.75, -0.45); box(g, K, 4, 0.08, 0.4, 0, 3.5, -0.45);
+    // quello grande al centro muove tutti gli altri: ogni dente entra nel vuoto del vicino
+    const Y = 1.62, N0 = 20, r0 = 0.72, giro = Math.PI * 2, perno = (x, y, r, z) => { cil(g, K2, r, r, 0.12, x, y, z, 20, [Math.PI / 2, 0, 0]); add(g, new T.SphereGeometry(r * 0.55, 14, 10), luceM(a, 0.9), x, y, z + 0.06); };
+    const primo = ruota(g, K, r0, N0, 0.12, 0, Y, -0.24); perno(0, Y, 0.2, -0.12);
+    const altri = [[28, 12], [152, 12], [-28, 12], [208, 12], [90, 10], [270, 8]].map(([gr, n], i) => {
+      const th = gr * Math.PI / 180, q = r0 * n / N0, d = (r0 + q) * 0.925, x = Math.cos(th) * d, y = Y + Math.sin(th) * d, o = ruota(g, i < 4 ? K2 : K3, q, n, 0.1, x, y, -0.23), p1 = giro / N0, p2 = giro / n; perno(x, y, q * 0.25, -0.13);
+      return f => { o.rotation.z = th + Math.PI - 0.97 * p2 - (f - th + 0.47 * p1) * N0 / n; };
+    });
+    for (const v of [-1, 1]) { const o = ruota(g, K3, 0.62, 16, 0.06, v * 1.3, 2.86, -0.3); anim.push(t => { o.rotation.z = -v * t * 0.18; }); }   // due in ombra, dietro
+    for (const q of [1.02, 1.5]) add(g, new T.TorusGeometry(q, 0.012, 8, 72), luceM(a, q > 1.2 ? 0.45 : 0.8), 0, Y, -0.27);
+    const l = alone(g, a, 2.4, 0, Y, 0.1, 0.2); let f = 0;
+    ingr.posa = (ap, dt) => { f += dt * (0.22 + ap * 3.2); primo.rotation.z = f; altri.forEach(h => h(f)); l.material.opacity = 0.12 + ap * 0.4; l.scale.setScalar(2.4 + ap * 1.6); };
+    ingr.posa(0, 0.01);
+    box(g, pietra(0.8), 3.9, 0.3, 0.7, 0, 0.15, 0.25); candele(g, [[-1.6, 0.3, 0.3, 0.42], [-1.42, 0.3, 0.42, 0.26], [-1.75, 0.3, 0.45, 0.18], [1.6, 0.3, 0.3, 0.4], [1.42, 0.3, 0.42, 0.22], [1.76, 0.3, 0.45, 0.3], [-0.5, 0.3, 0.42, 0.14], [0.52, 0.3, 0.42, 0.18]]);
+    teschi(g, [[-1.12, 0.3, 0.36, 1, 0.3], [1.1, 0.3, 0.36, 1, -0.3]]);
     return g;
+  }
+
+  /* dietro al tavolo: gradini di pietra pieni di candele e teschi, con l'occhio inciso nel muro */
+  function altare(q, a) {
+    box(q, pietra(0.7), 3.3, 1.9, 0.5, 0, 0.95, -2.6); box(q, pietra(0.8), 3.5, 1.45, 0.4, 0, 0.72, -2.2); box(q, K, 3.34, 0.03, 0.52, 0, 1.9, -2.6); box(q, K, 3.54, 0.03, 0.42, 0, 1.45, -2.2);
+    candele(q, [[-1.3, 1.91, -2.55, 0.44], [-1.1, 1.91, -2.48, 0.26], [-0.74, 1.91, -2.6, 0.5], [-0.32, 1.91, -2.52, 0.3], [0.32, 1.91, -2.52, 0.34], [0.76, 1.91, -2.6, 0.46], [1.12, 1.91, -2.48, 0.22], [1.33, 1.91, -2.55, 0.4], [-1.5, 1.46, -2.15, 0.26], [1.5, 1.46, -2.15, 0.3], [-1.95, 0, -0.5, 0.75], [-1.85, 0, -0.2, 0.5], [1.95, 0, -0.5, 0.7], [1.84, 0, -0.18, 0.46]]);
+    teschi(q, [[0, 1.91, -2.52, 1.25, 0], [-1.2, 1.46, -2.12, 1.1, 0.35], [1.2, 1.46, -2.12, 1.1, -0.3]]);
+    const m = std('#fff', { map: tOcchio(), roughness: 0.6, emissive: '#fff', emissiveMap: TX.occhio, emissiveIntensity: 0.55 }); add(q, new T.PlaneGeometry(1.7, 0.84), m, 0, 3.02, -2.93); anim.push(t => { m.emissiveIntensity = 0.5 + Math.sin(t * 1.1) * 0.2; });
   }
 
   /* sala centrale: pavimento lucido, cerchio col triangolo, soffitto buio */
@@ -296,13 +386,12 @@ function costruisci(P, back, lucido) {
   [tavolo, bacheca, scrigno, officina].forEach((fa, i) => {
     const g = new T.Group(), a = P.acc[i]; g.rotation.y = -i * Math.PI / 2; W.add(g);
     for (const s of [-1, 1]) {   // muro, colonna con anelli di metallo e braciere acceso
-      box(g, M, 4.4, ALT, 0.8, s * 3.8, ALT / 2, -R0); const x = s * 2.25, z = -R0 + 1;
-      cil(g, M, 0.38, 0.46, ALT - 0.7, x, ALT / 2, z, 20); cil(g, K, 0.52, 0.5, 0.22, x, ALT - 0.45, z, 20); cil(g, M2, 0.6, 0.62, 0.3, x, 0.15, z, 20);
-      for (let k = 1; k < 4; k++) cil(g, K, 0.425, 0.43, 0.06, x, k * 1.35, z, 20);
+      box(g, M, 4.4, ALT, 0.8, s * 3.8, ALT / 2, -R0);
       cil(g, K, 0.2, 0.07, 0.24, s * 1.95, 1.95, -R0 + 1.5, 12);
       const f = alone(g, P.f1, 1, s * 1.95, 2.33, -R0 + 1.5, 1), f2 = alone(g, P.f2, 0.45, s * 1.95, 2.23, -R0 + 1.52, 1);
       anim.push(t => { const q = 1 + Math.sin(t * 11 + i * 3 + s) * 0.12 + Math.sin(t * 17 + s) * 0.08; f.scale.set(0.75 * q, 1.25 * q, 1); f2.scale.set(0.32, 0.6 * q, 1); });
     }
+    colonne(g, [[-2.3, -R0 + 1], [2.3, -R0 + 1]], ALT, 1.15);
     box(g, M, 3.4, ALT - 3.6, 0.8, 0, 3.6 + (ALT - 3.6) / 2, -R0); box(g, K, 3.5, 0.16, 0.95, 0, 3.62, -R0);
     const oc = new T.Group(); oc.position.set(0, 4.6, -R0 + 0.45); g.add(oc);   // occhio sopra la porta
     add(oc, new T.TorusGeometry(0.42, 0.05, 10, 40), K); add(oc, new T.SphereGeometry(0.17, 20, 14), luceM(a, 1.2)); for (const s of [-1, 1]) box(oc, K, 1.1, 0.07, 0.05, 0, s * 0.3, 0); alone(oc, a, 1.8, 0, 0, 0.1, 0.5);
@@ -313,11 +402,10 @@ function costruisci(P, back, lucido) {
     for (const s of [-1, 1]) {
       const fi = box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
       if (i === 1) { muro.fianchi.push(fi); continue; }   // muro dei deck: niente statue davanti
-      const st = new T.Group(); st.position.set(s * 2.65, 0, -1.9); q.add(st);   // statua con gli occhi accesi
-      box(st, M, 0.9, 0.5, 0.9, 0, 0.25, 0); box(st, M, 0.6, 1.5, 0.5, 0, 1.25, 0); add(st, new T.SphereGeometry(0.28, 16, 12), M, 0, 2.25, 0); box(st, K, 0.75, 0.5, 0.3, 0, 2.3, -0.08);
-      for (const e of [-1, 1]) add(st, new T.SphereGeometry(0.035, 8, 6), luceM(a, 1.6), e * 0.1, 2.28, 0.27);
     }
-    const o = fa(a); o.position.set(0, i === 1 ? 0 : 0.18, [0, R0 + 3.9 - MURO, -0.9, -1.2][i]); q.add(o); if (i !== 1) box(q, M, 4.2, 0.18, 2.9, 0, 0.09, o.position.z);
+    if (i !== 1) { colonne(q, [[-2.15, -2.2], [2.15, -2.2], [-2.75, 0.5], [2.75, 0.5]], ALT - 0.2, 0.92); for (const v of [-1, 1]) alone(q, P.luce, 3.4, v * 1.6, 0.25, 0.6, 0.05); }
+    if (i === 0) altare(q, a);
+    const o = fa(a); o.position.set(0, i === 1 ? 0 : 0.18, [0, R0 + 3.9 - MURO, -0.9, -1.2][i]); q.add(o); if (i !== 1) box(q, M, 4.2, 0.18, i ? 2.9 : 3.3, 0, 0.09, i ? o.position.z : 0.3);
     for (const x of [p, o]) { x.traverse(m => { m.userData.i = i; }); tocca.push(x); }
   });
   /* polvere */
@@ -326,14 +414,15 @@ function costruisci(P, back, lucido) {
   const polvere = new T.Points(pg, new T.PointsMaterial({ map: TX.alone, color: P.luce, size: 0.05, transparent: true, opacity: 0.7, depthWrite: false, blending: T.AdditiveBlending })); W.add(polvere);
   anim.push(t => { polvere.rotation.y = t * 0.012; polvere.position.y = Math.sin(t * 0.2) * 0.12; });
   /* luci: solo due coppie (stanza da cui esci e stanza in cui entri), spostate a ogni cambio: 4 invece di 8 */
-  sc.add(new T.HemisphereLight(P.amb, new T.Color(P.pietra).multiplyScalar(0.4), P.ambk * 2.2));
-  const sole = new T.SpotLight(P.luce, 2.2 * P.forza, 20, 0.95, 0.7, 1.2); sole.position.set(0, 9, 0); sole.target.position.set(0, 0, 0.01); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024); sole.shadow.bias = -0.0008; sole.shadow.normalBias = 0.02; W.add(sole, sole.target);
+  sc.add(new T.HemisphereLight(P.amb, new T.Color(P.pietra).multiplyScalar(0.4), P.ambk * 1.35));
+  const sole = new T.SpotLight(P.luce, 1.25 * P.forza, 20, 0.95, 0.7, 1.2); sole.position.set(0, 9, 0); sole.target.position.set(0, 0, 0.01); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024); sole.shadow.bias = -0.0008; sole.shadow.normalBias = 0.02; W.add(sole, sole.target);
   const coppie = [0, 1].map(() => { const a = new T.PointLight(P.luce, 1.7 * P.forza, 9, 1.6), b = new T.PointLight('#fff', 0.4 + P.neon * 0.8, 7, 1.6); W.add(a, b); return [a, b]; });
   const accenti = P.acc.map(c => new T.Color(P.lam || c));
-  const luci = (n, i) => { const d = dirDi(i), [a, b] = coppie[n]; a.position.copy(d).multiplyScalar(R0 + 2.6).setY(3.4); b.position.copy(d).multiplyScalar(R0 + (i === 1 ? 1.6 : i === 2 ? 5.6 : 6.3)).setY(i === 1 ? 3 : i === 2 ? 3.2 : 2.6); b.color.copy(accenti[i]); b.intensity = (0.4 + P.neon * 0.8) * (i === 1 ? 0.5 : 1); };
+  const luci = (n, i) => { const d = dirDi(i), [a, b] = coppie[n]; a.position.copy(d).multiplyScalar(R0 + 2.6).setY(3.4); b.position.copy(d).multiplyScalar(R0 + (i === 1 ? 1.6 : i === 2 ? 5.6 : 6.3)).setY(i === 1 ? 3 : i === 2 ? 3.2 : 2.6); b.color.copy(accenti[i]); b.intensity = (0.4 + P.neon * 0.8) * (i === 1 ? 0.5 : i === 2 ? 0.7 : 0.55); a.userData.k = (i === 1 ? 1.7 : i ? 1.3 : 1.05) * P.forza; if (i === 0) { a.position.copy(d).multiplyScalar(R0 + 2.4).setY(3.6); b.position.copy(d).multiplyScalar(R0 + 5.4).setY(3.3); } if (i === 3) b.position.copy(d).multiplyScalar(R0 + 3.4).setY(2.4), b.intensity *= 0.45; };
+  anim.push(t => coppie.forEach(([a], n) => { a.intensity = (a.userData.k || 0) * (0.93 + Math.sin(t * 7 + n) * 0.04 + Math.sin(t * 12.7 + n * 2) * 0.03); }));
   /* le luci della stanza dei deck seguono chi guarda, di x a lato */
   const luciLato = (n, x) => { const d = dirDi(1); coppie[n].forEach((l, j) => l.position.copy(d).multiplyScalar(R0 + (j ? 1.6 : 2.6)).setY(j ? 3 : 3.4).addScaledVector(V(-d.z, 0, d.x), x)); };
-  return { luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
+  return { ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
 }
 
 /* fronte del porta-deck: copertina a tutta altezza, chi lo usa in alto, nome del deck in basso */
@@ -379,7 +468,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
   let X; try { X = costruisci(P, back, fx.lucido); } finally { CM.legacyMode = prima; }
-  const { luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
+  const { ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
@@ -388,11 +477,11 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   luci(0, 0); luci(1, 0);
   const parti = i => { da = cur; cur = i; k = 0; coppia = 1 - coppia; luci(coppia, i); };
   /* dove ci si ferma in ogni stanza: a = altezza degli occhi, g = altezza dove si guarda (4 passi più avanti), d = distanza dal centro della sala */
-  const VISTA = [{ a: 2.3, g: 1.3, d: DENTRO }, { a: 3, g: 3, d: MURO - 2.3 }, { a: 2.75, g: 1.15, d: 7 }, { a: 1.85, g: 1.65, d: DENTRO }];
-  const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d;
+  const VISTA = [{ a: 2.75, g: 1.25, d: 4.55 }, { a: 3, g: 3, d: MURO - 2.3 }, { a: 2.75, g: 1.15, d: 7 }, { a: 1.95, g: 1.8, d: 6.15 }];
+  const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d - (i === 0 && innerWidth > innerHeight && innerHeight <= 520 ? 0.45 : 0);   // telefono in orizzontale: un passo indietro, il tavolo sta tutto accanto al pannello
   const giusti = f => { const p = CM.legacyMode; CM.legacyMode = false; try { return f(); } finally { CM.legacyMode = p; } };
   /* ---- muro dei deck ---- */
-  const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, uPx = 0, scorri = 0, vel = 0, lato = 0, lk = 0, passoL = 4;   // lato = bacheca scelta, lk = dove siamo tra le due (0…1), passoL = distanza tra le due
+  const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, ai = 0, apriI = false, uPx = 0, scorri = 0, vel = 0, lato = 0, lk = 0, passoL = 4;   // lato = bacheca scelta, lk = dove siamo tra le due (0…1), passoL = distanza tra le due
   function misura() {   // posto di ogni bottone dentro il corpo della pagina (così a ogni fotogramma basta leggere il corpo)
     if (!corpo || !corpo.isConnected) return; const c = corpo.getBoundingClientRect(); if (!c.width) return;
     const f = corpo.querySelector('.db-papiro'), r = f && f.getBoundingClientRect(); if (r) Object.assign(muro.lati[lato], { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
@@ -436,6 +525,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     if (m && m.posto) {
       const y = m.py - 0.8 * m.s, fianco = V(-B.z, 0, B.x), x0 = lk * passoL, d = mix(2.3, 0.62 * m.s, e);
       occhio.copy(B).multiplyScalar(MURO - d).addScaledVector(fianco, x0 + m.px * e).setY(mix(3, y, e)); look.copy(occhio).addScaledVector(B, 4);
+    } else if (cur === 3 && ai > 0) { const q = smooth(ai); occhio.copy(B).multiplyScalar(dist(3) + q * 1.7).setY(mix(alt(3), 1.8, q)); look.copy(occhio).addScaledVector(B, 4);
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }
   let zUlt = null;
@@ -483,20 +573,21 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     /* id = ci si tuffa in quella carta; null = si torna davanti al muro */
     zoom(id) { zId = id; if (id !== null && carte.has(id)) zUlt = id; ridisegna(); },
     scrigno(on) { apri = !!on; ridisegna(); },
+    ingranaggi(on) { apriI = !!on; ridisegna(); },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
     pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];
       if (h && cur === 0 && k >= 1 && h.object.parent.userData.lato) return h.object.parent.userData.lato;   // toccato un deck: 'mine' o 'opp'
       return h && h.object.userData.i !== undefined ? h.object.userData.i : -1; },
-    render(cam, rtx, t, dt, par, still) {
+    render(cam, rtx, t, dt, _, still) {
       R.getDrawingBufferSize(buf);
       if (buf.x !== pw || buf.y !== ph) { pw = buf.x; ph = buf.y; fx.size(pw, ph); }
       if (still) { if (vuole !== cur) { cur = vuole; luci(coppia, cur); } da = cur; k = 1; }
       else if (k < 1) { k = Math.min(1, k + dt * 1000 / DUR * (vuole !== cur ? 2 : 1)); if (k >= 1 && vuole !== cur) parti(vuole); }
       const asp = pw / ph, wide = asp > 1, base = 52;
       // l'oggetto sta nella parte libera dello schermo: sopra il pannello (telefono in piedi) o alla sua sinistra
-      // (muro dei deck e scrigno non hanno pannello: stanno al centro)
-      const lib = i => i === 1 || i === 2 ? 0 : 1, fuori = k >= 1 ? lib(cur) : mix(lib(da), lib(cur), smooth(k));
-      if (wide) cam.setViewOffset(pw, ph, pw * 0.17 * fuori, 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.15 * fuori, pw, ph);
+      // (solo Gioca ha il pannello: le altre stanze stanno al centro)
+      const lib = i => i ? 0 : 1, fuori = k >= 1 ? lib(cur) : mix(lib(da), lib(cur), smooth(k));
+      if (wide) cam.setViewOffset(pw, ph, pw * 0.17 * fuori, 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.12 * fuori, pw, ph);
       cam.fov = wide ? base : Math.min(78, 2 * Math.atan(Math.tan(base / 2 * Math.PI / 180) * Math.max(1, 0.86 / asp)) * 180 / Math.PI);
       cam.updateProjectionMatrix();
       uPx = 2 * 2.3 * Math.tan(cam.fov * Math.PI / 360) / (R.domElement.clientHeight || 1);   // quanto è grande un pixel della pagina sul muro
@@ -507,12 +598,14 @@ export function makeTempio(R, back, ridisegna = () => {}) {
         const x = lk > 0 ? spost() : 0; muro.fianchi.forEach(f => { f.visible = x < 0.3; });
         if (cur === 1) luciLato(coppia, x); else if (da === 1 && k < 1) luciLato(1 - coppia, x);
       }
-      scr.posa(ap, t);
+      const vi = apriI && cur === 3 ? 1 : 0; if (ai !== vi) { ai = passo(ai, vi, vi ? 900 : 650); R.shadowMap.needsUpdate = true; }
+      scr.posa(ap, t); ingr.posa(ai, still ? 0 : dt);
       cammina();
       const L = 4, lx = -(look.z - occhio.z) / L, lz = (look.x - occhio.x) / L;
-      cam.position.copy(occhio); cam.position.y += Math.sin(t * 0.8) * 0.012;
-      const pm = (cur === 1 || cur === 2) ? 1 - smooth(k) : 1;   // davanti ai deck e allo scrigno si guarda dritto: tutto centrato, coi bottoni veri sopra le carte
-      cam.lookAt(look.x + lx * par.x * 1.4 * pm, look.y - par.y * 0.7 * pm, look.z + lz * par.x * 1.4 * pm);
+      // la visuale ondeggia piano da sola (non segue dito o mouse): tutto resta centrato. Davanti ai deck sta ferma, i bottoni veri devono restare sopra le carte
+      const on = still ? 0 : cur === 1 ? 1 - smooth(k) : da === 1 ? smooth(k) : 1, ox = Math.sin(t * 0.42) * 0.07 * on, oy = Math.sin(t * 0.31 + 1) * 0.035 * on;
+      cam.position.set(occhio.x + lx * ox, occhio.y + oy, occhio.z + lz * ox);
+      cam.lookAt(look.x - lx * ox * 0.5, look.y, look.z - lz * ox * 0.5);
       porte.forEach((p, i) => {   // si alza la porta davanti; quella dietro si richiude quando sei uscito
         const v = (i === cur && (k > 0.25 || k >= 1)) || (i === da && k < 0.55) ? 1 : 0;
         aperta[i] += (v - aperta[i]) * (still ? 1 : 1 - Math.exp(-dt * 11)); p.position.y = 3.5 * aperta[i]; stanze[i].visible = aperta[i] > 0.01;
