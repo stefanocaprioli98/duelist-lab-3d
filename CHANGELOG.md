@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.55.1 · 2026-12-22
+- Tema Tempio, scheda Gioca su PC e tablet in orizzontale: tavolo, deck e occhio al centro dello schermo; sotto, una scheda bassa e larga con tutte le scelte e «Inizia il duello» al centro
+- La scena misura titolo e pannello e si inquadra da sola nello spazio libero, a ogni grandezza di finestra; telefono in orizzontale e tablet in piedi: l'occhio non finisce più sotto il titolo o fuori dal bordo
+
 ## 0.55.0 · 2026-12-22
 - Duello: tasto ⏳ in alto a destra con gli effetti ancora attivi (lingering): chi li ha usati, in quale turno, fino a quale turno durano, su quali carte; un numerino dice quanti sono
 - L'elenco arriva dal motore: un effetto finito o tolto sparisce da solo; le carte nascoste non vengono mai rivelate
