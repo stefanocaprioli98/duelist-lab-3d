@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.55.2</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.55.3</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -54,10 +54,9 @@
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
         <div class="mopt"><span>Audio</span>
           <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>
-          <div class="snd-opt"><label><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label><input type="range" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti"></div>
-          <p class="small muted" id="sndinfo"></p></div>
-        <div class="mopt"><span>Musica menu</span>
           <div class="snd-opt"><label><input type="checkbox" data-snd="menuMusic"> 🎼 Musica del menu</label><input type="range" min="0" max="1" step="0.05" data-snd="menuVol" aria-label="Volume della musica del menu"></div>
+          <div class="snd-opt"><label><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label><input type="range" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti"></div>
+          <p class="small muted" id="sndinfo"></p>
           <p class="small muted" id="menuinfo"></p></div>
         <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
         <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>

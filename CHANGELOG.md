@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.55.3 · 2026-12-22
+- Impostazioni: la musica del menu sta nella sezione «Audio», insieme a musica nei duelli ed effetti sonori
+
 ## 0.55.2 · 2026-12-22
 - Tema Tempio: teschi rifatti in tutte le stanze con un cranio umano vero (modello CC0 di Vladimir Petkovic) e pelle d'osso antico nuova: pori, macchie, crepe, suture, denti e orbite scure; ogni teschio ha macchie diverse. Stessa pelle per le ossa delle Impostazioni
 
