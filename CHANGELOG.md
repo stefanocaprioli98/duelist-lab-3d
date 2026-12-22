@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.40.1 · 2026-12-22
+- Vetta Antica: tolte le frecce (punte di lancia) dalle zone; resta solo quella nel cerchio al centro
+
 ## 0.40.0 · 2026-12-22
 - Terreni sperimentali: nuovo terreno «Vetta Antica», rovine in cima a una montagna sopra le nuvole (colonne spezzate, pilastri, lastricato color sabbia, gradinata, nuvole e foschia che si muovono)
 - Cronologia del duello (🕒): di nuovo un elenco unico, tutto insieme; blu = le tue mosse, rosso = quelle dell'avversario

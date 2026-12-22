@@ -27,7 +27,7 @@ export const TEMI = {
     fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
-  vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia, punte di lancia incise.',
+  vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia.',
     fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', orna: 'lancia', prop: 'stele' },
   toon:     { nome: 'Libro Toon', nota: 'Libro pop-up in un prato da cartone animato: colori piatti e contorni neri.' },
 };
@@ -159,7 +159,7 @@ function campo(t, U, modern) {
     L.smusso(gradini(x, y, w - 0.2 * U, h - 0.2 * U, 0.085 * U), 40, 118, 7, tinta(t.lastra, 0.86 + rnd() * 0.3));
     L.smusso(gradini(x, y, w - 0.34 * U, h - 0.34 * U, 0.075 * U), 118, 88, 5, tinta(t.lastra, 0.72));
     if (tipo === 'extra') { L.incidi(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 5, 70); L.luce(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 0.55, 2.5); }
-    else if (t.orna !== 'fiamma') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia: caselle lisce, la fiamma è solo al centro
+    else if (t.orna !== 'fiamma' && t.orna !== 'lancia') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia e Vetta: caselle lisce, il disegno è solo al centro
     for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - 0.065 * U), y + b * (h / 2 - 0.065 * U), 0.034 * U), 120, 205, 4, t.cornice);
   };
   const pozzo = (cx, cz, lato, nome, k) => {
