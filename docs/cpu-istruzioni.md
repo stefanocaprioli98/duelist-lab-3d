@@ -3,8 +3,8 @@
 Indicazioni date dall'utente per "addestrare" la CPU (documento «Prompt», 21/12/2026).
 La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/motore.js`) e combo nel libro
 (`core/combo-libro.js`), solo per la CPU Difficile salvo indicazione diversa.
-**Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2). L'aggiornamento del 22/12/2026 (ultima
-sezione) è **annotato e non ancora applicato**: in fondo ci sono i dubbi 12-19 da chiarire prima di scrivere il codice.
+**Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2); l'aggiornamento del 22/12/2026 (ultima
+sezione) è applicato dalla 0.54.0.
 
 ## Nomi usati → carte
 
@@ -127,7 +127,7 @@ sezione) è **annotato e non ancora applicato**: in fondo ci sono i dubbi 12-19 
 
 ## Dubbi chiariti
 
-Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
+Elencati nelle conversazioni del 21 e 22/12/2026. Risposte dell'utente:
 
 1. **Normali già attivate:** sì. Di solito non ha senso spaccare una Trappola già attivata: non nega l'attivazione.
    (Spaccarla quando è ancora coperta invece serve.)
@@ -149,6 +149,16 @@ Elencati nella conversazione del 21/12/2026. Risposte dell'utente:
     scoperte (mostri, Magie/Trappole Continue, Equipaggiamenti, Terreno).
 11. **Livelli:** tutto vale per la CPU Difficile. Nel menu restano solo «Ferma» e «Difficile» (fatto nella 0.29.8).
 
+12. **Purulia e Fuwalos:** prima Purulia; Fuwalos si attiva in ogni caso, che Purulia sia bloccata o no.
+13. **Combo contro Fuwalos con Engraver o Tract in mano:** si salta tutta la parte Fiendsmith.
+14. **L'avversario attiva solo Purulia:** combo normale.
+15. **Phara + Evenly:** prima non si gioca niente, si va in Battle Phase, Evenly alla fine della Battle Phase, combo in
+    Main Phase 2. Se Phara viene negata si prova Evenly lo stesso.
+16. **Phara + Released da seconda:** Phara e il mostro rubato diventano S:P Little Knight (servono mostri con effetto).
+17. **Released dal Cimitero:** Hamon se manca Thunderclap, altrimenti Raviel. Con Paradise sul terreno si tiene da parte.
+18. **Sequence dal secondo turno in poi:** The Chaotic Phantasmal se i tre Sacred Beast sono nel Cimitero, altrimenti Desirae.
+19. **The Chaotic Phantasmal con Assalto combinato:** solo dopo gli effetti di Raviel e Uria.
+
 ## Differenze rispetto al PDF (come è stato fatto nella 0.29.9)
 
 Provando le combo nel motore alcune cose non tornavano. Ecco cosa è cambiato e perché:
@@ -161,16 +171,16 @@ Provando le combo nel motore alcune cose non tornavano. Ecco cosa è cambiato e 
   obbligatorio quando vengono evocati (anche quello conterebbe come effetto attivato).
 - **Uria:** al massimo una risposta per ogni carta attivata dall'avversario.
 
-## Aggiornamento del 22/12/2026 (annotato, non ancora applicato)
+## Aggiornamento del 22/12/2026 (applicato dalla 0.54.0)
 
 Solo le parti nuove del documento «Prompt»; il resto era già annotato qui sopra. Le righe «Dal testo della carta»
-sono state controllate su testi e script delle carte (non provate in un duello).
+sono state controllate su testi e script delle carte. Nel codice: `nuoveRegole`, `tattiche`, `evenlyPiano` e
+`interRules` in `core/motore.js`; le combo contro Fuwalos in `core/combo-libro.js`.
 
 ### A. Se la CPU parte per seconda: Fuwalos e Purulia (tutti i deck)
 - Con Fuwalos o Purulia in mano, si attiva nella **Draw Phase dell'avversario**.
-- Con tutte e due: prima **Purulia**; se l'avversario non la blocca, si può valutare di attivare anche **Fuwalos**.
+- Con tutte e due: prima **Purulia**; se l'avversario non la blocca, si può valutare di attivare anche **Fuwalos** (deciso: sempre, vedi 12).
 - Dal testo della carta: servono zero carte sul terreno; in un turno se ne possono attivare al massimo due.
-- Oggi la CPU aspetta la Main Phase dell'avversario e una sua attivazione: va anticipato.
 
 ### B. End Phase dell'avversario (Sacred Beast)
 - Se si può, attivare sempre dal Cimitero gli effetti di **Martyr** e **Thunderclap** per riprenderli in mano.
@@ -225,16 +235,16 @@ Interruzioni nel turno dell'avversario:
 - Con i tre Sacred Beast sul terreno, l'effetto di Assalto combinato dal Cimitero evoca The Chaotic Phantasmal.
   Dal testo della carta: usa Raviel, Hamon e Uria come materiali, quindi va fatto dopo i loro effetti.
 
-### Dubbi da chiarire (22/12/2026)
-
-12. **Purulia e Fuwalos:** se Purulia viene bloccata, si attiva lo stesso Fuwalos? E se non viene bloccata, sempre
-    anche Fuwalos o solo in certi casi?
-13. **Combo contro Fuwalos con Engraver o Tract in mano:** si lascia stare tutta la parte Fiendsmith?
-14. **L'avversario attiva solo Purulia:** combo normale? (Pesca solo sulle evocazioni dalla mano: Raviel e Martyr.)
-15. **Phara + Evenly, se Phara viene negata:** si prova Evenly lo stesso? E dopo Evenly, combo in Main Phase 2?
-16. **Phara + Released da seconda:** dopo il furto, Phara e il mostro rubato occupano 2 zone e la combo intera non ci sta.
-    Cosa farne?
-17. **Released dal Cimitero:** quando Hamon e quando Raviel? E con Paradise già sul terreno si tiene da parte?
-18. **Sequence dal secondo turno in poi:** The Chaotic Phantasmal o Desirae?
-19. **The Chaotic Phantasmal con Assalto combinato:** subito quando ci sono i tre Sacred Beast, o solo dopo aver usato
-    gli effetti di Raviel e Uria?
+### Come è stato fatto (dove il documento lasciava scelta)
+- **Ordine dal secondo turno:** Engraver dal Cimitero → Sequence/Chaotic → Released dal Cimitero → pescata di Paradise →
+  Raviel che distrugge → combo intera, se c'è posto e nel Deck ci sono i pezzi → altrimenti Thunderclap, e Paradise paga
+  3 Magie di troppo per evocare un Sacred Beast. Ogni mossa al massimo una volta per turno.
+- **Fuwalos a combo già iniziata:** la CPU passa alla combo contro Fuwalos dallo stesso punto (fino al passo 9). Se Fuwalos
+  viene negata, resta quella normale.
+- **Raviel nel turno dell'avversario:** si usa con 2 o più mostri avversari, o uno da 2500 ATK in su o dell'Extra Deck.
+- **Vantaggio se distrutto:** si legge il testo («If this card is sent to the GY:» e simili). Un effetto solo «distrutto in
+  battaglia» non conta, perché Raviel distrugge con un effetto.
+- **Niente sprechi, fuori dalle combo:** Paradise non manda al Cimitero mostri; The Chaotic Phantasmal, Gustav Rocket,
+  Raviel, Hamon, Uria e Desirae non diventano materiali Link né tributi se gli altri mostri non bastano; Raviel offre solo Martyr
+  ed Evocatore.
+- **Limite noto:** dopo queste mosse decide l'IA generica, che nei turni lunghi può ancora fare scelte non ideali.

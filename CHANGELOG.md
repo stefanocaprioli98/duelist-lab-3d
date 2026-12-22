@@ -3,6 +3,15 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.54.0 · 2026-12-22
+- CPU Difficile, istruzioni del 22/12/2026: Purulia e poi Fuwalos nella Draw Phase dell'avversario; Martyr e Thunderclap tornano in mano dal Cimitero nella End Phase
+- CPU Difficile: due combo Sacred Beast contro Fuwalos (partenza Hamon o Raviel); se Fuwalos arriva a combo iniziata la CPU cambia combo dallo stesso punto
+- CPU Difficile: Phara mostra Released prima di attivarla; da seconda ruba un mostro e lo usa per S:P; con Evenly Matched la attiva a fine Battle Phase e fa la combo in Main Phase 2
+- CPU Difficile, dal secondo turno: Engraver dal Cimitero, Sequence → The Chaotic Phantasmal, Released dal Cimitero, Thunderclap e Paradise, Raviel che distrugge i mostri (se il loro testo non dà vantaggi)
+- CPU Difficile, nel turno avversario: Raviel offre Martyr ed Evocatore, Combined Assault dal Cimitero evoca The Chaotic Phantasmal, che nega fino a 3 volte
+- CPU Difficile: non spreca più Chaotic, Rocket, Desirae e i Sacred Beast come materiali Link, tributi o costo di Fallen Paradise e Raviel
+- Corretto: se lo stesso mostro attivava un effetto due volte nello stesso turno, la CPU rispondeva solo alla prima
+
 ## 0.53.0 · 2026-12-22
 - Duello, schermo in verticale: i tasti (zoom, ⏩, audio, cronologia, ✕) stanno in fila in alto accanto ai Life Points della CPU e non coprono più il Cimitero e le altre zone
 - Duello, schermo in verticale: i tuoi Life Points stanno accanto a turno e fasi, non più sopra il campo

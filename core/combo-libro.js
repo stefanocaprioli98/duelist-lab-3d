@@ -16,6 +16,8 @@
      seInMano: { carta, scelte } — se al momento della scelta quella carta è già in mano, si usano queste scelte
             (es. Hamon: con Released già in mano cerca Thunderclap invece di Released)
      emz:   true se il mostro evocato va nella Zona Mostri Extra (per lasciare libere le zone normali)
+     opzionale: true se il passo si salta quando non si può fare (invece di interrompere la combo)
+     prefBandite: true se, a parità di carta, si sceglie la copia bandita (Evocatore nella combo contro Fuwalos)
      scelte può contenere { opzione: n }: la risposta n a «quale effetto?» (es. Fiendsmith's Lacrima: 1 = Evoca)
    ============================================================ */
 const C = {
@@ -26,7 +28,9 @@ const C = {
   incisore: 60764609, tract: 98567237, lurrie: 97651498, requiem: 2463794, lacrima: 28803166,
   sequence: 49867899, desirae: 82135803, agnumday: 32991300, fsLacrima: 46640168,
   // Link generici
-  wp: 4993187, sp: 29301450, perfectron: 13203964
+  wp: 4993187, sp: 29301450, perfectron: 13203964,
+  // aggiornamento del 22/12/2026
+  chaotic: 7894706, phara: 82344137, evenly: 15693423, fuwalos: 42141493, purulia: 84192580
 };
 export const COMBO_CARDS = C;
 
@@ -58,7 +62,7 @@ const MEZZO_BASE = [
   { fa: 'normale', carta: C.martire, da: 'M' },
   { fa: 'catena', carta: C.martire, scelte: [C.rombo] },                                    // piazzo Rombo di Tuono
   { fa: 'attiva', carta: C.rombo, da: 'T', scelte: [[C.rombo, C.rombo], C.uria, C.paradiso] }, // altri due, rivelo Uria, Paradiso
-  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 1 },                                     // pesco 2
+  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 1, opzionale: true },                    // pesco 2 (se non è già stato fatto)
   { fa: 'attiva', carta: C.uria, da: 'M', scelte: [C.assalto, C.uria], saltaSe: C.assalto }, // prendo Assalto, scarto Uria
   { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, scelte: [[C.rombo, C.rombo, C.rombo], C.uria] }, // 3 Rombo al GY → Uria
   { fa: 'posiziona', carta: C.assalto, da: 'M' },
@@ -68,8 +72,8 @@ const MEZZO_BASE = [
 const MEZZO = MEZZO_BASE;
 const ROCKET = { fa: 'evoca', carta: C.gustavRocket, da: 'X', scelte: [C.gustavMax, 'scarto'] };   // scarto 1 carta, uso Gustav Max
 const MARTIRI_IP = [
-  { fa: 'attiva', carta: C.martire, da: 'T', scelte: [[C.martire, C.martire]] },            // altri due Martire
-  { fa: 'evoca', carta: C.ip, da: 'X', scelte: [[C.martire, C.martire]] }
+  { fa: 'attiva', carta: C.martire, da: 'T', scelte: [[C.martire, C.martire]], opzionale: true },            // altri due Martire
+  { fa: 'evoca', carta: C.ip, da: 'X', scelte: [[C.martire, C.martire]], opzionale: true }  // non si può se S:P occupa la Zona Mostri Extra
 ];
 // ramo Engraver: Engraver all'inizio (prende Tract); dopo I:P la parte Fiendsmith fino a Desirae con Sequence equipaggiata
 // (PDF corretto del 21/12/2026: Engraver torna dal GY rimettendo Lurrie nel Deck; Sequence con Lacrima + Engraver)
@@ -105,28 +109,57 @@ const TRACT_FINE = [
   { fa: 'evoca', carta: C.wp, da: 'X', scelte: [[C.incisore, C.sequence]] }
 ];
 
-/* L'ordine conta: la CPU usa la prima combo di cui ha in mano tutte le carte di «serve».
+// l'avversario ha attivato Fuwalos (22/12/2026): niente evocazioni dal Deck o dall'Extra Deck.
+// I primi passi (inizio + 5 di MEZZO) sono uguali alla combo normale; poi Paradiso riprende Evocatore dalle bandite e ci si ferma
+const PASSI_COMUNI = INIZIO_HAMON.length + 5;
+const FUWALOS_FINE = [
+  ...MEZZO_BASE.slice(0, 5),
+  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, scelte: [[C.rombo, C.rombo, C.rombo], C.evocatore], prefBandite: true },
+  { fa: 'posiziona', carta: C.assalto, da: 'M' }
+];
+// partenza da Released senza Hamon né Raviel in mano (andando per secondi con Phara): Released prende Raviel, Martire ed Evocatore,
+// Raviel prende Uria; Evocatore dal Cimitero e Paradiso portano in campo gli altri due Sacred Beast
+const RILASCIO_PHARA = [
+  { fa: 'attiva', carta: C.rilascio, da: 'M', scelte: [[C.raviel, C.martire, C.evocatore], [C.phara, 'scarto']] },
+  { fa: 'attiva', carta: C.raviel, da: 'M', scelte: [C.uria, 'scarto'] },
+  { fa: 'attiva', carta: C.evocatore, da: 'M', eff: 0, scelte: [C.evocatore, C.raviel] },
+  ...MEZZO_BASE.slice(0, 5),
+  { fa: 'attiva', carta: C.evocatore, da: 'C', scelte: [C.uria] },
+  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, scelte: [[C.rombo, C.rombo, C.rombo], C.hamon] },
+  { fa: 'posiziona', carta: C.assalto, da: 'M' }
+];
+
+/* fuwalos: true = solo se l'avversario ha attivato Fuwalos in questo turno (le altre allora non si usano).
+   contro / prima / comuni: se Fuwalos arriva a combo iniziata, si passa alla combo «contro» (prima = passi davanti alla partenza,
+   comuni = passi uguali nelle due). fs: true = usa la parte Fiendsmith. sb: true = serve il campo quasi vuoto
+   L'ordine conta: la CPU usa la prima combo di cui ha in mano tutte le carte di «serve».
    Con Engraver e Tract tutti e due in mano si segue il ramo Tract. */
+const CH = 'Sacred Beast contro Fuwalos: Hamon', CR = 'Sacred Beast contro Fuwalos: Raviel';
+const vs = (contro, prima) => ({ contro, prima, comuni: PASSI_COMUNI, sb: true, fs: prima > 0 });
 export const COMBOS = [
-  { nome: 'Sacred Beast + Fiendsmith: Hamon + Tract', serve: [C.hamon, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
+  { nome: CH, fuwalos: true, sb: true, serve: [C.hamon], scartaPrima: [C.rilascio, C.paradiso, C.hamon], passi: [...INIZIO_HAMON, ...FUWALOS_FINE] },
+  { nome: CR, fuwalos: true, sb: true, serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel], passi: [...INIZIO_RAVIEL, ...FUWALOS_FINE] },
+  { nome: 'Sacred Beast + Fiendsmith: Hamon + Tract', ...vs(CH, TRACT_INIZIO.length), serve: [C.hamon, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
     passi: [...TRACT_INIZIO, ...INIZIO_HAMON, ...MEZZO, ROCKET, ...TRACT_FINE] },
-  { nome: 'Sacred Beast + Fiendsmith: Raviel + Tract', serve: [C.raviel, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
+  { nome: 'Sacred Beast + Fiendsmith: Raviel + Tract', ...vs(CR, TRACT_INIZIO.length), serve: [C.raviel, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
     passi: [...TRACT_INIZIO, ...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...TRACT_FINE] },
-  { nome: 'Sacred Beast + Fiendsmith: Hamon + Engraver', serve: [C.hamon, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
+  { nome: 'Sacred Beast + Fiendsmith: Hamon + Engraver', ...vs(CH, 1), serve: [C.hamon, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
     passi: [ENGRAVER_INIZIO, ...INIZIO_HAMON, ...MEZZO, ROCKET, ...MARTIRI_IP, ...ENGRAVER_FINE] },
-  { nome: 'Sacred Beast + Fiendsmith: Raviel + Engraver', serve: [C.raviel, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
+  { nome: 'Sacred Beast + Fiendsmith: Raviel + Engraver', ...vs(CR, 1), serve: [C.raviel, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
     passi: [ENGRAVER_INIZIO, ...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...MARTIRI_IP, ...ENGRAVER_FINE] },
   {
-    nome: 'Sacred Beast: Hamon + 3 carte qualsiasi',
+    nome: 'Sacred Beast: Hamon + 3 carte qualsiasi', ...vs(CH, 0),
     serve: [C.hamon],
     // se in mano ci sono solo pezzi della combo, si scartano prima questi (ce n'è un'altra copia o si recuperano dopo)
     scartaPrima: [C.rilascio, C.paradiso, C.hamon],
     passi: [...INIZIO_HAMON, ...MEZZO, ROCKET, ...MARTIRI_IP]
   },
-  { nome: 'Sacred Beast: Raviel + 3 carte che non servono', serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
+  { nome: 'Sacred Beast: Raviel + 3 carte che non servono', ...vs(CR, 0), serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
     passi: [...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...MARTIRI_IP] },
+  { nome: 'Sacred Beast: Phara + Released', secondi: true, sb: true, serve: [C.rilascio, C.phara], scartaPrima: [C.paradiso, C.rilascio],
+    passi: RILASCIO_PHARA },
   {
-    nome: 'Fiendsmith: Engraver da solo',
+    nome: 'Fiendsmith: Engraver da solo', fs: true,
     serve: [C.incisore],
     passi: [
       { fa: 'attiva', carta: C.incisore, da: 'M', scelte: [C.tract] },
