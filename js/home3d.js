@@ -13,11 +13,13 @@
      in Auto si spegne da sola se il telefono non tiene ~40 fotogrammi al secondo; con Grafica Media resa normale
    - tema Piedistalli (stanza3d.js): 4 oggetti in cerchio, uno per scheda; cambiando scheda la telecamera vola all'oggetto
      (niente volo nel nucleo), toccando un oggetto si apre la sua scheda (home3dOnPick)
+   - tema Tempio (tempio3d.js): stesso posto e stesse funzioni di Piedistalli (R.stanza), ma si cammina tra 4 stanze
    initHome3d(menu, qualità) → true se la scena 3D è partita · home3dQuality(qualità) quando cambia l'impostazione Grafica
    ============================================================ */
 import { paintBack } from './dorso.js';
 import { nucleoPer, makeNucleo } from './nuclei3d.js';
 import { makeStanza } from './stanza3d.js';
+import { makeTempio } from './tempio3d.js';
 const THREE = window.THREE;
 
 let R = null;   // { renderer, scene, cam, mats…, recolor() }
@@ -163,13 +165,14 @@ export function initHome3d(menu, quality) {
     pgeo.attributes.color.needsUpdate = true;
     // nucleo del tema (Reattore, Tesseract, Forgia): si crea al cambio di tema, quello vecchio si libera
     const nn = nucleoPer(document.documentElement.dataset.theme);
-    const sn = document.documentElement.dataset.theme === 'stanza', sc = sn ? document.documentElement.dataset.stanza || 'notte' : null;
+    const ds = document.documentElement.dataset, tp = ds.theme === 'tempio', sn = tp || ds.theme === 'stanza';
+    const sc = !sn ? null : tp ? 'tempio-' + (ds.tempio || 'oronero') : ds.stanza || 'notte';
     if (R && (nn !== R.nucName || sn !== !!R.stanza || sc !== R.stanzaCol)) {
       R.stanzaCol = sc;   // tema Piedistalli: cambiando colore la stanza si ricrea
       if (R.nuc) R.nuc.dispose();
       if (R.stanza) R.stanza.dispose();
       R.nuc = nn ? makeNucleo(renderer, nn, 'assets/dorso-konami.webp') : null; R.nucName = R.nuc ? nn : null;
-      R.stanza = sn ? makeStanza(renderer, 'assets/dorso-konami.webp') : null;
+      R.stanza = sn ? (tp ? makeTempio : makeStanza)(renderer, 'assets/dorso-konami.webp') : null;
       if (R.stanza) { R.stanza.go(R.tab); R.dive.k = R.dive.to = R.dive.from = 0; }   // nella stanza non si vola nel nucleo
       else { cam.clearViewOffset(); cam.fov = 50; cam.updateProjectionMatrix(); }
     }
@@ -261,7 +264,8 @@ export function initHome3d(menu, quality) {
   });
   new ResizeObserver(size).observe(host); size();
   recolor();
-  if (still) { draw(0); return true; }
+  if (still) { R.fermo = () => draw(0);   // «riduci movimento»: si ridisegna solo cambiando scheda
+    draw(0); return true; }
   // animazione: solo se la home si vede e l'app è davanti
   let last = 0;
   const loop = t => {
@@ -288,7 +292,7 @@ export function home3dDive(deep) { if (R) R.setDive(!!deep); }
 /* impostazione Grafica cambiata: la luce RTX dei nuclei la segue (Auto riparte accesa) */
 export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
 /* tema Piedistalli: la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) e cosa fare toccando un oggetto */
-export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) R.stanza.go(i); } }
+export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(i); if (R.fermo) R.fermo(); } } }
 export function home3dOnPick(fn) { if (R) R.onPick = fn; }
 export const home3dStanza = () => !!(R && R.stanza);
 /* cambio tema: nuovi colori alla scena */

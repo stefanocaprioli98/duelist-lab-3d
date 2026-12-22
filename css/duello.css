@@ -1130,6 +1130,18 @@ html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light]
 [data-theme=stanza][data-stanza=smeraldo]{--h-bg:#010604;--h-a1:#073a24;--h-a2:#0f4f3a;--h-a3:#34d58a;--h-grid:63,174,122;--h-glow:40,170,110;--h-label:#90c8a8;--h-glass:rgba(2,14,8,.6);--h-glass2:rgba(3,16,10,.76)}
 [data-theme=stanza][data-stanza=ametista]{--h-bg:#040108;--h-a1:#2a0b4f;--h-a2:#4a0f6b;--h-a3:#c04dff;--h-grid:138,90,208;--h-glow:140,70,220;--h-label:#b8a0d8;--h-glass:rgba(10,4,20,.62);--h-glass2:rgba(12,5,24,.78)}
 [data-theme=stanza][data-stanza=carbone]{--h-bg:#030304;--h-a1:#1c1e24;--h-a2:#2a2d35;--h-a3:#8a93a8;--h-grid:90,96,112;--h-glow:110,116,130;--h-label:#a0a6b4;--h-glass:rgba(8,8,10,.62);--h-glass2:rgba(10,10,12,.78)}
+/* tema Tempio (tempio3d.js): 5 combinazioni di oro, nero e verde; anche i menu prendono le tinte */
+[data-theme=tempio]{--bg:#070503;--acc:#ffcb52;--line:rgba(255,203,82,.3);--panel:rgba(16,12,6,.93);--h-bg:#070503;--h-a1:#8a5a08;--h-a2:#c98a12;--h-a3:#ffcb52;--h-grid:255,203,82;--h-p1:#8a5a08;--h-p2:#c98a12;--h-p3:#ffd36b;--h-glow:255,180,50;--h-label:#dcc48a;--h-glass:rgba(16,12,6,.6);--h-glass2:rgba(16,12,6,.76);--h-logo:linear-gradient(90deg,#fff3c4,#ffd36b 25%,#c98a12 50%,#ffe08a 75%,#fff3c4);--h-duel:linear-gradient(120deg,#5a3a04,#a86d00 25%,#e8b93a 50%,#fff0b0 62%,#a86d00 85%);--h-duelglow:255,180,50;--h-mode:dust;--h-fx:255 214 120,255 240 180,230 170 60}
+[data-theme=tempio][data-tempio=smeraldo]{--bg:#020805;--acc:#ffcb52;--line:rgba(255,203,82,.3);--panel:rgba(5,14,9,.93);--h-bg:#020805;--h-a1:#0b5a36;--h-a2:#c98a12;--h-a3:#24e884;--h-grid:255,203,82;--h-p1:#0b5a36;--h-p2:#12804c;--h-p3:#c98a12;--h-glow:60,200,120;--h-label:#c8d8a0;--h-glass:rgba(5,14,9,.6);--h-glass2:rgba(5,14,9,.76);--h-logo:linear-gradient(90deg,#fff3c4,#ffd36b 30%,#24e884 65%,#fff3c4);--h-duel:linear-gradient(120deg,#06351f,#0f7a48 30%,#e8b93a 55%,#fff0b0 65%,#a86d00 88%);--h-duelglow:80,210,120;--h-mode:dust;--h-fx:255 214 120,60 230 140,230 170 60}
+[data-theme=tempio][data-tempio=giada]{--bg:#020a06;--acc:#ffd76a;--line:rgba(230,190,90,.3);--panel:rgba(4,24,15,.93);--h-bg:#020a06;--h-a1:#0f5a3a;--h-a2:#1f7a50;--h-a3:#ffcf4a;--h-grid:230,190,90;--h-p1:#0b4a2e;--h-p2:#1f7a50;--h-p3:#b98a24;--h-glow:40,150,90;--h-label:#b8d8a8;--h-glass:rgba(4,24,15,.6);--h-glass2:rgba(4,24,15,.76);--h-logo:linear-gradient(90deg,#fff3c4,#e8c25a 30%,#5fd89a 65%,#fff3c4);--h-duel:linear-gradient(120deg,#06301c,#12683f 40%,#e8b93a 65%,#0f5a3a 90%);--h-duelglow:60,180,110;--h-mode:dust;--h-fx:120 220 160,255 214 120,60 170 110}
+[data-theme=tempio][data-tempio=sole]{--bg:#0c0702;--acc:#ffdc5e;--line:rgba(255,220,94,.3);--panel:rgba(28,18,5,.93);--h-bg:#0c0702;--h-a1:#a86d00;--h-a2:#e0a020;--h-a3:#fff08a;--h-grid:255,220,94;--h-p1:#a86d00;--h-p2:#e0a020;--h-p3:#ffe780;--h-glow:255,200,60;--h-label:#f0d89a;--h-glass:rgba(28,18,5,.6);--h-glass2:rgba(28,18,5,.76);--h-logo:linear-gradient(90deg,#fffbe0,#ffe45e 30%,#ffb52e 60%,#fffbe0);--h-duel:linear-gradient(120deg,#a86d00,#ffc02e 30%,#fff08a 55%,#ffc02e 75%,#a86d00);--h-duelglow:255,210,60;--h-mode:dust;--h-fx:255 230 120,255 250 200,255 190 60}
+[data-theme=tempio][data-tempio=serpente]{--bg:#010704;--acc:#3df598;--line:rgba(61,245,152,.3);--panel:rgba(3,16,10,.93);--h-bg:#010704;--h-a1:#0a4a2c;--h-a2:#0f6a40;--h-a3:#a8ff4a;--h-grid:61,245,152;--h-p1:#073a22;--h-p2:#0f7a48;--h-p3:#3df598;--h-glow:40,220,120;--h-label:#98d8b0;--h-glass:rgba(3,16,10,.6);--h-glass2:rgba(3,16,10,.76);--h-logo:linear-gradient(90deg,#e0ffe8,#3df598 35%,#a8ff4a 65%,#e0ffe8);--h-duel:linear-gradient(120deg,#042a18,#0a5a36 30%,#1fc070 60%,#0a5a36 90%);--h-duelglow:40,220,120;--h-mode:dust;--h-fx:60 245 150,170 255 90,30 190 110}
+.themes [data-v=tempio] i{background:linear-gradient(#ffcb52,#ffcb52) 50% 26%/64% 9% no-repeat,linear-gradient(90deg,#ffcb52 0 18%,transparent 18% 36%,#24e884 36% 64%,transparent 64% 82%,#ffcb52 82%) 50% 68%/52% 42% no-repeat,radial-gradient(circle,#2c2a1e,#050403);box-shadow:0 0 14px rgba(255,190,60,.75),inset 0 0 0 2px rgba(255,220,130,.3);animation:none}
+#tempiocol [data-v=oronero] i{background:radial-gradient(circle at 35% 35%,#ffcb52,#6a4a10 55%,#050403)}
+#tempiocol [data-v=smeraldo] i{background:radial-gradient(circle at 35% 35%,#ffcb52,#0f7a48 55%,#050705)}
+#tempiocol [data-v=giada] i{background:radial-gradient(circle at 35% 35%,#e8c25a,#14583a 55%,#04150d)}
+#tempiocol [data-v=sole] i{background:radial-gradient(circle at 35% 35%,#fff08a,#e0a020 55%,#5a3a04)}
+#tempiocol [data-v=serpente] i{background:radial-gradient(circle at 35% 35%,#5dffae,#0a5a36 55%,#020604)}
 /* porta-deck 3D: si girano col dito (menu.js) */
 .dk3 .dk-box{touch-action:none;cursor:grab}.dk3 .dk-box:active{cursor:grabbing}
 /* ⇄ scambio dei deck: vetro coi colori del tema (prima arancione), bagliore che pulsa col colore dello sfondo */
@@ -1209,3 +1221,63 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
   .ztxt h2{text-align:left;padding-right:40px}.ztxt .stats,.ztxt .where{text-align:left}.znum{justify-content:flex-start}.zorig{margin-left:0}
   .sheet.zoom .acts{margin-left:calc((96dvh - 34px - var(--safe-b)) * 59 / 86 + 8px);padding-left:8px}
 }
+
+/* ============================================================
+   TEMA TEMPIO · la home come nella bozza: stanza libera in alto, pannello compatto a righe, barra con icone a linea
+   (telefono in piedi: pannello sotto; computer e telefono girato: pannello a destra)
+   ============================================================ */
+[data-theme=tempio] #menu.home{font-family:"Chakra Petch",system-ui,sans-serif}
+[data-theme=tempio][data-tempio=smeraldo] #menu:is([data-tab=deck],[data-tab=opts]){--acc:#24e884}   /* oro e verde si alternano */
+[data-theme=tempio] #menu.home .logo{font-size:18px;filter:none}
+[data-theme=tempio] #menu.home .hpage{top:auto;left:12px;right:12px;bottom:8px;max-height:min(54%,480px);padding:16px;border-radius:18px;overscroll-behavior:contain;
+  background:color-mix(in srgb,var(--h-bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 18px 60px rgba(0,0,0,.6),0 0 34px color-mix(in srgb,var(--acc) 26%,transparent);transform-origin:50% 0}
+[data-theme=tempio] #menu.home .hpage[data-page=play]{max-height:100%}
+[data-theme=tempio] #menu.home .hpage:has(.db-dhead,#dbsearch){top:0;max-height:none;background:color-mix(in srgb,var(--h-bg) 92%,transparent)}   /* deck aperto o ricerca carte: serve tutto lo spazio */
+[data-theme=tempio] #menu.home:has(.on3d) .hpage.enter{animation:tpin .45s cubic-bezier(.2,1.25,.4,1) .85s both}   /* esce dalla stanza mentre arrivi */
+@keyframes tpin{from{opacity:0;transform:translateY(-150px) scale(.12) rotateX(50deg)}50%{opacity:1}to{opacity:1;transform:none}}
+[data-theme=tempio] #menu.home .hp-title{margin:0 auto 8px;background:none;color:#f4f0ea;-webkit-text-fill-color:currentColor}
+/* scheda Gioca: titolo, righe «nome · valore», pulsante pieno */
+[data-theme=tempio] #menu.home .decks{display:grid;grid-template-columns:1fr auto;gap:0;margin:0 auto;perspective:none}
+[data-theme=tempio] #menu.home .decks::before{content:"Duella";font:700 24px/1.1 "Chakra Petch",sans-serif;color:#f4f0ea;align-self:center;padding-bottom:8px}
+[data-theme=tempio] #menu.home .decks .vs{grid-area:1/2;width:40px;height:40px;margin:-6px -6px 4px 0;font-size:19px;background:none;border:0;box-shadow:none;animation:none;color:var(--acc)}
+[data-theme=tempio] #menu.home .decks .dk{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:14px;min-height:42px;padding:8px 0;border:0;border-top:1px solid rgba(255,255,255,.12);border-radius:0;background:none;box-shadow:none;transform:none;animation:none;overflow:hidden}
+[data-theme=tempio] #menu.home .decks .dk::before,[data-theme=tempio] #menu.home .decks .dk>:is(.dk-art,.dk-rim,.dk-box,small,.dk-ch){display:none}
+[data-theme=tempio] #menu.home .decks .dk>.dk-who{flex:none;margin:0;padding:0;border:0;background:none;font:500 15px "Chakra Petch",sans-serif;letter-spacing:0;text-transform:none;color:#f4f0ea}
+[data-theme=tempio] #menu.home .decks .dk.opp>.dk-who::before{content:"Deck della "}
+[data-theme=tempio] #menu.home .decks .dk>b{flex:1;min-width:0;display:block;font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba;text-align:right;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+[data-theme=tempio] #menu.home .decks .dk::after,[data-theme=tempio] #menu.home [data-page=play] .mopt .seg::after{content:"";position:static;inset:auto;flex:none;width:6px;height:6px;margin:0 2px 0 -4px;background:none;border:solid var(--acc);border-width:1.8px 1.8px 0 0;rotate:45deg}
+[data-theme=tempio] #menu.home [data-page=play] .mopt{display:flex;flex-wrap:wrap;align-items:center;margin:0 auto;padding:0;border-top:1px solid rgba(255,255,255,.12);cursor:pointer}
+[data-theme=tempio] #menu.home [data-page=play] .mopt>span{flex:1;margin:0;font:500 15px "Chakra Petch",sans-serif;letter-spacing:0;text-transform:none;color:#f4f0ea}
+[data-theme=tempio] #menu.home [data-page=play] .mopt .seg{display:flex;align-items:center;gap:14px;padding:0;border:0;background:none;backdrop-filter:none}
+[data-theme=tempio] #menu.home [data-page=play] .mopt .seg button{display:none}
+[data-theme=tempio] #menu.home [data-page=play] .mopt .seg button.on{display:block;min-height:42px;padding:0;background:none;box-shadow:none;color:#d2c9ba;font:500 14px "Chakra Petch",sans-serif}
+[data-theme=tempio] #menu.home [data-page=play] .mopt p{flex-basis:100%;margin:0 0 8px}[data-theme=tempio] #menu.home [data-page=play] .mopt p:empty{display:none}
+[data-theme=tempio] #menu.home .duel-btn{min-height:50px!important;margin:10px auto 0!important;border-radius:12px!important;background:var(--acc)!important;animation:none;box-shadow:none;text-shadow:none;letter-spacing:0;color:#140d05!important;font-size:0!important}
+[data-theme=tempio] #menu.home .duel-btn::after{display:none}
+[data-theme=tempio] #menu.home .duel-btn span::after{content:"Inizia il duello";font:700 17px "Chakra Petch",sans-serif}
+/* pulsanti a scelta e barra in basso: tinte piene, niente sfumature */
+[data-theme=tempio] #menu.home .hpage:not([data-page=play]) .seg button.on{background:var(--acc);color:#140d05;box-shadow:none;font-weight:700}
+[data-theme=tempio] #menu.home .tabbar{margin-left:12px;margin-right:12px;border-radius:18px;border-color:rgba(255,255,255,.14);background:color-mix(in srgb,var(--h-bg) 90%,transparent)}
+[data-theme=tempio] #menu.home .tabbar::before{border-radius:13px;opacity:1;box-shadow:none;background:color-mix(in srgb,var(--acc) 26%,transparent)}
+[data-theme=tempio] #menu.home .tabbar button{color:#bdb5ab;gap:3px;font:700 13px "Chakra Petch",sans-serif}[data-theme=tempio] #menu.home .tabbar button.on{color:#fff}
+[data-theme=tempio] #menu.home .tabbar button i{width:22px;height:22px;font-size:0;transform:none;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+[data-theme=tempio] .tabbar [data-tab=play]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 20 17 7V4h3v3L7 20zM4 4l5 5M15 15l5 5M4 16l4 4M20 16l-4 4'/%3E%3C/svg%3E")}
+[data-theme=tempio] .tabbar [data-tab=deck]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='4' y='6' width='11' height='15' rx='2'/%3E%3Cpath d='M8 3h10a2 2 0 0 1 2 2v13'/%3E%3C/svg%3E")}
+[data-theme=tempio] .tabbar [data-tab=replay]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m10 9 5 3-5 3z'/%3E%3C/svg%3E")}
+[data-theme=tempio] .tabbar [data-tab=opts]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath d='M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1'/%3E%3C/svg%3E")}
+@media (min-aspect-ratio:1/1){
+  [data-theme=tempio] #menu.home .hpage{left:auto;right:5vw;top:50%;bottom:auto;translate:0 -50%;width:min(calc(430px*var(--hz,1)),46%);max-height:96%;transform-origin:0 50%}
+  [data-theme=tempio] #menu.home .hpage:has(.db-dhead,#dbsearch){inset:0 12px 8px;translate:none;width:auto}
+  [data-theme=tempio] #menu.home .tabbar{margin-left:auto;margin-right:auto}
+}
+@media (orientation:landscape) and (max-height:520px){
+  [data-theme=tempio] #menu.home .hpage{padding:10px 14px}
+  [data-theme=tempio] #menu.home .decks .dk{min-height:28px;padding:2px 0}
+  [data-theme=tempio] #menu.home [data-page=play] .mopt .seg button.on{min-height:28px}
+  [data-theme=tempio] #menu.home .decks::before{font-size:19px;padding-bottom:4px}
+  [data-theme=tempio] #menu.home .duel-btn{min-height:42px!important;margin-top:6px!important}
+}
+@media (prefers-reduced-motion:reduce){[data-theme=tempio] #menu.home:has(.on3d) .hpage.enter{animation:none}}
+[data-theme=tempio] #menu.home .hpage .btn.primary:not(.duel-btn){background:var(--acc);border-color:transparent;color:#140d05;box-shadow:none}
+[data-theme=tempio] #menu.home .accbtn{background:color-mix(in srgb,var(--h-bg) 80%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+[data-theme=tempio] body:has(#menu:not([hidden])) .sheet{background:color-mix(in srgb,var(--h-bg) 94%,#fff);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}

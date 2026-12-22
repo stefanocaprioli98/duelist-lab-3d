@@ -1,0 +1,306 @@
+/* ============================================================
+   Duelist Lab 3D · TEMA «TEMPIO» (sfondo 3D della home, usato da home3d.js)
+   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Deck (parete di tavolette),
+     Replay (specchio d'oro), Impostazioni (banco con gli ingranaggi)
+   - cambiando scheda si esce dalla stanza, ci si gira nella sala, la porta di pietra si alza e si entra nell'altra
+   - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
+   - luce «RTX» (Grafica Alta, o Auto finché il telefono regge): pavimento a specchio, bagliore, ombre; altrimenti resa semplice
+   - colori: TEMPIO_COL (5 palette oro, nero e verde), scelti con data-tempio su <html>
+   makeTempio(renderer, retro) → { go(i), pick(ndc, cam), render(cam, rtx, t, dt, par, still), dispose() }   (come stanza3d.js)
+   ============================================================ */
+const T = window.THREE;
+/* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
+   lam = luce sui muri delle stanze (se manca è quella della scheda) */
+export const TEMPIO_COL = {
+  oronero:   { lam: '#fff0dc', pietra: '#232226', met: '#f0b53a', luce: '#ffe2b0', amb: '#4a4038', ambk: 0.3, cielo: '#070503', forza: 0.75, neon: 1.3, tappeto: '#17120a', f1: '#ff9a2e', f2: '#ffe9a8', acc: ['#ffbe2e', '#ffd95e', '#ff9d2a', '#ffcf7a'] },
+  smeraldo:  { lam: '#3ddc92', pietra: '#1f2623', met: '#f0b53a', luce: '#ffd584', amb: '#165c3c', ambk: 0.4, cielo: '#020805', forza: 0.65, neon: 1.4, tappeto: '#07170f', f1: '#ff9a2e', f2: '#ffe9a8', acc: ['#ffbe2e', '#24e884', '#ffd05a', '#3fdc8c'] },
+  giada:     { lam: '#e6ffd8', pietra: '#143d2b', met: '#e6b24a', luce: '#ffe09a', amb: '#1f6b4a', ambk: 0.36, cielo: '#020a06', forza: 0.7, neon: 1.2, tappeto: '#06170f', f1: '#ffa63a', f2: '#fff0b8', acc: ['#ffcf4a', '#ffd76a', '#ffc23a', '#ffe08a'] },
+  sole:      { lam: '#ffe9b0', pietra: '#6e4d17', met: '#ffcb45', luce: '#ffdf8a', amb: '#7a5a18', ambk: 0.3, cielo: '#0c0702', forza: 0.7, neon: 1.2, tappeto: '#1c1204', f1: '#ffa02e', f2: '#fff2b0', acc: ['#ffd23a', '#ffe780', '#ffb52e', '#ffe08a'] },
+  serpente:  { pietra: '#1b2420', met: '#2f8f62', luce: '#7dffb4', amb: '#0f4a30', ambk: 0.36, cielo: '#010704', forza: 0.6, neon: 1.4, tappeto: '#04120b', f1: '#1fd870', f2: '#d6ffd0', acc: ['#2bff8a', '#a8ff4a', '#1fe0a0', '#7dffb0'] },
+};
+const R0 = 6, ALT = 6, DENTRO = 5.5, DUR = 1400;   // raggio della sala, altezza dei muri, dove sta la telecamera, durata del cammino (ms)
+const V = (x, y, z) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k);
+const dirDi = i => V(Math.sin(i * Math.PI / 2), 0, -Math.cos(i * Math.PI / 2));
+
+/* ---------- luce «RTX»: scena → bagliore a 4 livelli → colori finali; specchio = pavimento riflettente ---------- */
+function resa(R) {
+  const HF = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter };
+  const rt = o => new T.WebGLRenderTarget(4, 4, { ...HF, ...o });
+  const scena = rt({ samples: 4 }), specchio = rt(), livelli = [0, 1, 2, 3].map(() => [rt({ depthBuffer: false }), rt({ depthBuffer: false })]);
+  const ps = new T.Scene(), pc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), pq = new T.Mesh(new T.PlaneGeometry(2, 2));
+  pq.frustumCulled = false; ps.add(pq);
+  const pass = (uniforms, f) => new T.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;' + f });
+  const mLuci = pass({ t: { value: null }, s: { value: 0.55 } }, 'uniform sampler2D t;uniform float s;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(6.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(s,s+.6,l),1.);}');
+  const mSfoca = pass({ t: { value: null }, d: { value: new T.Vector2() } }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}');
+  const mFine = pass({ t: { value: null }, a: { value: null }, b: { value: null }, c: { value: null }, e: { value: null } }, `uniform sampler2D t,a,b,c,e;vec3 f(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec3 x=texture2D(t,v).rgb+.9*(texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.35+texture2D(c,v).rgb*.4+texture2D(e,v).rgb*.45);vec2 q=v-.5;x*=1.-dot(q,q)*.75;x=f(x*1.35);
+x=mix(x*12.92,1.055*pow(max(x,.0001),vec3(.41666))-.055,step(.0031308,x));x+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.012;gl_FragColor=vec4(x,1.);}`);
+  const fai = (m, dove) => { pq.material = m; R.setRenderTarget(dove); R.render(ps, pc); };
+  const cr = new T.PerspectiveCamera(), u = { tR: { value: null }, mR: { value: new T.Matrix4() }, kR: { value: 0 } };
+  return {
+    // aggiunge a un materiale normale la sala vista allo specchio (piano y = 0), più forte guardando di striscio
+    lucido(m) {
+      m.onBeforeCompile = q => {
+        Object.assign(q.uniforms, u);
+        q.vertexShader = 'varying vec4 vR;varying vec3 vP;uniform mat4 mR;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 pw=modelMatrix*vec4(transformed,1.);vP=pw.xyz;vR=mR*pw;');
+        q.fragmentShader = 'varying vec4 vR;varying vec3 vP;uniform sampler2D tR;uniform float kR;\n' + q.fragmentShader.replace('#include <output_fragment>', `if(kR>0.){vec2 ru=vR.xy/vR.w;float gr=dot(diffuseColor.rgb,vec3(1.));ru+=(gr-.12)*.012;
+float fr=pow(1.-clamp(normalize(cameraPosition-vP).y,0.,1.),2.);float di=.0035;vec3 rc=texture2D(tR,ru).rgb*.3+(texture2D(tR,ru+vec2(0.,di)).rgb+texture2D(tR,ru-vec2(0.,di)).rgb+texture2D(tR,ru+vec2(di,0.)).rgb+texture2D(tR,ru-vec2(di,0.)).rgb)*.175;
+outgoingLight+=min(rc,vec3(3.))*(.16+.75*fr)*kR;}\n#include <output_fragment>`);
+      };
+      return m;
+    },
+    size(w, h) {
+      scena.setSize(w, h); specchio.setSize(w >> 1, h >> 1);
+      livelli.forEach(([x, y], i) => { const d = 4 << i, a = Math.max(2, w / d | 0), b = Math.max(2, h / d | 0); x.setSize(a, b); y.setSize(a, b); });
+    },
+    disegna(sc, cam, rtx) {
+      u.kR.value = 0; u.tR.value = null;
+      if (!rtx) { R.setRenderTarget(null); R.render(sc, cam); return; }
+      const p = cam.position, d = V(0, 0, -1).applyQuaternion(cam.quaternion);
+      cr.position.set(p.x, -p.y, p.z); cr.up.set(0, -1, 0); cr.lookAt(p.x + d.x, -p.y - d.y, p.z + d.z);
+      cr.projectionMatrix.copy(cam.projectionMatrix); cr.projectionMatrix.elements[8] *= -1;
+      cr.projectionMatrixInverse.copy(cr.projectionMatrix).invert(); cr.updateMatrixWorld(true);
+      u.mR.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cr.projectionMatrix).multiply(cr.matrixWorldInverse);
+      R.setRenderTarget(specchio); R.render(sc, cr);
+      u.tR.value = specchio.texture; u.kR.value = 1;
+      R.setRenderTarget(scena); R.render(sc, cam);
+      let src = scena.texture;
+      livelli.forEach(([a, b], i) => {
+        const m = i ? mSfoca : mLuci, s = mSfoca.uniforms;
+        s.d.value.set(0, 0); m.uniforms.t.value = src; fai(m, a);
+        s.t.value = a.texture; s.d.value.set(1 / a.width, 0); fai(mSfoca, b);
+        s.t.value = b.texture; s.d.value.set(0, 1 / a.height); fai(mSfoca, a); src = a.texture;
+      });
+      const f = mFine.uniforms; f.t.value = scena.texture; ['a', 'b', 'c', 'e'].forEach((n, i) => { f[n].value = livelli[i][0].texture; });
+      fai(mFine, null);
+    },
+    dispose() { [scena, specchio, ...livelli.flat()].forEach(x => x.dispose()); [mLuci, mSfoca, mFine].forEach(m => m.dispose()); pq.geometry.dispose(); },
+  };
+}
+
+/* ---------- la sala, le porte e le 4 stanze ---------- */
+function costruisci(P, back, lucido) {
+  let seme = 5; const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+  const sc = new T.Scene(), W = new T.Group(), anim = [], tocca = []; sc.add(W);
+  const buio = new T.Color(P.cielo).multiplyScalar(0.5); sc.background = buio; sc.fog = new T.Fog(buio, 14, 34);
+  const TX = {};
+  const tela = (w, h, f) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+  };
+  const tPietra = (r, k) => tela(512, 512, (g, w, h) => {   // blocchi sfalsati con la grana
+    g.fillStyle = '#4a4a4a'; g.fillRect(0, 0, w, h);
+    for (let a = 0; a < r; a++) for (let i = -1; i < k; i++) {
+      g.fillStyle = `hsl(38,6%,${70 + rnd() * 20}%)`; g.fillRect((i + (a % 2) * 0.5) * w / k + 3, a * h / r + 3, w / k - 6, h / r - 6);
+      if (i === -1 && a % 2) g.fillRect((k - 0.5) * w / k + 3, a * h / r + 3, w / k - 6, h / r - 6);
+    }
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,255'},${rnd() * 0.13})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+  });
+  const tCarta = c => tela(128, 186, (g, w, h) => {
+    g.fillStyle = '#17110d'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(6, 6, w - 12, h - 12);
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(13, 13, w - 26, 15);
+    const q = g.createRadialGradient(64, 84, 4, 64, 84, 56); q.addColorStop(0, '#fff'); q.addColorStop(0.35, c); q.addColorStop(1, '#130f22');
+    g.fillStyle = q; g.fillRect(14, 34, w - 28, w - 28); g.fillStyle = 'rgba(255,250,235,.85)'; g.fillRect(13, 142, w - 26, 30);
+  });
+  TX.pietra = tPietra(4, 2); TX.pav = tPietra(6, 4); TX.pav.repeat.set(14, 14);
+  TX.alone = tela(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.3, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
+  TX.dorso = new T.TextureLoader().load(back); TX.dorso.encoding = T.sRGBEncoding; TX.dorso.anisotropy = 4;   // retro originale
+  TX.carte = ['#c9762e', '#2f9c8a', '#a63d77', '#d8b45a', '#5d7fd0', '#8450b8'].map(tCarta);
+
+  const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0.02, ...o });
+  const luceM = (c, k = 1) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) });
+  const met = (c = P.met) => std(c, { metalness: 0.6, roughness: 0.3, emissive: c, emissiveIntensity: 0.07 });
+  const pietre = {}, pietra = (k = 1) => pietre[k] || (pietre[k] = std(new T.Color(P.pietra).multiplyScalar(k * 1.25), { map: TX.pietra, bumpMap: TX.pietra, bumpScale: 0.03, roughness: 0.9 }));
+  const K = met();
+  const add = (p, g, m, x = 0, y = 0, z = 0, o) => { const a = new T.Mesh(g, m); a.position.set(x, y, z); a.castShadow = a.receiveShadow = !m.isMeshBasicMaterial; if (o) a.rotation.set(...o); p.add(a); return a; };
+  const box = (p, m, w, h, d, x, y, z, o) => {   // sulla pietra i blocchi restano della stessa misura su ogni faccia
+    const g = new T.BoxGeometry(w, h, d);
+    if (m.map === TX.pietra) { const u = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < 24; i++) { const [a, b] = D[i >> 2]; u.setXY(i, u.getX(i) * Math.max(0.3, a / 2.4), u.getY(i) * Math.max(0.15, b / 2.4)); } }
+    return add(p, g, m, x, y, z, o);
+  };
+  const cil = (p, m, a, b, h, x, y, z, n = 24, o) => add(p, new T.CylinderGeometry(a, b, h, n), m, x, y, z, o);
+  const alone = (p, c, s, x, y, z, a = 0.6) => { const q = new T.Sprite(new T.SpriteMaterial({ map: TX.alone, color: c, transparent: true, opacity: a * 0.7, blending: T.AdditiveBlending, depthWrite: false })); q.scale.setScalar(s); q.position.set(x, y, z); p.add(q); return q; };
+  const bordo = std('#e8e0d0'), facce = {}, faccia = i => facce[i] || (facce[i] = std('#fff', { map: i < 0 ? TX.dorso : TX.carte[i], roughness: 0.4, emissive: '#fff', emissiveMap: i < 0 ? TX.dorso : TX.carte[i], emissiveIntensity: 0.18 }));
+  const carta = (p, i, x, y, z, o, s = 1) => { const m = new T.Mesh(new T.BoxGeometry(0.42 * s, 0.61 * s, 0.012), [bordo, bordo, bordo, bordo, faccia(i < 0 ? -1 : i % 6), faccia(-1)]); m.position.set(x, y, z); if (o) m.rotation.set(...o); m.castShadow = true; p.add(m); return m; };
+
+  /* Gioca: tavolo di pietra col campo inciso nella luce, carte e una che fluttua */
+  function tavolo(a) {
+    const g = new T.Group();
+    box(g, pietra(0.85), 3.1, 0.13, 2.1, 0, 1, 0); box(g, pietra(0.62), 2.9, 0.16, 1.9, 0, 0.87, 0);
+    for (const x of [-1.35, 1.35]) for (const z of [-0.85, 0.85]) cil(g, K, 0.09, 0.06, 0.86, x, 0.43, z, 12);
+    box(g, std(P.tappeto, { roughness: 0.95 }), 2.75, 0.02, 1.8, 0, 1.072, 0);
+    const n = luceM(a, 0.55 + P.neon * 0.4);
+    for (const r of [-2, -1, 1, 2]) for (let c = -2; c <= 2; c++) {
+      const x = c * 0.46, z = r * 0.36 + (r > 0 ? -0.02 : 0.02);
+      for (const [u, v, w, d] of [[0, -0.155, 0.36, 0.012], [0, 0.155, 0.36, 0.012], [-0.18, 0, 0.012, 0.31], [0.18, 0, 0.012, 0.31]]) box(g, n, w, 0.006, d, x + u, 1.086, z + v);
+    }
+    const giu = -Math.PI / 2;
+    [[-1, 1, 0], [0, 1, 1], [1, 1, 4], [0, -1, 2], [1, -1, -1], [-1, 2, -1], [1, 2, -1], [-2, -2, -1], [0, -2, -1]].forEach(([c, r, i]) => carta(g, i, c * 0.46, 1.095, r * 0.36, [giu, 0, r < 0 ? Math.PI : 0], 0.5));
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) carta(g, -1, s * 1.2, 1.095 + i * 0.013, s * 0.62, [giu, 0, rnd() * 0.06], 0.5);
+    const f = carta(g, -1, 0, 1.75, 0, null, 1.25); alone(f, a, 2.1, 0, 0, -0.05, 0.45);
+    anim.push(t => { f.position.y = 1.82 + Math.sin(t * 1.4) * 0.05; f.rotation.y = Math.sin(t * 0.6) * 0.5; });
+    for (let k = 0; k < 3; k++) { const r = add(g, new T.TorusGeometry(0.34 + k * 0.1, 0.008, 6, 40), luceM(a, 1), 0, 1.12, 0, [Math.PI / 2, 0, 0]); anim.push(t => { const q = (t * 0.25 + k / 3) % 1; r.position.y = 1.12 + q * 0.45; r.scale.setScalar(1 - q * 0.35); }); }
+    return g;
+  }
+  /* Deck: parete di tavolette con le carte, una fluttua davanti */
+  function tavolette(a) {
+    const g = new T.Group(); box(g, pietra(0.7), 4.2, 3.5, 0.3, 0, 1.75, -0.2);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+      const x = (c - 2) * 0.8, y = 0.72 + r * 1.08, q = (r * 2 + c * 3) % 7;
+      box(g, pietra(1.1), 0.66, 0.94, 0.1, x, y, 0); box(g, K, 0.54, 0.8, 0.04, x, y, 0.05); carta(g, q < 3 ? -1 : r * 5 + c, x, y, 0.08, null, 1.12);
+      if (q < 2) alone(g, a, 0.8, x, y, 0.16, 0.3);
+    }
+    const u = new T.Group(); g.add(u); box(u, K, 0.62, 0.88, 0.05, 0, 0, 0); carta(u, -1, 0, 0, 0.04, null, 1.2); alone(u, a, 2.2, 0, 0, -0.05, 0.55);
+    anim.push(t => { u.position.set(0, 1.75 + Math.sin(t * 1.2) * 0.06, 0.95); u.rotation.y = Math.sin(t * 0.5) * 0.5; });
+    return g;
+  }
+  /* Replay: specchio rotondo che rivede un duello (due carte che si scontrano) */
+  function specchio(a) {
+    const g = new T.Group(); box(g, pietra(0.9), 2.6, 0.5, 1, 0, 0.25, 0);
+    const q = new T.Group(); q.position.set(0, 1.95, 0); g.add(q);
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
+    let ultimo = -1;
+    const scena = s => {
+      if (Math.abs(s - ultimo) < 0.06) return; ultimo = s;   // ~16 disegni al secondo: basta
+      const k = s % 4, sf = x.createRadialGradient(128, 128, 10, 128, 128, 140); sf.addColorStop(0, a); sf.addColorStop(1, P.tappeto);
+      x.fillStyle = P.tappeto; x.fillRect(0, 0, 256, 256); x.globalAlpha = 0.45; x.fillStyle = sf; x.fillRect(0, 0, 256, 256); x.globalAlpha = 1;
+      const urto = k > 2.4 && k < 2.9 ? Math.sin((k - 2.4) / 0.5 * Math.PI) : 0;
+      for (const v of [-1, 1]) { const y = 128 + v * (62 - urto * 34); x.fillStyle = v < 0 ? P.pietra : P.met; x.fillRect(104, y - 34, 48, 68); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(110, y - 26, 36, 32); }
+      if (urto > 0.6) { x.fillStyle = `rgba(255,250,220,${urto * 0.8})`; x.beginPath(); x.arc(128, 128, 20 + urto * 60, 0, 7); x.fill(); }
+      x.fillStyle = 'rgba(0,0,0,.16)'; for (let y = (s * 12) % 6; y < 256; y += 6) x.fillRect(0, y, 256, 2);
+      x.fillStyle = P.met; x.fillRect(48, 222, 160 * (s % 12) / 12, 5); t.needsUpdate = true;
+    };
+    scena(0); anim.push(scena);
+    add(q, new T.CircleGeometry(1.2, 56), new T.MeshBasicMaterial({ map: t }), 0, 0, 0.04);
+    add(q, new T.TorusGeometry(1.25, 0.1, 12, 64), K); add(q, new T.TorusGeometry(1.4, 0.03, 8, 64), luceM(a, 1)); add(q, new T.CircleGeometry(1.25, 40), std('#111'), 0, 0, -0.03, [0, Math.PI, 0]);
+    const raggi = new T.Group(); q.add(raggi); anim.push(s => { raggi.rotation.z = s * 0.08; });
+    for (let i = 0; i < 16; i++) { const b = i / 16 * Math.PI * 2; add(raggi, new T.ConeGeometry(0.09, 0.3, 4), K, Math.cos(b) * 1.56, Math.sin(b) * 1.56, 0, [0, 0, b - Math.PI / 2]); }
+    for (const s of [-1, 1]) { box(g, pietra(), 0.32, 1.5, 0.4, s * 1.45, 0.95, 0); cil(g, K, 0.24, 0.2, 0.14, s * 1.45, 1.75, 0, 20); }
+    return g;
+  }
+  /* Impostazioni: banco con ingranaggi, cursori e leve */
+  function ruota(p, m, r, n, d, x, y, z) {
+    const s = new T.Shape(), giro = Math.PI * 2;
+    for (let i = 0; i < n; i++) [[0, r * 0.84], [0.22, r * 0.84], [0.32, r], [0.62, r], [0.72, r * 0.84]].forEach(([f, q], j) => { const b = (i + f) * giro / n; s[i || j ? 'lineTo' : 'moveTo'](Math.cos(b) * q, Math.sin(b) * q); });
+    const foro = (cx, cy, q) => { const h = new T.Path(); h.absarc(cx, cy, q, 0, giro, true); s.holes.push(h); };
+    foro(0, 0, r * 0.2); if (r > 0.5) for (let i = 0; i < 5; i++) foro(Math.cos(i / 5 * giro) * r * 0.5, Math.sin(i / 5 * giro) * r * 0.5, r * 0.16);
+    return add(p, new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1, curveSegments: 10 }), m, x, y, z);
+  }
+  function officina(a) {
+    const g = new T.Group(), scuro = std('#15161a'), K2 = met('#' + new T.Color(P.met).lerp(new T.Color('#000'), 0.45).getHexString());
+    box(g, pietra(0.8), 3.4, 0.12, 1, 0, 0.95, 0); for (const x of [-1.55, 1.55]) box(g, pietra(0.8), 0.14, 0.92, 0.9, x, 0.46, 0);
+    box(g, pietra(0.55), 3, 0.08, 0.8, 0, 0.3, 0); box(g, pietra(0.5), 3.4, 2, 0.08, 0, 2.05, -0.5);
+    [[-0.5, 2.25, 0.66, 16, 0.34], [0.52, 2, 0.42, 10, -0.544], [-0.02, 1.42, 0.3, 8, -0.7], [1.12, 2.42, 0.3, 8, 0.75], [-1.35, 1.75, 0.34, 9, -0.6]].forEach(([x, y, r, n, v], i) => { const o = ruota(g, i % 2 ? K2 : K, r, n, 0.09, x, y, -0.42); anim.push(t => { o.rotation.z = t * v; }); });
+    alone(g, a, 1.6, -0.5, 2.25, -0.2, 0.22);
+    for (let i = 0; i < 4; i++) { box(g, scuro, 0.13, 0.05, 0.5, -1.2 + i * 0.3, 1.03, 0.12); const c = box(g, std(P.acc[i], { emissive: P.acc[i], emissiveIntensity: 0.7 }), 0.12, 0.1, 0.09, -1.2 + i * 0.3, 1.08, 0.12); anim.push(t => { c.position.z = 0.12 + Math.sin(t * 0.7 + i * 1.7) * 0.17; }); }
+    box(g, scuro, 0.75, 0.16, 0.5, 0.95, 1.08, 0.1);
+    for (let i = 0; i < 3; i++) { const l = new T.Group(); l.position.set(0.72 + i * 0.23, 1.15, 0.1); cil(l, K2, 0.015, 0.015, 0.34, 0, 0.17, 0, 8); add(l, new T.SphereGeometry(0.05, 14, 10), std(a, { emissive: a, emissiveIntensity: 0.5 }), 0, 0.36, 0); g.add(l); anim.push(t => { l.rotation.x = Math.sin(t * 0.8 + i * 2) * 0.4; }); }
+    return g;
+  }
+
+  /* sala centrale: pavimento lucido, cerchio col triangolo, soffitto buio */
+  add(W, new T.CircleGeometry(30, 48), lucido(std(new T.Color(P.pietra).multiplyScalar(0.6), { map: TX.pav, roughness: 0.5 })), 0, 0, 0, [-Math.PI / 2, 0, 0]);
+  add(W, new T.RingGeometry(1.7, 1.85, 64), luceM(P.luce, 0.7), 0, 0.015, 0, [-Math.PI / 2, 0, 0]); add(W, new T.CircleGeometry(1.1, 3), luceM(P.luce, 0.35), 0, 0.012, 0, [-Math.PI / 2, 0, Math.PI / 2]);
+  add(W, new T.CircleGeometry(12, 40), new T.MeshBasicMaterial({ color: buio }), 0, ALT + 3, 0, [Math.PI / 2, 0, 0]);
+  const porte = [], stanze = [], M = pietra(), M2 = pietra(0.7);
+  [tavolo, tavolette, specchio, officina].forEach((fa, i) => {
+    const g = new T.Group(), a = P.acc[i]; g.rotation.y = -i * Math.PI / 2; W.add(g);
+    for (const s of [-1, 1]) {   // muro, colonna con anelli di metallo e braciere acceso
+      box(g, M, 4.4, ALT, 0.8, s * 3.8, ALT / 2, -R0); const x = s * 2.25, z = -R0 + 1;
+      cil(g, M, 0.38, 0.46, ALT - 0.7, x, ALT / 2, z, 20); cil(g, K, 0.52, 0.5, 0.22, x, ALT - 0.45, z, 20); cil(g, M2, 0.6, 0.62, 0.3, x, 0.15, z, 20);
+      for (let k = 1; k < 4; k++) cil(g, K, 0.425, 0.43, 0.06, x, k * 1.35, z, 20);
+      cil(g, K, 0.2, 0.07, 0.24, s * 1.95, 1.95, -R0 + 1.5, 12);
+      const f = alone(g, P.f1, 1, s * 1.95, 2.33, -R0 + 1.5, 1), f2 = alone(g, P.f2, 0.45, s * 1.95, 2.23, -R0 + 1.52, 1);
+      anim.push(t => { const q = 1 + Math.sin(t * 11 + i * 3 + s) * 0.12 + Math.sin(t * 17 + s) * 0.08; f.scale.set(0.75 * q, 1.25 * q, 1); f2.scale.set(0.32, 0.6 * q, 1); });
+    }
+    box(g, M, 3.4, ALT - 3.6, 0.8, 0, 3.6 + (ALT - 3.6) / 2, -R0); box(g, K, 3.5, 0.16, 0.95, 0, 3.62, -R0);
+    const oc = new T.Group(); oc.position.set(0, 4.6, -R0 + 0.45); g.add(oc);   // occhio sopra la porta
+    add(oc, new T.TorusGeometry(0.42, 0.05, 10, 40), K); add(oc, new T.SphereGeometry(0.17, 20, 14), luceM(a, 1.2)); for (const s of [-1, 1]) box(oc, K, 1.1, 0.07, 0.05, 0, s * 0.3, 0); alone(oc, a, 1.8, 0, 0, 0.1, 0.5);
+    const p = new T.Group(); g.add(p); porte.push(p);
+    box(p, pietra(0.85), 3.1, 3.55, 0.3, 0, 1.78, -R0); box(p, K, 0.06, 3.5, 0.33, 0, 1.78, -R0); add(p, new T.TorusGeometry(0.6, 0.05, 8, 40), luceM(a, 0.8), 0, 1.9, -R0 + 0.17);
+    const q = new T.Group(); q.position.z = -R0 - 3.9; g.add(q); stanze.push(q);   // la stanza dietro la porta
+    box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); box(q, M2, 7, 0.4, 7, 0, ALT, 0);
+    for (const s of [-1, 1]) {
+      box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
+      const st = new T.Group(); st.position.set(s * 2.65, 0, -1.9); q.add(st);   // statua con gli occhi accesi
+      box(st, M, 0.9, 0.5, 0.9, 0, 0.25, 0); box(st, M, 0.6, 1.5, 0.5, 0, 1.25, 0); add(st, new T.SphereGeometry(0.28, 16, 12), M, 0, 2.25, 0); box(st, K, 0.75, 0.5, 0.3, 0, 2.3, -0.08);
+      for (const e of [-1, 1]) add(st, new T.SphereGeometry(0.035, 8, 6), luceM(a, 1.6), e * 0.1, 2.28, 0.27);
+    }
+    const o = fa(a); o.position.set(0, 0.18, [0, -1.6, -0.9, -1.2][i]); q.add(o); box(q, M, 4.2, 0.18, 2.9, 0, 0.09, o.position.z);
+    for (const x of [p, o]) { x.traverse(m => { m.userData.i = i; }); tocca.push(x); }
+  });
+  /* polvere */
+  const pos = new Float32Array(220 * 3); for (let i = 0; i < 220; i++) { pos[i * 3] = (rnd() - 0.5) * 18; pos[i * 3 + 1] = rnd() * 6; pos[i * 3 + 2] = (rnd() - 0.5) * 18; }
+  const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const polvere = new T.Points(pg, new T.PointsMaterial({ map: TX.alone, color: P.luce, size: 0.05, transparent: true, opacity: 0.7, depthWrite: false, blending: T.AdditiveBlending })); W.add(polvere);
+  anim.push(t => { polvere.rotation.y = t * 0.012; polvere.position.y = Math.sin(t * 0.2) * 0.12; });
+  /* luci: solo due coppie (stanza da cui esci e stanza in cui entri), spostate a ogni cambio: 4 invece di 8 */
+  sc.add(new T.HemisphereLight(P.amb, new T.Color(P.pietra).multiplyScalar(0.4), P.ambk * 2.2));
+  const sole = new T.SpotLight(P.luce, 2.2 * P.forza, 20, 0.95, 0.7, 1.2); sole.position.set(0, 9, 0); sole.target.position.set(0, 0, 0.01); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024); sole.shadow.bias = -0.0008; sole.shadow.normalBias = 0.02; W.add(sole, sole.target);
+  const coppie = [0, 1].map(() => { const a = new T.PointLight(P.luce, 1.7 * P.forza, 9, 1.6), b = new T.PointLight('#fff', 0.4 + P.neon * 0.8, 7, 1.6); W.add(a, b); return [a, b]; });
+  const accenti = P.acc.map(c => new T.Color(P.lam || c));
+  const luci = (n, i) => { const d = dirDi(i), [a, b] = coppie[n]; a.position.copy(d).multiplyScalar(R0 + 2.6).setY(3.4); b.position.copy(d).multiplyScalar(R0 + 6.3).setY(2.6); b.color.copy(accenti[i]); };
+  return { sc, anim, tocca, porte, stanze, luci, TX };
+}
+
+export function makeTempio(R, back) {
+  const P = TEMPIO_COL[document.documentElement.dataset.tempio] || TEMPIO_COL.oronero;
+  const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
+  CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
+  let X; try { X = costruisci(P, back, fx.lucido); } finally { CM.legacyMode = prima; }
+  const { sc, anim, tocca, porte, stanze, luci, TX } = X;
+  const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
+  const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
+  let cur = 0, da = 0, vuole = 0, k = 1, pw = 0, ph = 0, mode = null, coppia = 0;
+  luci(0, 0); luci(1, 0);
+  const parti = i => { da = cur; cur = i; k = 0; coppia = 1 - coppia; luci(coppia, i); };
+  const alt = i => 1.85 + (i ? 0 : 0.45);   // al tavolo si guarda un po' dall'alto
+  /* dove sta e dove guarda la telecamera: da = stanza lasciata, cur = stanza scelta, k = quanto cammino è fatto (0-1) */
+  function cammina() {
+    const A = dirDi(da), B = dirDi(cur);
+    if (k >= 1) { occhio.copy(B).multiplyScalar(DENTRO).setY(alt(cur)); look.copy(B).multiplyScalar(DENTRO + 4).setY(cur ? 1.65 : 1.3); return; }
+    const D = ((cur - da) * Math.PI / 2 + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    const r = k < 0.42 ? mix(DENTRO, -0.6, smooth(k / 0.42)) : k < 0.52 ? -0.6 : mix(-0.6, DENTRO, smooth((k - 0.52) / 0.48));
+    const a = da * Math.PI / 2 + D * smooth(Math.min(1, Math.max(0, (k - 0.12) / 0.5)));
+    occhio.copy(k < 0.47 ? A : B).multiplyScalar(r).setY(k < 0.5 ? mix(alt(da), 1.85, k * 2) : mix(1.85, alt(cur), k * 2 - 1));
+    const giu = k < 0.5 ? mix(da ? 1.65 : 1.3, 1.7, k * 2) : mix(1.7, cur ? 1.65 : 1.3, k * 2 - 1);
+    look.set(occhio.x + Math.sin(a) * 4, giu, occhio.z - Math.cos(a) * 4);
+  }
+  return {
+    go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
+    pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0]; return h && h.object.userData.i !== undefined ? h.object.userData.i : -1; },
+    render(cam, rtx, t, dt, par, still) {
+      R.getDrawingBufferSize(buf);
+      if (buf.x !== pw || buf.y !== ph) { pw = buf.x; ph = buf.y; fx.size(pw, ph); }
+      if (still) { if (vuole !== cur) { cur = vuole; luci(coppia, cur); } da = cur; k = 1; }
+      else if (k < 1) { k = Math.min(1, k + dt * 1000 / DUR * (vuole !== cur ? 2 : 1)); if (k >= 1 && vuole !== cur) parti(vuole); }
+      const asp = pw / ph, wide = asp > 1, base = 52;
+      // l'oggetto sta nella parte libera dello schermo: sopra il pannello (telefono in piedi) o alla sua sinistra
+      if (wide) cam.setViewOffset(pw, ph, pw * 0.17, 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.15, pw, ph);
+      cam.fov = wide ? base : Math.min(78, 2 * Math.atan(Math.tan(base / 2 * Math.PI / 180) * Math.max(1, 0.86 / asp)) * 180 / Math.PI);
+      cam.updateProjectionMatrix();
+      cammina();
+      const L = 4, lx = -(look.z - occhio.z) / L, lz = (look.x - occhio.x) / L;
+      cam.position.copy(occhio); cam.position.y += Math.sin(t * 0.8) * 0.012;
+      cam.lookAt(look.x + lx * par.x * 1.4, look.y - par.y * 0.7, look.z + lz * par.x * 1.4);
+      porte.forEach((p, i) => {   // si alza la porta davanti; quella dietro si richiude quando sei uscito
+        const v = (i === cur && (k > 0.25 || k >= 1)) || (i === da && k < 0.55) ? 1 : 0;
+        aperta[i] += (v - aperta[i]) * (still ? 1 : 1 - Math.exp(-dt * 11)); p.position.y = 3.5 * aperta[i]; stanze[i].visible = aperta[i] > 0.01;
+      });
+      if (k < 1) R.shadowMap.needsUpdate = true;
+      for (const f of anim) f(t);
+      if (mode !== rtx) { mode = rtx; R.toneMapping = rtx ? T.NoToneMapping : T.ACESFilmicToneMapping; R.toneMappingExposure = rtx ? 1 : 1.3; R.shadowMap.needsUpdate = true; }
+      R.outputEncoding = T.sRGBEncoding;
+      fx.disegna(sc, cam, rtx);
+    },
+    dispose() {
+      fx.dispose();
+      sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } if (o.shadow && o.shadow.map) o.shadow.map.dispose(); });
+      Object.values(TX).flat().forEach(x => x.dispose());
+      R.shadowMap.enabled = ombre.on; R.shadowMap.type = ombre.tipo; R.shadowMap.autoUpdate = ombre.auto;
+      R.toneMapping = T.NoToneMapping; R.toneMappingExposure = 1; R.outputEncoding = T.LinearEncoding;
+    },
+  };
+}

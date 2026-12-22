@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#060812">
-<script>/* tema scelto subito, prima che la pagina si disegni (niente lampo di colori sbagliati) */try{var t=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').theme||'perla',d=document.documentElement.dataset;d.theme=t;if(/^(perla|sabbia|menta)$/.test(t))d.light=d.static='1';else if(/^(ossidiana|grafite|oled)$/.test(t))d.static='1';d.stanza=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').stanzaCol||'notte';var b=+JSON.parse(localStorage.getItem('dl3d-settings')||'{}').bgBlur||0;if(b>0){d.blur='1';document.documentElement.style.setProperty('--bg-blur',b+'px')}}catch(e){}</script>
+<script>/* tema scelto subito, prima che la pagina si disegni (niente lampo di colori sbagliati) */try{var t=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').theme||'perla',d=document.documentElement.dataset;d.theme=t;if(/^(perla|sabbia|menta)$/.test(t))d.light=d.static='1';else if(/^(ossidiana|grafite|oled)$/.test(t))d.static='1';d.stanza=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').stanzaCol||'notte';d.tempio=JSON.parse(localStorage.getItem('dl3d-settings')||'{}').tempioCol||'oronero';var b=+JSON.parse(localStorage.getItem('dl3d-settings')||'{}').bgBlur||0;if(b>0){d.blur='1';document.documentElement.style.setProperty('--bg-blur',b+'px')}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DL 3D">
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.44.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.45.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -76,13 +76,15 @@
           <button data-v="notte"><i></i>Arena</button><button data-v="faraone"><i></i>Millennium</button><button data-v="eroi"><i></i>Eroi</button><button data-v="signer"><i></i>Signer</button>
           <button data-v="barian"><i></i>Barian</button><button data-v="pendulum"><i></i>Pendulum</button><button data-v="cyber"><i></i>Cyberse</button><button data-v="torneo"><i></i>Torneo</button>
         </div>
-        <p class="small muted th-sub">Nuclei 3D: un nucleo diverso per tema (Piedistalli: un oggetto per ogni scheda), con luce RTX (riflessi e bagliore) se Grafica è Alta o Auto</p>
+        <p class="small muted th-sub">Nuclei 3D: un nucleo diverso per tema (Piedistalli: un oggetto per ogni scheda; Tempio: una stanza per ogni scheda), con luce RTX (riflessi e bagliore) se Grafica è Alta o Auto</p>
         <div class="themes" id="themes4">
-          <button data-v="reattore"><i></i>Reattore</button><button data-v="tesseract"><i></i>Tesseract</button><button data-v="forgia"><i></i>Forgia</button><button data-v="stanza"><i></i>Piedistalli</button>
+          <button data-v="reattore"><i></i>Reattore</button><button data-v="tesseract"><i></i>Tesseract</button><button data-v="forgia"><i></i>Forgia</button><button data-v="stanza"><i></i>Piedistalli</button><button data-v="tempio"><i></i>Tempio</button>
         </div>
         <div id="stanzacol" class="stcol" hidden><small class="muted">Colori di Piedistalli</small><div>
           <button data-v="notte" title="Notte"><i></i>Notte</button><button data-v="abisso" title="Abisso"><i></i>Abisso</button><button data-v="brace" title="Brace"><i></i>Brace</button>
           <button data-v="smeraldo" title="Smeraldo"><i></i>Smeraldo</button><button data-v="ametista" title="Ametista"><i></i>Ametista</button><button data-v="carbone" title="Carbone"><i></i>Carbone</button></div></div>
+        <div id="tempiocol" class="stcol" hidden><small class="muted">Colori del Tempio</small><div>
+          <button data-v="oronero"><i></i>Oro e nero</button><button data-v="smeraldo"><i></i>Nero, oro e smeraldo</button><button data-v="giada"><i></i>Verde scuro e oro</button><button data-v="sole"><i></i>Sabbia d’oro</button><button data-v="serpente"><i></i>Fuoco verde</button></div></div>
         <p class="small muted th-sub">Scuri e fermi: niente animazioni sullo sfondo (consumano anche meno batteria)</p>
         <div class="themes" id="themes2">
           <button data-v="ossidiana"><i></i>Ossidiana</button><button data-v="grafite"><i></i>Grafite</button><button data-v="oled"><i></i>Nero OLED</button>

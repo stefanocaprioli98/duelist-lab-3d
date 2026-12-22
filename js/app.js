@@ -224,6 +224,7 @@ export function showTab(t) {
   const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
   const prev = homeTab;
   homeTab = t;
+  $('menu').dataset.tab = t;   // tema Tempio: tinta dei menu diversa per scheda
   clearTimeout(leaveTimer);
   $('menu').style.setProperty('--dive', DIVE_MS + 'ms');
   document.querySelectorAll('#menu .hpage').forEach(p => {
@@ -244,16 +245,25 @@ export function showTab(t) {
   if (t === 'opts') qInfo();
 }
 document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
+// tema Tempio, scheda Gioca: ogni opzione è una riga col solo valore scelto; toccandola si passa al valore dopo
+document.querySelector('#menu [data-page=play]').addEventListener('click', e => {
+  const m = e.isTrusted && document.documentElement.dataset.theme === 'tempio' && e.target.closest('.mopt');
+  if (!m) return;
+  e.stopPropagation();
+  const b = [...m.querySelectorAll('.seg button')], n = b[(b.findIndex(x => x.classList.contains('on')) + 1) % b.length];
+  n.click(); if (!e.detail) n.focus({ preventScroll: true });   // da tastiera il fuoco resta sulla riga
+}, true);
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
 home3dOnPick(i => { if (TABS[i] !== homeTab) showTab(TABS[i]); });   // tema Piedistalli: toccando un oggetto si apre la sua scheda
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'stanza', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
+const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'stanza', 'tempio', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
 const DEFAULT_THEME = 'perla';   // chi non ha mai scelto un tema parte da uno neutro (chiaro, fermo); gli altri si scelgono in Impostazioni
 const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
 const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano al tema predefinito
 const STANZA_COLS = ['notte', 'abisso', 'brace', 'smeraldo', 'ametista', 'carbone'];
+const TEMPIO_COLS = ['oronero', 'smeraldo', 'giada', 'sole', 'serpente'];
 function applyTheme() {
   const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : DEFAULT_THEME;
   document.documentElement.dataset.theme = t;
@@ -267,6 +277,11 @@ function applyTheme() {
   document.documentElement.dataset.stanza = sc;
   $('stanzacol').hidden = t !== 'stanza';
   document.querySelectorAll('#stanzacol button').forEach(b => b.classList.toggle('on', b.dataset.v === sc));
+  // tema Tempio: stessa cosa coi suoi colori (oro, nero, verde)
+  const tc = TEMPIO_COLS.includes(M.getSettings().tempioCol) ? M.getSettings().tempioCol : 'oronero';
+  document.documentElement.dataset.tempio = tc;
+  $('tempiocol').hidden = t !== 'tempio';
+  document.querySelectorAll('#tempiocol button').forEach(b => b.classList.toggle('on', b.dataset.v === tc));
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--h-bg').trim();
   document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (bg) m.content = bg; });
   themeFx();
@@ -298,6 +313,7 @@ function temiMenu(apri) {
 }
 $('thopen').addEventListener('click', e => temiMenu(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
 $('stanzacol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ stanzaCol: b.dataset.v }); applyTheme(); });
+$('tempiocol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ tempioCol: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
 // tranne nei campi dove si scrive. Lo zoom del campo 3D è gestito a parte in scena.js.

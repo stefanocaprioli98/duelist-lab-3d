@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.45.0 · 2026-12-22
+- Nuovo tema «Tempio»: una sala con 4 porte di pietra e 4 stanze (tavolo del duello, parete dei deck, specchio dei replay, banco con gli ingranaggi); cambiando scheda si cammina da una stanza all'altra, con la porta che si alza
+- 5 combinazioni di colori del Tempio: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde
+- Col tema Tempio anche i menu cambiano: stanza libera in alto, pannello compatto a righe (si tocca una riga per cambiare valore), barra con icone a linea; al computer e in orizzontale il pannello sta a destra
+
 ## 0.44.0 · 2026-12-22
 - Telefono in orizzontale: duello ridisegnato per lo schermo basso; campo tutto visibile al centro, a sinistra Life Points e fasi, a destra strumenti e tasti, mano avversaria che sporge dal bordo alto, spazio per la tacca
 - Numeri sul campo: un solo valore per mostro, ATK se è in Attacco e DEF se è in Difesa; verde se è aumentato, rosso se è diminuito rispetto alla carta stampata

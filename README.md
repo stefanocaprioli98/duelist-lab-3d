@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.44.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.45.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -82,7 +82,7 @@ carte in orbita col retro originale, griglia e particelle; passando a Deck si vo
 
 **Terreni sperimentali** (Impostazioni, spenti di base): 6 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
 
-**Temi** (Impostazioni, in un menu a comparsa): 8 temi animati (Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo), 4 temi **Nuclei 3D** (Reattore, Tesseract, Forgia: ognuno col suo nucleo; **Piedistalli**: 4 oggetti in cerchio, uno per scheda — spade, mazzo, bobina, ingranaggio — cambiando scheda la telecamera si allontana verso l'alto e scende veloce sull'oggetto, e toccando un oggetto si apre la sua scheda; col telefono in orizzontale l'oggetto sta al centro; 6 colori scuri della stanza: Notte, Abisso, Brace, Smeraldo, Ametista, Carbone; tutti con luce «RTX» con riflessi sul pavimento, bagliore e vetro; la luce RTX è accesa con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo), temi **fermi scuri** (Ossidiana, Grafite, Nero OLED: niente 3D né particelle) e **temi chiari** (Perla, Sabbia, Menta). Chi non ha mai scelto un tema parte da **Perla**.
+**Temi** (Impostazioni, in un menu a comparsa): 8 temi animati (Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo), 5 temi **Nuclei 3D** (Reattore, Tesseract, Forgia: ognuno col suo nucleo; **Piedistalli**: 4 oggetti in cerchio, uno per scheda — spade, mazzo, bobina, ingranaggio — cambiando scheda la telecamera si allontana verso l'alto e scende veloce sull'oggetto, e toccando un oggetto si apre la sua scheda; col telefono in orizzontale l'oggetto sta al centro; 6 colori scuri della stanza: Notte, Abisso, Brace, Smeraldo, Ametista, Carbone; **Tempio**: 4 stanze di pietra dietro 4 porte, si cammina da una all'altra; pannello compatto a righe e barra con icone a linea, 5 combinazioni di colori: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde; tutti con luce «RTX» con riflessi sul pavimento, bagliore e vetro; la luce RTX è accesa con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo), temi **fermi scuri** (Ossidiana, Grafite, Nero OLED: niente 3D né particelle) e **temi chiari** (Perla, Sabbia, Menta). Chi non ha mai scelto un tema parte da **Perla**.
 
 **Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli; interruttore **Deck della sfida in 3D** (spento di base): nella scheda Gioca i due deck che si sfidano diventano porta-deck 3D, che si girano trascinandoli col dito.
 Il campo del duello resta sempre scuro.
@@ -168,6 +168,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/terreni.js`: terreni sperimentali del duello (si carica solo se accesi); anteprime in `assets/terreni/`
 - `js/terreno-vetta.js`: terreno sperimentale «Vetta Antica» (rovine sopra le nuvole)
 - `js/stanza3d.js`: tema Piedistalli, un oggetto 3D per ogni scheda della home
+- `js/tempio3d.js`: tema Tempio, una stanza 3D per ogni scheda della home
 - `js/dorso.js`: retro delle carte disegnato (di riserva al retro originale `assets/dorso-konami.webp`)
 - `core/combo-libro.js`: combo della CPU Difficile
 - `CHANGELOG.md`: cosa cambia in ogni versione; `CLAUDE.md`: regole per chi sviluppa
