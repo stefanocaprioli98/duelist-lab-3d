@@ -1,14 +1,12 @@
 /* ============================================================
    Duelist Lab 3D · TERRENI SPERIMENTALI
-   Sei campi di pietra in rilievo, ognuno col suo ambiente vivo attorno (lava, acqua, vortice, ghiaccio, sabbia d'oro),
-   più il Libro Toon, che è disegnato in tutt'altro modo (terreno-toon.js).
+   Sei campi di pietra in rilievo, ognuno col suo ambiente vivo attorno (lava, acqua, vortice, ghiaccio, sabbia d'oro).
    Si accendono in Impostazioni → Terreni sperimentali; questo file si carica solo allora (lo chiama scena.js).
    - Lastre, cornici e scritte: disegnate come mappa di altezza → rilievo, ombre e bordi consumati, su un solo piano
    - Ambiente: lago, cascate, crateri che eruttano, rocce, particelle, aurora e fasci di luce, mossi dalla scheda grafica
    - Particelle attenuate sopra le carte; meno particelle con Grafica Media; con Bassa resta il pavimento di pietra
    - Le parti ferme con lo stesso materiale sono fuse in un pezzo solo (meno lavoro per il telefono)
    ============================================================ */
-import { creaToon } from './terreno-toon.js';
 import { creaVetta } from './terreno-vetta.js';
 const THREE = window.THREE;
 export const PASSO = 1.2;   // distanza tra le colonne: nel tavolo normale è 1,3, qui le lastre sono più larghe
@@ -28,8 +26,7 @@ export const TEMI = {
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
   vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia.',
-    fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', orna: 'lancia', prop: 'stele' },
-  toon:     { nome: 'Libro Toon', nota: 'Libro pop-up in un prato da cartone animato: colori piatti e contorni neri.' },
+    fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', prop: 'stele' },
 };
 
 const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -102,10 +99,6 @@ const ORNA = {
     const f = (w, h, dy) => g => { g.beginPath(); g.moveTo(x, y + (dy - h) * u); g.bezierCurveTo(x + w * 0.35 * u, y + (dy - h * 0.45) * u, x + w * 1.25 * u, y + (dy - h * 0.2) * u, x + w * 0.8 * u, y + (dy + h * 0.3) * u); g.bezierCurveTo(x + w * 0.5 * u, y + (dy + h * 0.62) * u, x - w * 0.5 * u, y + (dy + h * 0.62) * u, x - w * 0.8 * u, y + (dy + h * 0.3) * u); g.bezierCurveTo(x - w * 1.1 * u, y + (dy - h * 0.05) * u, x - w * 0.3 * u, y + (dy - h * 0.3) * u, x, y + (dy - h) * u); g.closePath(); };
     L.incidi(f(0.22, 0.32, 0.05), 7, 60); L.luce(f(0.22, 0.32, 0.05), 0.6 * k, 3); L.luce(f(0.1, 0.15, 0.13), 0.5 * k, 2.5);
   },
-  lancia(L, x, y, u, k) {   // punta di lancia dentro un cerchio
-    const q = (a, b) => [x + a * u, y + b * u], p = g => poli([q(0, -0.27), q(0.12, -0.02), q(0.04, 0.03), q(0.04, 0.27), q(-0.04, 0.27), q(-0.04, 0.03), q(-0.12, -0.02)])(g);
-    L.incidi(g => { g.beginPath(); g.arc(x, y, 0.33 * u, 0, 7); }, 5, 65); L.incidi(p, 6, 50); L.luce(p, 0.32 * k, 2);
-  },
   esagoni(L, x, y, u, k) {
     const e = (a, b, r) => g => poli([0, 1, 2, 3, 4, 5].map(i => [a + Math.cos(i * Math.PI / 3 + 0.5236) * r, b + Math.sin(i * Math.PI / 3 + 0.5236) * r]))(g);
     for (let i = 0; i < 6; i++) L.incidi(e(x + Math.cos(i * 1.0472) * 0.235 * u, y + Math.sin(i * 1.0472) * 0.235 * u, 0.125 * u), 5, 70);
@@ -159,7 +152,7 @@ function campo(t, U, modern) {
     L.smusso(gradini(x, y, w - 0.2 * U, h - 0.2 * U, 0.085 * U), 40, 118, 7, tinta(t.lastra, 0.86 + rnd() * 0.3));
     L.smusso(gradini(x, y, w - 0.34 * U, h - 0.34 * U, 0.075 * U), 118, 88, 5, tinta(t.lastra, 0.72));
     if (tipo === 'extra') { L.incidi(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 5, 70); L.luce(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 0.55, 2.5); }
-    else if (t.orna !== 'fiamma' && t.orna !== 'lancia') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia e Vetta: caselle lisce, il disegno è solo al centro
+    else if (t.orna && t.orna !== 'fiamma') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia e Vetta: caselle lisce (la Vetta anche al centro)
     for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - 0.065 * U), y + b * (h / 2 - 0.065 * U), 0.034 * U), 120, 205, 4, t.cornice);
   };
   const pozzo = (cx, cz, lato, nome, k) => {
@@ -184,7 +177,7 @@ function campo(t, U, modern) {
   const cx = X(0), cy = Z(0);
   L.smusso(cerchio(cx, cy, 0.52 * U), 40, 185, 10, t.cornice); L.smusso(cerchio(cx, cy, 0.43 * U), 185, 60, 7, t.lastra); L.luce(cerchio(cx, cy, 0.435 * U), 0.8, 3);
   for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; L.smusso(cerchio(cx + Math.cos(a) * 0.475 * U, cy + Math.sin(a) * 0.475 * U, 0.012 * U), 150, 90, 2, '#0a0a0e'); }
-  const f = L.U; ORNA[t.orna](L, cx, cy, f * 0.92, 1.25);
+  if (t.orna) ORNA[t.orna](L, cx, cy, L.U * 0.92, 1.25);   // senza ornamento: cerchio liscio
   return cuoci(L, 3.2);
 }
 
@@ -417,7 +410,6 @@ function fondi(G) {
 /* crea il terreno. modern: con le Zone Mostri Extra; U: punti di disegno per unità; effetti: ambiente acceso */
 export function crea(tema, { modern = true, U = 240, effetti = true, leggero = false } = {}) {
   if (tema === 'vetta') return creaVetta({ arena, Lastra, rett, cuoci, pietra, fondi, rumoreTex, LAGO_V, PART_V, PART_F, TEMI }, { modern, U, effetti, leggero });
-  if (tema === 'toon') return creaToon({ PX, PZ, COL, ROW_M, ROW_S, SIDE_X }, { modern, U, effetti, leggero });
   const A = arena(tema, U, modern), B = effetti ? ambiente(tema, { leggero }) : null, G = new THREE.Group();
   G.add(A.group); if (B) G.add(B.group);
   return { group: G,

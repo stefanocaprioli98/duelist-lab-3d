@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.43.0 · 2026-12-22
+- Tolto il terreno sperimentale «Libro Toon» (chi lo aveva scelto passa ad Acciaio notte)
+- Vetta Antica: tolta anche la freccia nel cerchio al centro
+
 ## 0.42.0 · 2026-12-22
 - Impostazioni, Tema: menu che «esplode»; chiuso si vede solo il tema in uso, toccandolo tutti i temi schizzano fuori dal pulsante con uno scoppio di scintille, e un altro tocco li richiude (con «Riduci movimento» si apre senza animazione)
 
