@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.51.0 · 2026-12-22
+- Tema Tempio: teschi realistici in tutte le stanze (orbite, naso, zigomi, denti e mandibola scolpiti, crepe e macchie dell'osso)
+- Tema Tempio, Impostazioni: ingranaggi di metallo consumato che riflette le candele, con bordi rialzati, mozzi e bulloni
+- Tema Tempio, Impostazioni: stanza più ricca: nicchia di pietra con fregio di geroglifici, vasi canopi, ossa, lanterne appese a catene, ragnatele, papiri, monete, macerie e ombre a terra
+
 ## 0.50.1 · 2026-12-22
 - Tema Tempio, Gioca: col telefono in verticale la scena del duello è più vicina, il tavolo riempie la larghezza dello schermo
 
