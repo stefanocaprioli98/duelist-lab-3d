@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.41.0 · 2026-12-22
+- Terreni sperimentali: interruttore «Immagine delle Magie Terreno» (acceso di base); spento, una Magia Terreno attiva non copre più il campo con la sua immagine. Col tavolo normale non cambia niente
+
 ## 0.40.1 · 2026-12-22
 - Vetta Antica: tolte le frecce (punte di lancia) dalle zone; resta solo quella nel cerchio al centro
 

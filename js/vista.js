@@ -286,8 +286,10 @@ function reconcile(st) {
   oppHandUI(st[1 - me].hand);
   // Magia Terreno scoperta: proiettata sulla metà del tavolo di chi la controlla
   // (una per giocatore: con le regole attuali possono esserci la tua e quella dell'avversario insieme)
+  // coi terreni sperimentali si può spegnere dalle Impostazioni (terrMagia): resta visibile solo la carta
+  const cfgT = M.getSettings(), proietta = !(cfgT.terrExp === true && cfgT.terrMagia === false);
   for (const p of [0, 1]) {
-    const c = (st[p].s || [])[5], fc = exists(c) && c.code && !(c.position & 0xA) ? c.code : 0, s = side(p);
+    const c = (st[p].s || [])[5], fc = proietta && exists(c) && c.code && !(c.position & 0xA) ? c.code : 0, s = side(p);
     if (fc !== fieldCode[s]) { fieldCode[s] = fc; S.setFieldProjection(fc ? fieldTex(fc) : null, fc ? tintOf(fc) : null, s, D.cfg.rules === 'edison'); }
   }
   hand(st);
