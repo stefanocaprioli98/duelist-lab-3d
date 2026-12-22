@@ -121,7 +121,8 @@ Istruzioni insegnate (combo, interruzioni, regole): `docs/cpu-istruzioni.md`; da
 Difficile: regole generali (Uria su Continue/Terreno scoperte, Ghost Ogre contro Opening to e4, niente effetti che
 farebbero perdere per danni, mostri in Difesa), combo Sacred Beast + Fiendsmith (rami Tract ed Engraver) e
 interruzioni nel turno dell'avversario (Desirae, Assalto combinato, S:P, Perfectron). Nel registro le scelte
-appaiono come «[IA] regola: …». Sperimentale: ↶ Annulla mosse,
+appaiono come «[IA] regola: …». Le istruzioni del 22/12/2026 (Fuwalos/Purulia, Phara, turni dopo il primo) sono annotate nello
+stesso documento ma non ancora applicate. Sperimentale: ↶ Annulla mosse,
 Zone Mostri Extra nell'editor, carte piazzate da rileggere, casella «Carte CPU».
 
 ## Da dove viene il motore

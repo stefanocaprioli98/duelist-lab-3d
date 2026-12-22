@@ -11,6 +11,7 @@ Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `
 - Impostazioni: restano salvate anche con la memoria del dispositivo piena (si toglie prima il replay più vecchio) e l'app chiede al browser di non cancellare i dati
 - Modalità Sperimentale: il nome del giocatore non è più coperto dal tasto dei Life Points
 - Tolti i suoni di cambio schermata e la loro sezione nelle Impostazioni
+- (documenti) `docs/cpu-istruzioni.md`: aggiornamento del 22/12/2026 annotato, non ancora applicato, con i dubbi 12-19
 
 ## 0.52.0 · 2026-12-22
 - Impostazioni: nuova sezione «Musica menu» con interruttore e volume; suona il file `music/menu.mp3` (o altri che cominciano per «menu»), sfuma quando inizia il duello e riprende al ritorno

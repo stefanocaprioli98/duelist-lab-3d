@@ -1,9 +1,10 @@
-# Istruzioni per la CPU (da applicare)
+# Istruzioni per la CPU
 
 Indicazioni date dall'utente per "addestrare" la CPU (documento «Prompt», 21/12/2026).
 La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/motore.js`) e combo nel libro
 (`core/combo-libro.js`), solo per la CPU Difficile salvo indicazione diversa.
-**Stato:** annotate, non ancora applicate. In fondo ci sono i dubbi da chiarire prima di scrivere il codice.
+**Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2). L'aggiornamento del 22/12/2026 (ultima
+sezione) è **annotato e non ancora applicato**: in fondo ci sono i dubbi 12-19 da chiarire prima di scrivere il codice.
 
 ## Nomi usati → carte
 
@@ -33,6 +34,11 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 | Desirae | Fiendsmith's Desirae | 82135803 |
 | Apertura in E4 | Angelechy Opening to e4 | 80565021 |
 | Ghost Ogre | Ghost Ogre & Snow Rabbit | 59438930 |
+| Fuwalos | Mulcharmy Fuwalos | 42141493 |
+| Purulia | Mulcharmy Purulia | 84192580 |
+| Phara | Phara the Primordial Goddess | 82344137 |
+| Evenly | Evenly Matched | 15693423 |
+| The Chaotic Phantasmal | The Chaotic Phantasmal Sacred Beasts | 7894706 |
 
 ## Regole generali (tutti i deck)
 
@@ -154,3 +160,81 @@ Provando le combo nel motore alcune cose non tornavano. Ecco cosa è cambiato e 
 - **Danni letali (Destrier):** oltre a non attivare effetti, la CPU non evoca mostri che hanno un effetto
   obbligatorio quando vengono evocati (anche quello conterebbe come effetto attivato).
 - **Uria:** al massimo una risposta per ogni carta attivata dall'avversario.
+
+## Aggiornamento del 22/12/2026 (annotato, non ancora applicato)
+
+Solo le parti nuove del documento «Prompt»; il resto era già annotato qui sopra. Le righe «Dal testo della carta»
+sono state controllate su testi e script delle carte (non provate in un duello).
+
+### A. Se la CPU parte per seconda: Fuwalos e Purulia (tutti i deck)
+- Con Fuwalos o Purulia in mano, si attiva nella **Draw Phase dell'avversario**.
+- Con tutte e due: prima **Purulia**; se l'avversario non la blocca, si può valutare di attivare anche **Fuwalos**.
+- Dal testo della carta: servono zero carte sul terreno; in un turno se ne possono attivare al massimo due.
+- Oggi la CPU aspetta la Main Phase dell'avversario e una sua attivazione: va anticipato.
+
+### B. End Phase dell'avversario (Sacred Beast)
+- Se si può, attivare sempre dal Cimitero gli effetti di **Martyr** e **Thunderclap** per riprenderli in mano.
+- Dal testo della carta: una copia di ciascuno per turno; per Martyr serve anche un Sacred Beast di Livello 10 nel Cimitero.
+
+### C. Inizio del proprio turno, dal secondo in poi (nel primo si punta alla combo)
+1. **Prima, per far uscire le interruzioni:** con Engraver nel Cimitero e un altro mostro Demone LUCE nel Cimitero,
+   Engraver si evoca, diventa Requiem, Requiem evoca Lacrima, Lacrima manda al Cimitero un Engraver. Poi si parte con
+   le carte Sacred Beast.
+2. Se si arriva a **Sequence**, il suo effetto può evocare **The Chaotic Phantasmal**, che è molto forte.
+   Dal testo della carta: servono nel Cimitero 3 mostri di Livello 10 non evocabili normalmente (Raviel, Hamon, Uria
+   o copie), che tornano nel Deck.
+3. Se **Fallen Paradise** è ancora sul terreno va già bene; altrimenti si attiva **Released dal Cimitero** per
+   aggiungere Raviel o Hamon. Dal testo della carta: non nel turno in cui Released è andata al Cimitero.
+4. Di solito conviene mettere **Thunderclap** e attivarla per piazzarne altre due; se manca Fallen Paradise, la si
+   piazza mostrando un Sacred Beast (di Livello 10, in mano). Se Paradise c'è già, non serve.
+5. Appena possibile, sempre l'effetto di **Fallen Paradise** per pescare 2 carte.
+6. Se l'avversario ha mostri che **non** gli danno vantaggio quando vengono distrutti e mandati al Cimitero (si capisce
+   dal loro testo), evocare **Raviel** con Fallen Paradise e distruggerli col suo effetto. Se mancano i 2 Sacred Beast
+   da offrire, si evocano i tre Martyr.
+
+### D. Phara
+- **Se parte per seconda, Phara + Evenly Matched:** Phara mostra Evenly; se l'avversario non risponde, Evenly alla fine
+  della Battle Phase. Dal testo della carta: Evenly si attiva dalla mano solo con zero carte sul terreno, quindi prima
+  non si deve giocare niente.
+- **Se parte per seconda, Phara + Released:** Phara mostra Released; se l'avversario non risponde, si attiva Released, si
+  prende ciò che serve e si scarta Phara. Phara si evoca dal Cimitero e ruba un mostro avversario (quello con più ATK).
+  Serve a far uscire le interruzioni.
+- **Se parte per prima, Phara + Released:** Phara mostra Released, così nessuno può rispondere e Released si risolve.
+- **Se parte per prima e Phara viene scartata da una Magia durante una combo:** non evocarla dal Cimitero, occupa una
+  zona che serve per finire la combo.
+
+### E. Combo Sacred Beast se l'avversario ha attivato Fuwalos
+Hamon o Raviel + 3 carte da scartare. Scopo: un minimo di interruzioni senza evocare dal Deck o dall'Extra Deck.
+Con Hamon (con Raviel si usa la partenza Raviel di sempre):
+1. Effetto Hamon: prendo Released, scarto una carta che non serve.
+2. Effetto Released: prendo Raviel, Martyr ed Evocatore, scarto una carta che non serve + Hamon.
+3. Effetto Raviel: prendo Uria, scarto una carta che non serve.
+4. Effetto Evocatore: scarto Evocatore, evoco Raviel dalla mano.
+5. Effetto Evocatore dal Cimitero: evoco Hamon.
+6. Evocazione Normale di Martyr, effetto: piazzo Thunderclap.
+7. Effetto Thunderclap: ne piazzo altre due, rivelo Uria e piazzo Paradise.
+8. Effetto Paradise: pesco 2 carte.
+9. Effetto Uria: prendo Assalto combinato e scarto Uria.
+10. Effetto Paradise: mando 3 Thunderclap al Cimitero ed evoco **Evocatore dalle carte bandite**.
+11. Posiziono Assalto combinato.
+
+Interruzioni nel turno dell'avversario:
+- Raviel offre Martyr ed Evocatore e distrugge i mostri dell'avversario.
+- Assalto combinato evoca Uria, nega una carta scoperta dell'avversario e la distrugge.
+- Uria distrugge una Magia/Trappola (valgono le regole di Uria già scritte sopra).
+- Con i tre Sacred Beast sul terreno, l'effetto di Assalto combinato dal Cimitero evoca The Chaotic Phantasmal.
+  Dal testo della carta: usa Raviel, Hamon e Uria come materiali, quindi va fatto dopo i loro effetti.
+
+### Dubbi da chiarire (22/12/2026)
+
+12. **Purulia e Fuwalos:** se Purulia viene bloccata, si attiva lo stesso Fuwalos? E se non viene bloccata, sempre
+    anche Fuwalos o solo in certi casi?
+13. **Combo contro Fuwalos con Engraver o Tract in mano:** si lascia stare tutta la parte Fiendsmith?
+14. **L'avversario attiva solo Purulia:** combo normale? (Pesca solo sulle evocazioni dalla mano: Raviel e Martyr.)
+15. **Phara + Evenly, se Phara viene negata:** si prova Evenly lo stesso? E dopo Evenly, combo in Main Phase 2?
+16. **Phara + Released da seconda:** dopo il furto, Phara e il mostro rubato occupano 2 zone e la combo intera non ci sta.
+    Cosa farne?
+17. **Released dal Cimitero:** quando Hamon e quando Raviel? E con Paradise già sul terreno si tiene da parte?
+18. **Sequence dal secondo turno in poi:** The Chaotic Phantasmal o Desirae?
+19. **The Chaotic Phantasmal con Assalto combinato:** subito quando ci sono i tre Sacred Beast, o solo dopo aver usato
+    gli effetti di Raviel e Uria?
