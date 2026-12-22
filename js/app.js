@@ -225,6 +225,7 @@ const TABS = ['play', 'deck', 'replay', 'opts'];
 export function showTab(t) {
   const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
   const prev = homeTab;
+  if (prev !== t) A.passaggio(TABS.indexOf(t) - TABS.indexOf(prev));   // suono di passaggio scelto nelle Impostazioni
   homeTab = t;
   $('menu').dataset.tab = t;   // tema Tempio: tinta dei menu diversa per scheda
   clearTimeout(leaveTimer);

@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.52.0 · 2026-12-22
+- Impostazioni: nuova sezione «Musica menu» con interruttore e volume; suona il file `music/menu.mp3` (o altri che cominciano per «menu»), sfuma quando inizia il duello e riprende al ritorno
+- Impostazioni: nuova sezione «Suono cambio schermata» con 10 suoni da ascoltare e scegliere (più «Nessuno»), con effetto da sinistra a destra secondo la direzione
+
 ## 0.51.0 · 2026-12-22
 - Tema Tempio: teschi realistici in tutte le stanze (orbite, naso, zigomi, denti e mandibola scolpiti, crepe e macchie dell'osso)
 - Tema Tempio, Impostazioni: ingranaggi di metallo consumato che riflette le candele, con bordi rialzati, mozzi e bulloni

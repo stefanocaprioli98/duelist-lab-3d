@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.51.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.52.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -99,7 +99,7 @@ In un deck: tieni premuta una carta per toglierla (−); **✎ Modifica** per sp
 **Duello: grafica.** Ologrammi accendibili dalle Impostazioni (spenti di base: solo le carte, che negli attacchi si muovono).
 Turno e fasi sotto il campo, con fasce grandi all'inizio di ogni fase. Carte con effetto attivabile: contorno oro fermo che brilla appena
 (anche Magie/Trappole). Carte **negate**: grigie finché restano negate. Mano della CPU: dorsi piccoli, carte grandi quando sono visibili
-(Mind Scan, rivelate, 👁). Musica (`music/`) ed effetti sonori, tasto 🔊.
+(Mind Scan, rivelate, 👁). Musica (`music/`) ed effetti sonori, tasto 🔊. Nel menu: musica propria (`music/menu.mp3`) e suono di passaggio tra le schede, a scelta fra 10.
 
 **Duello: informazioni.** Bersagli con mirino (blu tuoi, rossi della CPU) e freccia dalla carta che bersaglia (solo se è sul campo);
 materiali Xyz; contatore di Nibiru; carte bandite coperte che restano coperte. **🕒 Cronologia** dettagliata (`js/cronaca.js`): chi fa cosa,
@@ -161,7 +161,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/cronaca.js`: cronologia dettagliata del duello (🕒; blu = tu, rosso = avversario) e log completo in testo dei replay (📝)
 - `js/sperimentale.js`: modalità Sperimentale e Test mani
 - `js/video.js`: video MP4 dei replay
-- `js/audio.js`: musica (`music/`, elenco `music/playlist.json` fatto dall'automazione) ed effetti sonori
+- `js/audio.js`: musica (`music/`, elenco `music/playlist.json` fatto dall'automazione), musica del menu ed effetti sonori
+- `js/suoni-menu.js`: i 10 suoni di passaggio tra le schede, sintetizzati
 - `js/dado.js`: Roll The Dice (dadi 3D per chi inizia)
 - `js/home.js`, `js/home3d.js`: particelle e sfondo 3D della schermata principale
 - `js/nuclei3d.js`: nuclei dei temi Reattore, Tesseract e Forgia con la luce «RTX» (riflessi, bloom, vetro)
