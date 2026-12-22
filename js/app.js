@@ -14,7 +14,8 @@ import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, DIVE_MS } from './home3d.js';
+import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, home3dTempio, home3dScrigno, DIVE_MS } from './home3d.js';
+import { gestoIndietro } from './indietro.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
@@ -218,7 +219,7 @@ infos();
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
-let homeTab = 'play', leaveTimer = 0;
+let homeTab = 'play', leaveTimer = 0, rpAperto = false, rpVolo = false;   // rpAperto = scrigno dei replay aperto (tema Tempio)
 const TABS = ['play', 'deck', 'replay', 'opts'];
 export function showTab(t) {
   const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
@@ -241,6 +242,7 @@ export function showTab(t) {
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
   else UIx.closeSheet();
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
+  if (prev !== t) { rpAperto = false; home3dScrigno(false); }   // lo scrigno dei replay si ritrova chiuso
   if (t === 'replay') renderReplays();
   if (t === 'opts') qInfo();
 }
@@ -527,15 +529,48 @@ function watching(on) { $('game').classList.toggle('watching', on); if (!on) { $
 function renderReplays() {
   const list = M.loadReplays(), el = $('rplist');
   const when = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  el.innerHTML = `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>
+  // tema Tempio: prima si vede lo scrigno; toccandolo si apre e l'elenco occupa tutto lo schermo
+  const tempio = home3dTempio();
+  el.classList.toggle('rp-chiuso', tempio && !rpAperto);
+  if (tempio && !rpAperto) {
+    el.innerHTML = `<button class="scrigno" aria-label="Apri lo scrigno dei replay"><b>Replay</b><small>${list.length ? `${list.length} ${list.length === 1 ? 'partita' : 'partite'} · tocca lo scrigno` : 'Ancora vuoto: gioca un duello e lo troverai qui'}</small></button>`;
+    el.firstChild.onclick = apriScrigno;
+    return;
+  }
+  el.innerHTML = `${tempio ? '<button class="btn ghost rp-chiudi">← Chiudi</button>' : ''}<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>
     ${list.length ? `<div class="rp-list">${list.map((r, i) => `<div class="rp-row" style="--d:${Math.min(i, 12) * 40}ms"><button class="rp-item ${r.result}" data-i="${i}">
       <b>${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</b>
       <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>
       <button class="rp-log" data-log="${i}" aria-label="Genera log completo" title="Genera log completo">📝<small>Log</small></button></div>`).join('')}</div>`
       : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`;
+  if (tempio) el.querySelector('.rp-chiudi').onclick = chiudiScrigno;
   el.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => watchReplay(list[+b.dataset.i]); });
   el.querySelectorAll('.rp-log').forEach(b => { b.onclick = () => replayLogSheet(list[+b.dataset.log]); });
 }
+const RPF = matchMedia('(prefers-reduced-motion: reduce)');
+function apriScrigno() {
+  if (rpVolo) return;
+  home3dScrigno(true);
+  const via = () => { rpVolo = false; if (homeTab !== 'replay') return; rpAperto = true; renderReplays(); $('rplist').closest('.hpage').scrollTop = 0; };
+  if (RPF.matches) return via();
+  rpVolo = true; $('rplist').firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+  setTimeout(() => { via(); if (rpAperto) $('rplist').animate([{ opacity: 0, transform: 'translateY(12vh) scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); }, 1000);   // l'elenco esce dallo scrigno quando il coperchio è su
+}
+function chiudiScrigno() {
+  if (rpVolo) return;
+  const el = $('rplist'), via = () => { rpVolo = false; rpAperto = false; el.style.transition = el.style.transform = el.style.opacity = ''; if (homeTab === 'replay') renderReplays(); };
+  home3dScrigno(false);
+  if (RPF.matches) return via();
+  rpVolo = true;
+  el.animate([{ opacity: el.style.opacity || 1, transform: el.style.transform || 'none' }, { opacity: 0, transform: 'translateY(12vh) scale(.3)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { via(); a.cancel(); });
+}
+gestoIndietro($('rplist').closest('.hpage'), {
+  attivo: () => rpAperto && !rpVolo && home3dTempio(),
+  inizia() { $('rplist').style.transition = 'none'; },
+  segui(dx) { const q = dx / innerWidth, s = $('rplist').style; s.transform = `scale(${1 - q * 0.45})`; s.opacity = String(1 - Math.min(0.5, q)); },
+  annulla() { const s = $('rplist').style; s.transition = 'transform .25s ease-out, opacity .25s'; s.transform = s.opacity = ''; },
+  torna: chiudiScrigno,
+});
 /* 📝 LOG COMPLETO: il replay si rigioca di nascosto (senza animazioni) e diventa un testo da copiare o scaricare.
    Si vedono tutte le carte, anche quelle segrete dell'avversario: serve a rileggere le scelte della CPU. */
 async function replayLogSheet(r) {

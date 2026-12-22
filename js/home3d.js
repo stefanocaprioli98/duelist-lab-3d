@@ -22,6 +22,7 @@ import { makeStanza } from './stanza3d.js';
 import { makeTempio } from './tempio3d.js';
 const THREE = window.THREE;
 
+let deckMuro = null;   // i deck da appendere al muro del Tempio: [lista, contenitore]
 let sfida = null;   // i due deck scelti, per il tema Tempio
 let R = null;   // { renderer, scene, cam, mats…, recolor() }
 /* durata del volo nel nucleo (entrata e uscita), in millisecondi; la curva è «lenta-veloce-lenta» (cubica) */
@@ -175,6 +176,7 @@ export function initHome3d(menu, quality) {
       R.nuc = nn ? makeNucleo(renderer, nn, 'assets/dorso-konami.webp') : null; R.nucName = R.nuc ? nn : null;
       R.stanza = sn ? (tp ? makeTempio : makeStanza)(renderer, 'assets/dorso-konami.webp', () => { if (R.fermo) R.fermo(); }) : null;
       if (R.stanza && R.stanza.decks && sfida) R.stanza.decks(sfida);
+      if (R.stanza && R.stanza.bacheca && deckMuro) R.stanza.bacheca(...deckMuro);
       if (R.stanza) { R.stanza.go(R.tab); R.dive.k = R.dive.to = R.dive.from = 0; }   // nella stanza non si vola nel nucleo
       else { cam.clearViewOffset(); cam.fov = 50; cam.updateProjectionMatrix(); }
     }
@@ -296,6 +298,11 @@ export function home3dDive(deep) { if (R) R.setDive(!!deep); }
 export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
 /* tema Piedistalli: la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) e cosa fare toccando un oggetto */
 export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(i); if (R.fermo) R.fermo(); } } }
+/* tema Tempio: c'è? · deck appesi al muro · tuffo dentro un deck (id) o ritorno al muro (null) · scrigno dei replay aperto o chiuso */
+export const home3dTempio = () => !!(R && R.stanza && R.stanza.bacheca);
+export function home3dBacheca(lista, body) { deckMuro = [lista, body]; if (home3dTempio()) R.stanza.bacheca(lista, body); }
+export function home3dZoom(id) { if (home3dTempio()) R.stanza.zoom(id); }
+export function home3dScrigno(on) { if (home3dTempio()) R.stanza.scrigno(on); }
 /* i due deck scelti ({ mine, opp } con id, name, art): il tema Tempio li mostra sul tavolo */
 export function home3dDecks(d) { sfida = d; if (R && R.stanza && R.stanza.decks) R.stanza.decks(d); }
 export function home3dOnPick(fn) { if (R) R.onPick = fn; }

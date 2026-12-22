@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.47.0 · 2026-12-22
+- Tema Tempio, Replay: scrigno d'oro con l'occhio del Millennio; toccandolo il coperchio si alza, escono luce e carte e l'elenco dei replay occupa tutto lo schermo; «← Chiudi» o il gesto indietro lo richiudono
+- Tema Tempio, Deck: i deck sono carte appese al muro 3D (carta di copertina e nome piccolo) che scorrono col dito; toccandone una ci si tuffa dentro il deck, tornando indietro lo zoom si riallontana e si ritrova lo stesso punto dell'elenco
+- Gesto indietro in un file solo (js/indietro.js), usato da Deck e Replay
+
 ## 0.46.0 · 2026-12-22
 - Tema Tempio: sul tavolo ci sono i due deck che si sfidano, come porta-deck 3D con copertina, nome e «VS» al centro; il tasto ⇄ li fa girare l'uno attorno all'altro e toccandone uno si cambia deck
 - Tema Tempio, correzioni: tolti i puntini colorati attorno ai bagliori su iPhone; la freccina nelle righe dei deck compare anche con «Deck della sfida in 3D» acceso

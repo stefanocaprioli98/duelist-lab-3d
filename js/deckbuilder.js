@@ -12,7 +12,9 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
-import { eaAvail, eaUrlOf, ready as imagesReady } from './carte.js';
+import { home3dTempio, home3dBacheca, home3dZoom } from './home3d.js';
+import { gestoIndietro } from './indietro.js';
+import { eaAvail, eaUrlOf, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -248,44 +250,54 @@ export function openBuilder(play) {
   render();
   refreshBan().then(ch => { if (ch) render(); });
 }
-/* gesto «indietro» sul telefono: con un deck aperto, trascinando il dito dal bordo sinistro dello schermo verso destra
-   la pagina segue il dito; lasciando oltre 90 px (o con uno scatto veloce) si torna all'elenco dei deck, altrimenti torna al suo posto.
-   Se il dito va più in su/giù che di lato è uno scorrimento normale */
+/* gesto «indietro» sul telefono (indietro.js) con un deck aperto: di solito la pagina scivola a destra;
+   nel tema Tempio si rimpicciolisce sotto il dito e si torna al muro con uno zoom all'indietro */
 function edgeBack(el) {
-  let g = null;
-  const body = () => $('dbbody');
+  const body = () => $('dbbody'), muro = () => home3dTempio();
   const reset = b => { b.style.transition = 'transform .25s ease-out, opacity .25s'; b.style.transform = ''; b.style.opacity = ''; };
-  el.addEventListener('touchstart', e => {
-    const t = e.touches[0];
-    g = (e.touches.length === 1 && cur && tab === 'decks' && !jig && t.clientX < 32 && !document.querySelector('.sheet.open')) ? { x: t.clientX, y: t.clientY, t: performance.now(), dx: 0, on: false } : null;
-  }, { passive: true });
-  el.addEventListener('touchmove', e => {
-    if (!g) return;
-    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-    if (!g.on) {
-      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // scorrimento in verticale: non è il gesto
-      if (dx < 10) return;
-      g.on = true; body().style.transition = 'none';
-    }
-    g.dx = Math.max(0, dx);
-    const b = body(); b.style.transform = `translateX(${g.dx}px)`; b.style.opacity = String(1 - Math.min(0.5, g.dx / innerWidth));
-    if (e.cancelable) e.preventDefault();   // mentre si trascina di lato la pagina non scorre
-  }, { passive: false });
-  const end = () => {
-    if (!g) return;
-    const { on, dx, t } = g; g = null;
-    if (!on) return;
-    const b = body(), fast = dx > 40 && dx / (performance.now() - t) > 0.5;
-    if (dx > 90 || fast) {
+  gestoIndietro(el.closest('.hpage') || el, {   // tutta la pagina: il dito parte dal bordo dello schermo
+    attivo: () => cur && tab === 'decks' && !jig,
+    inizia() { const b = muro() ? el : body(); b.style.transition = 'none'; if (muro()) centra(); },
+    segui(dx) { const q = dx / innerWidth, b = muro() ? el : body(); b.style.transform = muro() ? `scale(${1 - q * 0.45})` : `translateX(${dx}px)`; b.style.opacity = String(1 - Math.min(0.5, q)); },
+    annulla() { reset(muro() ? el : body()); },
+    torna() {
+      if (muro()) return chiudiDeck();
+      const b = body();
       b.style.transition = 'transform .18s ease-in, opacity .18s'; b.style.transform = `translateX(${innerWidth}px)`; b.style.opacity = '0';
       setTimeout(() => {
         cur = null; jig = null; editing = false; renderDeckList();
         b.style.transition = 'none'; b.style.transform = 'translateX(-24px)'; b.style.opacity = '0';
         requestAnimationFrame(() => requestAnimationFrame(() => reset(b)));   // l'elenco entra da sinistra
       }, 180);
-    } else reset(b);
-  };
-  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    },
+  });
+}
+/* ---------- tema Tempio: tuffo dentro un deck e ritorno al muro ---------- */
+const FERMO = matchMedia('(prefers-reduced-motion: reduce)');
+let elencoY = 0, meta = null, inVolo = false;   // elencoY = scorrimento dell'elenco da ritrovare; meta = punto dello schermo dov'è la carta
+const pagina = () => $('dbx').closest('.hpage');
+/* il pannello del deck nasce e sparisce nel punto della carta toccata */
+function centra() { const el = $('dbx'), r = el.getBoundingClientRect(), m = meta || { x: innerWidth / 2, y: innerHeight / 2 }; el.style.transformOrigin = `${m.x - r.left}px ${m.y - r.top}px`; }
+function tuffati(btn, id, done) {
+  if (inVolo) return;
+  const r = btn.getBoundingClientRect(), pg = pagina(), body = $('dbbody'), b0 = body.getBoundingClientRect();
+  meta = { x: r.left + r.width / 2, y: r.top + r.height * 0.45 }; elencoY = pg.scrollTop;
+  home3dZoom(id);
+  if (FERMO.matches) return done();
+  inVolo = true; body.style.transformOrigin = `${meta.x - b0.left}px ${meta.y - b0.top}px`;
+  body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(2.6)' }], { duration: 360, easing: 'ease-in' });
+  setTimeout(() => {
+    inVolo = false; done(); centra();
+    $('dbx').animate([{ opacity: 0, transform: 'scale(.35)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  }, 350);
+}
+function chiudiDeck() {
+  const el = $('dbx'), via = () => { cur = null; jig = null; editing = false; renderDeckList(); el.style.transition = el.style.transform = el.style.opacity = ''; pagina().scrollTop = elencoY; };
+  if (!home3dTempio() || FERMO.matches) return via();
+  if (inVolo) return; inVolo = true; centra(); home3dZoom(null);
+  el.animate([{ opacity: el.style.opacity || 1, transform: el.style.transform || 'none' }, { opacity: 0, transform: 'scale(.3)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.then(a => {
+    inVolo = false; via(); a.cancel(); $('dbbody').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+  });
 }
 export function closeBuilder() { closePeek(); closeSheet(); }
 
@@ -319,6 +331,7 @@ document.addEventListener('mouseleave', hoverHide);
 function render() {
   const el = $('dbx'); if (!el.firstChild) return;
   el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('dbbody').classList.toggle('db-wall', tab === 'decks' && !cur && !ordering);
   if (tab === 'cards') return renderCardsTab();
   if (cur) return renderDeck();
   renderDeckList();
@@ -402,13 +415,16 @@ function renderDeckList() {
     ${K.sampleHidden() ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
   body.classList.toggle('db-ordering', ordering);
   body.classList.toggle('db-boxes', boxes);
+  // tema Tempio: gli stessi deck appesi al muro 3D (i bottoni diventano trasparenti e tengono il posto, il tocco e lo scorrimento)
+  body.classList.toggle('db-wall', !ordering); home3dZoom(null);
+  imagesReady.then(() => home3dBacheca([...mine, ...lab, ...(K.sampleHidden() ? [] : [K.SAMPLE])].map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? cardUrlOf(d.cover) : '', art: d.cover ? artUrlOf(d.cover) : '' })), body));
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
     if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }
     if (a && a.dataset.a === 'orddone') { ordering = false; return renderDeckList(); }
     if (a && a.dataset.a === 'ordreset') { M.setSettings({ deckOrder: [] }); toast('Ordine iniziale'); return renderDeckList(); }
     if (ordering) return;   // mentre ordini, toccare un deck non lo apre
-    if (r) { const id = r.dataset.id; (boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
+    if (r) { const id = r.dataset.id; (home3dTempio() ? (b, d, f) => tuffati(b, id, f) : boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
     else if (a && a.dataset.a === 'new') newDeck();
     else if (a && a.dataset.a === 'ydk') importYdk();
   };
@@ -499,6 +515,7 @@ const deckById = id => K.findDeck(id);
 function renderDeck() {
   const d = deckById(cur), body = $('dbbody');
   if (!d) { cur = null; return renderDeckList(); }
+  body.classList.remove('db-wall'); home3dZoom(cur);
   const mine = canEdit(d), S = K.sections(d);
   const all = [...S.main, ...S.extra, ...S.side];
   const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;
@@ -541,7 +558,7 @@ function renderDeck() {
     if (add) return addSheet(add.dataset.add);
     if (!a) return;
     const x = deckById(cur);
-    if (a.dataset.a === 'list') { cur = null; jig = null; editing = false; renderDeckList(); }
+    if (a.dataset.a === 'list') chiudiDeck();
     else if (a.dataset.a === 'edit') { editing = !editing; jig = null; renderDeck(); }
     else if (a.dataset.a === 'autosort') { const y = own(); if (y) { y.ordered = false; K.saveMyDeck(y); toast('Ordine automatico (mostri, magie, trappole)'); renderDeck(); } }
     else if (a.dataset.a === 'play') { onPlay(x); closeBuilder(); toast(`Il tuo deck: ${x.name}`); }

@@ -7,11 +7,11 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '0.46.0';   // uguale a APP_VERSION in config.js
+const VERSION = '0.47.0';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'assets/dorso-konami.webp', 'css/duello.css',
-  'js/app.js', 'js/carte.js', 'js/cronaca.js', 'js/video.js', 'js/cloud.js', 'js/deckbuilder.js', 'js/home.js', 'js/home3d.js', 'js/nuclei3d.js', 'js/stanza3d.js', 'js/tempio3d.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/terreni.js', 'js/terreno-vetta.js', 'js/sperimentale.js', 'js/vista.js', 'js/audio.js', 'js/dado.js',
+  'js/app.js', 'js/carte.js', 'js/cronaca.js', 'js/video.js', 'js/cloud.js', 'js/deckbuilder.js', 'js/home.js', 'js/home3d.js', 'js/nuclei3d.js', 'js/stanza3d.js', 'js/tempio3d.js', 'js/indietro.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/terreni.js', 'js/terreno-vetta.js', 'js/sperimentale.js', 'js/vista.js', 'js/audio.js', 'js/dado.js',
   'core/motore.js', 'core/motore-worker.js', 'core/combo-libro.js',
   'engine/index.js', 'engine/chunk-6GYI7QPM.js', 'engine/chunk-L5TW24SS.js', 'engine/ocgcore.sync-QT457TNR.js', 'engine/ocgcore.sync-VACWSK37.js',
   'vendor/three.min.js', 'vendor/sqljs/sql-wasm.js', 'vendor/sqljs/sql-wasm.wasm',

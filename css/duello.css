@@ -1232,7 +1232,6 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .hpage{top:auto;left:12px;right:12px;bottom:8px;max-height:min(54%,480px);padding:16px;border-radius:18px;overscroll-behavior:contain;
   background:color-mix(in srgb,var(--h-bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 18px 60px rgba(0,0,0,.6),0 0 34px color-mix(in srgb,var(--acc) 26%,transparent);transform-origin:50% 0}
 [data-theme=tempio] #menu.home .hpage[data-page=play]{max-height:100%}
-[data-theme=tempio] #menu.home .hpage:has(.db-dhead,#dbsearch){top:0;max-height:none;background:color-mix(in srgb,var(--h-bg) 92%,transparent)}   /* deck aperto o ricerca carte: serve tutto lo spazio */
 [data-theme=tempio] #menu.home:has(.on3d) .hpage.enter{animation:tpin .45s cubic-bezier(.2,1.25,.4,1) .85s both}   /* esce dalla stanza mentre arrivi */
 @keyframes tpin{from{opacity:0;transform:translateY(-150px) scale(.12) rotateX(50deg)}50%{opacity:1}to{opacity:1;transform:none}}
 [data-theme=tempio] #menu.home .hp-title{margin:0 auto 8px;background:none;color:#f4f0ea;-webkit-text-fill-color:currentColor}
@@ -1267,7 +1266,6 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] .tabbar [data-tab=opts]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3.2'/%3E%3Cpath d='M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1'/%3E%3C/svg%3E")}
 @media (min-aspect-ratio:1/1){
   [data-theme=tempio] #menu.home .hpage{left:auto;right:5vw;top:50%;bottom:auto;translate:0 -50%;width:min(calc(430px*var(--hz,1)),46%);max-height:96%;transform-origin:0 50%}
-  [data-theme=tempio] #menu.home .hpage:has(.db-dhead,#dbsearch){inset:0 12px 8px;translate:none;width:auto}
   [data-theme=tempio] #menu.home .tabbar{margin-left:auto;margin-right:auto}
 }
 @media (orientation:landscape) and (max-height:520px){
@@ -1281,3 +1279,29 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .hpage .btn.primary:not(.duel-btn){background:var(--acc);border-color:transparent;color:#140d05;box-shadow:none}
 [data-theme=tempio] #menu.home .accbtn{background:color-mix(in srgb,var(--h-bg) 80%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
 [data-theme=tempio] body:has(#menu:not([hidden])) .sheet{background:color-mix(in srgb,var(--h-bg) 94%,#fff);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+/* ---- Tempio · Deck (muro) e Replay (scrigno): pagina intera e trasparente; il pannello c'è solo dentro un deck, nelle Carte, in Ordina e coi replay aperti ---- */
+[data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay]){inset:0;translate:none;width:auto;max-height:none;padding:0 12px 8px;background:none;border:0;border-radius:0;box-shadow:none;perspective:none}
+[data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay])>*{max-width:1100px}
+[data-theme=tempio] #menu.home:has(.on3d) .hpage:is([data-page=deck],[data-page=replay]).enter{animation:tpfade .35s ease-out .8s both}
+@keyframes tpfade{from{opacity:0}to{opacity:1}}
+[data-theme=tempio] #menu.home #dbx:not(:has(.db-wall)),[data-theme=tempio] #menu.home #rplist:not(.rp-chiuso){box-sizing:border-box;min-height:100%;padding:10px 10px 18px;border-radius:18px;background:color-mix(in srgb,var(--h-bg) 90%,transparent);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent)}
+[data-theme=tempio] #menu.home:is([data-tab=deck],[data-tab=replay]) .home-top{background:linear-gradient(color-mix(in srgb,var(--h-bg) 92%,transparent) 60%,transparent)}
+[data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-wall) .db-head{top:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-wall) .db-tabs{background:color-mix(in srgb,var(--h-bg) 86%,transparent)}
+[data-theme=tempio] #menu.home .db-wall .btn:not(.primary){background:color-mix(in srgb,var(--h-bg) 80%,transparent)}
+[data-theme=tempio] #menu.home .db-wall :is(.db-sec-h,.db-fmt-h){text-shadow:0 1px 4px #000,0 0 12px #000}
+[data-theme=tempio] #menu.home .db-wall .db-new .btn{font-size:12.5px;min-height:40px;padding:6px 4px;white-space:nowrap}
+[data-theme=tempio] #menu.home .db-wall .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;margin:0}
+[data-theme=tempio] #menu.home .db-wall .db-deck{position:relative;display:block;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none}
+[data-theme=tempio] #menu.home .db-wall .db-deck::before{content:"";display:block;padding-top:184%}   /* chiodo, carta e nome: le proporzioni di piastra() in tempio3d.js */
+[data-theme=tempio] #menu.home:has(.on3d) .db-wall .db-deck>*{opacity:0;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+/* senza 3D: stesse carte, disegnate dalla pagina */
+[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck>.db-thumb{position:absolute;left:4%;top:6%;width:92%;height:76%;border:2px solid var(--acc);border-radius:6px}
+[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck>.db-dtext{position:absolute;left:0;right:0;top:84%;text-align:center}[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck small{display:none}
+[data-theme=tempio] #menu.home .hpage:has(.rp-chiuso){overflow:hidden}[data-theme=tempio] #menu.home .rp-chiuso{height:100%}
+[data-theme=tempio] #menu.home .scrigno{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:100%;height:100%;padding:0 0 14px;border:0;background:radial-gradient(ellipse 55% 11% at 50% 95%,color-mix(in srgb,var(--h-bg) 85%,transparent) 35%,transparent);color:#f4f0ea;cursor:pointer;text-shadow:0 1px 4px #000,0 0 14px #000;-webkit-tap-highlight-color:transparent}
+[data-theme=tempio] #menu.home .scrigno b{font:700 24px "Chakra Petch",sans-serif}[data-theme=tempio] #menu.home .scrigno small{font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba}
+[data-theme=tempio] #menu.home .rp-chiudi{width:auto;margin:0 0 8px}
+@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .db-list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px}}
+[data-theme=tempio] #menu.home #dbx .db-tools .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
+@media (orientation:landscape) and (max-height:520px){[data-theme=tempio] #menu.home .scrigno b{display:none}[data-theme=tempio] #menu.home .scrigno{padding-bottom:4px}}
