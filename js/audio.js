@@ -58,8 +58,11 @@ async function playlist() {
 export async function trackCount() { return (await playlist()).length; }
 export const nowPlaying = () => (idx >= 0 && list && list[order[idx]]) ? titleOf(list[order[idx]]) : '';
 const nomeDi = t => decodeURIComponent(t.file.split('/').pop()).replace(/\.[a-z0-9]+$/i, '');
-/* «duel_metal_1» → «Metal 1»: il prefisso serve solo a smistare i file */
-const titleOf = t => { const n = (/^(duel|menu)[_-]./i.test(nomeDi(t)) ? nomeDi(t).replace(/^(duel|menu)[_-]+/i, '') : t.title || nomeDi(t)).replace(/[_-]+/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+/* «duel_metal_Iron_Clash» → «Iron Clash», «duel_metal_1» → «Metal 1»: prefisso e genere servono solo a smistare i file */
+const titleOf = t => {
+  const nome = nomeDi(t), n = (/^(duel|menu)[_-]./i.test(nome) ? nome.replace(/^menu[_-]+/i, '').replace(/^duel[_-]+[a-zà-ù]+[_-]+(?=[^\d_-])/i, '').replace(/^duel[_-]+/i, '').replace(/_+/g, ' ') : (t.title || nome).replace(/[_-]+/g, ' ')).trim();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+};
 /* genere scritto nel nome del file */
 const genereDi = t => { const g = (/^duel[_-]+([a-zà-ù]+)/i.exec(nomeDi(t)) || [])[1]; return g ? g.toLowerCase().replace(/^(classica|classico|classic)$/, 'classical').replace(/^(elettronica|electro|electronica)$/, 'electronic') : ''; };
 const GENERI = { metal: '🎸 Metal', classical: '🎻 Classical', electronic: '🎹 Electronic' };
@@ -346,7 +349,7 @@ export function initUI() {
   syncUI();
   trackCount().then(n => {
     const info = document.getElementById('sndinfo');
-    if (info) info.textContent = n ? `${n} ${n === 1 ? 'canzone trovata' : 'canzoni trovate'}: ${n === 1 ? 'suona' : 'suonano in ordine casuale'} durante i duelli.` : 'Nessuna canzone caricata: per aggiungerle mettile nella cartella music/ del sito.';
+    if (info) info.textContent = n ? `${n} ${n === 1 ? 'canzone trovata' : 'canzoni trovate'}: ${n === 1 ? 'suona' : 'suonano in ordine casuale'} durante i duelli. Musica creata con Suno.` : 'Nessuna canzone caricata: per aggiungerle mettile nella cartella music/ del sito.';
     const im = document.getElementById('menuinfo');
     if (im) im.textContent = listM.length ? `♪ ${listM.map(titleOf).join(', ')}` : 'Nessuna musica del menu caricata: metti nella cartella music/ del sito un file che si chiama menu.mp3.';
     syncUI();

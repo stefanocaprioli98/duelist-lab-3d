@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.58.0 · 2026-12-22
+Le prime canzoni
+- 16 canzoni create con Suno: 10 Metal, 2 Classical, 3 Electronic nei duelli e 1 nel menu
+- Il titolo mostrato è quello della canzone, senza prefisso e genere (duel_metal_Iron_Clash.mp3 → «Iron Clash»)
+- Impostazioni → Audio: riga «Musica creata con Suno»
+
 ## 0.57.1 · 2026-12-22
 - Musica nei duelli: nuovo genere Electronic (file duel_electronic_1.mp3); tasti dei generi su due colonne
 
