@@ -1254,8 +1254,8 @@ let hiddenFrames = [];
 function clearGlows() { hiddenFrames.forEach(f => { f.visible = true; }); hiddenFrames = []; glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
 // il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
 // effetto attivabile: contorno oro fermo, con un alone appena più luminoso che brilla piano
-S.everyFrame(now => { for (const g of glows) if (g.userData.pulse) g.userData.pulse.material.opacity = 0.3 + 0.2 * (0.5 + 0.5 * Math.sin(now * 2)); });
-const GLOW = { 'g-eff': [1, 0.85, 0.3], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
+S.everyFrame(now => { const k = 0.5 + 0.5 * Math.sin(now * 2); for (const g of glows) if (g.userData.pulse) { g.userData.pulse.material.opacity = 0.5 + 0.3 * k; g.userData.halo.material.opacity = 0.35 + 0.3 * k; } });
+const GLOW = { 'g-eff': [1, 0.88, 0.36], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
 export function interactive() {
   clearGlows();
   D = M.getDuel();
@@ -1327,6 +1327,8 @@ function placeLPs() {
     const q = S.toScreen(new THREE.Vector3(x, 0, z + s * (S.CH / 2 + 0.06)));
     const w = el.offsetWidth, h = el.offsetHeight;
     let left = q.x - w / 2, top = s > 0 ? q.y + 4 : q.y - h - 4;
+    // finestre piccole: i tuoi LP si spostano a destra delle fasi invece di coprirle
+    if (s > 0) { const f = $('phase').getBoundingClientRect(); if (f.width && top < f.bottom && top + h > f.top && left < f.right + 10 && left + w > f.left) left = f.right + 10; }
     left = Math.max(st.left + 8, Math.min(st.right - w - 8, left));
     top = Math.max(st.top + 4, Math.min(st.bottom - h - 4, top));
     el.style.left = Math.round(left - st.left) + 'px'; el.style.top = Math.round(top - st.top) + 'px';

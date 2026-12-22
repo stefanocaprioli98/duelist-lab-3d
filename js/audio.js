@@ -81,7 +81,8 @@ function fadeTo(v, s) {
   const g = musicGain.gain, t = ctx.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s);
 }
-let guasti = 0, tCambio = 0, daCambiare = false;
+const ENTRA = 3, ESCE = 3;   // secondi delle dissolvenze tra menu e duello (prima esce una musica, poi entra l'altra)
+let guasti = 0, tCambio = 0, tStop = 0, daCambiare = false, zittoDal = 0, menuZittoDal = 0, entra = 1.5;   // zittoDal: istante in cui la musica del duello (o del menu) ha finito di sfumare
 /* canzone successiva (+1) o precedente (−1); i tocchi veloci si sommano e parte solo l'ultima scelta */
 async function vai(passo = 1, sfuma = false) {
   const l = await playlist();
@@ -105,8 +106,8 @@ function suona() {
   el.src = 'music/' + encodeURIComponent(list[order[idx]].file.replace(/^music\//, ''));
   el.dataset.want = '1';
   musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setValueAtTime(0, ctx.currentTime);
-  el.play().catch(() => {});   // se il browser blocca, riparte al prossimo tocco (unlock)
-  fadeTo(mVol(), 1.5);
+  if (!document.hidden) el.play().catch(() => {});   // se il browser blocca, riparte al prossimo tocco (unlock)
+  fadeTo(mVol(), entra); entra = 1.5;
 }
 /* cambia genere: se la canzone che suona ne fa già parte continua, altrimenti ne parte una del genere scelto */
 export async function setGenere(g) {
@@ -119,20 +120,27 @@ export async function setGenere(g) {
 }
 let onTrack = () => {};
 export function onTrackChange(fn) { onTrack = fn; }
-/* inizio del duello (o di un replay): parte la musica, se accesa */
-export function duelStart() {
-  inDuel = true; menuMusica();
+/* inizio del duello (o di un replay): parte una canzone a caso del genere scelto, mai la stessa di prima.
+   Entra in dissolvenza appena la musica precedente (menu o duello finito) ha finito di sfumare */
+export async function duelStart() {
+  inDuel = true; daCambiare = true; clearTimeout(tStop); tStop = 0; clearTimeout(tCambio); menuMusica();
   if (!musicOn()) return;
-  if (el && !el.paused && !daCambiare) { el.dataset.want = '1'; fadeTo(mVol(), 1); }   // stava sfumando (es. «Rigioca»): riprende la stessa canzone
-  else next();
+  let attesa = menuZittoDal - performance.now();
+  if (el && !el.paused) { fadeTo(0, 1); attesa = Math.max(attesa, 1050); }
+  await playlist(); if (!list.length || !inDuel) return;
+  const prima = idx >= 0 ? order[idx] : -1;
+  shuffle(); if (order.length > 1 && order[0] === prima) order.push(order.shift());
+  idx = 0; onTrack(); clearTimeout(tCambio);
+  tCambio = setTimeout(() => { if (!inDuel || !musicOn() || !ensure()) return; daCambiare = false; entra = ENTRA; suona(); }, Math.max(0, attesa));
 }
-/* fine o uscita: la musica sfuma e si ferma */
-export function duelStop(fade = 1.2) {
-  inDuel = false; setTimeout(menuMusica, fade * 700);
-  if (!el || el.paused) return;
-  el.dataset.want = '';
-  fadeTo(0, fade);
-  const e = el; setTimeout(() => { if (!inDuel) e.pause(); }, fade * 1000 + 60);
+/* fine o uscita: la musica sfuma e si ferma; quella del menu aspetta che abbia finito */
+export function duelStop(fade = ESCE) {
+  inDuel = false; clearTimeout(tCambio);
+  if (el && !el.paused && !tStop) {   // se sta già sfumando (fine duello → uscita) si lascia finire
+    el.dataset.want = ''; fadeTo(0, fade); zittoDal = performance.now() + fade * 1000 + 100;
+    const e = el; tStop = setTimeout(() => { tStop = 0; if (!inDuel) e.pause(); }, fade * 1000 + 60);
+  }
+  menuMusica();
 }
 export const skipTrack = () => vai(1, true);
 export const prevTrack = () => vai(-1, true);
@@ -153,7 +161,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- musica del menu ---------- */
-let elM = null, gM = null, idM = -1, stopM = 0;
+let elM = null, gM = null, idM = -1, stopM = 0, tMenu = 0;
 export const menuOn = () => set().menuMusic !== false;
 const menuV = () => (set().menuVol ?? 0.45);
 const sfumaM = (v, s) => { const g = gM.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
@@ -161,21 +169,27 @@ const vuoleM = () => { const m = document.getElementById('menu'); return !!m && 
 /* mette la musica del menu nello stato giusto: si può chiamare quando si vuole */
 async function menuMusica() {
   if (!vuoleM()) {
-    if (elM && !elM.paused && !stopM) { if (document.hidden) { elM.pause(); return; } sfumaM(0, 0.9); stopM = setTimeout(() => { stopM = 0; if (!vuoleM()) elM.pause(); else sfumaM(menuV(), 1); }, 950); }
+    if (elM && !elM.paused && !stopM) {
+      if (document.hidden) { elM.pause(); return; }
+      const t = menuOn() ? ESCE : 0.8;   // spenta dalle impostazioni: basta poco
+      sfumaM(0, t); menuZittoDal = performance.now() + t * 1000 + 50; stopM = setTimeout(() => { stopM = 0; if (!vuoleM()) elM.pause(); else sfumaM(menuV(), ENTRA); }, t * 1000 + 50);
+    }
     return;
   }
   if (!ctx) return;   // prima serve un tocco (regola dei browser): ci ripassa unlock
+  const manca = zittoDal - performance.now();   // la musica del duello sta ancora sfumando: si aspetta
+  if (manca > 0) { clearTimeout(tMenu); tMenu = setTimeout(menuMusica, manca); return; }
   await playlist(); if (!listM.length || !vuoleM()) return;
   if (!elM) {
     elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); ctx.createMediaElementSource(elM).connect(gM);
     let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; }); elM.addEventListener('ended', () => prossimaM()); elM.addEventListener('error', () => { if (++guasti < 4) setTimeout(prossimaM, 1500); });
     prossimaM(); return;
   }
-  if (elM.paused) { elM.play().then(() => { if (vuoleM()) sfumaM(menuV(), 1.5); }).catch(() => {}); }
+  if (elM.paused) { elM.play().then(() => { if (vuoleM()) sfumaM(menuV(), ENTRA); }).catch(() => {}); }
 }
 function prossimaM() {
   idM = (idM + 1) % listM.length; elM.loop = listM.length === 1; elM.src = 'music/' + encodeURIComponent(listM[idM].file.replace(/^music\//, ''));
-  if (vuoleM()) elM.play().then(() => sfumaM(menuV(), 2)).catch(() => {});
+  if (vuoleM()) elM.play().then(() => sfumaM(menuV(), ENTRA)).catch(() => {});
 }
 
 /* ---------- effetti sonori (sintetizzati) ---------- */

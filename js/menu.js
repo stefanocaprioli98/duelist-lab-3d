@@ -130,9 +130,9 @@ const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispos
 /* ordine scelto in Deck → ⇅ Ordina (gli altri dopo, in ordine alfabetico) */
 const ordIdx = d => { const o = M.getSettings().deckOrder || [], i = o.indexOf(d.id); return i < 0 ? 1e6 : i; };
 export function chooser(side) {
-  // deck divisi per formato: prima tutti gli Edison, poi tutti quelli con le regole attuali (in ordine alfabetico)
+  // deck divisi per formato: prima tutti i Modern, poi gli Edison (in ordine alfabetico)
   const all = K.allDecks();
-  const groups = [['edison', 'Edison (2010)'], ['modern', 'Modern']].map(([r, t]) => [t, all.filter(d => d.rules === r).sort((a, b) => ordIdx(a) - ordIdx(b) || a.name.localeCompare(b.name, 'it'))]);
+  const groups = [['modern', 'Modern'], ['edison', 'Edison (2010)']].map(([r, t]) => [t, all.filter(d => d.rules === r).sort((a, b) => ordIdx(a) - ordIdx(b) || a.name.localeCompare(b.name, 'it'))]);
   const acc = K.accountInfo();
   const html = `<h2 class="q">${side === 'mine' ? 'Il tuo deck' : 'Deck della CPU'}</h2>
     ${groups.filter(([, l]) => l.length).map(([t, l]) => `<p class="dk-grp">${t} · ${l.length}</p>
@@ -303,7 +303,7 @@ function importYdk(side) {
     const text = await f.text().catch(() => '');
     if (!K.parseYdk(text).main.length) { toast('Il file non sembra un .ydk valido'); return; }
     const s = openSheet(`<h2 class="q">${esc(f.name)}</h2><p class="small muted">Con quali regole si gioca questo deck?</p>
-      <div class="row"><button class="btn" data-r="edison">Edison (2010)</button><button class="btn" data-r="modern">Modern</button></div>`);
+      <div class="row"><button class="btn" data-r="modern">Modern</button><button class="btn" data-r="edison">Edison (2010)</button></div>`);
     s.querySelector('.row').addEventListener('click', e => {
       const b = e.target.closest('[data-r]');
       if (!b) return;

@@ -1151,7 +1151,7 @@ export function addFrame(card, tint) {
 }
 /* bagliore sotto la carta: si può usare (giallo effetto, azzurro evocazione, rosso attacco) o è scelta */
 const glowGeo = new THREE.PlaneGeometry(CW * 1.7, CH * 1.5);
-/* contorno netto: 'eff' = effetto attivabile (oro, pulsa piano, con una seconda linea esterna sottile); 'act' = può evocare/attaccare (linea piena);
+/* contorno netto: 'eff' = effetto attivabile (oro, pulsa piano, con una seconda linea esterna e un alone morbido); 'act' = può evocare/attaccare (linea piena);
    'soft' = la carta ha altre azioni ma non un effetto da attivare (linea sottile e tenue) */
 const edgeGeo = new THREE.PlaneGeometry(CW * 1.16, CH * 1.13), edgeGeo2 = new THREE.PlaneGeometry(CW * 1.32, CH * 1.27);
 export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
@@ -1159,7 +1159,8 @@ export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
   const a = new THREE.Mesh(edgeGeo, fxMat(tint, { map: T.outline, opacity: kind === 'soft' ? 0.35 : 0.95 }));
   a.rotation.x = -Math.PI / 2; g.add(a);
   if (kind === 'eff') {
-    const b = new THREE.Mesh(edgeGeo2, fxMat(tint, { map: T.outline, opacity: 0.3 })); b.rotation.x = -Math.PI / 2; b.position.y = -0.001; g.add(b); g.userData.pulse = b;
+    const b = new THREE.Mesh(edgeGeo2, fxMat(tint, { map: T.outline, opacity: 0.55 })); b.rotation.x = -Math.PI / 2; b.position.y = -0.001; g.add(b); g.userData.pulse = b;
+    const c = new THREE.Mesh(glowGeo, fxMat(tint, { map: T.frame, opacity: 0.45 })); c.rotation.x = -Math.PI / 2; c.position.y = -0.002; g.add(c); g.userData.halo = c;   // alone morbido: si nota anche sui terreni chiari
   }
   g.rotation.y = rot; g.position.set(x, 0.014, z);
   scene.add(g);

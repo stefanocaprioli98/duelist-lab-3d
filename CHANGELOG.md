@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.59.0 · 2026-12-22
+- Contorno giallo delle carte con effetto attivabile un po' più luminoso, in mano e sul campo (con un alone morbido)
+- PC: turno e fasi sempre al centro sotto il campo, anche coi terreni sperimentali; sulle finestre piccole i Life Points non le coprono
+- PC: sulle finestre basse la mano non copre più i tasti a destra (✕, 🕒)
+- Musica: ogni duello parte con una canzone a caso, diversa da quella di prima
+- Musica: dissolvenze di 3 secondi tra menu e duello, in uscita e in entrata
+- Scelta dei deck: Modern prima di Edison
+
 ## 0.58.0 · 2026-12-22
 Le prime canzoni
 - 16 canzoni create con Suno: 10 Metal, 2 Classical, 3 Electronic nei duelli e 1 nel menu

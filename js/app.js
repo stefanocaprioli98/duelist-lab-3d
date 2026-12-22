@@ -42,7 +42,7 @@ M.setUI({
   dismissSheet: UIx.dismissSheet,
   closeZoom: () => {},
   cpuThinking: on => { $('thinking').hidden = !on; },
-  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(1.5); if (!draw) A.play(won ? 'win' : 'lose'); UIx.showEnd(won, again, toMenu); } }),
+  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(); if (!draw) A.play(won ? 'win' : 'lose'); UIx.showEnd(won, again, toMenu); } }),
   drawPrompt: cont => V.drawPrompt(cont),            // pescata a tocco: la carta parte quando tocchi il Deck
   bpUI: () => V.bpUI(),                              // Duella Enhanced: riquadro del passo della battaglia
   rectOfKey: () => null,
@@ -63,7 +63,7 @@ addEventListener('dl3d-back', () => document.documentElement.style.setProperty('
 const layout = () => {
   V.wideLayout();
   const low = S.lowMQ.matches;   // telefono in orizzontale: la mano copre meno campo
-  S.setPad($('top').offsetHeight * (low ? 0.75 : 1), $('bottom').offsetHeight - $('hand').offsetHeight * (low ? 0.08 : innerHeight > innerWidth ? 0 : 0.25),
+  S.setPad($('top').offsetHeight * (low ? 0.75 : 1), $('bottom').offsetHeight - $('hand').offsetHeight * (low ? 0.08 : innerHeight > innerWidth ? 0 : $('game').classList.contains('wide') ? 0.1 : 0.25),
     low ? $('phase').offsetLeft + $('phase').offsetWidth : 0);   // telefono in orizzontale: larghezza delle colonne ai lati
   document.documentElement.style.setProperty('--bh', $('bottom').offsetHeight + 'px');   // i tuoi LP stanno appena sopra la barra in basso
 };
@@ -760,7 +760,7 @@ function replayEnd() {
   const D = M.getDuel();
   if (!D || !D.watch || (D.watch.q.length && !D.over)) return;   // (dopo un salto all'indietro il replay non è finito)
   if (VR.recording()) { setTimeout(saveVideo, 1200); }          // il video finisce poco dopo l'ultima mossa
-  A.duelStop(2);
+  A.duelStop();
   const r = D.watch.rep, el = $('end');
   replayBar();
   el.innerHTML = `<div class="end-box ${r.result === 'won' ? 'won' : r.result === 'lost' ? 'lost' : ''}"><b>Fine del replay</b>
