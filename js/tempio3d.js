@@ -478,7 +478,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const parti = i => { da = cur; cur = i; k = 0; coppia = 1 - coppia; luci(coppia, i); };
   /* dove ci si ferma in ogni stanza: a = altezza degli occhi, g = altezza dove si guarda (4 passi più avanti), d = distanza dal centro della sala */
   const VISTA = [{ a: 2.75, g: 1.25, d: 4.55 }, { a: 3, g: 3, d: MURO - 2.3 }, { a: 2.75, g: 1.15, d: 7 }, { a: 1.95, g: 1.8, d: 6.15 }];
-  const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d - (i === 0 && innerWidth > innerHeight && innerHeight <= 520 ? 0.45 : 0);   // telefono in orizzontale: un passo indietro, il tavolo sta tutto accanto al pannello
+  const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d - (i ? 0 : innerHeight > innerWidth ? -0.5 : innerHeight <= 520 ? 0.45 : 0);   // Gioca: telefono in verticale più vicino; in orizzontale un passo indietro, il tavolo sta tutto accanto al pannello
   const giusti = f => { const p = CM.legacyMode; CM.legacyMode = false; try { return f(); } finally { CM.legacyMode = p; } };
   /* ---- muro dei deck ---- */
   const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, ai = 0, apriI = false, uPx = 0, scorri = 0, vel = 0, lato = 0, lk = 0, passoL = 4;   // lato = bacheca scelta, lk = dove siamo tra le due (0…1), passoL = distanza tra le due
