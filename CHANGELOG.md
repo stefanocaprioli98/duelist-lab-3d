@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.61.1 · 2026-12-22
+- Impostazioni, terreni sperimentali: miniature rifatte coi bordi nuovi
+
 ## 0.61.0 · 2026-12-22
 - Tempio: geroglifici veri (falco, scarabeo, ankh, Anubi, Thot…) scavati nella pietra di colonne, pareti, tavolo e altare
 - Tempio, Replay: scrigno rifatto con cornici, colonnine, scarabeo alato, occhio di Horus in rilievo 3D, cobra e sole a raggi
