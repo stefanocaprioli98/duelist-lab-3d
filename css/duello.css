@@ -1245,7 +1245,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .decks .dk>.dk-who{flex:none;margin:0;padding:0;border:0;background:none;font:500 15px "Chakra Petch",sans-serif;letter-spacing:0;text-transform:none;color:#f4f0ea}
 [data-theme=tempio] #menu.home .decks .dk.opp>.dk-who::before{content:"Deck della "}
 [data-theme=tempio] #menu.home .decks .dk>b{flex:1;min-width:0;display:block;font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba;text-align:right;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-[data-theme=tempio] #menu.home .decks .dk::after,[data-theme=tempio] #menu.home [data-page=play] .mopt .seg::after{content:"";position:static;inset:auto;flex:none;width:6px;height:6px;margin:0 2px 0 -4px;background:none;border:solid var(--acc);border-width:1.8px 1.8px 0 0;rotate:45deg}
+[data-theme=tempio] #menu.home .decks .dk::after,[data-theme=tempio] #menu.home [data-page=play] .mopt .seg::after{content:"";display:block;position:static;inset:auto;flex:none;width:6px;height:6px;margin:0 2px 0 -4px;background:none;border:solid var(--acc);border-width:1.8px 1.8px 0 0;rotate:45deg}
 [data-theme=tempio] #menu.home [data-page=play] .mopt{display:flex;flex-wrap:wrap;align-items:center;margin:0 auto;padding:0;border-top:1px solid rgba(255,255,255,.12);cursor:pointer}
 [data-theme=tempio] #menu.home [data-page=play] .mopt>span{flex:1;margin:0;font:500 15px "Chakra Petch",sans-serif;letter-spacing:0;text-transform:none;color:#f4f0ea}
 [data-theme=tempio] #menu.home [data-page=play] .mopt .seg{display:flex;align-items:center;gap:14px;padding:0;border:0;background:none;backdrop-filter:none}

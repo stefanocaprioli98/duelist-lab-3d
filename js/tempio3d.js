@@ -6,7 +6,8 @@
    - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
    - luce «RTX» (Grafica Alta, o Auto finché il telefono regge): pavimento a specchio, bagliore, ombre; altrimenti resa semplice
    - colori: TEMPIO_COL (5 palette oro, nero e verde), scelti con data-tempio su <html>
-   makeTempio(renderer, retro) → { go(i), pick(ndc, cam), render(cam, rtx, t, dt, par, still), dispose() }   (come stanza3d.js)
+   - sul tavolo ci sono i due deck scelti, con copertina e nome: decks({ mine, opp }); toccandone uno pick dà 'mine' o 'opp'
+   makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, par, still), dispose() }   (come stanza3d.js)
    ============================================================ */
 const T = window.THREE;
 /* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
@@ -104,7 +105,11 @@ function costruisci(P, back, lucido) {
     g.fillStyle = q; g.fillRect(14, 34, w - 28, w - 28); g.fillStyle = 'rgba(255,250,235,.85)'; g.fillRect(13, 142, w - 26, 30);
   });
   TX.pietra = tPietra(4, 2); TX.pav = tPietra(6, 4); TX.pav.repeat.set(14, 14);
-  TX.alone = tela(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.3, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
+  // bagliore: bianco su nero senza trasparenza (si somma alla scena); col canvas trasparente l'iPhone lasciava puntini colorati ai bordi
+  TX.alone = tela(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 63); q.addColorStop(0, '#fff'); q.addColorStop(0.3, '#595959'); q.addColorStop(1, '#000'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+  TX.alone.encoding = T.LinearEncoding;
+  TX.fronti = [0, 1].map(() => tela(384, 538, (g, w, h) => { g.fillStyle = P.tappeto; g.fillRect(0, 0, w, h); }));
+  TX.vs = tela(168, 104, (g, w, h) => { g.font = '700 92px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#0b0a08'; g.strokeText('VS', w / 2, h / 2 + 5); g.fillStyle = '#fff4d0'; g.fillText('VS', w / 2, h / 2 + 5); });
   TX.dorso = new T.TextureLoader().load(back); TX.dorso.encoding = T.sRGBEncoding; TX.dorso.anisotropy = 4;   // retro originale
   TX.carte = ['#c9762e', '#2f9c8a', '#a63d77', '#d8b45a', '#5d7fd0', '#8450b8'].map(tCarta);
 
@@ -124,6 +129,23 @@ function costruisci(P, back, lucido) {
   const bordo = std('#e8e0d0'), facce = {}, faccia = i => facce[i] || (facce[i] = std('#fff', { map: i < 0 ? TX.dorso : TX.carte[i], roughness: 0.4, emissive: '#fff', emissiveMap: i < 0 ? TX.dorso : TX.carte[i], emissiveIntensity: 0.18 }));
   const carta = (p, i, x, y, z, o, s = 1) => { const m = new T.Mesh(new T.BoxGeometry(0.42 * s, 0.61 * s, 0.012), [bordo, bordo, bordo, bordo, faccia(i < 0 ? -1 : i % 6), faccia(-1)]); m.position.set(x, y, z); if (o) m.rotation.set(...o); m.castShadow = true; p.add(m); return m; };
 
+  /* i due deck che si sfidano: porta-deck con copertina e nome; il tuo a sinistra, quello della CPU a destra */
+  const scatole = [];
+  function scatola(n, lato, a) {
+    const b = new T.Group(), v = n ? 1 : -1, lati = std(P.tappeto, { roughness: 0.5 }), mf = std('#fff', { map: TX.fronti[n], roughness: 0.45, emissive: '#fff', emissiveMap: TX.fronti[n], emissiveIntensity: 0.16 });
+    const m = add(b, new T.BoxGeometry(0.8, 1.12, 0.26), [lati, lati, lati, lati, mf, lati]); m.castShadow = true;
+    for (const y of [-0.565, 0.565]) box(b, K, 0.84, 0.035, 0.3, 0, y, 0);
+    for (const s of [-1, 1]) box(b, luceM(a, 0.5), 0.012, 0.9, 0.03, s * 0.403, 0, 0);
+    b.position.set(v * 0.64, 1.8, 0); b.userData.lato = lato; scatole[n] = b;
+    let x = v, prima = 0;   // x = lato attuale (-1 … 1): allo scambio le scatole girano l'una attorno all'altra
+    anim.push(t => {
+      const meta = b.userData.lato === 'mine' ? -1 : 1, dt = Math.min(0.1, Math.max(0, t - prima)); prima = t;
+      x += (meta - x) * (1 - Math.exp(-dt * 7)); if (Math.abs(meta - x) < 0.004) x = meta;
+      const q = Math.sqrt(Math.max(0, 1 - x * x));
+      b.position.set(x * 0.64, 1.8 + Math.sin(t * 1.4 + n * 1.6) * 0.035, meta * q * -0.45); b.rotation.set(0, -x * 0.32 + Math.sin(t * 0.7 + n) * 0.06, 0);
+    });
+    return b;
+  }
   /* Gioca: tavolo di pietra col campo inciso nella luce, carte e una che fluttua */
   function tavolo(a) {
     const g = new T.Group();
@@ -138,8 +160,10 @@ function costruisci(P, back, lucido) {
     const giu = -Math.PI / 2;
     [[-1, 1, 0], [0, 1, 1], [1, 1, 4], [0, -1, 2], [1, -1, -1], [-1, 2, -1], [1, 2, -1], [-2, -2, -1], [0, -2, -1]].forEach(([c, r, i]) => carta(g, i, c * 0.46, 1.095, r * 0.36, [giu, 0, r < 0 ? Math.PI : 0], 0.5));
     for (const s of [-1, 1]) for (let i = 0; i < 9; i++) carta(g, -1, s * 1.2, 1.095 + i * 0.013, s * 0.62, [giu, 0, rnd() * 0.06], 0.5);
-    const f = carta(g, -1, 0, 1.75, 0, null, 1.25); alone(f, a, 2.1, 0, 0, -0.05, 0.45);
-    anim.push(t => { f.position.y = 1.82 + Math.sin(t * 1.4) * 0.05; f.rotation.y = Math.sin(t * 0.6) * 0.5; });
+    for (const [n, l] of ['mine', 'opp'].entries()) g.add(scatola(n, l, a));
+    alone(g, a, 1.5, 0, 1.75, -0.3, 0.22);
+    const vs = add(g, new T.PlaneGeometry(0.42, 0.26), new T.MeshBasicMaterial({ map: TX.vs, transparent: true, depthWrite: false }), 0, 1.78, 0.1);
+    anim.push(t => { vs.scale.setScalar(1 + Math.sin(t * 2.4) * 0.05); });
     for (let k = 0; k < 3; k++) { const r = add(g, new T.TorusGeometry(0.34 + k * 0.1, 0.008, 6, 40), luceM(a, 1), 0, 1.12, 0, [Math.PI / 2, 0, 0]); anim.push(t => { const q = (t * 0.25 + k / 3) % 1; r.position.y = 1.12 + q * 0.45; r.scale.setScalar(1 - q * 0.35); }); }
     return g;
   }
@@ -241,18 +265,39 @@ function costruisci(P, back, lucido) {
   const coppie = [0, 1].map(() => { const a = new T.PointLight(P.luce, 1.7 * P.forza, 9, 1.6), b = new T.PointLight('#fff', 0.4 + P.neon * 0.8, 7, 1.6); W.add(a, b); return [a, b]; });
   const accenti = P.acc.map(c => new T.Color(P.lam || c));
   const luci = (n, i) => { const d = dirDi(i), [a, b] = coppie[n]; a.position.copy(d).multiplyScalar(R0 + 2.6).setY(3.4); b.position.copy(d).multiplyScalar(R0 + 6.3).setY(2.6); b.color.copy(accenti[i]); };
-  return { sc, anim, tocca, porte, stanze, luci, TX };
+  return { sc, anim, tocca, porte, stanze, luci, TX, scatole };
 }
 
-export function makeTempio(R, back) {
+/* fronte del porta-deck: copertina a tutta altezza, chi lo usa in alto, nome del deck in basso */
+function fronte(P, tex, d, lato, img) {
+  const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, B = 12;
+  g.fillStyle = P.met; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, w, h); g.fillStyle = P.tappeto; g.fillRect(B, B, w - B * 2, h - B * 2);
+  g.save(); g.beginPath(); g.rect(B, B, w - B * 2, h - B * 2); g.clip();
+  if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k); }
+  const q = g.createLinearGradient(0, h * 0.55, 0, h - 40); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = q; g.fillRect(0, h * 0.5, w, h * 0.5);
+  g.fillStyle = '#0b0a08'; g.fillRect(B, B, 104, 50);
+  g.fillStyle = lato === 'mine' ? '#fff' : P.acc[0]; g.font = '700 34px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lato === 'mine' ? 'TU' : 'CPU', B + 52, B + 27);
+  // nome su due righe al massimo, coi puntini se è troppo lungo
+  g.fillStyle = '#fff'; g.font = '700 40px "Chakra Petch",sans-serif'; g.textBaseline = 'alphabetic';
+  const max = w - 48, righe = [''];
+  for (const p of String(d.name || '').split(/\s+/)) { const n = righe.length - 1, t = (righe[n] + ' ' + p).trim(); if (!righe[n] || g.measureText(t).width <= max) righe[n] = t; else righe.push(p); }
+  if (righe.length > 2) { righe[1] = righe.slice(1).join(' '); righe.length = 2; }
+  righe.map(t => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); return x === t ? t : x.trim() + '…'; })
+    .forEach((t, i, L) => g.fillText(t, w / 2, h - 34 - (L.length - 1 - i) * 44));
+  g.restore(); tex.needsUpdate = true;
+}
+
+/* ridisegna() = chiamata quando arriva una copertina (serve con «riduci movimento», dove la scena è ferma) */
+export function makeTempio(R, back, ridisegna = () => {}) {
   const P = TEMPIO_COL[document.documentElement.dataset.tempio] || TEMPIO_COL.oronero;
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
   let X; try { X = costruisci(P, back, fx.lucido); } finally { CM.legacyMode = prima; }
-  const { sc, anim, tocca, porte, stanze, luci, TX } = X;
+  const { sc, anim, tocca, porte, stanze, luci, TX, scatole } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
+  const scelti = [null, null];   // deck mostrato su ogni scatola
   let cur = 0, da = 0, vuole = 0, k = 1, pw = 0, ph = 0, mode = null, coppia = 0;
   luci(0, 0); luci(1, 0);
   const parti = i => { da = cur; cur = i; k = 0; coppia = 1 - coppia; luci(coppia, i); };
@@ -269,8 +314,21 @@ export function makeTempio(R, back) {
     look.set(occhio.x + Math.sin(a) * 4, giu, occhio.z - Math.cos(a) * 4);
   }
   return {
+    /* { mine, opp } = { id, name, art } dei due deck scelti: art è un'immagine dello stesso sito */
+    decks(D) {
+      const [a, b] = scelti;
+      if (a && b && a.id !== b.id && scatole[0].userData.lato === 'mine' ? D.mine.id === b?.id && D.opp.id === a?.id : a && b && a.id !== b.id && D.mine.id === a.id && D.opp.id === b.id)
+        scatole.forEach(s => { s.userData.lato = s.userData.lato === 'mine' ? 'opp' : 'mine'; });   // ⇄ scambio: si spostano le scatole
+      scatole.forEach((s, n) => {
+        const l = s.userData.lato, d = D[l], tex = TX.fronti[n]; scelti[n] = d;
+        fronte(P, tex, d, l, null); if (!d.art) return ridisegna();
+        const im = new Image(); im.onload = () => { if (scelti[n] === d && s.userData.lato === l) { fronte(P, tex, d, l, im); ridisegna(); } }; im.src = d.art;
+      });
+    },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
-    pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0]; return h && h.object.userData.i !== undefined ? h.object.userData.i : -1; },
+    pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];
+      if (h && cur === 0 && k >= 1 && h.object.parent.userData.lato) return h.object.parent.userData.lato;   // toccato un deck: 'mine' o 'opp'
+      return h && h.object.userData.i !== undefined ? h.object.userData.i : -1; },
     render(cam, rtx, t, dt, par, still) {
       R.getDrawingBufferSize(buf);
       if (buf.x !== pw || buf.y !== ph) { pw = buf.x; ph = buf.y; fx.size(pw, ph); }

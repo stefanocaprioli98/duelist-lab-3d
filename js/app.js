@@ -11,7 +11,7 @@ import * as VR from './video.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
-import { initDecks, picked, reloadPicks, setPick } from './menu.js';
+import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
 import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, DIVE_MS } from './home3d.js';
@@ -255,7 +255,8 @@ document.querySelector('#menu [data-page=play]').addEventListener('click', e => 
 }, true);
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
-home3dOnPick(i => { if (TABS[i] !== homeTab) showTab(TABS[i]); });   // tema Piedistalli: toccando un oggetto si apre la sua scheda
+home3dOnPick(i => { if (typeof i === 'string') return chooser(i);   // tema Tempio: toccando un deck sul tavolo si cambia
+  if (TABS[i] !== homeTab) showTab(TABS[i]); });   // tema Piedistalli: toccando un oggetto si apre la sua scheda
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
 const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'stanza', 'tempio', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];

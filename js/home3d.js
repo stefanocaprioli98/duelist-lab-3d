@@ -22,6 +22,7 @@ import { makeStanza } from './stanza3d.js';
 import { makeTempio } from './tempio3d.js';
 const THREE = window.THREE;
 
+let sfida = null;   // i due deck scelti, per il tema Tempio
 let R = null;   // { renderer, scene, cam, mats…, recolor() }
 /* durata del volo nel nucleo (entrata e uscita), in millisecondi; la curva è «lenta-veloce-lenta» (cubica) */
 export const DIVE_MS = 800;
@@ -172,7 +173,8 @@ export function initHome3d(menu, quality) {
       if (R.nuc) R.nuc.dispose();
       if (R.stanza) R.stanza.dispose();
       R.nuc = nn ? makeNucleo(renderer, nn, 'assets/dorso-konami.webp') : null; R.nucName = R.nuc ? nn : null;
-      R.stanza = sn ? (tp ? makeTempio : makeStanza)(renderer, 'assets/dorso-konami.webp') : null;
+      R.stanza = sn ? (tp ? makeTempio : makeStanza)(renderer, 'assets/dorso-konami.webp', () => { if (R.fermo) R.fermo(); }) : null;
+      if (R.stanza && R.stanza.decks && sfida) R.stanza.decks(sfida);
       if (R.stanza) { R.stanza.go(R.tab); R.dive.k = R.dive.to = R.dive.from = 0; }   // nella stanza non si vola nel nucleo
       else { cam.clearViewOffset(); cam.fov = 50; cam.updateProjectionMatrix(); }
     }
@@ -258,9 +260,10 @@ export function initHome3d(menu, quality) {
   // tocco su un oggetto della stanza (solo fuori da pulsanti, campi e riquadri dei pannelli)
   menu.addEventListener('click', e => {
     if (!R.stanza || !R.onPick || e.target.closest('button, a, input, select, textarea, label, [role=button], .card, .panel, .tabbar, .hpage > *')) return;
+    if (document.documentElement.dataset.theme === 'tempio' && e.target.closest('.hpage')) return;   // qui il pannello è una scheda piena: dietro non si tocca
     const r = cv.getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const i = R.stanza.pick(ndc, cam);
-    if (i >= 0) R.onPick(i);
+    if (i >= 0 || typeof i === 'string') R.onPick(i);   // numero = scheda; 'mine'/'opp' = deck toccato sul tavolo del Tempio
   });
   new ResizeObserver(size).observe(host); size();
   recolor();
@@ -293,6 +296,8 @@ export function home3dDive(deep) { if (R) R.setDive(!!deep); }
 export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
 /* tema Piedistalli: la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) e cosa fare toccando un oggetto */
 export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(i); if (R.fermo) R.fermo(); } } }
+/* i due deck scelti ({ mine, opp } con id, name, art): il tema Tempio li mostra sul tavolo */
+export function home3dDecks(d) { sfida = d; if (R && R.stanza && R.stanza.decks) R.stanza.decks(d); }
 export function home3dOnPick(fn) { if (R) R.onPick = fn; }
 export const home3dStanza = () => !!(R && R.stanza);
 /* cambio tema: nuovi colori alla scena */
