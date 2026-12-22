@@ -7,6 +7,7 @@ import * as S from './scena.js';
 import * as V from './vista.js';
 import * as UIx from './scelte.js';
 import { storyHook, storyHTML, logText } from './cronaca.js';
+import { initLingering } from './lingering.js';
 import * as VR from './video.js';
 import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
@@ -495,6 +496,7 @@ $('hist').addEventListener('click', () => {
   clearInterval(histTimer); histTimer = setInterval(histRender, 500);
 });
 const histClose = () => { $('histp').hidden = true; clearInterval(histTimer); };
+initLingering({ showCode: c => UIx.showCode(c) });   // ⏳ effetti ancora attivi
 $('histx').addEventListener('click', histClose);
 $('histp').addEventListener('click', e => { if (e.target.id === 'histp') histClose(); });
 

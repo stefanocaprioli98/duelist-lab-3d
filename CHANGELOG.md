@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.55.0 · 2026-12-22
+- Duello: tasto ⏳ in alto a destra con gli effetti ancora attivi (lingering): chi li ha usati, in quale turno, fino a quale turno durano, su quali carte; un numerino dice quanti sono
+- L'elenco arriva dal motore: un effetto finito o tolto sparisce da solo; le carte nascoste non vengono mai rivelate
+
 ## 0.54.0 · 2026-12-22
 - CPU Difficile, istruzioni del 22/12/2026: Purulia e poi Fuwalos nella Draw Phase dell'avversario; Martyr e Thunderclap tornano in mano dal Cimitero nella End Phase
 - CPU Difficile: due combo Sacred Beast contro Fuwalos (partenza Hamon o Raviel); se Fuwalos arriva a combo iniziata la CPU cambia combo dallo stesso punto

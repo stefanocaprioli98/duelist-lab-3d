@@ -628,13 +628,14 @@ function createDuel(cfg, first, setup) {
       if (v == null) missing.add(key);
       return v != null && cfg.rules === 'edison' && cfg.rv >= 2 ? edisonScript(key, v, cfg.rv) : v ?? null;
     },
-    errorHandler: (type, text) => console.warn('[motore]', text)
+    errorHandler: (type, text) => { if (String(text).startsWith('DL3D_LNG|')) lngOut.push(String(text).split('|').slice(1)); else console.warn('[motore]', text); }
   });
   if (!h) throw new Error('Il motore non ha creato il duello');
   core.loadScript(h, 'constant.lua', scripts.get('constant.lua'));
   core.loadScript(h, 'utility.lua', scripts.get('utility.lua'));
   if (cfg.rules === 'edison' && cfg.rv >= 3) core.loadScript(h, 'edison.lua', EDISON_LUA);
   if (cfg.rules === 'edison' && cfg.rv >= 4) core.loadScript(h, 'edison4.lua', EDISON_LUA4);
+  core.loadScript(h, 'dl3d_lingering.lua', LNG_LUA);   // effetti ancora attivi (⏳)
   let skipped = 0;
   const addDeck = (p, codes) => {
     let main = [], extra = [];
@@ -3541,7 +3542,124 @@ export function endDuel({ save = false } = {}) {
   if (D) { try { E.core.destroyDuel(D.h); } catch {} D = null; }
 }
 
+/* ---------- EFFETTI ANCORA ATTIVI (tasto ⏳) ----------
+   Uno script Lua affianca Duel.RegisterEffect e Card.RegisterEffect: annota gli effetti messi in gioco durante il duello
+   (senza cambiarli) e, quando li si chiede, elenca solo quelli che il motore non ha ancora tolto, con i turni che restano. */
+const LNG_LUA = `
+local T,n={},0
+local dreg,creg=Duel.RegisterEffect,Card.RegisterEffect
+local function note(e,p,tc)
+  local rs,ct=e:GetReset()
+  rs=rs or 0
+  local ch=Duel.GetCurrentChain()
+  local hint=(e:GetProperty()&EFFECT_FLAG_CLIENT_HINT)~=0
+  if tc then
+    if rs&RESET_PHASE==0 and not (hint and ch>0 and rs&RESET_EVENT~=0) then return end
+  elseif rs&RESET_PHASE==0 and (rs~=0 or ch==0) then return end
+  -- preparazione del duello, o contatori interni di carte ancora nascoste: non sono effetti in gioco (e rivelerebbero la carta)
+  if Duel.GetTurnCount()==0 then return end
+  local c=e:GetOwner() or e:GetHandler()
+  if ch==0 and c and (c:IsLocation(LOCATION_DECK+LOCATION_HAND) or (c:IsFacedown() and c:IsLocation(LOCATION_ONFIELD+LOCATION_EXTRA))) then return end
+  local r={e=e,p=p,tc=tc,hint=hint,rs=rs,ct=ct or 1,ph=Duel.GetCurrentPhase(),turn=Duel.GetTurnCount(),code=c and c:GetOriginalCode() or 0,d=0,l=0,ch=ch}
+  if ch>0 then
+    local te,tp=Duel.GetChainInfo(0,CHAININFO_TRIGGERING_EFFECT,CHAININFO_TRIGGERING_PLAYER)
+    if te and te:GetHandler() then
+      local tcode=te:GetHandler():GetOriginalCode()
+      if tcode==r.code then r.d=te:GetDescription() r.l=te:GetActivateLocation() end
+      if tc then r.p=tp end
+    end
+  end
+  n=n+1 T[n]=r
+end
+Duel.RegisterEffect=function(e,p,...) pcall(note,e,p,nil) return dreg(e,p,...) end
+Card.RegisterEffect=function(c,e,...)
+  local v={creg(c,e,...)}
+  pcall(function() if e:GetReset()~=0 then note(e,e:GetOwnerPlayer(),c) end end)
+  return table.unpack(v)
+end
+function DL3D_LNG_DUMP()
+  local k=0
+  for i=1,n do
+    local r=T[i]
+    local ok,del=pcall(function() return r.e:IsDeleted() end)
+    if ok and not del and r.tc and (not r.e:GetHandler() or not r.tc:IsLocation(LOCATION_ONFIELD+LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED)) then del=true end
+    if ok and not del then
+      k=k+1 T[k]=r
+      pcall(function()
+        local lb=r.e:GetLabel()
+        local t=r.tc
+        Debug.Message(table.concat({'DL3D_LNG',r.code,r.p,r.rs,r.ct,r.e:GetCode() or 0,r.hint and r.e:GetDescription() or 0,type(lb)=='number' and lb or 0,
+          tostring(r.d),r.l,r.turn,r.e:GetHandlerPlayer(),t and t:GetOriginalCode() or 0,t and t:GetControler() or 0,t and t:GetLocation() or 0,t and t:GetSequence() or 0,t and t:GetPosition() or 0,r.ch,r.ph},'|'))
+      end)
+    end
+  end
+  for i=k+1,n do T[i]=nil end
+  n=k
+end`;
+let lngOut = [];
+/* [{ code, mine, turn, quando, fine, testo, note, bersagli, riguarda }] — un elemento per effetto risolto, dal più recente */
+function lingering() {
+  if (!D || !D.h) return [];
+  lngOut = [];
+  try { E.core.loadScript(D.h, 'dl3d_lng_dump.lua', 'DL3D_LNG_DUMP()'); } catch { return []; }
+  const map = new Map();
+  for (const r of lngOut) {
+    const [code, p, reset, count, eff, hint, label] = r.map(Number);
+    const desc = r[7], [loc, turn, owner, tcode, tctrl, tloc, tseq, tpos, chain, fase] = r.slice(8).map(Number);
+    if (!info(code)) continue;
+    const key = [code, p, turn, desc, chain, tcode ? 1 : 0].join('|');
+    let g = map.get(key);
+    if (!g) map.set(key, g = { code, mine: p === D.me, turn, fine: null, testo: lngText(code, desc, loc), note: [], bersagli: [], riguarda: null });
+    const f = lngEnd(reset, count, eff, owner, turn, fase);
+    // più pezzi dello stesso effetto: vale quello che dura di più tra quelli con una scadenza
+    if (!g.fine || (g.fine.n === Infinity && f.n !== Infinity) || (f.n !== Infinity && f.n > g.fine.n)) g.fine = f;
+    if (hint) { const s = lngStr(r[5]); if (s && !g.note.includes(s)) g.note.push(s); }
+    if (label > 9999 && info(label) && label !== code) g.riguarda = label;   // es. Called by the Grave: il nome negato
+    if (tcode && tcode !== code) {   // sulla carta stessa (es. Swords of Revealing Light): non serve ripeterla
+      const nascosta = tctrl !== D.me && ((tloc & L.HAND) || ((tloc & (L.MZONE | L.SZONE)) && (tpos & 0xA)));
+      const id = `${tctrl}|${tloc}|${tseq}`;
+      if (!g.bersagli.some(b => b.id === id)) g.bersagli.push({ id, code: nascosta ? 0 : tcode, mine: tctrl === D.me });
+    }
+  }
+  return [...map.values()].reverse();
+}
+/* stringa di una descrizione del motore (codice carta << 20 | numero, oppure stringa di sistema) */
+function lngStr(d) {
+  try { d = BigInt(d); } catch { return ''; }
+  if (d >= 10000n) { const c = info(Number(d >> 20n)); return (c && c.strs[Number(d & 0xfffffn)]) || ''; }
+  return (E.sys && E.sys.get(Number(d))) || '';
+}
+/* la parte del testo della carta che è rimasta attiva: l'effetto usato, o le frasi che parlano di durata */
+function lngText(code, desc, loc) {
+  const text = String((info(code) || {}).desc || '');
+  if (desc && desc !== '0') { try { const h = effectHighlight(code, `${desc}@${loc}`); if (h && h.range) return text.slice(h.range.s, h.range.e).trim(); } catch {} }
+  const fr = text.match(/[^.\n]+(?:\.|$)/g) || [];
+  return (fr.filter(x => /this turn|next turn|until|for the rest|each turn|once per turn/i.test(x)).join(' ') || text).trim();
+}
+/* quando finisce: { n (turno), testo }, contando dal turno e dalla fase in cui è partito (da, fase). count = quante volte deve ancora passare quella fase (contando solo i turni giusti) */
+function lngEnd(reset, count, eff, owner, da, fase) {
+  let ph = reset & 0xfff;
+  const chi = t => ((t - D.turn) % 2 ? 1 - D.tp : D.tp);
+  if (!(reset & 0x40000000)) {
+    if (reset) return { n: Infinity, testo: 'Finché la carta resta sul terreno' };
+    if (!(eff & 0x1000) || (eff & ~0x1fff)) return { n: Infinity, testo: 'Fino alla fine del duello' };
+    ph = eff & 0xfff; count = 1;                                    // si risolve da solo in quella fase
+  }
+  const mio = reset & 0x10000000, suo = reset & 0x20000000;       // solo nei turni di chi l'ha usato / dell'altro
+  let t = da, left = Math.max(1, count || 1);
+  for (let k = 0; k < 60; k++, t++) {
+    if (t === da && fase > ph) continue;
+    if ((mio || suo) && !((mio && chi(t) === owner) || (suo && chi(t) !== owner))) continue;
+    if (--left <= 0) break;
+  }
+  if (t < D.turn) return { n: Infinity, testo: 'Fino alla fine del duello' };   // doveva già finire ma c'è ancora: si ripete
+  if (ph === 32 || ph === 64) return { n: t, testo: 'Fino alla fine di questa battaglia' };
+  const dove = `turno ${t} (${chi(t) === D.me ? 'tuo' : 'avversario'})${t === D.turn ? ', cioè questo' : ''}`;
+  return { n: t, testo: ph === 0x200 ? `Fino alla fine del ${dove}` : ph === 128 || ph === 8 ? `Fino alla fine della Battle Phase del ${dove}` : `Fino alla ${PHASE_NAME[ph] || 'fine della fase'} del ${dove}` };
+}
+
 export {
+  lingering,
   L, T, LOC_NAME, LOC_IT, PHASE_NAME, PHASE_BANNER, PHASES, RACES, ATTRS, CHAIN_MODES, RULES_V, SELECTS,
   imgS, imgL, imgArt, info, nameOf, descText, keyOf, cardAt, exists, readState, targetLabel,
   effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,
