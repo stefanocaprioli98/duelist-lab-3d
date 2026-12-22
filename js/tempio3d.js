@@ -11,7 +11,7 @@
    - Replay: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude
    makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }   (come stanza3d.js)
    ============================================================ */
-import { teschioGeo, teschioTex, arredi } from './tempio-arredi.js';
+import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
 const T = window.THREE;
 /* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
    lam = luce sui muri delle stanze (se manca è quella della scheda) */
@@ -85,7 +85,7 @@ outgoingLight+=min(rc,vec3(3.))*(.16+.75*fr)*kR;}\n#include <output_fragment>`);
 }
 
 /* ---------- la sala, le porte e le 4 stanze ---------- */
-function costruisci(P, back, lucido, R) {
+function costruisci(P, back, lucido, R, ridisegna) {
   let seme = 5; const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
   const sc = new T.Scene(), W = new T.Group(), anim = [], tocca = []; sc.add(W);
   const buio = new T.Color(P.cielo).multiplyScalar(0.5); sc.background = buio; sc.fog = new T.Fog(buio, 14, 34);
@@ -185,7 +185,7 @@ function costruisci(P, back, lucido, R) {
     });
   }
   /* teschi: [x, y, z, grandezza, giro] */
-  TX.osso = teschioTex(tela); const gTeschio = teschioGeo(), mTeschio = std('#fff', { map: TX.osso, bumpMap: TX.osso, bumpScale: 0.004, vertexColors: true, roughness: 0.58 });
+  TX.osso = teschioTex(tela); const gTeschio = teschioGeo(() => { R.shadowMap.needsUpdate = true; ridisegna(); }), mTeschio = teschioMat(std, TX.osso);
   const teschi = (p, L) => schiera(p, gTeschio, mTeschio, L);
   /* colonna egizia: fusto a fascio di papiri con le fasce di geroglifici che brillano appena, capitello a fiore di loto, anelli di metallo */
   const FR = [[(g, x, y) => { g.ellipse(x, y - 14, 9, 14, 0, 0, 7); g.moveTo(x, y); g.lineTo(x, y + 28); g.moveTo(x - 15, y + 7); g.lineTo(x + 15, y + 7); }], [(g, x, y) => { g.moveTo(x - 20, y); g.quadraticCurveTo(x, y - 22, x + 20, y); g.quadraticCurveTo(x, y + 16, x - 20, y); g.moveTo(x + 6, y - 1); g.arc(x, y - 1, 6, 0, 7); g.moveTo(x - 4, y + 9); g.lineTo(x - 8, y + 25); }],
@@ -491,7 +491,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const P = TEMPIO_COL[document.documentElement.dataset.tempio] || TEMPIO_COL.oronero;
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
-  let X; try { X = costruisci(P, back, fx.lucido, R); } finally { CM.legacyMode = prima; }
+  let X; try { X = costruisci(P, back, fx.lucido, R, ridisegna); } finally { CM.legacyMode = prima; }
   const { ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;

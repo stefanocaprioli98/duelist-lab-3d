@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.55.2 · 2026-12-22
+- Tema Tempio: teschi rifatti in tutte le stanze con un cranio umano vero (modello CC0 di Vladimir Petkovic) e pelle d'osso antico nuova: pori, macchie, crepe, suture, denti e orbite scure; ogni teschio ha macchie diverse. Stessa pelle per le ossa delle Impostazioni
+
 ## 0.55.1 · 2026-12-22
 - Tema Tempio, scheda Gioca su PC e tablet in orizzontale: tavolo, deck e occhio al centro dello schermo; sotto, una scheda bassa e larga con tutte le scelte e «Inizia il duello» al centro
 - La scena misura titolo e pannello e si inquadra da sola nello spazio libero, a ogni grandezza di finestra; telefono in orizzontale e tablet in piedi: l'occhio non finisce più sotto il titolo o fuori dal bordo

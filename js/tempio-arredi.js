@@ -1,6 +1,6 @@
 /* ============================================================
    Duelist Lab 3D · ARREDI DEL TEMPIO (li chiama tempio3d.js)
-   - Teschio scolpito: orbite, naso, zigomi, denti e mandibola veri, ombre nelle cavità già colorate sui vertici
+   - Teschio: modello di un cranio vero, con pelle d'osso antico (pori, macchie, crepe, suture) e ombre nelle cavità
    - Oggetti della stanza delle Impostazioni: ossa, vasi canopi, catene, ragnatele, macerie, monete, papiri
    ============================================================ */
 const T = window.THREE;
@@ -8,74 +8,70 @@ const { abs, min, max, sin, cos, PI, sqrt } = Math, hypot = (a, b, c = 0) => sqr
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 const grumo = (x, y, z) => sin(x * 3.1 + sin(y * 2.3)) * sin(y * 3.7 + sin(z * 2.9)) * sin(z * 3.3 + sin(x * 2.7));   // rumore morbido
 
-/* ---- teschio: forma descritta con distanze (unione e scavo di ellissoidi e capsule), poi «avvolta» con una rete di punti ---- */
-const el = (x, y, z, a, b, c) => { const k = hypot(x / a, y / b, z / c), q = hypot(x / a / a, y / b / b, z / c / c); return q < 1e-6 ? -min(a, b, c) : k * (k - 1) / q; };
-const cap = (x, y, z, ax, ay, az, bx, by, bz, r) => { const dx = bx - ax, dy = by - ay, dz = bz - az, h = max(0, min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz))); return hypot(x - ax - dx * h, y - ay - dy * h, z - az - dz * h) - r; };
-const un = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k / 4; }, via = (a, b, k) => -un(-a, b, k);
-const dente = (x, y, z, w, h) => { const a = abs(x) - w * 0.4, b = abs(y) - h * 0.66, c = abs(z) - 0.02, q = w * 0.48; return sqrt(max(a, 0) ** 2 + max(b, 0) ** 2 + max(c, 0) ** 2) + min(max(a, b, c), 0) - q; };
-const DENTI = [[0.055, 0.052, 0.1], [0.155, 0.046, 0.092], [0.243, 0.046, 0.1], [0.315, 0.05, 0.08], [0.365, 0.055, 0.075]].map(([x, w, h]) => [x * 0.93, 0.46 + 0.35 * sqrt(max(0, 1 - (x / 0.43) ** 2)), w * 0.95, h]);
-function dTeschio(x, y, z) {   // x sempre >= 0: la faccia è simmetrica
-  let d = el(x, y - 0.36, z + 0.2, 0.71, 0.7, 0.9);
-  d = un(d, el(x, y - 0.3, z - 0.32, 0.56, 0.52, 0.46), 0.2);
-  d = un(d, el(x, y + 0.3, z - 0.12, 0.34, 0.3, 0.46), 0.15); d = un(d, el(x - 0.46, y + 0.02, z + 0.12, 0.2, 0.24, 0.3), 0.14);   // base del cranio e osso dell'orecchio
-  d = un(d, el(x - 0.3, y + 0.1, z - 0.36, 0.24, 0.24, 0.2), 0.1);   // fondo dell'orbita
-  d = via(d, el(x - 0.86, y - 0.12, z - 0.42, 0.22, 0.32, 0.36), 0.16);                 // tempie
-  d = un(d, cap(x, y, z, 0.1, 0.07, 0.74, 0.46, 0.08, 0.56, 0.07), 0.16);              // arcata delle sopracciglia
-  d = un(d, cap(x, y, z, 0, 0.06, 0.74, 0, -0.17, 0.87, 0.06), 0.1);                   // osso del naso
-  d = un(d, el(x, y + 0.5, z - 0.5, 0.36, 0.27, 0.33), 0.16);                          // mascella
-  d = un(d, cap(x, y, z, 0.28, -0.38, 0.64, 0.55, -0.27, 0.46, 0.085), 0.12);           // zigomo
-  d = un(d, cap(x, y, z, 0.52, 0.06, 0.5, 0.57, -0.22, 0.46, 0.05), 0.1);
-  d = un(d, cap(x, y, z, 0.6, -0.25, 0.42, 0.69, -0.2, -0.12, 0.05), 0.06);            // arco che va all'orecchio
-  d = via(d, el(x - 0.56, y + 0.52, z - 0.36, 0.15, 0.2, 0.26), 0.1);                   // incavo sotto lo zigomo
-  const c = 0.96, s = 0.28, ox = x - 0.31, oy = y + 0.13;
-  d = via(d, el(ox * c - oy * s, ox * s + oy * c, z - 0.86, 0.2, 0.17, 0.44), 0.06);   // orbite
-  d = via(d, el(x - 0.065, y + 0.4, z - 0.92, 0.075, 0.115, 0.34), 0.03); d = via(d, el(x, y + 0.29, z - 0.94, 0.06, 0.12, 0.3), 0.04);   // naso
-  // mandibola
-  let m = un(el(x, y + 1.05, z - 0.6, 0.25, 0.13, 0.17), cap(x, y, z, 0.16, -1.04, 0.62, 0.5, -0.86, 0.08, 0.1), 0.12);
-  m = un(m, el(x - 0.535, y + 0.6, z - 0.03 - (y + 0.6) * 0.12, 0.065, 0.36, 0.19), 0.1); m = un(m, el(x, y + 0.93, z - 0.52, 0.34, 0.1, 0.29), 0.1);
-  d = un(d, m, 0.03);
-  for (const [tx, tz, w, h] of DENTI) { d = un(d, dente(x - tx, y + 0.7, z - tz, w, h), 0.008); d = un(d, dente(x - tx * 0.94, y + 0.885, z - tz + 0.03, w * 0.94, h * 0.85), 0.008); }
-  return d + grumo(x * 2, y * 2, z * 2) * 0.008 + grumo(x * 6 + 1, y * 6, z * 6) * 0.004;
-}
-let geo = null;
-export function teschioGeo() {   // larghezza ~0.26, base a y 0, faccia verso +z
-  if (geo) return geo.clone();
-  // rete di superficie: un punto per ogni cubetto attraversato, poi portato esattamente sulla superficie. Si calcola mezza testa, l'altra è a specchio
-  const E = 0.039, X0 = -E * 1.5, Y0 = -1.24, Z0 = -1.16, nx = 22, ny = 61, nz = 56, V = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k), id = new Map();
-  const cal = (i, j, k) => dTeschio(abs(X0 + i * E), Y0 + j * E, Z0 + k * E);   // prima un punto ogni 3: lontano dalla superficie basta quello
-  for (let k = 0; k < nz; k += 3) for (let j = 0; j < ny; j += 3) for (let i = 0; i < nx; i += 3) { const d = cal(i, j, k), lon = abs(d) > E * 6; for (let c = k; c < min(nz, k + 3); c++) for (let b = j; b < min(ny, j + 3); b++) for (let a = i; a < min(nx, i + 3); a++) V[at(a, b, c)] = lon || a === i && b === j && c === k ? d : cal(a, b, c); }
-  const P = [], N = [], C = [], U = [], I = [], S = 0.18, osso = [0.6, 0.47, 0.29], scuro = [0.05, 0.028, 0.015], avorio = [0.66, 0.52, 0.3], f = (a, b, c) => dTeschio(abs(a), b, c);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    let n = 0, sx = 0, sy = 0, sz = 0; const v = (a, b, c) => V[at(i + a, j + b, k + c)];
-    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (const [p, q, g] of [[v(0, a, b), v(1, a, b), t => [t, a, b]], [v(a, 0, b), v(a, 1, b), t => [a, t, b]], [v(a, b, 0), v(a, b, 1), t => [a, b, t]]]) if (p < 0 !== q < 0) { const o = g(p / (p - q)); n++; sx += o[0]; sy += o[1]; sz += o[2]; }
-    if (!n) continue;
-    let x = X0 + (i + sx / n) * E, y = Y0 + (j + sy / n) * E, z = Z0 + (k + sz / n) * E, gx, gy, gz; const e = 0.01;
-    for (let w = 0; w < 2; w++) { const p1 = f(x + e, y - e, z - e), p2 = f(x - e, y - e, z + e), p3 = f(x - e, y + e, z - e), p4 = f(x + e, y + e, z + e); gx = p1 - p2 - p3 + p4; gy = p3 - p1 - p2 + p4; gz = p2 - p1 - p3 + p4; const l = hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; if (!w) { const d = max(-E, min(E, f(x, y, z))) * 0.8; x -= gx * d; y -= gy * d; z -= gz * d; } }
-    let ao = 1; for (const q of [0.05, 0.12, 0.24, 0.4]) ao -= max(0, q - f(x + gx * q, y + gy * q, z + gz * q)) * 0.38 / sqrt(q);
-    const X = abs(x), li = (a, b, q) => max(0, min(1, (q - a) / (b - a))), orb = 1 - li(0.85, 1.15, hypot((X - 0.31) / 0.2, (y + 0.13) / 0.18)), na = 1 - li(0.8, 1.2, hypot(X / 0.13, (y + 0.36) / 0.17)), giu = max(orb * li(0.72, 0.5, z), na * li(0.84, 0.7, z)) * (z > 0 ? 1 : 0);
-    const c = max(0, min(1, ao * 1.3 - 0.2)) * (1 - giu * 0.93), b = z > 0.6 && y < -0.62 && y > -0.96 ? avorio : osso, sp = 1 + grumo(x * 3, y * 3 + 2, z * 3) * 0.16 - max(0, -gy) * 0.2;
-    id.set(at(i, j, k), P.length / 3); P.push(x * S, (y + 1.19) * S, z * S); N.push(gx, gy, gz); C.push(...[0, 1, 2].map(a => (scuro[a] + (b[a] - scuro[a]) * c) * sp)); U.push(0.5 + Math.atan2(x, z) / PI / 2, 0.5 + Math.asin(max(-1, min(1, (y + 0.1) / hypot(x, y + 0.1, z)))) / PI);
-  }
-  const quad = (a, b, c, d, su) => { const q = [a, b, c, d].map(v => id.get(v)); if (q.some(v => v === undefined)) return; su ? I.push(q[0], q[1], q[2], q[0], q[2], q[3]) : I.push(q[0], q[2], q[1], q[0], q[3], q[2]); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const v = V[at(i, j, k)] < 0; if (v !== V[at(i + 1, j, k)] < 0) quad(at(i, j - 1, k - 1), at(i, j, k - 1), at(i, j, k), at(i, j - 1, k), v);
-    if (i > 1) { if (v !== V[at(i, j + 1, k)] < 0) quad(at(i - 1, j, k - 1), at(i - 1, j, k), at(i, j, k), at(i, j, k - 1), v); if (v !== V[at(i, j, k + 1)] < 0) quad(at(i - 1, j - 1, k), at(i, j - 1, k), at(i, j, k), at(i - 1, j, k), v); }
-  }
-  // metà a specchio
-  const n = P.length / 3, m = I.length; for (let i = 0; i < n; i++) { P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); N.push(-N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); C.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); U.push(1 - U[i * 2], U[i * 2 + 1]); } for (let i = 0; i < m; i += 3) I.push(I[i] + n, I[i + 2] + n, I[i + 1] + n);
-  geo = new T.BufferGeometry(); geo.setIndex(I); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', U, 2]]) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k));
-  return geo.clone();
-}
-/* pelle dell'osso: suture del cranio, crepe, macchie e pori */
-export function teschioTex(tela) {
-  return tela(1024, 512, (g, w, h) => {
-    sd = 23; g.fillStyle = '#e2e2e2'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 60, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rnd() < 0.6 ? '86,60,30' : '255,255,255'},${rnd() * 0.24})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-    for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${rnd() < 0.7 ? '40,26,12' : '255,255,255'},${rnd() * 0.24})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.6, 1 + rnd() * 1.6); }
-    const riga = (x, y, dx, dy, n, z, lw) => { g.lineWidth = lw; g.strokeStyle = 'rgba(30,18,8,.72)'; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < n; i++) { x += dx + (rnd() - 0.5) * z; y += dy + (rnd() - 0.5) * z; g.lineTo(x, y); } g.stroke(); };
-    riga(330, 96, -5, 2.5, 30, 9, 1.2); riga(694, 96, 5, 2.5, 30, 9, 1.2); riga(512, 6, 0, 5, 22, 8, 1.6); riga(60, 190, 5, -1.6, 40, 9, 1.6); riga(964, 190, -5, -1.6, 40, 9, 1.6);   // suture
-    riga(566, 120, 2.6, -4.4, 16, 6, 2.2); riga(590, 78, 5, 1.4, 9, 6, 1.4); riga(440, 128, -3, -3, 9, 6, 1.4); for (let i = 0; i < 12; i++) riga(rnd() * w, rnd() * h, (rnd() - 0.5) * 6, 3, 6, 6, 0.8);   // crepe
+/* ---- teschio: cranio umano vero (assets/modelli/teschio.bin, dal modello CC0 «Skull» di Vladimir Petkovic, Khronos glTF Sample Assets),
+   alleggerito a 13.000 triangoli. File: n punti e n indici (uint32), posizioni (int16), indici (uint16), normali (int8), ombra nelle cavità (uint8 × 2) ---- */
+let dati = null;
+/* riempie la geometria quando il file è arrivato: larghezza ~0.29, base a y 0, faccia verso +z */
+export function teschioGeo(pronto) {
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('ombra', new T.BufferAttribute(new Uint8Array(6), 2, true)); geo.setDrawRange(0, 0);
+  dati = dati || fetch(new URL('../assets/modelli/teschio.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { dati = null; });
+  dati.then(b => {
+    if (!b) return;
+    const [n, m] = new Uint32Array(b, 0, 2), p = new Int16Array(b, 8, n * 3), a = 8 + n * 6, P = new Float32Array(n * 3), N = new Float32Array(n * 3), q = new Int8Array(b, a + m * 2, n * 3), K = 1.42 * 0.26 / 32767;
+    for (let i = 0; i < n * 3; i++) { P[i] = p[i] * K; N[i] = q[i] / 127; }
+    geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('normal', new T.BufferAttribute(N, 3)); geo.setAttribute('ombra', new T.BufferAttribute(new Uint8Array(b, a + m * 2 + n * 3, n * 2), 2, true));
+    geo.setIndex(new T.BufferAttribute(new Uint16Array(b, a, m), 1)); geo.setDrawRange(0, Infinity); geo.computeBoundingSphere(); pronto();
   });
+  return geo;
+}
+/* grana dell'osso, senza bordi (si ripete): rosso = rilievo fine e pori, verde = macchie, blu = crepe */
+export function teschioTex(tela) {
+  const t = tela(512, 512, (g, w) => {
+    sd = 23; g.fillStyle = 'rgb(150,120,255)'; g.fillRect(0, 0, w, w); const giro = f => { for (const x of [-w, 0, w]) for (const y of [-w, 0, w]) { g.save(); g.translate(x, y); f(); g.restore(); } };
+    const mac = (n, r0, r1, c) => { for (let i = 0; i < n; i++) { const x = rnd() * w, y = rnd() * w, r = r0 + rnd() * r1, k = c(); giro(() => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${k})`); q.addColorStop(1, `rgba(${k.replace(/[^,]+$/, '0')})`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }); } };
+    g.globalCompositeOperation = 'source-over';
+    mac(90, 30, 90, () => `150,${rnd() < 0.5 ? 10 : 240},255,${(0.15 + rnd() * 0.3).toFixed(2)}`); mac(260, 5, 22, () => `${rnd() < 0.5 ? 120 : 176},${rnd() < 0.6 ? 20 : 220},255,${(0.1 + rnd() * 0.3).toFixed(2)}`);
+    mac(1500, 1.2, 2.6, () => `40,60,255,${(0.25 + rnd() * 0.6).toFixed(2)}`); mac(2600, 1, 3, () => `${rnd() < 0.5 ? 110 : 200},125,255,${(0.15 + rnd() * 0.25).toFixed(2)}`);   // pori e granelli
+    g.globalCompositeOperation = 'multiply'; g.lineCap = 'round';
+    const crepa = (x, y, a, n, lw) => { const L = [[x, y]]; for (let i = 0; i < n; i++) { a += (rnd() - 0.5) * 1.1; x += cos(a) * 9; y += sin(a) * 9; L.push([x, y]); if (n > 8 && rnd() < 0.16) crepa(x, y, a + (rnd() < 0.5 ? 1 : -1) * 0.9, 5, lw * 0.6); } giro(() => { for (let i = 1; i < L.length; i++) { g.strokeStyle = 'rgb(120,170,30)'; g.lineWidth = lw * (1 - i / L.length * 0.75); g.beginPath(); g.moveTo(...L[i - 1]); g.lineTo(...L[i]); g.stroke(); } }); };
+    for (let i = 0; i < 6; i++) crepa(rnd() * w, rnd() * w, rnd() * 6.3, 16 + rnd() * 14, 2.2);
+  });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.LinearEncoding; t.anisotropy = 4; return t;
+}
+/* osso antico: la grana arriva dai tre lati (così non si stira mai), sporco scuro nelle cavità, suture del cranio, denti più chiari e lucidi.
+   Ogni teschio ha macchie sue (dipende da dove sta) */
+export function teschioMat(std, tex) {
+  const m = std('#fff', { roughness: 0.62 });
+  m.onBeforeCompile = s => {
+    s.uniforms.tO = { value: tex };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 ombra;varying vec3 vO,vNO;varying float vA,vS;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vO=position/1.42;vNO=normal;vA=ombra.x;
+#ifdef USE_INSTANCING
+vS=fract(instanceMatrix[3].x*3.17+instanceMatrix[3].z*1.93+instanceMatrix[3].y*.71);
+#else
+vS=.3;
+#endif`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D tO;varying vec3 vO,vNO;varying float vA,vS;float oH,oD;
+vec3 tri(vec3 p,vec3 n){return texture2D(tO,p.zy).rgb*n.x+texture2D(tO,p.xz).rgb*n.y+texture2D(tO,p.xy).rgb*n.z;}`)
+      .replace('#include <color_fragment>', `
+vec3 oN=pow(abs(normalize(vNO)),vec3(4.));oN/=oN.x+oN.y+oN.z;vec3 oS=vec3(vS,vS*1.7,vS*2.3);
+vec3 a=tri(vO*7.+oS,oN),b=tri(vO*19.+oS.zxy,oN),c=tri(vO*2.6+oS.yzx,oN);
+oD=smoothstep(.06,.075,vO.z)*smoothstep(.044,.05,vO.y)*(1.-smoothstep(.066,.073,vO.y));
+float z=(b.r-.5)*.02+(a.g-.5)*.012,zz=abs(fract((vO.x+a.g*.01)*95.)-.5)*.007,co=abs(vO.z-.012-abs(vO.x)*.25+z+zz),sa=abs(vO.x+z*.6+abs(fract(vO.z*95.)-.5)*.007);
+float su=max((1.-smoothstep(.0004,.0014,co))*smoothstep(.165,.185,vO.y),(1.-smoothstep(.0004,.0014,sa))*step(vO.z,.012)*smoothstep(.16,.18,vO.y))*.8;
+float cr=(1.-smoothstep(.35,.8,a.b))*(1.-oD)*.9,sp=vA*vA*(3.-2.*vA),ma=c.g*.6+a.g*.4;
+vec3 q=mix(vec3(.16,.088,.034),vec3(.40,.285,.15),smoothstep(.22,.62,ma));q=mix(q,vec3(.52,.40,.235),smoothstep(.5,.85,ma)*.6);
+q=mix(q,mix(vec3(.38,.27,.12),vec3(.56,.46,.28),smoothstep(.35,.6,a.g)),oD);
+q*=.72+.56*b.r;q=mix(q,vec3(.075,.042,.02),max(cr,su)*.85);
+q=mix(vec3(.012,.006,.003),q,smoothstep(.1,.9,sp+(a.g-.5)*.22));
+diffuseColor.rgb*=q;oH=(b.r*.55+a.r*.45)*(1.-oD*.7)-max(cr,su)*.7;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor+(.5-oH)*.35,.3,oD);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),r1=cross(Y,normal),r2=cross(normal,X);float dt=dot(X,r1);vec2 dh=vec2(dFdx(oH),dFdy(oH))*.0032;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directDiffuse*=mix(.25,1.,vA);reflectedLight.directSpecular*=vA*vA;reflectedLight.indirectDiffuse*=vA;reflectedLight.indirectSpecular*=vA*vA;');
+  };
+  return m;
 }
 
 /* ---- arredi della stanza degli ingranaggi. H = attrezzi di tempio3d.js ---- */
@@ -94,7 +90,7 @@ export function arredi(g, { tela, TX, std, box, add, cil, tornio, schiera, tesch
   // ossa lunghe
   const osso = new T.LatheGeometry([[0.0001, -0.26], [0.03, -0.255], [0.042, -0.235], [0.036, -0.205], [0.021, -0.16], [0.016, -0.05], [0.017, 0.06], [0.022, 0.16], [0.036, 0.205], [0.043, 0.235], [0.03, 0.255], [0.0001, 0.26]].map(v => new T.Vector2(...v)), 12), ap = osso.attributes.position;
   for (let i = 0; i < ap.count; i++) { const y = ap.getY(i), k = abs(y) > 0.2 ? 1 : 0; ap.setX(i, ap.getX(i) * (1 + k * 0.55)); ap.setY(i, y - k * Math.sign(y) * max(0, 0.03 - abs(ap.getX(i))) * 0.7); ap.setZ(i, ap.getZ(i) + (1 - (y / 0.26) ** 2) * 0.02); } osso.computeVertexNormals();
-  const mOsso = std('#8f7850', { map: TX.osso, bumpMap: TX.osso, bumpScale: 0.004, roughness: 0.62 });
+  const mOsso = teschioMat(std, TX.osso); osso.setAttribute('ombra', new T.BufferAttribute(new Uint8Array(ap.count * 2).map((_, i) => i % 2 ? 0 : 225), 2, true));   // stessa pelle dei teschi
   semina(osso, mOsso, [[-0.6, F + 0.04, 1.4, 1, PI / 2, 0, 1.1], [-1.2, F + 0.04, 1.42, 1.05, PI / 2, 0, -0.9], [-0.98, F + 0.09, 1.38, 0.95, PI / 2 - 0.12, 0, 0.5], [0.78, F + 0.04, 1.3, 1, PI / 2, 0, -1.2], [1.14, F + 0.04, 1.44, 1.05, PI / 2, 0, 0.8], [0.98, F + 0.1, 1.38, 0.9, PI / 2 + 0.1, 0, -0.3], [-0.62, S + 0.04, 0.5, 0.8, PI / 2, 0, 1.3], [0.7, S + 0.04, 0.5, 0.8, PI / 2, 0, -1.4]]);
 
   // vasi canopi: corpo d'alabastro coi geroglifici, coperchio a testa di sciacallo

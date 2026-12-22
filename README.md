@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.55.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.55.2.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -173,6 +173,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/stanza3d.js`: tema Piedistalli, un oggetto 3D per ogni scheda della home
 - `js/tempio3d.js`: tema Tempio, una stanza 3D per ogni scheda della home
 - `js/tempio-arredi.js`: teschio scolpito e oggetti della stanza delle Impostazioni (vasi, ossa, lanterne, ragnatele)
+- `assets/modelli/teschio.bin`: teschio 3D del tema Tempio, alleggerito dal modello «Skull» di Vladimir Petkovic (Khronos glTF Sample Assets, licenza CC0 1.0); lo legge `teschioGeo()` in `js/tempio-arredi.js`
 - `js/indietro.js`: gesto «indietro» dal bordo sinistro (Deck e Replay)
 - `js/dorso.js`: retro delle carte disegnato (di riserva al retro originale `assets/dorso-konami.webp`)
 - `core/combo-libro.js`: combo della CPU Difficile
