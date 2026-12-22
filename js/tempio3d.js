@@ -12,6 +12,7 @@
    makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }   (come stanza3d.js)
    ============================================================ */
 import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
+import { gatto } from './tempio-gatto.js';
 const T = window.THREE;
 /* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
    lam = luce sui muri delle stanze (se manca è quella della scheda) */
@@ -168,20 +169,52 @@ function costruisci(P, back, lucido, R, ridisegna) {
     for (let i = 0; i < a.count; i++) { const an = Math.atan2(a.getZ(i), a.getX(i)), q = 1 - k * (1 - Math.abs(Math.cos(an * lobi / 2))); a.setX(i, a.getX(i) * q); a.setZ(i, a.getZ(i) * q); }
     g.computeVertexNormals(); return g;
   };
-  TX.fiamma = tela(64, 128, (g, w, h) => {
-    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'none';
-    for (const [k, c] of [[1, 'rgb(70,22,2)'], [0.86, 'rgb(150,56,6)'], [0.7, 'rgb(235,120,24)'], [0.52, 'rgb(255,196,90)'], [0.34, 'rgb(255,246,214)']]) { const W = 24 * k, y1 = 116 - 8 * (1 - k), y0 = y1 - 108 * k; g.fillStyle = c; g.beginPath(); g.moveTo(32, y0); g.bezierCurveTo(32 + W * 0.3, y0 + 40 * k, 32 + W, y1 - 44 * k, 32 + W * 0.9, y1 - 20 * k); g.bezierCurveTo(32 + W * 0.8, y1, 32 - W * 0.8, y1, 32 - W * 0.9, y1 - 20 * k); g.bezierCurveTo(32 - W, y1 - 44 * k, 32 - W * 0.3, y0 + 40 * k, 32, y0); g.fill(); }
-  });
-  TX.fiamma.encoding = T.LinearEncoding;
-  const cera = std('#c9b78e', { roughness: 0.55, emissive: '#7a4a18', emissiveIntensity: 0.22 }), gCera = tornio([[0.085, 0], [0.075, 0.03], [0.05, 0.06], [0.046, 0.5], [0.05, 0.93], [0.044, 1], [0.0001, 0.97]], 20, 7, 0.16);
-  const mFiamma = [0, 1, 2].map(i => { const m = new T.SpriteMaterial({ map: TX.fiamma, color: i ? P.f1 : P.f2, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); m.color.lerp(new T.Color('#fff'), 0.45); return m; });
-  /* candele: [x, y, z, altezza]. La fiamma trema, attorno un alone caldo */
+  // alone morbido delle fiamme: si spegne piano, senza il bordo a palla
+  TX.aura = tela(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 12; i++) { const k = i / 12, v = Math.round(255 * Math.pow(1 - k, 3.2)); q.addColorStop(k, `rgb(${v},${v},${v})`); } g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+  TX.aura.encoding = T.LinearEncoding;
+  TX.cera = tela(4, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ffb765'); q.addColorStop(0.3, '#e8913c'); q.addColorStop(0.42, '#7a4212'); q.addColorStop(0.62, '#2a1505'); q.addColorStop(1, '#0d0602'); g.fillStyle = q; g.fillRect(0, 0, w, h); });   // la cera s'illumina da dentro vicino alla fiamma
+  const cera = std('#c9b78e', { roughness: 0.55, emissive: '#fff', emissiveMap: TX.cera, emissiveIntensity: 0.62 }), gCera = tornio([[0.085, 0], [0.075, 0.03], [0.05, 0.06], [0.046, 0.5], [0.05, 0.93], [0.044, 1], [0.0001, 0.97]], 20, 7, 0.16);
+  /* fiamma disegnata dalla scheda grafica: goccia che si piega e guizza col rumore, blu alla base, stoppino scuro, cuore chiaro e punta arancio.
+     È un quadrato sempre girato verso chi guarda ma dritto in piedi; quieta quasi sempre, ogni tanto un colpo d'aria */
+  const tempo = { value: 3 }; anim.push(t => { tempo.value = t; });
+  const mFuoco = new T.ShaderMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+    uniforms: { t: tempo, c1: { value: new T.Color(P.f1) }, c2: { value: new T.Color(P.f2) } },
+    vertexShader: `attribute vec3 posto;attribute vec4 dati;varying vec2 v;varying vec2 q;
+void main(){v=vec2(position.x*2.,position.y);q=dati.zw;vec4 o=modelMatrix*vec4(posto,1.);float s=length(modelMatrix[1].xyz);
+vec3 d=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0])+vec3(1e-5,0.,0.));o.xyz+=d*position.x*dati.x*s+vec3(0.,1.,0.)*(position.y-.09)*dati.y*s;gl_Position=projectionMatrix*viewMatrix*o;}`,
+    fragmentShader: `uniform float t;uniform vec3 c1,c2;varying vec2 v;varying vec2 q;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+void main(){float r=q.x,w=q.y;float aria=smoothstep(.62,.9,n(vec2(t*.45,r*7.)));
+float y=v.y,T=t*(1.6+w);float su=y*y;
+float x=v.x+(n(vec2(T*.9+r*9.,y*1.6-T*1.3))-.5)*su*(.35+aria*.9+w*.9)+sin(t*.8+r*20.)*.08*su+(n(vec2(v.x*3.+r*5.,y*4.-T*2.6))-.5)*(.1+.34*w)*y;
+float alt=.86+(n(vec2(T*.8,r*13.))-.5)*(.12+.3*aria+.2*w);float k=clamp(y/alt,0.,1.);
+float larg=.44*pow(k+.02,.42)*pow(1.-k,.72)*1.55;
+float d=abs(x)/max(larg,.001);float corpo=1.-smoothstep(.35,1.,d);corpo*=smoothstep(0.,.05,y)*step(y,alt);
+float cuore=(1.-smoothstep(.0,.78,d))*smoothstep(.1,.36,k)*(1.-smoothstep(.62,.98,k));
+float scuro=(1.-smoothstep(0.,.5,d))*(1.-smoothstep(.06,.24,k))*(1.-w);
+float blu=(1.-smoothstep(.3,1.05,d))*(1.-smoothstep(.02,.2,k))*smoothstep(0.,.03,y)*(1.-w);
+vec3 c=mix(c1*vec3(1.,.72,.55),c1*1.25,smoothstep(.95,.35,k))*corpo*1.1+mix(c2,vec3(1.,.93,.78),.5)*cuore*1.25;
+c*=1.-scuro*.72;c+=vec3(.05,.16,.62)*blu*.55;c*=.9+.16*n(vec2(t*5.,r*31.));
+gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
+}` });
+  /* L = [x, y, z, larghezza, altezza, vivacità 0 candela … 1 braciere]: tutte le fiamme di un gruppo in un disegno solo */
+  function fuochi(p, L) {
+    const b = new T.PlaneGeometry(1, 1); b.translate(0, 0.5, 0); const g = new T.InstancedBufferGeometry(); g.index = b.index; g.setAttribute('position', b.attributes.position);
+    g.setAttribute('posto', new T.InstancedBufferAttribute(new Float32Array(L.flatMap(v => v.slice(0, 3))), 3));
+    g.setAttribute('dati', new T.InstancedBufferAttribute(new Float32Array(L.flatMap(v => [v[3], v[4], rnd(), v[5] || 0])), 4)); g.instanceCount = L.length;
+    const m = new T.Mesh(g, mFuoco); m.frustumCulled = false; m.raycast = () => {}; p.add(m); return m;
+  }
+  const mStoppino = std('#120c08', { roughness: 1 }), gStoppino = new T.CylinderGeometry(0.0045, 0.0055, 0.035, 6);
+  /* candele: [x, y, z, altezza]. Stoppino, cera sciolta che brilla, fiamma e un alone caldo leggero */
   function candele(p, L) {
-    schiera(p, gCera, cera, L.map(([x, y, z, h], i) => [x, y, z, 1, i * 1.7, h]));
+    schiera(p, gCera, cera, L.map(([x, y, z, h], i) => [x, y, z, 1, i * 1.7, h])); schiera(p, gStoppino, mStoppino, L.map(([x, y, z, h]) => [x, y + h + 0.008, z]));
+    fuochi(p, L.map(([x, y, z, h], i) => [x, y + h + 0.012, z, 0.12, 0.2 + (i * 7 % 5) * 0.012]));
     L.forEach(([x, y, z, h], i) => {
-      const f = new T.Sprite(mFiamma[i % 3]); f.center.set(0.5, 0.1); f.position.set(x, y + h - 0.005, z); p.add(f);
-      const l = i % 2 ? null : alone(p, P.f1, 0.75, x, y + h + 0.09, z, 0.42);
-      anim.push(t => { const q = 1 + Math.sin(t * 9 + i * 2.3) * 0.08 + Math.sin(t * 15.7 + i * 4.1) * 0.06; f.scale.set(0.095 * (2 - q), 0.21 * q, 1); if (l) l.scale.setScalar(0.75 * q); });
+      const l = alone(p, P.f1, 0.9, x, y + h + 0.1, z, i % 2 ? 0.2 : 0.42); l.material.map = TX.aura;
+      const o = l.material.opacity; anim.push(t => { l.material.opacity = o * (0.88 + Math.sin(t * 3.1 + i * 2.3) * 0.07 + Math.sin(t * 7.7 + i * 4.1) * 0.05); });
     });
   }
   /* teschi: [x, y, z, grandezza, giro] */
@@ -412,8 +445,9 @@ function costruisci(P, back, lucido, R, ridisegna) {
     for (const s of [-1, 1]) {   // muro, colonna con anelli di metallo e braciere acceso
       box(g, M, 4.4, ALT, 0.8, s * 3.8, ALT / 2, -R0);
       cil(g, K, 0.2, 0.07, 0.24, s * 1.95, 1.95, -R0 + 1.5, 12);
-      const f = alone(g, P.f1, 1, s * 1.95, 2.33, -R0 + 1.5, 1), f2 = alone(g, P.f2, 0.45, s * 1.95, 2.23, -R0 + 1.52, 1);
-      anim.push(t => { const q = 1 + Math.sin(t * 11 + i * 3 + s) * 0.12 + Math.sin(t * 17 + s) * 0.08; f.scale.set(0.75 * q, 1.25 * q, 1); f2.scale.set(0.32, 0.6 * q, 1); });
+      fuochi(g, [[s * 1.95, 2.05, -R0 + 1.5, 0.42, 0.8, 1], [s * 1.95 - 0.08, 2.05, -R0 + 1.46, 0.26, 0.5, 1], [s * 1.95 + 0.09, 2.05, -R0 + 1.53, 0.24, 0.44, 1]]);
+      const f = alone(g, P.f1, 1.7, s * 1.95, 2.35, -R0 + 1.5, 0.75); f.material.map = TX.aura;
+      anim.push(t => { f.material.opacity = 0.5 + Math.sin(t * 5 + i * 3 + s) * 0.05 + Math.sin(t * 11 + s) * 0.04; });
     }
     colonne(g, [[-2.3, -R0 + 1], [2.3, -R0 + 1]], ALT, 1.15);
     box(g, M, 3.4, ALT - 3.6, 0.8, 0, 3.6 + (ALT - 3.6) / 2, -R0); box(g, K, 3.5, 0.16, 0.95, 0, 3.62, -R0);
@@ -428,7 +462,7 @@ function costruisci(P, back, lucido, R, ridisegna) {
       if (i === 1) { muro.fianchi.push(fi); continue; }   // muro dei deck: niente statue davanti
     }
     if (i !== 1) { colonne(q, [[-2.15, -2.2], [2.15, -2.2], [-2.75, 0.5], [2.75, 0.5]], ALT - 0.2, 0.92); for (const v of [-1, 1]) alone(q, P.luce, 3.4, v * 1.6, 0.25, 0.6, 0.05); }
-    if (i === 0) altare(q, a);
+    if (i === 0) { altare(q, a); gatto(q, { P, alone, anim, tela, TX }); }
     const o = fa(a); o.position.set(0, i === 1 ? 0 : 0.18, [0, R0 + 3.9 - MURO, -0.9, -1.2][i]); q.add(o); if (i !== 1) box(q, M, i === 3 ? 4.6 : 4.2, 0.18, [3.3, 0, 2.9, 3.5][i], 0, 0.09, [0.3, 0, o.position.z, -1][i]);
     for (const x of [p, o]) { x.traverse(m => { m.userData.i = i; }); tocca.push(x); }
   });

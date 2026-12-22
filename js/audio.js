@@ -6,7 +6,7 @@
    - Genere: è nel nome del file, dopo «duel_» (duel_metal_1.mp3 → metal, duel_classical.mp3 → classical). Si sceglie dal tasto 🔊
      o dalle impostazioni; un genere nuovo compare da solo. Chi non ha genere suona solo con «Tutte».
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
-     sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. Con un file solo va in ciclo.
+     sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte (con più file, il successivo) in dissolvenza.
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
    - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
@@ -161,7 +161,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- musica del menu ---------- */
-let elM = null, gM = null, idM = -1, stopM = 0, tMenu = 0;
+const FINE = 4, SILENZIO = 10;   // a fine brano: secondi di dissolvenza in uscita, poi di silenzio prima di ripartire
+let elM = null, gM = null, idM = -1, stopM = 0, tMenu = 0, tPausa = 0, inCoda = false;   // tPausa = silenzio tra un giro e l'altro; inCoda = sta già sfumando verso la fine
 export const menuOn = () => set().menuMusic !== false;
 const menuV = () => (set().menuVol ?? 0.45);
 const sfumaM = (v, s) => { const g = gM.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
@@ -169,6 +170,7 @@ const vuoleM = () => { const m = document.getElementById('menu'); return !!m && 
 /* mette la musica del menu nello stato giusto: si può chiamare quando si vuole */
 async function menuMusica() {
   if (!vuoleM()) {
+    clearTimeout(tPausa); tPausa = 0;   // si lascia il menu durante il silenzio: tornando la musica riparte subito
     if (elM && !elM.paused && !stopM) {
       if (document.hidden) { elM.pause(); return; }
       const t = menuOn() ? ESCE : 0.8;   // spenta dalle impostazioni: basta poco
@@ -176,19 +178,23 @@ async function menuMusica() {
     }
     return;
   }
+  if (tPausa) return;
   if (!ctx) return;   // prima serve un tocco (regola dei browser): ci ripassa unlock
   const manca = zittoDal - performance.now();   // la musica del duello sta ancora sfumando: si aspetta
   if (manca > 0) { clearTimeout(tMenu); tMenu = setTimeout(menuMusica, manca); return; }
   await playlist(); if (!listM.length || !vuoleM()) return;
   if (!elM) {
     elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); ctx.createMediaElementSource(elM).connect(gM);
-    let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; }); elM.addEventListener('ended', () => prossimaM()); elM.addEventListener('error', () => { if (++guasti < 4) setTimeout(prossimaM, 1500); });
+    let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; inCoda = false; });
+    elM.addEventListener('timeupdate', () => { const resta = elM.duration - elM.currentTime; if (!inCoda && !stopM && !elM.paused && resta < FINE) { inCoda = true; sfumaM(0, Math.max(0.2, resta - 0.1)); } });
+    elM.addEventListener('ended', () => { clearTimeout(tPausa); tPausa = setTimeout(() => { tPausa = 0; prossimaM(); }, SILENZIO * 1000); });
+    elM.addEventListener('error', () => { if (++guasti < 4) setTimeout(prossimaM, 1500); });
     prossimaM(); return;
   }
   if (elM.paused) { elM.play().then(() => { if (vuoleM()) sfumaM(menuV(), ENTRA); }).catch(() => {}); }
 }
 function prossimaM() {
-  idM = (idM + 1) % listM.length; elM.loop = listM.length === 1; elM.src = 'music/' + encodeURIComponent(listM[idM].file.replace(/^music\//, ''));
+  idM = (idM + 1) % listM.length; elM.src = 'music/' + encodeURIComponent(listM[idM].file.replace(/^music\//, ''));
   if (vuoleM()) elM.play().then(() => sfumaM(menuV(), ENTRA)).catch(() => {});
 }
 

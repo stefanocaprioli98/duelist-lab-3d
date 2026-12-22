@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.60.0 · 2026-12-22
+- Tempio, stanza Gioca: un gatto nero con gli occhi gialli gira nel buio; si ferma, si siede, ti guarda, si lecca la zampa e riparte
+- Tempio: fiamme di candele e bracieri nuove, che si piegano e guizzano; la cera s'illumina da dentro
+- Tempio, bacheca dei deck su PC: miniature molto più grandi
+- Musica del menu: a fine brano sfuma, 10 secondi di silenzio e riparte in dissolvenza
+- Terreno Foresta oscura: tolte le foglioline incise sulle caselle
+
 ## 0.59.0 · 2026-12-22
 - Contorno giallo delle carte con effetto attivabile un po' più luminoso, in mano e sul campo (con un alone morbido)
 - PC: turno e fasi sempre al centro sotto il campo, anche coi terreni sperimentali; sulle finestre piccole i Life Points non le coprono

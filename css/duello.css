@@ -1343,7 +1343,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .scrigno{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:100%;height:100%;padding:0 0 14px;border:0;background:radial-gradient(ellipse 55% 11% at 50% 95%,color-mix(in srgb,var(--h-bg) 85%,transparent) 35%,transparent);color:#f4f0ea;cursor:pointer;text-shadow:0 1px 4px #000,0 0 14px #000;-webkit-tap-highlight-color:transparent}
 [data-theme=tempio] #menu.home .scrigno b{font:700 24px "Chakra Petch",sans-serif}[data-theme=tempio] #menu.home .scrigno small{font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba}
 [data-theme=tempio] #menu.home .rp-chiudi{width:auto;margin:0 0 8px}
-@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .db-list{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:18px}}
+@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .db-list{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:24px 22px}}
 [data-theme=tempio] #menu.home #dbx .db-tools .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
 @media (orientation:landscape) and (max-height:520px){[data-theme=tempio] #menu.home .scrigno b{display:none}[data-theme=tempio] #menu.home .scrigno{padding-bottom:4px}}
 [data-theme=tempio] #menu.home .db-bach{display:flex;gap:4px;padding:4px;margin:10px 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--h-bg) 86%,transparent)}

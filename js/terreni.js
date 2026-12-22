@@ -28,7 +28,7 @@ export const TEMI = {
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
   foresta:  { nome: 'Foresta oscura', nota: 'Pietre coperte di muschio in un bosco nero, lucciole, funghi luminosi e occhi nel buio.',
-    fondo: '#121a12', lastra: '#27352a', cornice: '#5f6a48', luce: '#8dff6a', cielo: '#03070a', orna: 'foglia', prop: 'funghi' },
+    fondo: '#121a12', lastra: '#27352a', cornice: '#5f6a48', luce: '#8dff6a', cielo: '#03070a', prop: 'funghi' },
   vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia.',
     fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', prop: 'stele' },
 };
@@ -108,11 +108,6 @@ const ORNA = {
     for (let i = 0; i < 6; i++) L.incidi(e(x + Math.cos(i * 1.0472) * 0.235 * u, y + Math.sin(i * 1.0472) * 0.235 * u, 0.125 * u), 5, 70);
     L.incidi(e(x, y, 0.125 * u), 6, 50); L.luce(e(x, y, 0.125 * u), 0.7 * k, 3);
   },
-  foglia(L, x, y, u, k) {
-    const f = q => g => { g.beginPath(); g.moveTo(x, y - 0.36 * u * q); g.bezierCurveTo(x + 0.3 * u * q, y - 0.14 * u * q, x + 0.24 * u * q, y + 0.2 * u * q, x, y + 0.3 * u * q); g.bezierCurveTo(x - 0.24 * u * q, y + 0.2 * u * q, x - 0.3 * u * q, y - 0.14 * u * q, x, y - 0.36 * u * q); };
-    const v = g => { g.beginPath(); g.moveTo(x, y - 0.28 * u); g.lineTo(x, y + 0.38 * u); for (const d of [-0.1, 0.03, 0.15]) for (const s of [-1, 1]) { g.moveTo(x, y + (d + 0.07) * u); g.lineTo(x + s * 0.13 * u, y + (d - 0.05) * u); } };
-    L.incidi(f(1), 7, 55); L.luce(f(1), 0.5 * k, 2.5); L.incidi(v, 5, 60); L.luce(v, 0.4 * k, 2);
-  },
   sole(L, x, y, u, k) {
     L.smusso(cerchio(x, y, 0.15 * u), 100, 150, 5, L.t.cornice); L.luce(cerchio(x, y, 0.17 * u), 0.28 * k, 2.5);
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r1 = 0.215 * u, r2 = (i % 2 ? 0.29 : 0.36) * u; const p = g => poli([[x + Math.cos(a - 0.13) * r1, y + Math.sin(a - 0.13) * r1], [x + Math.cos(a) * r2, y + Math.sin(a) * r2], [x + Math.cos(a + 0.13) * r1, y + Math.sin(a + 0.13) * r1]])(g); L.smusso(p, 60, 60, 1, L.t.cornice); }
@@ -161,7 +156,7 @@ function campo(t, U, modern) {
     L.smusso(gradini(x, y, w - 0.2 * U, h - 0.2 * U, 0.085 * U), 40, 118, 7, tinta(t.lastra, 0.86 + rnd() * 0.3));
     L.smusso(gradini(x, y, w - 0.34 * U, h - 0.34 * U, 0.075 * U), 118, 88, 5, tinta(t.lastra, 0.72));
     if (tipo === 'extra') { L.incidi(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 5, 70); L.luce(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 0.55, 2.5); }
-    else if (t.orna && t.orna !== 'fiamma') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia e Vetta: caselle lisce (la Vetta anche al centro)
+    else if (t.orna && t.orna !== 'fiamma') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia e Vetta: caselle lisce (Vetta e Foresta anche al centro)
     for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - 0.065 * U), y + b * (h / 2 - 0.065 * U), 0.034 * U), 120, 205, 4, t.cornice);
   };
   const pozzo = (cx, cz, lato, nome, k) => {
