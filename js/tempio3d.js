@@ -554,6 +554,18 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   }
   let zUlt = null;
   /* dove sta e dove guarda la telecamera: da = stanza lasciata, cur = stanza scelta, k = quanto cammino è fatto (0-1) */
+  /* Gioca, telefono in piedi: su schermi bassi il pannello coprirebbe il tavolo. Si guarda dove comincia il pannello e, se serve,
+     si inquadra un po' più da lontano, così occhio, deck e tavolo stanno tutti nella parte libera */
+  const quadro = { z: 1, y: 0, chiave: '', n: 0 }, camQ = new T.PerspectiveCamera();
+  function inquadra(asp, fov) {
+    if (quadro.n++ % 20) return;
+    const el = document.querySelector('#menu .hpage[data-page=play]'); if (!el || !el.offsetHeight || !el.offsetParent) return;
+    const su = (el.offsetParent.getBoundingClientRect().top + el.offsetTop) / innerHeight, ch = asp.toFixed(3) + su.toFixed(3); if (ch === quadro.chiave) return; quadro.chiave = ch;
+    camQ.fov = fov; camQ.aspect = asp; camQ.position.set(0, VISTA[0].a, -(VISTA[0].d + 0.5)); camQ.lookAt(0, VISTA[0].g, -(VISTA[0].d + 4.5)); camQ.updateMatrixWorld(); camQ.updateProjectionMatrix();
+    const y = (h, z) => (1 - new T.Vector3(0, h, -R0 - 3.9 + z).project(camQ).y) / 2, alto = y(3.5, -2.9), basso = y(0.95, 1.18), cima = 52 / innerHeight;
+    if (basso - 0.12 <= su - 0.005) { quadro.z = 1; return; }
+    quadro.z = Math.max(1.001, (basso - alto) / Math.max(0.12, su - 0.012 - cima)); quadro.y = alto - cima * quadro.z;
+  }
   function cammina() {
     const A = dirDi(da), B = dirDi(cur);
     if (k >= 1) { occhio.copy(B).multiplyScalar(dist(cur)).setY(alt(cur)); look.copy(B).multiplyScalar(dist(cur) + 4).setY(giuDi(cur)); avvicina(B); return; }
@@ -613,6 +625,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       const lib = i => i ? 0 : 1, fuori = k >= 1 ? lib(cur) : mix(lib(da), lib(cur), smooth(k));
       if (wide) cam.setViewOffset(pw, ph, pw * 0.17 * fuori, 0, pw, ph); else cam.setViewOffset(pw, ph, 0, ph * 0.12 * fuori, pw, ph);
       cam.fov = wide ? base : Math.min(78, 2 * Math.atan(Math.tan(base / 2 * Math.PI / 180) * Math.max(1, 0.86 / asp)) * 180 / Math.PI);
+      if (!wide && fuori > 0) { inquadra(asp, cam.fov); if (quadro.z > 1) { const z = mix(1, quadro.z, fuori); cam.setViewOffset(pw, ph, pw * (1 - z) / 2, ph * mix(0, quadro.y, fuori), pw * z, ph * z); } }
       cam.updateProjectionMatrix();
       uPx = 2 * 2.3 * Math.tan(cam.fov * Math.PI / 360) / (R.domElement.clientHeight || 1);   // quanto è grande un pixel della pagina sul muro
       const zv = zId !== null && carte.has(zId) && cur === 1 && k >= 1 ? 1 : 0, av = apri && cur === 2 ? 1 : 0, passo = (v, a, ms) => still ? a : v < a ? Math.min(a, v + dt * 1000 / ms) : Math.max(a, v - dt * 1000 / ms);

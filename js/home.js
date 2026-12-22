@@ -18,11 +18,14 @@ export function themeFx() {
 
 /* PC: la home si adatta allo schermo appena si apre l'app (e quando cambia la finestra):
    un fattore --hz ingrandisce titolo, Gioca, Replay, Impostazioni e barra in basso (da 1 a 1,4 volte, più contenuto);
-   sul telefono --hz resta 1 e non cambia niente */
+   sul telefono --hz resta 1.
+   Telefono in piedi: --u rimpicciolisce scritte, tasti e simboli in proporzione allo schermo (1 = iPhone Pro Max; fino a 0,8), in home e nel duello */
 const wideMQ = matchMedia('(min-width:900px) and (min-aspect-ratio:6/5)');
 function fitHome() {
   const k = wideMQ.matches ? Math.max(1, Math.min(1.4, innerHeight / 1050, innerWidth / 1500)) : 1;
   document.documentElement.style.setProperty('--hz', k.toFixed(3));
+  const u = innerHeight > innerWidth && innerWidth < 700 ? Math.max(0.8, Math.min(1, innerWidth / 430, innerHeight / 739)) : 1;
+  document.documentElement.style.setProperty('--u', u.toFixed(3));
   fitLab();
 }
 /* schermata della Sperimentale / Test mani: da PC si ingrandisce fino a riempire quasi tutta l'altezza (al massimo 1,6 volte) */

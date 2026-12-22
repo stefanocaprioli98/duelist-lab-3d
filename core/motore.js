@@ -53,7 +53,10 @@ let settings = (() => { try { return JSON.parse(localStorage.getItem(KEY.setting
 export function getSettings() { return settings; }
 export function setSettings(patch) {
   settings = Object.assign({}, settings, patch);
-  try { localStorage.setItem(KEY.settings, JSON.stringify(settings)); savedEv(KEY.settings); } catch {}
+  const scrivi = () => { try { localStorage.setItem(KEY.settings, JSON.stringify(settings)); return true; } catch { return false; } };
+  let ok = scrivi();   // memoria del dispositivo piena: si tolgono i replay più vecchi, le impostazioni restano sempre
+  for (let l = ok ? [] : loadReplays(); !ok && l.length; ok = scrivi()) { l = l.slice(0, -1); try { localStorage.setItem(KEY.replays, JSON.stringify(l)); } catch { break; } }
+  if (ok) savedEv(KEY.settings);
 }
 /* avvisa cloud.js (salvataggio nell'account); in Node, nei test, non c'è e non succede niente */
 function savedEv(k) { try { globalThis.dispatchEvent && globalThis.dispatchEvent(new CustomEvent('dl3d-save', { detail: k })); } catch {} }

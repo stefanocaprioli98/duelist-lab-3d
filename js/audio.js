@@ -5,13 +5,11 @@
      Durante il duello le canzoni vanno in ordine casuale, una dopo l'altra, con dissolvenza.
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
      sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. Con un file solo va in ciclo.
-   - Suoni di passaggio tra le schede: js/suoni-menu.js, si scelgono nelle Impostazioni.
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
-   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1), menuFx (nome o 'no').
+   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
    ============================================================ */
 import * as M from '../core/motore.js';
-import { SUONI, SUONO_BASE, suona } from './suoni-menu.js';
 
 let ctx = null, musicGain = null, sfxGain = null, bus = null, el = null, src = null;
 const set = () => M.getSettings();
@@ -141,16 +139,6 @@ async function menuMusica() {
 function prossimaM() {
   idM = (idM + 1) % listM.length; elM.loop = listM.length === 1; elM.src = 'music/' + encodeURIComponent(listM[idM].file.replace(/^music\//, ''));
   if (vuoleM()) elM.play().then(() => sfumaM(menuV(), 2)).catch(() => {});
-}
-/* ---------- suono di passaggio tra le schede ---------- */
-export const menuFx = () => { const f = set().menuFx; return f === 'no' || SUONI.some(s => s[0] === f) ? f : SUONO_BASE; };
-let uscitaFx = null;
-export async function passaggio(verso = 1, prova = '') {   // prova = nome: si ascolta dalle Impostazioni anche con gli effetti spenti
-  const id = prova || menuFx(); if (id === 'no' || !prova && !sfxOn()) return;
-  const c = ensure(); if (!c) return;
-  if (c.state !== 'running') { const t = performance.now(); try { await c.resume(); } catch { return; } if (performance.now() - t > 600) return; }
-  if (uscitaFx) { const v = uscitaFx; v.gain.setTargetAtTime(0, c.currentTime, 0.05); setTimeout(() => v.disconnect(), 400); }   // cambi veloci: il suono di prima lascia il posto
-  uscitaFx = c.createGain(); uscitaFx.gain.value = sVol(); uscitaFx.connect(c.destination); suona(c, uscitaFx, id, verso);
 }
 
 /* ---------- effetti sonori (sintetizzati) ---------- */
@@ -287,7 +275,6 @@ export function syncUI() {
     else if (k === 'musicVol') { i.value = mVol(); i.disabled = !musicOn(); }
     else if (k === 'sfxVol') { i.value = sVol(); i.disabled = !sfxOn(); }
   }
-  document.querySelectorAll('#menufx button').forEach(q => { const on = q.dataset.v === menuFx(); q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); });
   const b = document.getElementById('snd');
   if (b) b.textContent = musicOn() || sfxOn() ? '🔊' : '🔇';
   const now = document.querySelector('#sndp .snd-now');
@@ -301,11 +288,6 @@ export function initUI() {
     b.addEventListener('click', e => { e.stopPropagation(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); syncUI(); });
     document.addEventListener('pointerdown', e => { if (!p.hidden && !p.contains(e.target) && e.target !== b) { p.hidden = true; b.setAttribute('aria-expanded', 'false'); } }, true);
     p.querySelector('[data-snd=next]').addEventListener('click', () => skipTrack());
-  }
-  const fxb = document.getElementById('menufx');
-  if (fxb) {
-    fxb.innerHTML = [...SUONI, ['no', '🔇', 'Nessuno', 'Cambio scheda in silenzio']].map(([id, ic, n, d]) => `<button data-v="${id}"><i aria-hidden="true">${ic}</i><span><b>${n}</b><small>${d}</small></span></button>`).join('');
-    fxb.addEventListener('click', e => { const q = e.target.closest('[data-v]'); if (!q) return; M.setSettings({ menuFx: q.dataset.v }); syncUI(); if (q.dataset.v !== 'no') passaggio(1, q.dataset.v); else if (uscitaFx) uscitaFx.gain.value = 0; });
   }
   const menu = document.getElementById('menu'); if (menu) new MutationObserver(menuMusica).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
   for (const i of document.querySelectorAll('input[data-snd]')) {

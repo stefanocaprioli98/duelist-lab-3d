@@ -27,6 +27,8 @@ const $ = id => document.getElementById(id);
 /* ---------- preferenze della schermata iniziale (prefisso dl3d-) ---------- */
 const PREF = KEY.settings;
 const prefs = M.getSettings();
+// si chiede al browser di non cancellare mai da solo impostazioni, deck e replay (Safari e Chrome possono farlo se l'app non si usa per un po')
+if (navigator.storage?.persist) addEventListener('pointerup', () => navigator.storage.persist().catch(() => {}), { once: true });
 if (prefs.manualDraw === undefined) M.setSettings({ manualDraw: false });   // pescata automatica (quella a tocco arriverà dopo)
 const opt = (name, def) => prefs['start_' + name] || def;
 function setOpt(name, v) { M.setSettings({ ['start_' + name]: v }); }
@@ -60,7 +62,7 @@ addEventListener('dl3d-back', () => document.documentElement.style.setProperty('
 const layout = () => {
   V.wideLayout();
   const low = S.lowMQ.matches;   // telefono in orizzontale: la mano copre meno campo
-  S.setPad($('top').offsetHeight * (low ? 0.75 : 1), $('bottom').offsetHeight - $('hand').offsetHeight * (low ? 0.08 : 0.25),
+  S.setPad($('top').offsetHeight * (low ? 0.75 : 1), $('bottom').offsetHeight - $('hand').offsetHeight * (low ? 0.08 : innerHeight > innerWidth ? 0 : 0.25),
     low ? $('phase').offsetLeft + $('phase').offsetWidth : 0);   // telefono in orizzontale: larghezza delle colonne ai lati
   document.documentElement.style.setProperty('--bh', $('bottom').offsetHeight + 'px');   // i tuoi LP stanno appena sopra la barra in basso
 };
@@ -225,7 +227,6 @@ const TABS = ['play', 'deck', 'replay', 'opts'];
 export function showTab(t) {
   const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
   const prev = homeTab;
-  if (prev !== t) A.passaggio(TABS.indexOf(t) - TABS.indexOf(prev));   // suono di passaggio scelto nelle Impostazioni
   homeTab = t;
   $('menu').dataset.tab = t;   // tema Tempio: tinta dei menu diversa per scheda
   clearTimeout(leaveTimer);

@@ -3,6 +3,15 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.53.0 · 2026-12-22
+- Duello, schermo in verticale: i tasti (zoom, ⏩, audio, cronologia, ✕) stanno in fila in alto accanto ai Life Points della CPU e non coprono più il Cimitero e le altre zone
+- Duello, schermo in verticale: i tuoi Life Points stanno accanto a turno e fasi, non più sopra il campo
+- Scritte, tasti, simboli e carte della mano della CPU si adattano al dispositivo (dal telefono piccolo al tablet), nella home e nel duello
+- Tema Tempio, Gioca: sugli schermi bassi la scena si inquadra da sola perché il tavolo resti sopra il pannello
+- Impostazioni: restano salvate anche con la memoria del dispositivo piena (si toglie prima il replay più vecchio) e l'app chiede al browser di non cancellare i dati
+- Modalità Sperimentale: il nome del giocatore non è più coperto dal tasto dei Life Points
+- Tolti i suoni di cambio schermata e la loro sezione nelle Impostazioni
+
 ## 0.52.0 · 2026-12-22
 - Impostazioni: nuova sezione «Musica menu» con interruttore e volume; suona il file `music/menu.mp3` (o altri che cominciano per «menu»), sfuma quando inizia il duello e riprende al ritorno
 - Impostazioni: nuova sezione «Suono cambio schermata» con 10 suoni da ascoltare e scegliere (più «Nessuno»), con effetto da sinistra a destra secondo la direzione
