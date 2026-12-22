@@ -2,6 +2,8 @@
    Duelist Lab 3D · TERRENO TOON (uno dei terreni sperimentali, lo chiama terreni.js)
    Il campo è un libro pop-up aperto in un prato da cartone animato.
    - Stile: colori piatti, contorni neri a inchiostro, ombre a gradini (cel shading), puntini da fumetto
+   - Pochi colori: rosso, verde e crema (più il blu dell'acqua)
+   - Dettagli: scatole regalo (ferme e che galleggiano) e bastoni di caramella a strisce
    - Zone: stella (mostri), saetta (Magie/Trappole), lapide (Cimitero), vortice (Bandite), faccina al centro
    - Attorno: fossato e cascate a strisce, alberi, funghi, fiori, nuvole che passano, stelline e bolle
    - Personaggi: una stella e una bomba con gli occhi che saltellano (schiaccia e allunga)
@@ -18,10 +20,10 @@ function pagina({ PX, PZ, COL, ROW_M, ROW_S, SIDE_X }, U, modern) {
   const inchiostro = (k = 0.035) => { g.strokeStyle = INK; g.lineWidth = k * U; g.stroke(); };
   const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); };
   const puntini = (x, y, w, h, col, passo) => { g.fillStyle = col; for (let r = 0, j = -h / 2; j < h / 2; r++, j += passo) { const s = passo * 0.36 * (0.5 + j / h); if (s > 0.4) for (let i = -w / 2 + (r % 2) * passo / 2; i < w / 2; i += passo) { g.beginPath(); g.arc(x + i, y + j, s, 0, 7); g.fill(); } } };
-  // due pagine: calda quella dell'avversario, fredda la tua
+  // una carta sola color crema per tutte e due le pagine
   for (const s of [-1, 1]) {
-    g.fillStyle = s > 0 ? '#79b7b0' : '#d99a76'; g.fillRect(0, s > 0 ? H / 2 : 0, W, H / 2);
-    g.save(); g.beginPath(); g.rect(0, s > 0 ? H / 2 : 0, W, H / 2); g.clip(); g.fillStyle = s > 0 ? '#88c4bb' : '#e3a983';
+    g.fillStyle = '#cdb384'; g.fillRect(0, s > 0 ? H / 2 : 0, W, H / 2);
+    g.save(); g.beginPath(); g.rect(0, s > 0 ? H / 2 : 0, W, H / 2); g.clip(); g.fillStyle = '#d6be92';
     for (let i = 0; i < 28; i += 2) { const a = i / 28 * 6.2832; g.beginPath(); g.moveTo(W / 2, H / 2); g.arc(W / 2, H / 2, W, a, a + 6.2832 / 28); g.fill(); } g.restore();
   }
   g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); inchiostro(0.05);
@@ -41,18 +43,20 @@ function pagina({ PX, PZ, COL, ROW_M, ROW_S, SIDE_X }, U, modern) {
     stella(col) { return () => { stella(0, 0.02 * U, 0.27 * U, 0.52); g.fillStyle = col; g.fill(); inchiostro(); }; },
     saetta(col) { return () => { g.beginPath(); for (const [x, y] of [[0.07, -0.3], [-0.19, 0.05], [-0.03, 0.05], [-0.09, 0.3], [0.19, -0.07], [0.03, -0.07], [0.16, -0.3]]) g.lineTo(x * U, y * U); g.closePath(); g.fillStyle = col; g.fill(); inchiostro(); }; },
     lapide() { g.beginPath(); g.moveTo(-0.2 * U, 0.22 * U); g.lineTo(-0.2 * U, -0.1 * U); g.arc(0, -0.1 * U, 0.2 * U, Math.PI, 0); g.lineTo(0.2 * U, 0.22 * U); g.closePath(); g.fillStyle = '#8f8aa8'; g.fill(); inchiostro(); g.beginPath(); g.moveTo(-0.13 * U, -0.13 * U); g.lineTo(-0.05 * U, -0.05 * U); g.moveTo(-0.05 * U, -0.13 * U); g.lineTo(-0.13 * U, -0.05 * U); g.moveTo(0.05 * U, -0.13 * U); g.lineTo(0.13 * U, -0.05 * U); g.moveTo(0.13 * U, -0.13 * U); g.lineTo(0.05 * U, -0.05 * U); g.moveTo(-0.08 * U, 0.09 * U); g.lineTo(0.08 * U, 0.09 * U); inchiostro(0.028); },
-    vortice() { g.beginPath(); for (let i = 0; i <= 70; i++) { const a = i * 0.25, r = 0.27 * U * i / 70; g.lineTo(Math.cos(a) * r, -0.04 * U + Math.sin(a) * r); } g.strokeStyle = INK; g.lineWidth = 0.1 * U; g.stroke(); g.strokeStyle = '#c79bf2'; g.lineWidth = 0.045 * U; g.stroke(); },
-    carte(n) { return () => { for (let i = 0; i < n; i++) { g.save(); g.rotate((i - (n - 1) / 2) * 0.28); rr(0, -0.05 * U, 0.3 * U, 0.42 * U, 0.04 * U); g.fillStyle = i % 2 ? '#e8b04a' : '#b5573c'; g.fill(); inchiostro(0.03); g.restore(); } }; },
-    colline() { g.beginPath(); g.arc(0.08 * U, -0.12 * U, 0.12 * U, 0, 7); g.fillStyle = '#f2c14e'; g.fill(); inchiostro(0.03); g.beginPath(); g.moveTo(-0.3 * U, 0.2 * U); g.quadraticCurveTo(-0.15 * U, -0.2 * U, 0, 0.05 * U); g.quadraticCurveTo(0.13 * U, -0.1 * U, 0.3 * U, 0.2 * U); g.closePath(); g.fillStyle = '#4e9c58'; g.fill(); inchiostro(0.03); },
+    vortice() { g.beginPath(); for (let i = 0; i <= 70; i++) { const a = i * 0.25, r = 0.27 * U * i / 70; g.lineTo(Math.cos(a) * r, -0.04 * U + Math.sin(a) * r); } g.strokeStyle = INK; g.lineWidth = 0.1 * U; g.stroke(); g.strokeStyle = '#e4cf9c'; g.lineWidth = 0.045 * U; g.stroke(); },
+    carte(n) { return () => { for (let i = 0; i < n; i++) { g.save(); g.rotate((i - (n - 1) / 2) * 0.28); rr(0, -0.05 * U, 0.3 * U, 0.42 * U, 0.04 * U); g.fillStyle = i % 2 ? '#e4cf9c' : '#b23a48'; g.fill(); inchiostro(0.03); g.restore(); } }; },
+    colline() { g.beginPath(); g.arc(0.08 * U, -0.12 * U, 0.12 * U, 0, 7); g.fillStyle = '#e8b84a'; g.fill(); inchiostro(0.03); g.beginPath(); g.moveTo(-0.3 * U, 0.2 * U); g.quadraticCurveTo(-0.15 * U, -0.2 * U, 0, 0.05 * U); g.quadraticCurveTo(0.13 * U, -0.1 * U, 0.3 * U, 0.2 * U); g.closePath(); g.fillStyle = '#46936f'; g.fill(); inchiostro(0.03); },
   };
   for (const s of [-1, 1]) {
-    const [m, mc, p, pc] = s > 0 ? ['#2f6fc4', '#4c8bdc', '#1f8f86', '#38a89d'] : ['#bf3f5b', '#d75a73', '#8a49a8', '#a463c2'];
+    const [m, mc, p, pc] = ['#b23a48', '#c65560', '#2f7a5c', '#46936f'];   // pochi colori: rosso per i mostri, verde per Magie/Trappole, uguali per tutti e due
     for (let i = 0; i < 5; i++) { casella(COL(i), s * ROW_M, 1.07, 1.06, m, mc, FIG.stella(mc), s); casella(COL(i), s * ROW_S, 1.07, 1.06, p, pc, FIG.saetta(pc), s); }
-    casella(-SIDE_X * s, s * ROW_M, 0.76, 1.04, '#4b86b8', '#6aa3d2', FIG.colline, s, 'Terreno'); casella(-SIDE_X * s, s * ROW_S, 0.76, 1.04, '#6b4aa0', '#8664bd', FIG.carte(3), s, 'Extra');
-    casella(SIDE_X * s, s * ROW_S, 0.76, 1.04, '#a8672f', '#c28246', FIG.carte(1), s, 'Deck'); casella(SIDE_X * s, s * ROW_M, 0.76, 1.04, '#4a4668', '#5f5a80', FIG.lapide, s, 'Cimitero');
-    casella(SIDE_X * s, 0, 0.76, 1.04, '#34245c', '#4a3578', FIG.vortice, s, 'Bandite');
+    const [d, dc] = ['#4a4258', '#625973'];   // tutte le zone di lato dello stesso grigio viola
+    casella(-SIDE_X * s, s * ROW_M, 0.76, 1.04, d, dc, FIG.colline, s, 'Terreno'); casella(-SIDE_X * s, s * ROW_S, 0.76, 1.04, d, dc, FIG.carte(3), s, 'Extra');
+    casella(SIDE_X * s, s * ROW_S, 0.76, 1.04, d, dc, FIG.carte(1), s, 'Deck'); casella(SIDE_X * s, s * ROW_M, 0.76, 1.04, d, dc, FIG.lapide, s, 'Cimitero');
+    casella(SIDE_X * s, 0, 0.76, 1.04, d, dc, FIG.vortice, s, 'Bandite');
   }
-  if (modern) for (const i of [1, 3]) casella(COL(i), 0, 1.07, 1.06, '#c98a22', '#dfa53f', FIG.stella('#f0c25a'), 1);
+  const [m0, m1] = ['#b23a48', '#c65560'];
+  if (modern) for (const i of [1, 3]) casella(COL(i), 0, 1.07, 1.06, m0, m1, FIG.stella('#e8b84a'), 1);
   // faccina al centro: sole che fa l'occhiolino
   g.save(); g.translate(X(0), Z(0)); stella(0, 0, 0.56 * U, 0.8, 12); g.fillStyle = '#e8823a'; g.fill(); inchiostro(0.045); g.beginPath(); g.arc(0, 0, 0.4 * U, 0, 7); g.fillStyle = '#f0bf45'; g.fill(); inchiostro(0.04);
   g.beginPath(); g.ellipse(-0.14 * U, -0.09 * U, 0.075 * U, 0.12 * U, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); inchiostro(0.026); g.beginPath(); g.ellipse(-0.12 * U, -0.06 * U, 0.038 * U, 0.065 * U, 0, 0, 7); g.fillStyle = INK; g.fill();
@@ -68,14 +72,14 @@ class Pezzi {
   /* geo, colore, posizione, {r rotazione, s scala, c spessore del contorno} */
   metti(geo, col, x = 0, y = 0, z = 0, { r = [0, 0, 0], s = 1, c = 0.035 } = {}) {
     const o = this.o; o.position.set(x, y, z); o.rotation.set(...r); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.updateMatrix();
-    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(o.matrix); geo.dispose(); this.l.push([g, new THREE.Color(col), c]); return this;
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(o.matrix); geo.dispose(); this.l.push([g, typeof col === 'function' ? col : new THREE.Color(col), c]); return this;
   }
   occhi(x, y, z, k = 1) { for (const s of [-1, 1]) { this.metti(new THREE.SphereGeometry(0.1, 12, 10), '#f4f1ea', x + s * 0.11 * k, y, z, { s: [k, 1.45 * k, 0.5 * k], c: 0.018 }); this.metti(new THREE.SphereGeometry(0.05, 10, 8), INK, x + s * 0.09 * k, y - 0.02 * k, z + 0.045 * k, { s: [k, 1.4 * k, 0.5 * k], c: 0 }); } return this; }
   gruppo(mat, ink) {
     const n = this.l.reduce((s, [g]) => s + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n * 3), B = []; let i = 0;
     for (const [g, col, c] of this.l) {
       const p = g.attributes.position, q = g.attributes.normal, m = new Map(), key = j => `${p.getX(j).toFixed(3)},${p.getY(j).toFixed(3)},${p.getZ(j).toFixed(3)}`;
-      P.set(p.array, i * 3); N.set(q.array, i * 3); for (let j = 0; j < p.count; j++) K.set([col.r, col.g, col.b], (i + j) * 3);
+      P.set(p.array, i * 3); N.set(q.array, i * 3); for (let j = 0; j < p.count; j++) { const q = typeof col === 'function' ? col(j / 6 | 0) : col; K.set([q.r, q.g, q.b], (i + j) * 3); }   // col può essere una funzione: colore per quadratino (strisce)
       if (c) {   // contorno: la stessa forma gonfiata lungo le normali medie, disegnata a rovescio
         for (let j = 0; j < p.count; j++) { const k = key(j), v = m.get(k) || [0, 0, 0]; v[0] += q.getX(j); v[1] += q.getY(j); v[2] += q.getZ(j); m.set(k, v); }
         for (let j = 0; j < p.count; j++) { const v = m.get(key(j)), l = Math.hypot(...v) || 1; B.push(p.getX(j) + v[0] / l * c, p.getY(j) + v[1] / l * c, p.getZ(j) + v[2] / l * c); }
@@ -89,6 +93,22 @@ class Pezzi {
 }
 /* d = dettaglio: 2 per le forme grandi, 0-1 per quelle piccole (meno triangoli, la differenza non si vede) */
 const palla = (r = 1, d = 2) => new THREE.IcosahedronGeometry(r, d), cil = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
+
+/* bastone di caramella: tubo piegato a gancio, strisce a spirale rosse e crema */
+const ROSSO = new THREE.Color('#c8323f'), CREMA = new THREE.Color('#ece0c4');
+function bastone(P, x, z, k, giro, pende) {
+  const pt = [[0, 0], [0, 0.6], [0, 1.2]]; for (let i = 0; i <= 8; i++) { const a = Math.PI - i / 8 * Math.PI * 1.08; pt.push([0.32 + Math.cos(a) * 0.32, 1.35 + Math.sin(a) * 0.34]); }
+  const cur = new THREE.CatmullRomCurve3(pt.map(([a, b]) => new THREE.Vector3(a, b, 0))), NT = 32, NR = 8, o = { r: [0, giro, pende], s: k };
+  P.metti(new THREE.TubeGeometry(cur, NT, 0.115, NR, false), q => { const i = q / NR | 0, j = q % NR; return (i + j * 4 / NR) % 4 < 2 ? ROSSO : CREMA; }, x, SUOLO, z, o);
+  const f = cur.getPoint(1).applyEuler(new THREE.Euler(...o.r)).multiplyScalar(k); P.metti(palla(0.115, 1), '#c8323f', x + f.x, SUOLO + f.y, z + f.z, { s: k });
+}
+/* scatola regalo: scatola, coperchio, nastro in croce e fiocco */
+function regalo(col, nastro) {
+  const P = new Pezzi(), B = (w, h, d, c, y, k = 0.03) => P.metti(new THREE.BoxGeometry(w, h, d), c, 0, y, 0, { c: k });
+  B(0.7, 0.52, 0.7, col, 0.26); B(0.8, 0.17, 0.8, col, 0.58); B(0.17, 0.53, 0.72, nastro, 0.26, 0); B(0.72, 0.53, 0.17, nastro, 0.26, 0); B(0.18, 0.18, 0.82, nastro, 0.585, 0); B(0.82, 0.18, 0.18, nastro, 0.585, 0);
+  for (const s of [-1, 1]) { P.metti(new THREE.TorusGeometry(0.13, 0.05, 5, 9), nastro, s * 0.15, 0.79, 0, { r: [0, 0.3 * s, s * 0.5], s: [1.15, 0.8, 1], c: 0.022 }); P.metti(new THREE.BoxGeometry(0.09, 0.05, 0.3), nastro, s * 0.12, 0.69, 0.2, { r: [0.25, s * 0.5, 0], c: 0.018 }); }
+  return P.metti(palla(0.075, 1), nastro, 0, 0.76, 0, { c: 0.02 });
+}
 
 const PRATO_F = `uniform float T; varying vec2 p;
 float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); }
@@ -126,8 +146,8 @@ export function creaToon(dove, { modern, U, effetti, leggero }) {
   /* il libro: copertina rossa, pagine, bordo di caramelle */
   const L = new Pezzi(), box = (w, h, d, r) => { const s = new THREE.Shape(), x = w / 2, y = d / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2); };
   L.metti(box(9.5, 0.2, 7.3, 0.35), '#c23a48', 0, SUOLO + 0.02, 0, { c: 0.05 }).metti(box(9.05, 0.35, 6.85, 0.2), '#e8d3a0', 0, SUOLO + 0.2, 0);
-  const CAR = ['#d8434f', '#dcc58e', '#e79a35', '#dcc58e', '#3f8fd0', '#dcc58e'], caps = l => new THREE.CapsuleGeometry(0.15, l, 3, 8);
-  for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) L.metti(caps(0.62), CAR[(i + (s > 0 ? 3 : 0)) % 6], -3.76 + i * 0.94, 0.01, s * 3.24, { r: [0, 0, Math.PI / 2] }); for (let i = 0; i < 7; i++) L.metti(caps(0.6), CAR[(i + 1) % 6], s * 4.33, 0.01, -2.7 + i * 0.9, { r: [Math.PI / 2, 0, 0] }); }
+  const CAR = ['#c23a48', '#dcc58e'], caps = l => new THREE.CapsuleGeometry(0.15, l, 3, 8);
+  for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) L.metti(caps(0.62), CAR[i % 2], -3.76 + i * 0.94, 0.01, s * 3.24, { r: [0, 0, Math.PI / 2] }); for (let i = 0; i < 7; i++) L.metti(caps(0.6), CAR[i % 2], s * 4.33, 0.01, -2.7 + i * 0.9, { r: [Math.PI / 2, 0, 0] }); }
   const base = L.gruppo(mat, ink); G.add(base);
 
   let punti = [], anima = null;
@@ -143,12 +163,16 @@ export function creaToon(dove, { modern, U, effetti, leggero }) {
       for (let i = -2; i <= 2; i++) S.metti(palla(1, 1), '#d9edf0', ...q(i * 0.3, SUOLO + 0.05, 0.45 + (i % 2) * 0.1), { s: 0.2 + (i & 1) * 0.06, c: 0.025 });   // schiuma
     }
     // alberi a palla, funghi, fiori, sassi: mai sopra il libro o nel fossato
-    const libero = (x, z) => Math.hypot(Math.max(0, Math.abs(x) - 4.1), Math.max(0, Math.abs(z) - 2.95)) > 2.35 && !(Math.abs(Math.abs(x) - 2.7) < 1.9 && z < -4.6 && z > -7.4) && !(Math.abs(x) > 6 && Math.abs(z - Math.sign(x) * 1.9) < 1.9);
+    // bastoni di caramella: coppie incrociate tra le cascate, sulle rive e davanti
+    for (const [x, z, k] of [[0, -5.5, 1.35], [-6.3, 3.9, 1.3], [6.4, -3.3, 1.3], [-2.7, 5.35, 0.85], [2.9, 5.35, 0.85]]) { bastone(S, x - 0.42 * k, z, k, 0, -0.32); bastone(S, x + 0.42 * k, z + 0.24, k, Math.PI, 0.32); }
+    // regali fermi sulla riva
+    for (const [x, z, k, g, v] of [[-1.05, -5.5, 0.9, 0.3, 0], [1.15, -5.45, 0.8, -0.4, 1], [-6.9, 1.9, 1.2, 0.5, 1], [6.9, -0.2 - 1.3, 1.1, -0.5, 0], [-7.3, 2.9, 0.9, -0.2, 0]]) for (const [a, col, c] of regalo(...v ? ['#3f8a62', '#ece0c4'] : ['#c23a48', '#ece0c4']).l) { const m = new THREE.Matrix4().makeRotationY(g).scale(new THREE.Vector3(k, k, k)).setPosition(x, SUOLO, z); a.applyMatrix4(m); S.l.push([a, col, c]); }
+    const libero = (x, z) => ![[0, -5.5], [-6.3, 3.9], [6.4, -3.3], [-2.7, 5.35], [2.9, 5.35], [-7, 2.4], [6.9, -1.5]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.5) && Math.hypot(Math.max(0, Math.abs(x) - 4.1), Math.max(0, Math.abs(z) - 2.95)) > 2.35 && !(Math.abs(Math.abs(x) - 2.7) < 1.9 && z < -4.6 && z > -7.4) && !(Math.abs(x) > 6 && Math.abs(z - Math.sign(x) * 1.9) < 1.9);
     const messi = [], posto = (r, ok) => { for (let i = 0; i < 80; i++) { const x = (rnd() - 0.5) * 21, z = (rnd() - 0.5) * 18; if (libero(x, z) && (!ok || ok(x, z)) && messi.every(m => Math.hypot(m[0] - x, m[1] - z) > r + m[2])) { messi.push([x, z, r]); return [x, z]; } } return null; };
-    const VERDI = ['#4fa04a', '#3f9468', '#e58aa0', '#e8a23c'];
-    for (let i = 0; i < 13; i++) { const a = posto(0.75, (x, z) => z < 4 || Math.abs(x) > 6); if (!a) continue; const k = 0.7 + rnd() * 0.5, col = VERDI[i % 4]; S.metti(cil(0.13, 0.19, 1), '#a0673f', a[0], SUOLO + 0.5 * k, a[1], { s: k }).metti(palla(0.62), col, a[0], SUOLO + 1.35 * k, a[1], { s: k }).metti(palla(0.4, 1), col, a[0] + 0.42 * k, SUOLO + 1.1 * k, a[1] + 0.2 * k, { s: k }).metti(palla(0.4, 1), col, a[0] - 0.42 * k, SUOLO + 1.15 * k, a[1] + 0.15 * k, { s: k }); }
-    for (let i = 0; i < 9; i++) { const a = posto(0.45); if (!a) continue; const k = 0.7 + rnd() * 0.6; S.metti(cil(0.12, 0.17, 0.4), '#efe0bd', a[0], SUOLO + 0.2 * k, a[1], { s: k }).metti(new THREE.SphereGeometry(0.36, 12, 5, 0, 6.2832, 0, 1.6), i % 2 ? '#d5414c' : '#8f5bc0', a[0], SUOLO + 0.36 * k, a[1], { s: k }); for (let j = 0; j < 4; j++) { const b = j * 1.57 + 0.5, e = j ? 0.8 : 0.1; S.metti(palla(0.07, 0), '#f3ead2', a[0] + Math.cos(b) * Math.sin(e) * 0.35 * k, SUOLO + (0.36 + Math.cos(e) * 0.35) * k, a[1] + Math.sin(b) * Math.sin(e) * 0.35 * k, { s: k, c: 0 }); } }
-    for (let i = 0; i < 22; i++) { const a = posto(0.25); if (!a) continue; const col = ['#e9e0cf', '#ec7f95', '#efb63f', '#9a7be0'][i % 4]; for (let j = 0; j < 5; j++) { const b = j * 1.2566; S.metti(palla(0.1, 0), col, a[0] + Math.cos(b) * 0.13, SUOLO + 0.12, a[1] + Math.sin(b) * 0.13, { s: [1, 0.5, 1], c: 0.022 }); } S.metti(palla(0.08, 1), '#f0b23a', a[0], SUOLO + 0.17, a[1], { c: 0.015 }); }
+    const VERDI = ['#4fa04a', '#3f9468'];
+    for (let i = 0; i < 13; i++) { const a = posto(0.75, (x, z) => z < 4 || Math.abs(x) > 6); if (!a) continue; const k = 0.7 + rnd() * 0.5, col = VERDI[i % 2]; S.metti(cil(0.13, 0.19, 1), '#a0673f', a[0], SUOLO + 0.5 * k, a[1], { s: k }).metti(palla(0.62), col, a[0], SUOLO + 1.35 * k, a[1], { s: k }).metti(palla(0.4, 1), col, a[0] + 0.42 * k, SUOLO + 1.1 * k, a[1] + 0.2 * k, { s: k }).metti(palla(0.4, 1), col, a[0] - 0.42 * k, SUOLO + 1.15 * k, a[1] + 0.15 * k, { s: k }); }
+    for (let i = 0; i < 9; i++) { const a = posto(0.45); if (!a) continue; const k = 0.7 + rnd() * 0.6; S.metti(cil(0.12, 0.17, 0.4), '#efe0bd', a[0], SUOLO + 0.2 * k, a[1], { s: k }).metti(new THREE.SphereGeometry(0.36, 12, 5, 0, 6.2832, 0, 1.6), '#c23a48', a[0], SUOLO + 0.36 * k, a[1], { s: k }); for (let j = 0; j < 4; j++) { const b = j * 1.57 + 0.5, e = j ? 0.8 : 0.1; S.metti(palla(0.07, 0), '#f3ead2', a[0] + Math.cos(b) * Math.sin(e) * 0.35 * k, SUOLO + (0.36 + Math.cos(e) * 0.35) * k, a[1] + Math.sin(b) * Math.sin(e) * 0.35 * k, { s: k, c: 0 }); } }
+    for (let i = 0; i < 14; i++) { const a = posto(0.25); if (!a) continue; const col = '#e9e0cf'; for (let j = 0; j < 5; j++) { const b = j * 1.2566; S.metti(palla(0.1, 0), col, a[0] + Math.cos(b) * 0.13, SUOLO + 0.12, a[1] + Math.sin(b) * 0.13, { s: [1, 0.5, 1], c: 0.022 }); } S.metti(palla(0.08, 1), '#f0b23a', a[0], SUOLO + 0.17, a[1], { c: 0.015 }); }
     for (let i = 0; i < 7; i++) { const a = posto(0.4); if (a) S.metti(palla(0.36, 1), '#9a93ad', a[0], SUOLO + 0.1, a[1], { s: [1.2, 0.75, 1] }); }
     for (const [x, z] of [[-5.75, 0.9], [5.75, -0.1]]) S.metti(cil(0.72, 0.82, 0.42, 26), '#dcc58e', x, SUOLO + 0.21, z).metti(cil(0.6, 0.62, 0.1, 26), '#d8434f', x, SUOLO + 0.46, z);
     VIVO.add(S.gruppo(mat, ink));
@@ -159,6 +183,8 @@ export function creaToon(dove, { modern, U, effetti, leggero }) {
     const bomba = new Pezzi().metti(palla(0.52), '#4d4a72', 0, 0.55, 0).metti(cil(0.16, 0.18, 0.16), '#8f8aa8', 0, 1.08, 0).metti(cil(0.035, 0.035, 0.3, 8), '#e3cf9d', 0.05, 1.28, 0, { r: [0, 0, -0.35] }).occhi(0, 0.66, 0.46, 1.15).metti(cil(0.12, 0.14, 0.12), '#d8434f', -0.24, 0.05, 0.12).metti(cil(0.12, 0.14, 0.12), '#d8434f', 0.24, 0.05, 0.12).gruppo(mat, ink);
     const scin = new Pezzi().metti(new THREE.OctahedronGeometry(0.11), '#f3c04a', 0, 0, 0, { c: 0.03 }).gruppo(mat, ink); scin.position.set(0.11, 1.45, 0); bomba.add(scin);
     stella.position.set(-5.75, SUOLO + 0.5, 0.9); stella.rotation.y = 0.4; bomba.position.set(5.75, SUOLO + 0.5, -0.1); bomba.rotation.y = -0.4; VIVO.add(stella, bomba);
+    // regali che galleggiano nel fossato
+    const barche = [[-2.4, 4.25, 0.7, 0], [2.7, 4.3, 0.75, 1], [0.6, -4.35, 0.75, 0], [-5.3, -2.6, 0.8, 1], [5.35, 2.3, 0.8, 0]].map(([x, z, k, v]) => { const g = regalo(...v ? ['#3f8a62', '#ece0c4'] : ['#c23a48', '#ece0c4']).gruppo(mat, ink); g.position.set(x, SUOLO, z); g.scale.setScalar(k); VIVO.add(g); return g; });
     // nuvole: una forma sola ripetuta
     const nv = new Pezzi(); for (const [x, y, r] of [[0, 0, 0.5], [-0.55, -0.1, 0.36], [0.55, -0.1, 0.38], [-0.25, 0.2, 0.36], [0.28, 0.18, 0.34], [0.95, -0.2, 0.22], [-0.92, -0.2, 0.22]]) nv.metti(palla(r, 1), '#dfe9ee', x, y, 0); const nuv = nv.gruppo(mat, ink);
     const NN = [[-7, 1.5, -8.6, 1.1, 0.16], [2, 1.9, -9.4, 1.4, 0.11], [8, 1.3, -8.3, 0.9, 0.2], [-3, 0.4, 6.9, 0.8, 0.13], [6, 0.3, 7.4, 1, 0.1]], M = new THREE.Object3D(), inst = nuv.children.map(m => { const i = new THREE.InstancedMesh(m.geometry, m.material, NN.length); i.frustumCulled = false; VIVO.add(i); return i; });
@@ -173,6 +199,7 @@ export function creaToon(dove, { modern, U, effetti, leggero }) {
     const salto = (o, T, y0) => { const f = (T * 0.8) % 1, y = Math.max(0, Math.sin(f * Math.PI * 1.35)) * 0.5, giu = f > 0.74 ? Math.sin((f - 0.74) / 0.26 * Math.PI) : 0, k = 1 + y * 0.28 - giu * 0.26; o.position.y = y0 + y; o.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k)); o.rotation.z = Math.sin(T * 2.5) * 0.06; };
     anima = T => {
       salto(stella, T, SUOLO + 0.5); salto(bomba, T + 0.6, SUOLO + 0.5); scin.scale.setScalar(1 + Math.sin(T * 17) * 0.35); scin.rotation.set(T * 5, T * 7, 0);
+      barche.forEach((g, i) => { g.position.y = SUOLO - 0.14 + Math.sin(T * 1.7 + i * 2) * 0.06; g.rotation.set(Math.sin(T * 1.3 + i) * 0.09, i * 1.3 + T * 0.12, Math.cos(T * 1.5 + i * 3) * 0.09); });
       NN.forEach(([x, y, z, s, v], i) => { M.position.set((x + T * v + 13 + 2600) % 26 - 13, y + Math.sin(T * 0.6 + i) * 0.1, z); M.scale.setScalar(s); M.updateMatrix(); inst.forEach(q => q.setMatrixAt(i, M.matrix)); }); inst.forEach(q => { q.instanceMatrix.needsUpdate = true; });
     };
   }

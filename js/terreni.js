@@ -20,9 +20,9 @@ export const TEMI = {
     fondo: '#16101f', lastra: '#2b2040', cornice: '#7a62a6', luce: '#b468ff', cielo: '#0a0612', orna: 'rombi', prop: 'cristalli' },
   giada:    { nome: 'Giada e ottone', nota: 'Tempio di giada scura con greche e bordi in ottone, obelischi con la sfera.',
     fondo: '#0d1a17', lastra: '#1f4036', cornice: '#b0935a', luce: '#38e6a6', cielo: '#050d0b', orna: 'greca', prop: 'obelisco' },
-  brace:    { nome: 'Forgia di brace', nota: 'Basalto spaccato con la lava nelle crepe, due bracieri accesi.',
-    fondo: '#191110', lastra: '#352724', cornice: '#80604f', luce: '#ff5a1c', cielo: '#0e0605', orna: 'crepe', prop: 'braciere' },
-  ghiaccio: { nome: 'Ghiacciaio', nota: 'Il più chiaro dei freddi: lastre di ghiaccio, esagoni e guglie.',
+  brace:    { nome: 'Forgia di brace', nota: 'Basalto scuro e liscio, due bracieri accesi, lava tutto attorno.',
+    fondo: '#191110', lastra: '#352724', cornice: '#80604f', luce: '#ff5a1c', cielo: '#0e0605', orna: 'fiamma', prop: 'braciere' },
+  ghiaccio: { nome: 'Ghiacciaio', nota: 'Il più chiaro dei freddi: lastre di ghiaccio, esagoni e pilastri di ghiaccio.',
     fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
     fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
@@ -95,13 +95,9 @@ const ORNA = {
     const p = g => { g.beginPath(); q.forEach(([a, b], i) => i ? g.lineTo(x + a * s, y + b * s) : g.moveTo(x + a * s, y + b * s)); };
     L.incidi(p, 9, 50); L.luce(p, 0.5 * k, 2.5);
   },
-  crepe(L, x, y, u, k) {
-    for (let i = 0; i < 6; i++) {
-      let a = i / 6 * 6.28 + rnd() * 0.7, px = x + Math.cos(a) * 4, py = y + Math.sin(a) * 4; const pt = [[x, y], [px, py]];
-      for (let j = 0; j < 5; j++) { a += (rnd() - 0.5) * 1.3; px += Math.cos(a) * u * 0.085; py += Math.sin(a) * u * 0.085; pt.push([px, py]); }
-      const p = g => { g.beginPath(); pt.forEach((q, n) => n ? g.lineTo(...q) : g.moveTo(...q)); };
-      L.incidi(p, 6, 35); L.luce(p, 0.85 * k, 2.6);
-    }
+  fiamma(L, x, y, u, k) {
+    const f = (w, h, dy) => g => { g.beginPath(); g.moveTo(x, y + (dy - h) * u); g.bezierCurveTo(x + w * 0.35 * u, y + (dy - h * 0.45) * u, x + w * 1.25 * u, y + (dy - h * 0.2) * u, x + w * 0.8 * u, y + (dy + h * 0.3) * u); g.bezierCurveTo(x + w * 0.5 * u, y + (dy + h * 0.62) * u, x - w * 0.5 * u, y + (dy + h * 0.62) * u, x - w * 0.8 * u, y + (dy + h * 0.3) * u); g.bezierCurveTo(x - w * 1.1 * u, y + (dy - h * 0.05) * u, x - w * 0.3 * u, y + (dy - h * 0.3) * u, x, y + (dy - h) * u); g.closePath(); };
+    L.incidi(f(0.22, 0.32, 0.05), 7, 60); L.luce(f(0.22, 0.32, 0.05), 0.6 * k, 3); L.luce(f(0.1, 0.15, 0.13), 0.5 * k, 2.5);
   },
   esagoni(L, x, y, u, k) {
     const e = (a, b, r) => g => poli([0, 1, 2, 3, 4, 5].map(i => [a + Math.cos(i * Math.PI / 3 + 0.5236) * r, b + Math.sin(i * Math.PI / 3 + 0.5236) * r]))(g);
@@ -156,7 +152,7 @@ function campo(t, U, modern) {
     L.smusso(gradini(x, y, w - 0.2 * U, h - 0.2 * U, 0.085 * U), 40, 118, 7, tinta(t.lastra, 0.86 + rnd() * 0.3));
     L.smusso(gradini(x, y, w - 0.34 * U, h - 0.34 * U, 0.075 * U), 118, 88, 5, tinta(t.lastra, 0.72));
     if (tipo === 'extra') { L.incidi(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 5, 70); L.luce(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 0.55, 2.5); }
-    else ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);
+    else if (t.orna !== 'fiamma') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia: caselle lisce, la fiamma è solo al centro
     for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - 0.065 * U), y + b * (h / 2 - 0.065 * U), 0.034 * U), 120, 205, 4, t.cornice);
   };
   const pozzo = (cx, cz, lato, nome, k) => {
@@ -244,8 +240,9 @@ function arena(tema, U, modern) {
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; add(new THREE.BoxGeometry(0.12, 0.2, 0.06), i % 3 ? mMet : mLuce, Math.cos(a) * 1.08, 0.16, Math.sin(a) * 1.08, g).rotation.y = Math.PI / 2 - a; }
     const o = new THREE.Group(); o.position.y = 0.48; o.rotation.y = ry; o.scale.setScalar(0.88); g.add(o); PROP[t.prop](o);
   }
-  // pilastri sul fondo e agli angoli
-  for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) { add(blocco(1.2, 0.5, 1.2, 0.08), mPietra, x, -0.55, z); add(blocco(0.8, 2.4, 0.8, 0.1), mPietra, x, -0.1, z); add(blocco(1.05, 0.25, 1.05, 0.06), mMet, x, 2.3, z); add(new THREE.BoxGeometry(0.1, 1.5, 0.82), mLuce, x, 1.1, z + 0.12); alone(x, 1.1, z + 0.6, 1.8, 0.16); }
+  // pilastri sul fondo e agli angoli (nel Ghiacciaio sono di ghiaccio)
+  if (tema === 'ghiaccio') ghiacci(G, alone);
+  else for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) { add(blocco(1.2, 0.5, 1.2, 0.08), mPietra, x, -0.55, z); add(blocco(0.8, 2.4, 0.8, 0.1), mPietra, x, -0.1, z); add(blocco(1.05, 0.25, 1.05, 0.06), mMet, x, 2.3, z); add(new THREE.BoxGeometry(0.1, 1.5, 0.82), mLuce, x, 1.1, z + 0.12); alone(x, 1.1, z + 0.6, 1.8, 0.16); }
   fl.userData.vivo = true; fondi(G);
   return { group: G, pavimento: fl, tema: t, anim: T => anim.forEach(f => f(T)), dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (o.material[k] && o.material[k] !== morbido()) o.material[k].dispose(); o.material.dispose(); } }); } };
 }
@@ -257,7 +254,7 @@ function arena(tema, U, modern) {
 /* a = fondo, b = mezzo, c = acceso; modo: 0 lava, 1 acqua, 2 vortice, 3 ghiaccio, 4 sabbia; aria: 0 sale, 1 cade, 2 lucciole */
 const AMB = {
   acciaio:   { modo: 1, a: '#04101f', b: '#0c3f6e', c: '#8fdcff', cascate: 1, crateri: 0, aria: 2, parti: 130, taglia: 0.055 },
-  ossidiana: { modo: 2, a: '#06030d', b: '#4a1c8c', c: '#d79bff', cascate: 0, crateri: 1, aria: 0, parti: 220, taglia: 0.07, sospese: 1 },
+  ossidiana: { modo: 2, a: '#06030d', b: '#4a1c8c', c: '#d79bff', cascate: 0, crateri: 1, aria: 0, parti: 220, taglia: 0.07, sospese: 1, nebbia: '#a888e0' },
   giada:     { modo: 1, a: '#03130f', b: '#0c5a46', c: '#a5ffdc', cascate: 1, crateri: 0, aria: 2, parti: 170, taglia: 0.085 },
   brace:     { modo: 0, a: '#120504', b: '#d93806', c: '#ffc04a', cascate: 1, crateri: 1, aria: 0, parti: 260, taglia: 0.06 },
   ghiaccio:  { modo: 3, a: '#0d2c40', b: '#3d86a8', c: '#e2fbff', cascate: 1, crateri: 0, aria: 1, parti: 420, taglia: 0.07, aurora: 1 },
@@ -320,6 +317,30 @@ void main(){ vec3 p = seme.xyz; float f = fract(T / moto.w + seme.w); cal = frac
   vec4 m = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; gl_PointSize = taglia * 1.9 * (.6 + cal * .9) * H * .5 * projectionMatrix[1][1] / -m.z; }`;
 const PART_F = 'uniform vec3 b, c; uniform float forza; varying float al; varying float cal; void main(){ float d = length(gl_PointCoord - .5) * 2.; float g = smoothstep(1., 0., d); g = g * g * .55 + smoothstep(.4, .0, d); gl_FragColor = vec4(mix(b, c, cal) * g * al * forza, 1.); }';
 
+/* pilastri di ghiaccio: prismi a sei lati con la punta, blu alla base e quasi bianchi in cima; un disegno solo per tutti */
+function ghiacci(G, alone) {
+  const g = new THREE.LatheGeometry([[1, 0], [0.86, 0.8], [0.0001, 1]].map(v => new THREE.Vector2(...v)), 6).toNonIndexed(); g.computeVertexNormals();
+  const p = g.attributes.position, c = new Float32Array(p.count * 3), giu = new THREE.Color('#2f7da6'), su = new THREE.Color('#d4f3fb'), k = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { k.copy(giu).lerp(su, p.getY(i) ** 1.4); c.set([k.r, k.g, k.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const L = [], O = new THREE.Object3D(); sd = 41;
+  // [x, z, altezza]: alti dietro e agli angoli, bassi davanti per non coprire le carte
+  for (const [x, z, h] of [[-7.6, -3.6, 4], [7.6, -3.6, 4.3], [-7.9, 3.4, 3], [7.9, 3.4, 3.2], [0, -6.1, 3], [-4.9, -6.2, 3.5], [4.9, -6.2, 3.3], [-3.5, 5.3, 1.1], [3.4, 5.4, 1.2], [-6.2, 5.6, 1.7], [6.2, 5.5, 1.6]]) {
+    L.push([x, z, h * 0.13 + 0.06, h, 0, 0]);
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + rnd(), r = h * 0.13 + 0.12, q = h * (0.25 + rnd() * 0.42); L.push([x + Math.cos(a) * r, z + Math.sin(a) * r, h * 0.055 + 0.07, q, Math.sin(a) * 0.16, -Math.cos(a) * 0.16]); }
+    alone(x, -0.6 + h * 0.45, z + 0.3, h * 0.95, 0.16);
+  }
+  const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#1f6d92', emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.15 }), L.length);
+  L.forEach(([x, z, r, h, rx, rz], i) => { O.position.set(x, -1, z); O.rotation.set(rx, i * 0.7, rz); O.scale.set(r, h, r); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.frustumCulled = false; G.add(m);
+}
+
+/* nebbiolina: rumore che scorre a due velocità; sopra il campo resta un velo leggerissimo */
+const NEBBIA_F = `uniform sampler2D n; uniform vec3 b; uniform float T, forza; varying vec2 p;
+void main(){ vec2 u = p * .035; float w = texture2D(n, u * .8 + vec2(T * .004, -T * .003)).r;
+  float r = texture2D(n, u + w * .28 + vec2(T * .011, T * .005) + forza).r * .62 + texture2D(n, u * 2.3 - vec2(T * .016, T * .007) + w * .2).r * .38;
+  vec2 q = abs(p) - vec2(4.1, 3.1); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.);
+  float al = smoothstep(.40, .74, r) * forza * mix(.1, 1., smoothstep(-.5, .7, d)) * smoothstep(13., 7., length(p));
+  gl_FragColor = vec4(b * (.75 + r * .55), al); }`;
+
 function ambiente(tema, opz = {}) {
   const P = AMB[tema], t = TEMI[tema], G = new THREE.Group(), q = opz.leggero ? 0.55 : 1, C = h => new THREE.Color(h), n = rumoreTex(), tempo = { value: 0 }, alt = { value: 800 };
   const uni = o => ({ n: { value: n }, T: tempo, H: alt, a: { value: C(P.a) }, b: { value: C(P.b) }, c: { value: C(P.c) }, cielo: { value: C(t.cielo) }, ...o });
@@ -333,7 +354,7 @@ function ambiente(tema, opz = {}) {
   const sh = new THREE.Shape(), arco = z => 4.62 + 0.42 * (1 - (z / 3.4) ** 2); for (let i = 0; i <= 16; i++) { const z = -3.42 + i * 0.4275; i ? sh.lineTo(arco(z), z) : sh.moveTo(arco(z), z); } for (let i = 16; i >= 0; i--) { const z = -3.42 + i * 0.4275; sh.lineTo(-arco(z), z); }
   add(new THREE.ExtrudeGeometry(sh, { depth: 0.75, bevelEnabled: false }).rotateX(-Math.PI / 2), muro, 0, -1.2, 0);
   for (const [x, z, r] of [[-5.72, 0.9, 0.95], [5.72, -0.1, 0.95]]) add(new THREE.CylinderGeometry(r, r * 1.12, 0.7, 28), muro, x, -0.88, z);
-  for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) add(new THREE.BoxGeometry(1.4, 0.7, 1.4), muro, x, -0.88, z);
+  if (tema !== 'ghiaccio') for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) add(new THREE.BoxGeometry(1.4, 0.7, 1.4), muro, x, -0.88, z);
 
   // rocce: una sola forma ripetuta
   const rg = new THREE.IcosahedronGeometry(1, 1), ps = rg.attributes.position; for (let i = 0; i < ps.count; i++) { const k = 0.8 + 0.4 * Math.abs(Math.sin(ps.getX(i) * 12.9 + ps.getY(i) * 78.2 + ps.getZ(i) * 37.7)); ps.setXYZ(i, ps.getX(i) * k, ps.getY(i) * k * 0.8, ps.getZ(i) * k); } rg.computeVertexNormals();
@@ -364,6 +385,7 @@ function ambiente(tema, opz = {}) {
   }
   if (getti.length) punti(getti, 3, P.crateri ? 0.085 : 0.075, 0.9, 5);
   const tenda = (frag, w, h, x, y, z, ry = 0, rz = 0) => { const m = add(new THREE.PlaneGeometry(w, h, 40, 1), new THREE.ShaderMaterial({ uniforms: uni(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'uniform float T; varying vec2 u; void main(){ u = uv; vec3 p = position; ONDA gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }'.replace('ONDA', P.aurora ? 'p.z += sin(p.x * .7 + T * .35) * .7;' : ''), fragmentShader: frag }), x, y, z); m.rotation.set(P.aurora ? -0.75 : 0, ry, rz); m.renderOrder = 4; };
+  if (P.nebbia) for (const [y, f] of opz.leggero ? [[-0.55, 0.75], [0.4, 0.5]] : [[-0.6, 0.7], [-0.15, 0.55], [0.45, 0.5]]) { const m = add(new THREE.PlaneGeometry(27, 27).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: uni({ b: { value: C(P.nebbia) }, forza: { value: f } }), vertexShader: LAGO_V, fragmentShader: NEBBIA_F, transparent: true, depthWrite: false }), 0, y, 0); m.renderOrder = 3; }
   if (P.aurora) for (const [z, y] of [[-5.6, 1.1], [-7.4, 2.2]]) tenda('uniform sampler2D n; uniform float T; uniform vec3 b, c; varying vec2 u; void main(){ float r = texture2D(n, vec2(u.x * 1.6 + T * .012, .3)).r, s = texture2D(n, vec2(u.x * 5. - T * .02, .7)).r; float al = pow(1. - u.y, 1.3) * smoothstep(0., .12, u.y) * smoothstep(.35, .7, r) * (.5 + s) * smoothstep(0., .15, u.x) * smoothstep(1., .85, u.x); gl_FragColor = vec4(mix(vec3(.15, 1., .65), vec3(.45, .4, 1.), u.y * 1.3) * al * .55, 1.); }', 19, 3, 0, y, z);
   if (P.raggi) for (const [x, z, r] of [[-5.9, -2.9, -0.35], [-2, -5, -0.3], [6.3, 2.6, -0.35], [3.4, -5.6, -0.3]]) tenda('uniform float T; uniform vec3 c; varying vec2 u; void main(){ float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .35, u.y) * smoothstep(1., .5, u.y); gl_FragColor = vec4(c * al * (.24 + .06 * sin(T * .6 + u.x * 9.)), 1.); }', 1.5, 7, x, 2, z, 0, r);
   fondi(G);

@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.38.0 · 2026-12-22
+- Forgia di brace: caselle lisce, senza spaccature; al centro una fiamma incisa
+- Ghiacciaio: pilastri di ghiaccio attorno al campo (alti dietro e agli angoli, bassi davanti) al posto di quelli di pietra
+- Ossidiana viola: nebbiolina viola che si muove attorno al campo; sopra le carte resta appena un velo
+- Libro Toon: meno colori (rosso, verde e crema) e più dettagli: scatole regalo sulla riva e che galleggiano nel fossato, bastoni di caramella a strisce
+
 ## 0.37.0 · 2026-12-22
 - Terreni sperimentali: nuovo campo «Libro Toon», in stile cartone animato: un libro pop-up in un prato, con contorni neri, colori piatti e ombre a gradini; zone con stella, saetta, lapide e vortice; attorno fossato, cascate, alberi, funghi, nuvole, stelline e bolle, più una stella e una bomba con gli occhi che saltellano. Con «Ambiente animato» spento o Grafica Bassa restano libro, prato e fossato fermi
 
