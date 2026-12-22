@@ -153,9 +153,23 @@ const syncPrefs = () => document.querySelectorAll('#menu [data-pref]').forEach(i
 document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('change', () => {
   M.setSettings({ [i.dataset.pref]: i.checked });
   if (i.dataset.pref === 'holo') S.setHolos(i.checked);
+  if (i.dataset.pref === 'terrExp') applyTerr();
   if (i.dataset.pref === 'duelBox') reloadPicks();   // i due deck della scheda Gioca si ridisegnano (schede o porta-deck 3D)
 }));
 syncPrefs();
+/* terreni sperimentali: interruttore spento di base; acceso, si sceglie il campo e se tenere l'ambiente animato */
+const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio'];
+function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false }; }
+function applyTerr() {
+  const t = terrNow();
+  $('terrbox').hidden = !t.on; $('terrfx').checked = t.fx;
+  document.querySelectorAll('#terreni button').forEach(b => { const on = b.dataset.v === t.nome; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+$('terreni').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ terreno: b.dataset.v }); applyTerr(); });
+$('terrfx').addEventListener('change', e => M.setSettings({ terrFx: e.target.checked }));
+applyTerr();
+/* prima di ogni duello o replay: carica e disegna il terreno scelto (se è già pronto non fa niente) */
+const preparaTerreno = cfg => { const t = terrNow(); $('game').classList.toggle('terr-on', t.on); return S.preparaTerreno(t.on ? t.nome : null, cfg.rules !== 'edison', t.fx); };
 /* sfocatura dello sfondo della home (0 = nitido, predefinito; fino a 12 px) */
 function applyBlur() {
   const n = Math.max(0, Math.min(12, Math.round(+M.getSettings().bgBlur || 0))), h = document.documentElement;
@@ -170,7 +184,7 @@ initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rul
 /* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
 C.init(changed => {
   if (changed.includes('settings')) {
-    applyTheme(); applyBlur();
+    applyTheme(); applyBlur(); applyTerr();
     const p = M.getSettings();
     for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
     choices.ai = aiOk(choices.ai);
@@ -316,6 +330,7 @@ async function play() {
     const { cfg, missing } = await M.prepareDuel(cfg0, progress);
     if (missing.length) UIx.toast(`Carte non trovate nel motore: ${missing.slice(0, 4).join(', ')}`);
     lastCfg = cfg;
+    await preparaTerreno(cfg);
     start(cfg);
   } catch (e) {
     console.error(e);
@@ -377,6 +392,7 @@ $('undo').addEventListener('click', () => {
 async function again() {
   if (!lastCfg) return;
   if (choices.first === 'random') firstNow = await rollDice();   // «Rigioca» con 🎲: nuovo lancio
+  await preparaTerreno(lastCfg);
   start(lastCfg);
 }
 function toMenu(save = false) {
@@ -518,6 +534,7 @@ async function watchReplay(r) {
   try {
     await imagesReady;
     const { cfg } = await M.prepareDuel(Object.assign({}, r.cfg, { ai: 'off' }), progress);
+    await preparaTerreno(cfg);
     lastReplay = r;
     $('loading').hidden = true;
     $('game').hidden = false;

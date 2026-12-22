@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.35.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.36.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -76,6 +76,8 @@ La vecchia demo grafica è in `demo.html`.
 **Schermata principale.** Quattro schede: Gioca, Deck, Replay, Impostazioni. Sfondo 3D scuro con nucleo olografico,
 carte in orbita col retro originale, griglia e particelle; passando a Deck si vola dentro il nucleo e lo sfondo rallenta.
 «Chi inizia?» dopo DUELLA: Io, Oppo o 🎲 Roll The Dice (due dadi 3D, chi vince sceglie).
+
+**Terreni sperimentali** (Impostazioni, spenti di base): 6 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro), ognuno con un ambiente animato attorno (cascate, lava, crateri, vortice, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo.
 
 **Temi** (Impostazioni): 8 temi animati (Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo), 4 temi **Nuclei 3D** (Reattore, Tesseract, Forgia: ognuno col suo nucleo; **Piedistalli**: 4 oggetti in cerchio, uno per scheda — spade, mazzo, bobina, ingranaggio — cambiando scheda la telecamera si allontana verso l'alto e scende veloce sull'oggetto, e toccando un oggetto si apre la sua scheda; col telefono in orizzontale l'oggetto sta al centro; 6 colori scuri della stanza: Notte, Abisso, Brace, Smeraldo, Ametista, Carbone; tutti con luce «RTX» con riflessi sul pavimento, bagliore e vetro; la luce RTX è accesa con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo), temi **fermi scuri** (Ossidiana, Grafite, Nero OLED: niente 3D né particelle) e **temi chiari** (Perla, Sabbia, Menta). Chi non ha mai scelto un tema parte da **Perla**.
 
@@ -160,6 +162,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/dado.js`: Roll The Dice (dadi 3D per chi inizia)
 - `js/home.js`, `js/home3d.js`: particelle e sfondo 3D della schermata principale
 - `js/nuclei3d.js`: nuclei dei temi Reattore, Tesseract e Forgia con la luce «RTX» (riflessi, bloom, vetro)
+- `js/terreni.js`: terreni sperimentali del duello (si carica solo se accesi); anteprime in `assets/terreni/`
 - `js/stanza3d.js`: tema Piedistalli, un oggetto 3D per ogni scheda della home
 - `js/dorso.js`: retro delle carte disegnato (di riserva al retro originale `assets/dorso-konami.webp`)
 - `core/combo-libro.js`: combo della CPU Difficile

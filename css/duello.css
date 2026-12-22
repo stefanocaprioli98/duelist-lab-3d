@@ -1128,3 +1128,12 @@ html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light]
   box-shadow:0 0 0 3px rgba(var(--h-grid),.10),0 0 18px rgba(var(--h-glow),.45),inset 0 0 12px rgba(var(--h-glow),.25);animation:vs2 2.8s ease-in-out infinite}
 @keyframes vs2{50%{box-shadow:0 0 0 6px rgba(var(--h-grid),.06),0 0 30px rgba(var(--h-glow),.7),inset 0 0 14px rgba(var(--h-glow),.35)}}
 html[data-light] #menu.home .decks .vs{color:var(--acc)}
+/* Impostazioni → Terreni sperimentali: anteprime dei campi */
+.terr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:10px 0}
+.terr button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 0 8px;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--h-glass2,#0b1026);color:var(--ink);text-align:left;cursor:pointer}
+.terr img{width:100%;height:auto;aspect-ratio:15/8;object-fit:cover;display:block;margin-bottom:5px}
+.terr b,.terr small{padding:0 10px}.terr b{font:600 13px Inter,sans-serif}.terr small{font-size:11.5px;color:var(--dim)}
+.terr button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.terr button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* sopra lava e acqua le fasi hanno uno sfondo scuro, se no si leggono male */
+#game.terr-on #phase{background:rgba(5,8,18,.72);border-radius:14px;padding:4px 10px;width:fit-content;margin-inline:auto}

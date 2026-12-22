@@ -11,7 +11,8 @@ export { THREE };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- posizioni sul tavolo (lato 1 = tu, lato -1 = avversario) ---------- */
-export const COL = i => (i - 2) * 1.3;
+let passo = 1.3;   // distanza tra le colonne (1,2 coi terreni sperimentali, che hanno lastre più larghe)
+export const COL = i => (i - 2) * passo;
 export const ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // file distanziate: un po' di spazio tra le zone
 export const CW = 0.64, CH = 0.93, CT = 0.016;
 const L = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64 };
@@ -256,7 +257,31 @@ function makeTextures() {
 
 /* ---------- tavolo (le Zone Mostri Extra solo con le regole moderne) ---------- */
 let table = null;
+/* terreno sperimentale (js/terreni.js): si prepara prima del duello, perché il file si carica solo se serve.
+   nome null = tavolo normale. Resta pronto tra un duello e l'altro finché non cambia la scelta */
+let terr = null, polvere = null;
+export async function preparaTerreno(nome, modern, effetti = true) {
+  const key = nome ? `${nome}|${modern}|${effetti}` : '';
+  if (terr && terr.key === key) return;
+  if (terr) { scene.remove(terr.group); terr.dispose(); terr = null; }
+  if (!nome) return;
+  try {
+    const T3 = await import('./terreni.js'), stretto = Math.min(innerWidth, innerHeight) < 700;
+    if (!T3.TEMI[nome]) return;
+    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto });
+    Object.assign(terr, { key, modern, passo: T3.PASSO });
+  } catch (e) { console.error('terreno sperimentale non riuscito: resta il tavolo normale', e); terr = null; }
+}
 export function buildTable(modern) {
+  const nuovo = !!terr && terr.modern === !!modern;
+  passo = nuovo ? terr.passo : 1.3;
+  if (polvere) polvere.visible = !nuovo;
+  if (terr) scene.remove(terr.group);
+  if (nuovo) {
+    if (table) { scene.remove(table); table.material.map.dispose(); table.material.dispose(); table.geometry.dispose(); table = null; }
+    scene.add(terr.group);
+    return;
+  }
   if (table) { scene.remove(table); table.material.map.dispose(); table.material.dispose(); table.geometry.dispose(); }
   const tex = canvasTex(1536, 1536, (g, S) => {
     const u = S / 10, cx = S / 2;
@@ -360,8 +385,9 @@ function dust() {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({ map: T.glow, color: 0x9fb8ff, size: 0.07, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
   const pts = new THREE.Points(geo, mat);
-  scene.add(pts);
+  scene.add(pts); polvere = pts;
   everyFrame(t => {
+    if (!pts.visible) return;
     const k = Math.round(n * partsK());
     geo.setDrawRange(0, reduce ? 0 : k);
     for (let i = 0; i < k; i++) {
@@ -1656,6 +1682,7 @@ function frame() {
     if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.full ? (Math.random() - 0.5) * 6.4 : fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint);
   }
   for (const f of frameHooks) f(now, dt);
+  if (terr && terr.group.parent) terr.anim(reduce ? 3 : now, cv.height, qLevel === 'bassa' ? 0 : partsK());
   stepShadows();
   for (const m of foilMats) m.uniforms.uTime.value = now;
   stepParts(dt);

@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.35.1</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.36.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -57,6 +57,17 @@
         <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
         <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>
         <div class="mopt"><span>Gioco offline</span><button id="offline" class="btn small-btn">⬇ Prepara i deck scelti per giocare senza internet</button></div>
+        <div class="mopt"><span>Terreni sperimentali</span>
+          <label class="tgl"><input type="checkbox" data-pref="terrExp"><i aria-hidden="true"></i><span>🌋 Usa un terreno sperimentale<small>Spento: il tavolo di sempre. Acceso: scegli tu il campo del duello</small></span></label>
+          <div id="terrbox" hidden><div class="terr" id="terreni">
+            <button data-v="acciaio"><img src="assets/terreni/acciaio.jpg" alt="" loading="lazy" width="360" height="192"><b>Acciaio notte</b><small>Cascate d’acqua e lucciole</small></button>
+            <button data-v="ossidiana"><img src="assets/terreni/ossidiana.jpg" alt="" loading="lazy" width="360" height="192"><b>Ossidiana viola</b><small>Vortice e rocce sospese</small></button>
+            <button data-v="giada"><img src="assets/terreni/giada.jpg" alt="" loading="lazy" width="360" height="192"><b>Giada e ottone</b><small>Lago verde e cascate</small></button>
+            <button data-v="brace"><img src="assets/terreni/brace.jpg" alt="" loading="lazy" width="360" height="192"><b>Forgia di brace</b><small>Lava e crateri</small></button>
+            <button data-v="ghiaccio"><img src="assets/terreni/ghiaccio.jpg" alt="" loading="lazy" width="360" height="192"><b>Ghiacciaio</b><small>Neve e aurora</small></button>
+            <button data-v="avorio"><img src="assets/terreni/avorio.jpg" alt="" loading="lazy" width="360" height="192"><b>Marmo e oro</b><small>Cascate di sabbia d’oro</small></button></div>
+          <label class="tgl"><input type="checkbox" id="terrfx"><i aria-hidden="true"></i><span>✨ Ambiente animato<small>Lava, acqua, particelle… Spento: pavimento di pietra. Con Grafica Bassa si spegne da solo</small></span></label>
+          <p class="small muted">Vale dal prossimo duello, che ci mette un po' di più ad aprirsi.</p></div></div>
         <div class="mopt"><span>Tema</span><div class="themes" id="themes">
           <button data-v="notte"><i></i>Arena</button><button data-v="faraone"><i></i>Millennium</button><button data-v="eroi"><i></i>Eroi</button><button data-v="signer"><i></i>Signer</button>
           <button data-v="barian"><i></i>Barian</button><button data-v="pendulum"><i></i>Pendulum</button><button data-v="cyber"><i></i>Cyberse</button><button data-v="torneo"><i></i>Torneo</button>

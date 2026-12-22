@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.36.0 · 2026-12-22
+- Impostazioni → «Terreni sperimentali» (spento di base): acceso, si sceglie il campo del duello tra 6 terreni di pietra in rilievo con anteprima: Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro. Vale dal duello (o replay) successivo
+- Ogni terreno ha un ambiente animato attorno: cascate e laghi di acqua, lava o sabbia d'oro, crateri che eruttano, vortice con rocce sospese, neve e aurora; l'interruttore «Ambiente animato» lo toglie, e con Grafica Bassa si spegne da solo
+- Coi terreni sperimentali le colonne sono un po' più vicine (lastre più larghe) e le fasi hanno uno sfondo scuro; con l'interruttore spento non cambia niente e `js/terreni.js` non viene eseguito
+
 ## 0.35.1 · 2026-12-21
 - Tema Piedistalli: sul telefono in verticale l'oggetto della scheda sta a metà schermo (prima in alto, dietro i deck); il volo da un oggetto all'altro ora si allontana verso l'alto (si vede tutta la stanza), gira e poi scende veloce sull'oggetto scelto
 
