@@ -3,8 +3,8 @@
 Indicazioni date dall'utente per "addestrare" la CPU (documento «Prompt», 21/12/2026).
 La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/motore.js`) e combo nel libro
 (`core/combo-libro.js`), solo per la CPU Difficile salvo indicazione diversa.
-**Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2); l'aggiornamento del 22/12/2026 (ultima
-sezione) è applicato dalla 0.54.0.
+**Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2); l'aggiornamento del 22/12/2026 (sezione
+«Aggiornamento») è applicato dalla 0.54.0, le correzioni sul duello commentato (ultima sezione) dalla 0.56.0.
 
 ## Nomi usati → carte
 
@@ -248,3 +248,37 @@ Interruzioni nel turno dell'avversario:
   Raviel, Hamon, Uria e Desirae non diventano materiali Link né tributi se gli altri mostri non bastano; Raviel offre solo Martyr
   ed Evocatore.
 - **Limite noto:** dopo queste mosse decide l'IA generica, che nei turni lunghi può ancora fare scelte non ideali.
+
+## Correzioni sul duello commentato del 22/12/2026 (applicate dalla 0.56.0)
+
+L'utente ha commentato mossa per mossa un duello perso dalla CPU (App 0.55.0; mano: Ghost Ogre, Raviel, Lacrima, Phara,
+Engraver). Principio generale: **ottimizzare le risorse e chiudere il turno con più interruzioni utili possibili**; la
+combo Sacred Beast viene prima di Fiendsmith perché ne lascia di più.
+
+| # | Errore | Correzione |
+|---|---|---|
+| 1 | Released ha scartato Raviel e Hamon | Con Engraver e Lacrima in mano scarta **Lacrima e Tract**; poi Engraver torna dal Cimitero → Requiem → Lacrima |
+| 2 | Martyr ha evocato le copie prima di piazzare | Di solito prima l'effetto che piazza Thunderclap, poi quello che evoca le altre due copie |
+| 3 | Sequence fatta con Martyr + Lacrima | Prima **Requiem** con Lacrima, poi Sequence con Requiem + Martyr: più risorse nel Cimitero |
+| 4 | Paradise pagata con Tract + 2 Thunderclap | Si paga con **3 Thunderclap**; Tract porta Lurrie, e una Thunderclap sul terreno non interrompe niente |
+| 5 | Sequence → Fiendsmith's Lacrima senza evocare nulla | **Desirae** (Engraver + Requiem + Lacrima) con Sequence equipaggiata. Fiendsmith's Lacrima solo se poi evoca un Fiendsmith dal Cimitero |
+| 6 | A Bao A Qu come chiusura | **W:P** (Sequence + Fiendsmith's Lacrima) e **I:P** (2 Martyr): insieme fanno Perfectron con 2 o più mostri avversari |
+| 7 | Effetto di Uria dimenticato (gravissimo) | Sempre: Uria prende **Combined Assault**, la posiziona e Uria va al Cimitero |
+| 8 | A Bao A Qu ha distrutto Mind Scan | Si distrugge la **Magia Terreno o Continua che sta attivando l'effetto** (Angelechy Problem): se sparisce, l'effetto non si risolve |
+| 9 | Ash non usata su Toon World | Ash quando una Magia Terreno o Continua già sul terreno **cerca una carta dal Deck** |
+
+Turno dell'avversario con Combined Assault posizionata e Uria nel Cimitero: Combined Assault evoca **Uria**, nega e
+distrugge una carta → Uria distrugge una Magia/Trappola → Combined Assault dal Cimitero evoca **The Chaotic Phantasmal**.
+Con Perfectron già pronto **non si usa l'effetto di Raviel**: i Sacred Beast di Livello 10 servono per la fusione.
+
+### Come è stato fatto
+- **Scarti (vale per tutte le combo):** mai l'unica copia di un pezzo che serve ancora. Ordine: carte inutili, copie di
+  troppo, Lurrie; se restano solo pezzi unici si rinuncia prima a quelli Fiendsmith (`comboScarto`, `comboTiene`).
+  Prova: 200 mani a caso con Raviel o Hamon, senza interruzioni: combo completa 122 volte prima, 193 dopo.
+- **Punto 1 e Hamon:** scartando Lacrima e Tract, Hamon resta in mano. Evocatore dal Cimitero riprende quindi Uria
+  (scartata dal proprio effetto) e Paradise evoca Hamon. Il campo finale è lo stesso della combo base, più Desirae.
+- **Ramo Engraver:** le due zone sotto I:P restano libere, altrimenti Requiem e Sequence non hanno posto.
+- **Combo interrotta:** la CPU passa subito a un'altra combo o alle tattiche, invece di fare mosse singole.
+- **Partenze aggiunte (non nel documento):** Released senza Raviel né Hamon nel primo turno; Tract senza Engraver.
+- **Limite noto:** con Engraver e una mano di soli pezzi unici (es. Combined Assault già pescata) la parte Fiendsmith può
+  saltare; il campo Sacred Beast resta.

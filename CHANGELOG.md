@@ -3,6 +3,16 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.56.0 · 2026-12-22
+Correzioni alla CPU Difficile dal duello commentato (docs/cpu-istruzioni.md, ultima sezione)
+- Scarti nelle combo: mai l'unica copia di un pezzo che serve ancora (es. Raviel con Released)
+- Nuova combo Raviel/Hamon + Engraver + Lacrima: Released scarta Lacrima e Tract, si chiude anche con Desirae e Sequence
+- Ramo Engraver: le zone sotto I:P restano libere, così la parte Fiendsmith arriva fino in fondo
+- Nuove partenze: Released da sola (primo turno) e Tract da solo; dopo un'interruzione la CPU continua con quello che resta
+- Uria prende sempre Combined Assault e va al Cimitero; Requiem prima di Sequence; chiusura con W:P e I:P invece di A Bao A Qu
+- Turno dell'avversario: Combined Assault evoca il Sacred Beast che manca, poi Uria e The Chaotic Phantasmal; Raviel non si usa se Perfectron è pronto; Perfectron anche con W:P + I:P
+- Ash sulla Magia Terreno/Continua che cerca dal Deck; A Bao A Qu distrugge la carta che sta attivando l'effetto
+
 ## 0.55.3 · 2026-12-22
 - Impostazioni: la musica del menu sta nella sezione «Audio», insieme a musica nei duelli ed effetti sonori
 
