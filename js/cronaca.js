@@ -378,19 +378,38 @@ function partHTML(p, e) {
   if (p.a) return p.a + ending(e.objs);
   return cardHTML(p);
 }
+/* chi fa la mossa di questa riga: 'mine' (tu), 'opp' (avversario) o '' (nessuno dei due: monete, dadi, carte di tutti e due).
+   Vale il primo nome della frase: "Tu…", "L'avversario…" o la carta che agisce */
+function whoOf(e) {
+  for (const p of e.parts) {
+    if (typeof p === 'string') { if (/^(Tu |Peschi )/.test(p)) return 'mine'; if (/^L'avversario /.test(p)) return 'opp'; continue; }
+    if (!p) continue;
+    if (p.objs) { const l = new Set(e.objs.map(o => isMe(o.p))); return l.size === 1 ? (l.has(true) ? 'mine' : 'opp') : ''; }
+    if (p.p !== undefined) return isMe(p.p) ? 'mine' : 'opp';
+  }
+  return '';
+}
+const ICON = { sum: '✦', atk: '⚔', loss: '💥', heal: '💚', neg: '⛔', draw: '🂠' };
+/* cronologia a due colonne: tu a destra in blu, l'avversario a sinistra in rosso.
+   Il nome (TU / AVVERSARIO) si scrive quando cambia chi agisce; gli effetti attivati hanno un riquadro pieno col numero di Catena */
 export function storyHTML(duel) {
   D = duel;
   const st = D.story || [];
   if (!st.length) return '<p class="dim">Non è ancora successo niente.</p>';
+  let prima = null;
   return st.map((e, i) => {
     // fase senza niente dentro: non si scrive
     if (e.cls === 'phase' && (!st[i + 1] || st[i + 1].cls === 'phase' || st[i + 1].cls === 'turn')) return '';
-    if (e.cls === 'turn') return `<h4 class="${e.mine ? 'mine' : 'opp'}">${esc(e.parts[0])}</h4>`;
-    if (e.cls === 'phase') return `<h5>${esc(e.parts[0])}</h5>`;
-    let h = e.parts.map(p => partHTML(p, e)).join('');
-    if (e.eff) h += `<span class="eff">⚡ ${esc(e.eff)}</span>`;
+    if (e.cls === 'turn') { prima = null; return `<h4 class="${e.mine ? 'mine' : 'opp'}">${esc(e.parts[0])}</h4>`; }
+    if (e.cls === 'phase') { prima = null; return `<h5>${esc(e.parts[0])}</h5>`; }
+    const who = e.cls === 'big' ? '' : whoOf(e), nome = who && who !== prima ? `<div class="who ${who}">${who === 'mine' ? 'Tu' : 'Avversario'}</div>` : '';
+    prima = who;
+    let h = e.parts.slice(e.link ? 1 : 0).map(p => partHTML(p, e)).join('');   // "Catena N · " diventa l'etichetta qui sotto
+    if (e.link) h = `<span class="cat">⚡ Effetto attivato · Catena ${e.link}</span>` + h;
+    else if (ICON[e.cls]) h = `<span class="ic" aria-hidden="true">${ICON[e.cls]}</span> ` + h;
+    if (e.eff) h += `<span class="eff">${esc(e.eff)}</span>`;
     if (e.tg && e.tg.length) h += `<span class="tg">🎯 bersaglio: ${listHTML(e.tg)}</span>`;
-    return `<p class="${e.cls || ''}">${h}</p>`;
+    return `${nome}<p class="${[e.cls, who || 'tutti'].filter(Boolean).join(' ')}">${h}</p>`;
   }).join('');
 }
 

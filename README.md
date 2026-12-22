@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.38.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.39.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -155,7 +155,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `tools/immagini-sito.py`: scarica le illustrazioni che mancano (lo usa l'automazione)
 - `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, ✎ Modifica)
 - `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
-- `js/cronaca.js`: cronologia dettagliata del duello (🕒) e log completo in testo dei replay (📝)
+- `js/cronaca.js`: cronologia dettagliata del duello (🕒; tu a destra in blu, avversario a sinistra in rosso) e log completo in testo dei replay (📝)
 - `js/sperimentale.js`: modalità Sperimentale e Test mani
 - `js/video.js`: video MP4 dei replay
 - `js/audio.js`: musica (`music/`, elenco `music/playlist.json` fatto dall'automazione) ed effetti sonori

@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.39.0 · 2026-12-22
+- Cronologia del duello (🕒) a due colonne: le tue mosse a destra in blu, quelle dell'avversario a sinistra in rosso, col nome quando cambia chi agisce; gli effetti attivati stanno in un riquadro pieno con scritto «Effetto attivato · Catena N»; i risultati di un effetto hanno il colore di chi lo ha attivato
+- Catena sul campo (in alto a sinistra): riquadri blu per i tuoi effetti, rossi per quelli dell'avversario
+
 ## 0.38.0 · 2026-12-22
 - Forgia di brace: caselle lisce, senza spaccature; al centro una fiamma incisa
 - Ghiacciaio: pilastri di ghiaccio attorno al campo (alti dietro e agli angoli, bassi davanti) al posto di quelli di pietra

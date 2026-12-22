@@ -77,9 +77,9 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 .tools{position:absolute;z-index:3;right:8px;top:calc(58px + var(--safe-t));display:flex;flex-direction:column;gap:6px}
 .ico{width:36px;height:36px;font-size:16px}
 #chain{position:absolute;z-index:3;left:8px;top:calc(60px + var(--safe-t));display:flex;flex-direction:column;gap:4px;pointer-events:none}
-#chain .link{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid rgba(255,120,200,.5);border-radius:8px;padding:2px 8px 2px 2px;font-size:12px;max-width:52vw;animation:pop .25s ease-out}
-#chain .link.mine{border-color:rgba(120,190,255,.6)}
-#chain i{font-style:normal;font:700 13px "Chakra Petch";width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#a0306e}
+#chain .link{display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,rgba(200,40,66,.55),rgba(60,12,24,.85));border:1px solid #ff5570;border-radius:8px;padding:2px 8px 2px 2px;font-size:12px;max-width:52vw;animation:pop .25s ease-out}
+#chain .link.mine{border-color:#4c94ff;background:linear-gradient(90deg,rgba(36,100,220,.55),rgba(10,24,58,.88))}   /* blu = tu, rosso = avversario */
+#chain i{font-style:normal;font:700 13px "Chakra Petch";width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#c22c45}
 #chain .mine i{background:#2a64b8}
 #chain span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* bersaglio dell'effetto sotto il nome dell'anello */
@@ -317,30 +317,32 @@ details.more summary{cursor:pointer;color:var(--dim);font-size:14px;padding:8px 
 #histp .hp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 #histp .hp-head b{font:700 18px "Chakra Petch",sans-serif}
 #histl{overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:14px;line-height:1.35}
-#histl h4{margin:12px 0 4px;padding:3px 8px;border-radius:6px;font:700 14px "Chakra Petch",sans-serif;background:rgba(60,120,230,.3)}
-#histl h4.opp{background:rgba(200,50,90,.3)}
-#histl p{margin:0;padding:3px 8px;border-left:2px solid transparent}
-#histl p.chain{border-left-color:#ff7ac8;color:#ffd3ec}
-#histl p.dmg,#histl p.loss{color:#ff9a9a;position:static}
-#histl p.atk{color:#ffd07a}
 #histl p.big{font-weight:700;font-size:16px}
-#histl p.bpstep,#histl p.dim{color:var(--dim);font-size:12px}
+/* cronologia: tu a destra in blu, l'avversario a sinistra in rosso */
+#histl{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px}
+#histl h4{align-self:stretch;margin:14px 0 4px;padding:5px 10px;border-radius:8px;font:700 14px "Chakra Petch",sans-serif;text-align:center;color:#fff}
+#histl h4.mine{background:#2559b0}#histl h4.opp{background:#a32a3f}
+#histl p{margin:0;padding:6px 10px;border-radius:10px;max-width:88%;overflow-wrap:anywhere}
+#histl p.mine{align-self:flex-end;background:rgba(50,120,235,.2);border-right:3px solid #4c94ff}
+#histl p.opp{align-self:flex-start;background:rgba(230,55,80,.18);border-left:3px solid #ff5570}
+#histl p.tutti{background:rgba(255,255,255,.06)}
+#histl p.dim{font-size:12px;padding-block:3px;color:var(--dim)}
+#histl p.chain.mine{background:rgba(40,110,235,.42);border:1px solid #4c94ff;border-right-width:3px}
+#histl p.chain.opp{background:rgba(215,45,72,.4);border:1px solid #ff5570;border-left-width:3px}
+#histl .who{margin-top:6px;font:700 11px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#histl .who.mine{align-self:flex-end;color:#7db4ff}#histl .who.opp{align-self:flex-start;color:#ff8296}
+#histl .cat{display:block;font:700 11.5px "Chakra Petch",sans-serif;color:#fff;margin-bottom:2px}
+#histl .ic{font-size:12px}
+#histl .eff{display:block;font-size:12px;color:#dfe5f5;opacity:.9;margin-top:3px}
+#histl .c.mine{color:#9ccbff}#histl .c.opp{color:#ffa3b2}
+#histl p.chain small,#histl p.chain .tg{color:#dfe5f5}
 /* cronologia aperta: sopra le scritte delle animazioni; la scheda di una carta toccata nella cronologia resta sopra */
 body:has(#histp:not([hidden])) #backdrop{z-index:11}body:has(#histp:not([hidden])) .sheet{z-index:12}body:has(#histp:not([hidden])) #toasts{z-index:13}
 #histl h5{margin:8px 0 2px;padding:0 8px;font:600 11px "Chakra Petch",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-#histl p{padding:4px 8px}
 #histl .c{font-style:normal;font-weight:700;cursor:pointer}
-#histl .c.mine{color:#8cc4ff}
-#histl .c.opp{color:#ff8fa8}
 #histl i.c{font-weight:500;opacity:.8;cursor:default}
 #histl small{color:var(--dim);font-size:11px;margin-left:2px}
 #histl .tg{display:block;font-size:12px;color:var(--dim);margin-top:1px}
-#histl .eff{display:block;font-size:12px;color:#ffd99a;margin-top:2px;padding-left:8px;border-left:2px solid rgba(255,190,90,.6)}
-#histl p.chain .tg{color:#ff9db0}
-#histl p.sum{border-left-color:#7ac0ff}
-#histl p.neg{border-left-color:#9be7ff;color:#d4f4ff}
-#histl p.heal{color:#9cf0b0}
-#histl p.draw{color:#cfd8ee}
 /* danni che "esplodono": grandezza secondo il colpo (--k), lampo rosso ai bordi, LP che tremano */
 .dmg{font-size:calc(38px * var(--k, 1));animation:boom 1.5s cubic-bezier(.2,.8,.2,1) forwards}
 .dmg.big{color:#ff3b55;text-shadow:0 0 22px rgba(255,40,70,.95),0 0 4px #fff,0 3px 0 #000}
