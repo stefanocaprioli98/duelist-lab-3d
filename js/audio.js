@@ -61,8 +61,8 @@ const nomeDi = t => decodeURIComponent(t.file.split('/').pop()).replace(/\.[a-z0
 /* «duel_metal_1» → «Metal 1»: il prefisso serve solo a smistare i file */
 const titleOf = t => { const n = (/^(duel|menu)[_-]./i.test(nomeDi(t)) ? nomeDi(t).replace(/^(duel|menu)[_-]+/i, '') : t.title || nomeDi(t)).replace(/[_-]+/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
 /* genere scritto nel nome del file */
-const genereDi = t => { const g = (/^duel[_-]+([a-zà-ù]+)/i.exec(nomeDi(t)) || [])[1]; return g ? g.toLowerCase().replace(/^(classica|classico|classic)$/, 'classical') : ''; };
-const GENERI = { metal: '🎸 Metal', classical: '🎻 Classical' };
+const genereDi = t => { const g = (/^duel[_-]+([a-zà-ù]+)/i.exec(nomeDi(t)) || [])[1]; return g ? g.toLowerCase().replace(/^(classica|classico|classic)$/, 'classical').replace(/^(elettronica|electro|electronica)$/, 'electronic') : ''; };
+const GENERI = { metal: '🎸 Metal', classical: '🎻 Classical', electronic: '🎹 Electronic' };
 const generi = () => [...new Set([...Object.keys(GENERI), ...(list || []).map(genereDi).filter(Boolean)])];
 const haGenere = g => !g || (list || []).some(t => genereDi(t) === g);
 const genere = () => { const g = set().musicGen || ''; return haGenere(g) ? g : ''; };   // genere senza canzoni: si torna a «Tutte»

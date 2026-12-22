@@ -3,7 +3,7 @@
 Metti qui le canzoni (mp3, m4a, ogg): durante i duelli suonano in ordine casuale.
 
 - Il titolo mostrato è il nome del file (es. `Battaglia_finale.mp3` → «Battaglia finale»).
-- **Genere:** scrivilo nel nome dopo `duel_`: `duel_metal_1.mp3`, `duel_classical_1.mp3`. Si sceglie nel duello (tasto 🔊) o nelle
+- **Genere:** scrivilo nel nome dopo `duel_`: `duel_metal_1.mp3`, `duel_classical_1.mp3`, `duel_electronic_1.mp3`. Si sceglie nel duello (tasto 🔊) o nelle
   impostazioni; un genere nuovo (es. `duel_epic_1.mp3`) compare da solo. Senza `duel_` la canzone suona solo con «Tutte».
 - Non serve altro: quando il sito si pubblica, l'elenco `playlist.json` si crea da solo.
 - Meglio file non troppo pesanti (mp3 a 128–192 kbps, qualche MB a canzone): si scaricano mentre suonano.

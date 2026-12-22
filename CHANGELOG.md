@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.57.1 · 2026-12-22
+- Musica nei duelli: nuovo genere Electronic (file duel_electronic_1.mp3); tasti dei generi su due colonne
+
 ## 0.57.0 · 2026-12-22
 Musica nel duello: genere, brano precedente e successivo
 - Tasto 🔊: scelta Tutte / Metal / Classical, tasti ⏮ ⏭ e titolo della canzone; la scelta del genere è anche in Impostazioni → Audio
