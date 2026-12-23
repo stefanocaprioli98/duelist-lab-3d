@@ -1011,6 +1011,15 @@ function onMsg(m) {
   onMsgCore(m);
   if ((!D.sim || D.logAll) && UI.story !== noop) try { UI.story(m, D); } catch (e) { console.warn('cronologia', e); }
 }
+/* nomi dichiarati i cui effetti sono negati adesso (Mind Scan…): [{ key: carta che nega, code: nome negato, by }] */
+const NEGA_NOME = /declare 1 [^.]*name[^.]*negate [^.]*effects? /i;
+function nomiNegati() {
+  if (!D || !D.nomi) return [];
+  return [...D.nomi].map(([key, n]) => ({ key, ...n })).filter(n => { const r = D.state && cardAt(n.key), c = r && r.c; return exists(c) && !(c.position & 0xA) && c.code === n.by; });
+}
+const nomeBase = code => { const c = info(code); return (c && c.data.alias) || code; };
+/* chi nega gli effetti delle carte con questo nome (codice della carta), oppure 0 */
+function nomeNegato(code, lista = nomiNegati()) { if (!code || !lista.length) return 0; const b = nomeBase(code), n = lista.find(x => nomeBase(x.code) === b); return n ? n.by : 0; }
 function onMsgCore(m) {
   switch (m.type) {
     case 1: // RETRY: risposta non valida
@@ -1065,6 +1074,16 @@ function onMsgCore(m) {
         if (D.cfg.steps && D.bp && D.bp.cur === 'ds1' && !D.chainMax && D.bp.t === keyOf(m.controller, m.location, m.sequence)) bpEnter('reveal');
       }
       break;
+    case 160: {   // CARD_HINT: nome dichiarato scritto sulla carta (es. Mind Scan). 0 = scaduto
+      if (m.card_hint !== 2) break;
+      const k = keyOf(m.controller, m.location, m.sequence), code = Number(m.description), link = D.chainLinks[D.solving], cell = D.state && cardAt(k), c = link && link.key === k ? link.code : (cell && cell.c && cell.c.code) || 0, nomi = D.nomi || (D.nomi = new Map());
+      if (!code || !info(code)) { nomi.delete(k); break; }
+      if (!NEGA_NOME.test((info(c) || {}).desc || '')) break;   // altre carte dichiarano un nome senza negarne gli effetti
+      nomi.set(k, { code, by: c });
+      log(`${nameOf(c)}: negati gli effetti di ${nameOf(code)}`, 'chain');
+      if (!D.sim) D.fx.push({ kind: 'nomeneg', code, key: k, by: c, mine: m.controller === D.me });
+      break;
+    }
     case 56: D.locked = m.field_mask >>> 0; break;   // zone che il motore non lascia usare
     case 54: log(m.controller === D.me && m.code ? `Tu: posizioni ${nameOf(m.code)} (coperta)` : `${who(m.controller ?? D.tp)}: posiziona una carta coperta`); break;   // le carte coperte dell'avversario restano segrete
     case 70:
@@ -1157,6 +1176,7 @@ function onMsgCore(m) {
     case 50: { // MOVE: una carta cambia posto
       const { from, to } = m;
       if (from && m.card && (from.location === L.MZONE || from.location === L.SZONE) && from.overlay_sequence === undefined && (!to || to.location !== from.location)) effLeave(from.controller, m.card);
+      if (D.nomi && from) D.nomi.delete(keyOf(from.controller, from.location, from.sequence));   // via la carta, via la negazione
       if (!from || !to || !from.location || !to.location) break;
       // Magia/Trappola attivata dalla mano: si sposta sul campo subito prima dell'anello (regole CPU: non è «una carta già sul terreno»)
       D.handToST = from.location === L.HAND && to.location === L.SZONE ? keyOf(to.controller, to.location, to.sequence) : null;
@@ -3786,7 +3806,7 @@ function lngEnd(reset, count, eff, owner, da, fase) {
 }
 
 export {
-  lingering,
+  lingering, nomiNegati, nomeNegato,
   L, T, LOC_NAME, LOC_IT, PHASE_NAME, PHASE_BANNER, PHASES, RACES, ATTRS, CHAIN_MODES, RULES_V, SELECTS,
   imgS, imgL, imgArt, info, nameOf, descText, keyOf, cardAt, exists, readState, targetLabel,
   effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,

@@ -132,6 +132,7 @@ function infoHTML(code, c, where, eff) {
 
 /* carta intera in grande. ATK e DEF attuali sotto l'immagine (verde = aumentato, rosso = diminuito); se sono cambiati una
    striscia li scrive anche sulla carta, e «Mostra originale» toglie tutto e fa vedere la carta com'è stampata */
+const nomeTag = code => { const by = M.nomeNegato(code); return by ? `<div class="negtag">❄ Effetti negati da ${esc(M.nameOf(by))}</div>` : ''; };
 function zoomHTML(code, c, where, eff) {
   const ci = M.info(code);
   if (!ci) return '<p class="muted">Carta coperta.</p>';
@@ -146,7 +147,7 @@ function zoomHTML(code, c, where, eff) {
     if (mod) { strip = `<div class="zstrip" aria-hidden="true">${both}</div>`; btn = '<button class="btn zorig" aria-pressed="false">Mostra originale</button>'; }
   }
   return `<div class="zcard"><div class="zimg"><img src="${M.imgL(code)}" alt="${esc(ci.name)}" onerror="this.onerror=null;this.src='${M.imgS(code)}'">${strip}</div>
-    <div class="ztxt"><h2>${esc(ci.name)}</h2>${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
+    <div class="ztxt"><h2>${esc(ci.name)}</h2>${nomeTag(code)}${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
 }
 
 /* ---------- carta toccata: scheda con le azioni ---------- */
@@ -190,7 +191,7 @@ export function openPile(pk) {
   const s = openSheet(`<h2>${esc(title)} · ${list.length}</h2><div class="grid">${items.map(({ c, k }) => {
     const hidden = !c.code || (p !== D.me && (c.position & 0xA) && !c.isPublic);
     const a = acts.get(k);
-    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}" data-k="${k}">${hidden ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code) + (loc === L.REMOVED && (c.position & 0xA) ? ' (coperta)' : ''))}</span></button>`;
+    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}${!hidden && M.nomeNegato(c.code) ? ' negnome' : ''}" data-k="${k}">${hidden ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code) + (loc === L.REMOVED && (c.position & 0xA) ? ' (coperta)' : ''))}</span></button>`;
   }).join('')}</div>`, { tall: true });
   s.querySelectorAll('[data-k]').forEach(b => {
     b.onclick = () => {

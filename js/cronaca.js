@@ -323,6 +323,11 @@ function story(m, duel) {
       add('dim', [m.type === 101 ? `+${m.count} ` : `−${m.count} `, (m.count === 1 ? 'segnalino ' : 'segnalini ') + ((m.counter_type & 0xffff) === 1 ? 'Magia ' : ''), m.type === 101 ? 'su ' : 'da ', x]);
       break;
     }
+    case 160: {   // nome dichiarato e negato (Mind Scan)
+      const n = m.card_hint === 2 && Number(m.description) && D.nomi && D.nomi.get(`${m.controller}|${m.location}|${m.sequence}`);
+      if (n) add('neg', [ref(n.by, m.controller), ' nega gli effetti di ', ref(n.code, -1)]);
+      break;
+    }
     case 130: add('', [`Lancio di una moneta: ${(m.results || []).map(r => r ? 'Testa' : 'Croce').join(', ')}`]); break;
     case 131: add('', [`Lancio di un dado: ${(m.results || []).join(', ')}`]); break;
     case 5: add('big', [m.player === D.me ? 'Hai vinto il duello!' : m.player === 1 - D.me ? 'Hai perso il duello' : 'Pareggio']); break;

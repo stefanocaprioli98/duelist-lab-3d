@@ -82,6 +82,7 @@ S.onPick(V.pickables, obj => {
   if (D.watch && (pile || (k && D.state && M.exists(M.cardAt(k).c)))) rpHold();
   if (D.mode === 'place') { if (k) UIx.onPlace(k); return; }
   if (D.mode === 'target') { if (k && UIx.onTarget(k)) return; }
+  if (obj.userData.nome) return UIx.showCode(obj.userData.nome);   // carta dichiarata con Mind Scan, sopra Mind Scan
   if (pile && V.tapDraw(pile)) return;             // pescata a tocco
   if (pile) return UIx.openPile(pile);
   if (k) {
@@ -106,6 +107,7 @@ function syncEye(watch) {
 { const cb = document.querySelector('#oppeye input');
   syncEye(false);
   cb.addEventListener('change', () => { M.setSettings({ [eyeKey()]: cb.checked }); V.setOppReveal(cb.checked); }); }
+$('nomineg').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) { rpHold(); UIx.showCode(+b.dataset.code); } });
 $('ohand').addEventListener('click', e => {
   const b = e.target.closest('.oc[data-k]');
   if (!b) return;

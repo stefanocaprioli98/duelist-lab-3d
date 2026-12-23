@@ -305,7 +305,7 @@ export function fx(f, extra = {}) {
     case 'flip': return play('flip');
     case 'chain': return play('chain', { n: f.n });
     case 'target': return play('target');
-    case 'negate': return play('negate');
+    case 'negate': case 'nomeneg': return play('negate');
     case 'attack': return play('attack');
     case 'strike': return play('strike');
     case 'banner': return play(f.turn ? 'turn' : 'phase');

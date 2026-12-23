@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.62.0 · 2026-12-23
+- Mind Scan: la carta dichiarata appare in grande, viene congelata dal raggio di Mind Scan e resta grigia
+- Mind Scan: riquadro «❄ Negata» a lato del campo e carta piccola su Mind Scan finché la negazione dura (toccali per leggere la carta)
+- Le copie della carta dichiarata diventano grigie sul campo e, col fiocco di ghiaccio, nelle mani e nel Cimitero; scheda con «Effetti negati da Mind Scan»
+- Registro del duello: riga «Mind Scan nega gli effetti di …»
+
 ## 0.61.1 · 2026-12-22
 - Impostazioni, terreni sperimentali: miniature rifatte coi bordi nuovi
 

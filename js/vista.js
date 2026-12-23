@@ -84,6 +84,8 @@ export function clearAll() {
   oppSig = ''; $('ohand').innerHTML = ''; oppSumShown = -1;
   drawCont = null; if (drawTap) tapDraw(null);
   { const el = $('bpbox'); el.hidden = true; el.innerHTML = ''; el.className = ''; }
+  for (const k of [...minis.keys()]) togliMini(k, true); nomi = nomiPronti = [];
+  { const el = $('nomineg'); el.innerHTML = ''; el.dataset.sig = ''; }
   clearGlows();
   S.setFieldProjection(null);
   fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0; stopMarks(() => true);
@@ -102,7 +104,7 @@ export function render() {
   if (D !== begunFor) begin(D);
   if (!D.watch && rpSpeed !== 1) setReplaySpeed(1);
   const fx = D.fx.splice(0);
-  const snap = { state: D.state, lp: D.lp.slice(), over: !!D.over };
+  const snap = { state: D.state, lp: D.lp.slice(), over: !!D.over, nomi: M.nomiNegati() };
   const est = (fx.reduce((s, f) => s + (DUR[f.kind] || 0) + (f.kind === 'summon' && cinema() && bossCode(f.code) ? 1.1 : 0), 0) + (snap.lp[0] !== lpShown[0] || snap.lp[1] !== lpShown[1] ? 0.7 : 0)) / AF();
   if (est > 0) {
     busyUntil = Math.max(busyUntil, M.vnow()) + est * 1000;
@@ -113,8 +115,10 @@ export function render() {
   const myD = D;
   queue = queue.then(async () => {
     if (M.getDuel() !== myD) return;
+    nomiPronti = snap.nomi;
     for (const f of fx) { try { await play(f); } catch (e) { console.error('[vista]', f.kind, e); } }
     await lpChange(snap.lp);
+    nomi = snap.nomi;
     reconcile(snap.state);
   }).catch(e => console.error('[vista]', e)).finally(() => {
     pending--;
@@ -142,7 +146,7 @@ export const whenIdle = () => queue;
 function idle() { interactive(); hud(); }
 
 /* durata stimata degli eventi (secondi), per far aspettare il motore */
-const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 1.45, resolve: 0.3, flip: 0.65 };
+const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 1.45, nomeneg: 3, resolve: 0.3, flip: 0.65 };
 
 /* ---------- eventi ---------- */
 async function play(f) {
@@ -159,6 +163,7 @@ async function play(f) {
     case 'chainend': chainShown = []; pendingTg.clear(); chainUI(); stopMarks(() => true); return;
     case 'target': return doTarget(f);
     case 'negate': return doNegate(f);
+    case 'nomeneg': return doNomeNeg(f);
     case 'attack': return doAttack(f);
     case 'strike': return doStrike();
     case 'atkcancel': return atkBack();
@@ -294,11 +299,12 @@ function reconcile(st) {
     if (fc !== fieldCode[s]) { fieldCode[s] = fc; S.setFieldProjection(fc ? fieldTex(fc) : null, fc ? tintOf(fc) : null, s, D.cfg.rules === 'edison'); }
   }
   hand(st);
+  segnaNomi(st);
   lockUI();
 }
 /* carta negata (stato del motore, bit 1) e scoperta: carta e ologramma diventano grigi finché resta negata */
 function setNeg(o, c) {
-  const neg = !!(c.status & 1) && !(c.position & 0xA);
+  const neg = !!(c.status & 1 || M.nomeNegato(c.code, nomi)) && !(c.position & 0xA);
   if (neg === !!o.neg) return;
   o.neg = neg; const a = neg ? 0 : 1, b = neg ? 1 : 0;
   S.tween(0.5, k => { const g = a + (b - a) * k; S.setGray(o.card, g); S.setHoloGray(o.holo, g); });
@@ -642,7 +648,7 @@ async function doNegate(f) {
   let float = null;
   if (t.kind === 'float') {
     float = S.makeCard(faceTex(f.code));
-    float.position.copy(t.at); float.quaternion.copy(S.camFacing()); float.scale.setScalar(1.5); S.setOpacity(float, 0);
+    float.position.copy(t.at); float.quaternion.copy(S.camFacing()); float.scale.setScalar(f.nome ? 1.9 : 1.5); S.setOpacity(float, 0);
     S.get().scene.add(float);
     await S.tween(0.2, k => S.setOpacity(float, k));
   }
@@ -669,21 +675,84 @@ async function doNegate(f) {
   else if (t.kind === 'card') opts = [t.at, { w: S.CW * 1.35, h: 0.16, d: S.CH * 1.25, flat: true, yaw: t.o.card.rotation.y }];
   else {
     const q = S.get().cam.quaternion.clone(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-    opts = [t.at.clone().addScaledVector(up, -0.85), { w: 1.25, h: 1.7, d: 0.35, quat: q }];
+    opts = [t.at.clone().addScaledVector(up, f.nome ? -1.07 : -0.85), { w: f.nome ? 1.55 : 1.25, h: f.nome ? 2.15 : 1.7, d: 0.35, quat: q }];
   }
   await S.freeze(opts[0], Object.assign(opts[1], {
+    onFrozen: () => { if (float && f.resta) S.setGray(float, 1); },   // sotto il ghiaccio è già grigia: il colore non torna
     onShatter: () => {
       if (h) { h.mat.uniforms.uFlick.value = 1; h.hold = false; S.tween(0.7, k => { h.mat.uniforms.uIce.value = 1 - k; }); }
       if (face) S.tween(0.7, k => { face.color.setRGB(0.65 + 0.35 * k, 0.85 + 0.15 * k, 1); });
     }
   }));
+  if (float && f.resta) return float;   // Mind Scan: la carta non sparisce, resta negata
   if (float) { await S.tween(0.25, k => S.setOpacity(float, 1 - k)); S.disposeCard(float); }
+}
+/* ---------- nome dichiarato e negato (Mind Scan) ----------
+   la carta dichiarata appare, viene congelata, diventa grigia e si appoggia in piccolo sulla carta che la nega;
+   resta lì finché dura la negazione. Tutte le copie che vedi (campo, mani, Cimitero) diventano grigie */
+let nomi = [], nomiPronti = [];      // nomi negati adesso / quelli validi a fine animazioni
+const minis = new Map();             // carta che nega → { card, code }
+const MINI = 0.74;
+let targaTex = null;
+function targaNeg() {   // striscia «NEGATA» sulla carta piccola
+  if (!targaTex) { const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d'); g.fillStyle = 'rgba(8,34,60,.94)'; g.fillRect(0, 0, 256, 72); g.fillStyle = '#a9e2ff'; g.fillRect(0, 0, 256, 5); g.fillRect(0, 67, 256, 5); g.font = '700 46px Inter,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f2fbff'; g.fillText('NEGATA', 128, 38); targaTex = new THREE.CanvasTexture(c); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(S.CW * 1.04, S.CW * 0.29), new THREE.MeshBasicMaterial({ map: targaTex, transparent: true }));
+  m.rotation.x = -Math.PI / 2; m.position.set(0, CT / 2 + 0.004, S.CH * 0.1); return m;
+}
+function posaMini(key, code, card) {
+  togliMini(key, true);
+  if (!card) { card = S.makeCard(faceTex(code)); S.get().scene.add(card); S.setGray(card, 1); }
+  const [x, z] = posOf(key);
+  card.quaternion.identity(); card.position.set(x, 0.07, z); card.scale.setScalar(MINI);
+  if (!card.children.some(c => c.userData.targa)) { const t = targaNeg(); t.userData.targa = true; card.add(t); }
+  card.userData.key = key; card.userData.nome = code;
+  minis.set(key, { card, code });
+}
+function togliMini(key, subito) {
+  const m = minis.get(key); if (!m) return;
+  minis.delete(key);
+  const via = () => S.disposeCard(m.card);
+  if (subito) return via();
+  S.tween(0.4, k => { S.setOpacity(m.card, 1 - k); m.card.position.y = 0.07 + k * 0.4; }).then(via);
+}
+async function doNomeNeg(f) {
+  const float = await doNegate({ code: f.code, key: null, mine: f.mine, n: -1, nome: true, resta: true, by: { key: f.key, code: f.by, mine: f.mine } });
+  if (!nomiPronti.some(n => n.key === f.key && n.code === f.code)) { S.disposeCard(float); return; }   // già finita
+  // il gelo salta sulle copie già sul campo, che diventano grigie
+  nomi = nomiPronti;
+  for (const [k, o] of shown) if (o.code && !(o.pos & 0xA) && M.nomeNegato(o.code, nomi)) {
+    const [x, z] = posOf(k), a = new THREE.Vector3(x, 0.2, z);
+    S.bolt(float.position, a, S.ICE); S.burst(x, 0.25, z, 40, [0.85, 0.95, 1], 1.4, 1); S.ring(x, z, S.ICE, 1.3);
+    setNeg(o, { status: 0, position: o.pos, code: o.code });
+  }
+  if (D && D.state) segnaNomi(D.state, true);
+  await S.wait(0.35);
+  // la carta scende e si appoggia sulla carta che la nega
+  const p0 = float.position.clone(), q0 = float.quaternion.clone(), s0 = float.scale.x, [x, z] = posOf(f.key), p1 = new THREE.Vector3(x, 0.07, z), q1 = new THREE.Quaternion();
+  await S.tween(0.55, k => { const e = S.easeIO(k); float.position.lerpVectors(p0, p1, e); float.position.y += Math.sin(k * Math.PI) * 0.4; float.quaternion.copy(q0).slerp(q1, e); float.scale.setScalar(s0 + (MINI - s0) * e); });
+  posaMini(f.key, f.code, float); S.ring(x, z, S.ICE, 1.2);
+}
+/* grigio sulle copie nelle mani; soloMani: durante l'animazione la carta piccola arriva dopo */
+function segnaNomi(st, soloMani) {
+  document.querySelectorAll('#hand .hcard, #ohand .oc').forEach(b => {
+    const [p, , i] = (b.dataset.k || '-1|0|0').split('|').map(Number), c = p >= 0 && st[p].hand[i];
+    b.classList.toggle('negnome', !!(c && M.nomeNegato(c.code, nomi)));
+  });
+  // riquadro leggibile a lato: la carta vera, grigia, con chi la nega (si tocca per leggerla)
+  const el = $('nomineg'), sig = nomi.map(n => n.key + n.code).join(',');
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig;
+    el.innerHTML = nomi.map(n => `<button data-code="${n.code}" title="${esc(M.nameOf(n.code))}: effetti negati da ${esc(M.nameOf(n.by))}"><img src="${M.imgS(n.code)}" alt="${esc(M.nameOf(n.code))}"><b>❄ Negata</b><small>${esc(M.nameOf(n.by))}</small></button>`).join('');
+  }
+  if (soloMani) return;
+  for (const [k, m] of [...minis]) if (!nomi.some(n => n.key === k && n.code === m.code)) togliMini(k);
+  for (const n of nomi) if (!minis.has(n.key)) posaMini(n.key, n.code);
 }
 function negBanner(f) {
   const b = document.createElement('div');
-  b.className = 'banner neg';
+  b.className = 'banner neg' + (f.nome ? ' nome' : '');
   b.dataset.ice = '1';
-  b.innerHTML = `<b>❄ ${f.act ? 'Attivazione negata' : 'Effetto negato'}</b><small>${esc(M.nameOf(f.code))}${f.by ? ' · da ' + esc(M.nameOf(f.by.code)) : ''}</small>`;
+  b.innerHTML = `<b>❄ ${f.nome ? 'Effetti negati' : f.act ? 'Attivazione negata' : 'Effetto negato'}</b><small>${esc(M.nameOf(f.code))}${f.by ? ' · da ' + esc(M.nameOf(f.by.code)) : ''}</small>`;
   document.querySelectorAll('#stage .banner').forEach(o => o.remove());
   $('stage').appendChild(b);
   setTimeout(() => b.remove(), 1300);
@@ -1302,6 +1371,7 @@ export function pickables() {
   const out = [];
   for (const o of shown.values()) { out.push(o.card); if (o.holo && o.holo.g.visible) out.push(o.holo.holo); }
   for (const p of piles.values()) if (p.m.visible) out.push(p.m);
+  for (const m of minis.values()) out.push(m.card);
   return zonePlanes.concat(out, [...locks.values()]);
 }
 export const isBusy = () => pending > 0;
