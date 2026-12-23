@@ -1168,6 +1168,39 @@ export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
   g.geometry = { dispose() {} };
   return g;
 }
+/* spunta sopra una carta già scelta (bersaglio o materiale) */
+let checkTex = null;
+export function makeCheck(x, z) {
+  checkTex = checkTex || canvasTex(128, 128, g => {
+    g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 10; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = '#0a7d46'; g.lineWidth = 15; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(40, 66); g.lineTo(57, 83); g.lineTo(89, 46); g.stroke();
+  });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTex, transparent: true, depthTest: false, depthWrite: false }));
+  s.scale.set(0.46, 0.46, 1); s.position.set(x, 0.2, z - CH * 0.22); s.renderOrder = 6; scene.add(s);
+  return s;
+}
+/* il Deck si mescola: il mazzo si apre in due metà che si infilano una nell'altra, due volte */
+export async function shufflePile(pile) {
+  const N = 14, H = pile.top(), h = H / N, m0 = pile.m, geo = new THREE.BoxGeometry(CW, Math.max(h, 0.004) * 0.96, CH), s = pile.side;
+  const pezzi = [...Array(N).keys()].map(i => { const m = new THREE.Mesh(geo, m0.material); m.rotation.order = 'YXZ'; m.rotation.y = m0.rotation.y; m.castShadow = true; scene.add(m); return m; });
+  let ord = pezzi.map((_, i) => i);   // posto di ogni pezzo nel mazzo, dal basso
+  m0.visible = false;
+  try {
+    for (let giro = 0; giro < 2; giro++) {
+      const da = ord.slice(), meta = N / 2, a = da.map(o => o >= meta ? o - meta : o), lato = da.map(o => o >= meta ? 1 : -1);
+      ord = a.map((o, i) => o * 2 + (lato[i] > 0 ? 1 : 0));
+      await tween(0.58, k => {
+        const apre = easeIO(Math.min(1, k / 0.38));
+        pezzi.forEach((m, i) => {
+          const t = easeIO(Math.min(1, Math.max(0, (k - 0.4 - ord[i] / N * 0.32) / 0.28))), fuori = apre * (1 - t), alto = apre * (1 - t) * 0.22;   // cadono una alla volta, da sotto a sopra
+          const y0 = da[i] + (a[i] - da[i]) * apre, y = y0 + (ord[i] - y0) * t;
+          m.position.set(pile.x + lato[i] * fuori * CW * 0.56, (y + 0.5) * h + 0.004 + alto, pile.z - s * fuori * 0.05);
+          m.rotation.z = lato[i] * fuori * -0.2;
+        });
+      });
+    }
+  } finally { pezzi.forEach(m => scene.remove(m)); geo.dispose(); m0.visible = pile.count > 0; }
+}
 export function makeGlow(x, z, tint, rot = 0) {
   const m = new THREE.Mesh(glowGeo, fxMat(tint, { map: T.frame, opacity: 0.8 }));
   m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, 0.012, z);

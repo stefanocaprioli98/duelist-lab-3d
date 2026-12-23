@@ -235,9 +235,9 @@ export function bar(busy) {
   if (D.over) html = '';
   else if (busy || !r) html = `<span class="hint">${LOADING}${D.tp === D.me ? '' : "Turno dell'avversario…"}</span>`;
   else if (D.mode === 'target') {
-    const n = D.tsel ? D.tsel.size : 0, multi = r.type === 15 && !(r.min === 1 && r.max === 1);
+    const n = M.targetPicked().size, multi = r.type === 15 && !(r.min === 1 && r.max === 1);
     const okAll = r.type === 15 && n >= Math.max(1, r.min) && n <= r.max;
-    html = `<span class="hint">🎯 ${esc(D.hint || 'Tocca la carta sul campo')}${multi ? ` (${n}/${r.max})` : ''}</span>
+    html = `<span class="hint">🎯 ${esc(D.hint || 'Tocca la carta sul campo')}${multi ? ` (${n}/${r.max})` : r.type === 26 && n ? ` · ✓ ${n} ${n === 1 ? 'scelta' : 'scelte'}` : ''}</span>
       <button class="btn" data-do="tlist">Lista</button>${(r.type === 15 || r.type === 26) && r.can_cancel ? '<button class="btn" data-do="tcancel">Annulla</button>' : ''}${r.type === 26 && r.can_finish ? '<button class="btn primary" data-do="tfinish">Fine</button>' : ''}${multi ? `<button class="btn primary" data-do="tok"${okAll ? '' : ' disabled'}>Conferma</button>` : ''}`;
   } else if (D.mode === 'place') html = `<span class="hint">${esc(D.hint || 'Scegli una zona')} (${D.picks.length}/${r.count})</span><button class="btn" data-do="autoplace">Automatico</button>`;
   else if (r.type === 11 || r.type === 10) {

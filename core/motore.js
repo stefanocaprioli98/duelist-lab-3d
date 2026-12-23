@@ -1041,7 +1041,7 @@ function onMsgCore(m) {
       break;
     }
     case 73: D.solving = 0; D.fx.push({ kind: 'resolved', n: m.chain_size }); (D.solvedDone || (D.solvedDone = new Set())).add(m.chain_size); D.solved = Math.max(D.solved || 0, m.chain_size); break;
-    case 74: D.solving = 0; D.rqDone = null; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' });
+    case 74: D.tornate = null; D.solving = 0; D.rqDone = null; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' });
       // interruzione della CPU finita (S:P e Perfectron: dopo la catena dei loro effetti innescati)
       if (D.rq && (D.rq.ends = (D.rq.ends || 0) + 1) >= (D.rq.kind === 'sp' || D.rq.kind === 'perfectron' ? 2 : 1)) D.rq = null;
       break;
@@ -1180,12 +1180,16 @@ function onMsgCore(m) {
       if (!from || !to || !from.location || !to.location) break;
       // Magia/Trappola attivata dalla mano: si sposta sul campo subito prima dell'anello (regole CPU: non è «una carta già sul terreno»)
       D.handToST = from.location === L.HAND && to.location === L.SZONE ? keyOf(to.controller, to.location, to.sequence) : null;
+      if (to.location === L.DECK && from.location !== L.DECK) (D.tornate = D.tornate || new Set()).add(to.controller);   // carta rimessa nel Deck: se poi il motore lo mescola, si vede
       const el = UI.locEl(from);
       if (!D.sim) D.fx.push({ kind: 'move', code: m.card, from, to, rect: el ? UI.cardRect(el) : null, reason: m.reason });
       if ((to.location === L.GRAVE || to.location === L.REMOVED) && from.location !== to.location && m.card)
         log(`${nameOf(m.card)} → ${to.location === L.GRAVE ? 'Cimitero' : 'bandita'}`);
       break;
     }
+    case 32:   // SHUFFLE_DECK: si mostra solo dopo che una carta è tornata nel Deck (non dopo ogni ricerca)
+      if (D.tornate && D.tornate.delete(m.player) && !D.sim) D.fx.push({ kind: 'shuffle', player: m.player });
+      break;
     case 130: log('Lancio di una moneta'); break;
     case 131: log('Lancio di un dado'); break;
     default:
@@ -3219,6 +3223,12 @@ function fieldPickable(req) {
 function targetSet() {
   return D.req && D.mode === 'target' ? fieldPickable(D.req) || new Map() : new Map();
 }
+/* carte già scelte tra quelle che si toccano sul tavolo: nelle evocazioni dall'Extra Deck (SELECT_UNSELECT) le tiene il motore, in coda all'elenco */
+function targetPicked() {
+  if (!D.req || D.mode !== 'target') return new Set();
+  if (D.req.type !== 26) return new Set(D.tsel || []);
+  const n = D.req.select_cards.length; return new Set(D.req.unselect_cards.map((_, i) => n + i));
+}
 function targetDone() {
   const req = D.req, sel = [...D.tsel].sort((a, b) => a - b);
   answer({ type: 5, indicies: sel });
@@ -3809,7 +3819,7 @@ export {
   lingering, nomiNegati, nomeNegato,
   L, T, LOC_NAME, LOC_IT, PHASE_NAME, PHASE_BANNER, PHASES, RACES, ATTRS, CHAIN_MODES, RULES_V, SELECTS,
   imgS, imgL, imgArt, info, nameOf, descText, keyOf, cardAt, exists, readState, targetLabel,
-  effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetDone, placeSet, zoneLock,
+  effectParts, effectGroups, effectHighlight, actionMap, glowOf, fieldPickable, targetSet, targetPicked, targetDone, placeSet, zoneLock,
   isTrapMon, zoneList, freePlaces, isExtraType, cardMatchesOpcode as cardMatches, hiddenFor, visibleCard, statLine, statVals, statDir, predictLethal, summonKind, isBoss, isBurn, isTribute,
   render, answer, step, send, togglePause, vnow, later, setTimeScale, chainMode, manualDraw, resultText, saveReplay,
   bot, proxyAnswer, aiAnswer, cpuAnswer, autoMine, bpOn, bpTitle, bpWhat, bpCan, bpCardText, BP_TXT, bpOrder, bpNum, bpEd, bpSplit

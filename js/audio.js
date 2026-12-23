@@ -69,10 +69,19 @@ const GENERI = { metal: '🎸 Metal', classical: '🎻 Classical', electronic: '
 const generi = () => [...new Set([...Object.keys(GENERI), ...(list || []).map(genereDi).filter(Boolean)])];
 const haGenere = g => !g || (list || []).some(t => genereDi(t) === g);
 const genere = () => { const g = set().musicGen || ''; return haGenere(g) ? g : ''; };   // genere senza canzoni: si torna a «Tutte»
+/* brani già suonati, anche nei duelli precedenti: nessuno si ripete finché non sono passati tutti */
+const K_SENTITE = 'dl3d-sentite';
+const sentite = () => { try { return new Set(JSON.parse(localStorage.getItem(K_SENTITE) || '[]')); } catch { return new Set(); } };
+function segnaSentita(file) {
+  const s = sentite(); s.add(file);
+  const tutte = list.every(t => s.has(t.file));
+  try { localStorage.setItem(K_SENTITE, JSON.stringify(tutte ? [file] : [...s].filter(f => list.some(t => t.file === f)))); } catch {}
+}
 /* ordine casuale delle canzoni del genere scelto («prima» = la canzone da tenere in testa) */
 function shuffle(prima = -1) {
   const g = genere(); order = [...list.keys()].filter(i => !g || genereDi(list[i]) === g);
   for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+  const gia = sentite(); order.sort((a, b) => gia.has(list[a].file) - gia.has(list[b].file));   // prima quelle che non senti da più tempo
   idx = -1;
   if (order.includes(prima)) { order = [prima, ...order.filter(i => i !== prima)]; idx = 0; }
 }
@@ -104,6 +113,7 @@ function suona() {
     src = ctx.createMediaElementSource(el); src.connect(musicGain);
   }
   el.src = 'music/' + encodeURIComponent(list[order[idx]].file.replace(/^music\//, ''));
+  segnaSentita(list[order[idx]].file);
   el.dataset.want = '1';
   musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setValueAtTime(0, ctx.currentTime);
   if (!document.hidden) el.play().catch(() => {});   // se il browser blocca, riparte al prossimo tocco (unlock)
@@ -120,9 +130,10 @@ export async function setGenere(g) {
 }
 let onTrack = () => {};
 export function onTrackChange(fn) { onTrack = fn; }
-/* inizio del duello (o di un replay): parte una canzone a caso del genere scelto, mai la stessa di prima.
+/* inizio del duello (o di un replay): parte una canzone a caso tra tutte, mai una già sentita finché ne restano di nuove.
    Entra in dissolvenza appena la musica precedente (menu o duello finito) ha finito di sfumare */
 export async function duelStart() {
+  if (set().musicGen) M.setSettings({ musicGen: '' });   // ogni duello riparte da tutti i brani; il genere scelto col tasto 🔊 vale per quel duello
   inDuel = true; daCambiare = true; clearTimeout(tStop); tStop = 0; clearTimeout(tCambio); menuMusica();
   if (!musicOn()) return;
   let attesa = menuZittoDal - performance.now();
@@ -301,6 +312,7 @@ const L_HAND = 0x02, L_GRAVE = 0x10, L_REMOVED = 0x20, L_ONFIELD = 0x0c;
 export function fx(f, extra = {}) {
   switch (f.kind) {
     case 'draw': return play('draw', { n: (f.codes || []).length || 1 });
+    case 'shuffle': return play('draw', { n: 6 });
     case 'summon': return play('summon', { big: extra.boss ? 1 : f.how === 62 ? 0.5 : 0 });
     case 'flip': return play('flip');
     case 'chain': return play('chain', { n: f.n });

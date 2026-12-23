@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.66.0 · 2026-12-23
+- Materiali per le evocazioni dall'Extra Deck (e bersagli multipli): le carte già scelte sul campo hanno contorno bianco e spunta ✓, quelle ancora selezionabili restano rosse; in basso il conto delle scelte
+- Quando una carta torna nel Deck e il Deck viene mescolato, si vede il mazzo che si mescola (per entrambi i giocatori)
+- Musica: ogni duello parte con un brano a caso tra tutti e nessuno si ripete finché non sono passati tutti; il genere si sceglie dal tasto 🔊 e vale per quel duello
+- Scheda di un mostro Xyz: le miniature dei materiali non si allargano più sopra la carta; più grandi e in griglia
+
 ## 0.65.1 · 2026-12-23
 - Mostri messi nella Zona Magie e Trappole (es. gli Angelechy): cornice verde come le Magie, non più gialla. Il giallo resta solo per gli effetti attivabili
 

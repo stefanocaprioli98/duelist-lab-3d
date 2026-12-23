@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.65.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.66.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -100,7 +100,7 @@ In un deck: tieni premuta una carta per toglierla (−); **✎ Modifica** per sp
 Turno e fasi sotto il campo, con fasce grandi all'inizio di ogni fase. Carte con effetto attivabile: contorno oro fermo che brilla appena
 (anche Magie/Trappole). Carte **negate**: grigie finché restano negate. **Mind Scan**: la carta dichiarata si congela e resta grigia
 a lato (`#nomineg`) e su Mind Scan finché dura (`nomiNegati()` in `core/motore.js`, `doNomeNeg` in `js/vista.js`). Mano della CPU: dorsi piccoli, carte grandi quando sono visibili
-(Mind Scan, rivelate, 👁). Musica (`music/`) ed effetti sonori, tasto 🔊: genere (Tutte, Metal, Classical, Electronic), ⏮ ⏭ e titolo. Nel menu: musica propria (`music/menu.mp3`).
+(Mind Scan, rivelate, 👁). Musica (`music/`) ed effetti sonori, tasto 🔊: ogni duello parte con un brano a caso tra tutti, senza ripetizioni finché non sono passati tutti; genere per quel duello (Tutte, Metal, Classical, Electronic), ⏮ ⏭ e titolo. Nel menu: musica propria (`music/menu.mp3`).
 
 **Duello: informazioni.** Bersagli con mirino (blu tuoi, rossi della CPU) e freccia dalla carta che bersaglia (solo se è sul campo);
 materiali Xyz; contatore di Nibiru; carte bandite coperte che restano coperte. **🕒 Cronologia** dettagliata (`js/cronaca.js`): chi fa cosa,

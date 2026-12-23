@@ -146,7 +146,7 @@ export const whenIdle = () => queue;
 function idle() { interactive(); hud(); }
 
 /* durata stimata degli eventi (secondi), per far aspettare il motore */
-const DUR = { draw: 1.3, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 1.45, nomeneg: 3, resolve: 0.3, flip: 0.65 };
+const DUR = { draw: 1.3, shuffle: 1.25, summon: 1.7, move: 0.6, chain: 1.25, attack: 0.45, strike: 0.85, atkcancel: 0.3, banner: 0.75, target: 0.4, negate: 1.45, nomeneg: 3, resolve: 0.3, flip: 0.65 };
 
 /* ---------- eventi ---------- */
 async function play(f) {
@@ -155,6 +155,7 @@ async function play(f) {
   switch (f.kind) {
     case 'move': return doMove(f);
     case 'draw': return doDraw(f);
+    case 'shuffle': { const pile = piles.get(`${f.player}|${L.DECK}`); if (pile) { pile.set(Math.max(pile.count, 2)); await S.shufflePile(pile); } return; }
     case 'summon': if (!f.mine && f.how !== 64) setOppSum(f.oppSum); return doSummon(f);
     case 'flip': return doFlip(f.key, f.code);
     case 'chain': return doChain(f);
@@ -1340,7 +1341,13 @@ export function interactive() {
   // carte sul campo che puoi usare: contorno netto. Oro che pulsa = effetto attivabile; rosso/azzurro = attacco/evocazione;
   // linea sottile e tenue = solo altre azioni (es. cambiare posizione), nessun effetto da attivare
   for (const [k, list] of acts) { const g = M.glowOf(list); glowAt(k, g ? GLOW[g] : [0.8, 0.85, 1], g === 'g-eff' ? 'eff' : g ? 'act' : 'soft'); }
-  for (const [k, i] of M.targetSet()) glowAt(k, D.tsel && D.tsel.has(i) ? [1, 1, 1] : [1, 0.35, 0.4]);
+  // scelta sul tavolo: rosso = si può scegliere; bianco pieno con la spunta = già scelta (bersagli e materiali)
+  const scelte = M.targetPicked();
+  for (const [k, i] of M.targetSet()) {
+    if (!scelte.has(i)) { glowAt(k, [1, 0.35, 0.4]); continue; }
+    glowAt(k, [1, 1, 1], 'eff');
+    const [p, loc, seq] = parseKey(k), [x, z] = spot(side(p), loc, seq); glows.push(S.makeCheck(x, z));
+  }
   for (const [k] of M.placeSet()) {
     const [p, loc, seq] = parseKey(k), [x, z] = spot(side(p), loc, seq);
     const picked = D.picks.some(z2 => keyOf(z2.player, z2.location, z2.sequence) === k);
