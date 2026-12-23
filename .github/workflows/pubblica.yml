@@ -73,6 +73,9 @@ jobs:
         with:
           path: _site
 
+      # il pacchetto appena caricato può non comparire subito nell'elenco di GitHub: senza attesa «Pubblica» non lo trova
+      - name: Attendi il pacchetto
+        run: sleep 20
       - name: Pubblica
         id: deploy
         uses: actions/deploy-pages@v4
