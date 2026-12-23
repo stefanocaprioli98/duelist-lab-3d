@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.65.0 · 2026-12-23
+- Il gatto della stanza Gioca è rifatto in 3D più realistico: pelo vero a strati, muso scolpito, orecchie cave, baffi, occhi a sfera con palpebre, muscoli e zampe con le dita, ombra sotto il corpo
+
 ## 0.64.0 · 2026-12-23
 - Extended art prese da Master Duel (18 carte, es. Super Polymerization e The Chaotic Phantasmal Sacred Beasts): ora con nome, attributo, stelle, effetto e ATK/DEF, ricalcati dalla carta normale
 
