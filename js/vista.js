@@ -1324,7 +1324,7 @@ let hiddenFrames = [];
 function clearGlows() { hiddenFrames.forEach(f => { f.visible = true; }); hiddenFrames = []; glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
 // il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
 // effetto attivabile: contorno oro fermo, con un alone appena più luminoso che brilla piano
-S.everyFrame(now => { const k = 0.5 + 0.5 * Math.sin(now * 2); for (const g of glows) if (g.userData.pulse) { g.userData.pulse.material.opacity = 0.5 + 0.3 * k; g.userData.halo.material.opacity = 0.35 + 0.3 * k; } });
+S.everyFrame(now => { const k = 0.5 + 0.5 * Math.sin(now * 2); const z = 0.5 + 0.5 * Math.sin(now * 5); for (const g of glows) if (g.userData.zona) { g.material.opacity = 0.35 + 0.65 * z; g.scale.setScalar(0.94 + 0.06 * z); } else if (g.userData.pulse) { g.userData.pulse.material.opacity = 0.5 + 0.3 * k; g.userData.halo.material.opacity = 0.35 + 0.3 * k; } });
 const GLOW = { 'g-eff': [1, 0.88, 0.36], 'g-sum': [0.4, 0.8, 1], 'g-atk': [1, 0.35, 0.4] };
 export function interactive() {
   clearGlows();
@@ -1351,7 +1351,7 @@ export function interactive() {
   for (const [k] of M.placeSet()) {
     const [p, loc, seq] = parseKey(k), [x, z] = spot(side(p), loc, seq);
     const picked = D.picks.some(z2 => keyOf(z2.player, z2.location, z2.sequence) === k);
-    glows.push(S.makeGlow(x, z, picked ? [1, 1, 1] : [0.4, 1, 0.75]));
+    const gl = S.makeGlow(x, z, picked ? [1, 1, 1] : [0.4, 1, 0.75]); gl.userData.zona = !picked; glows.push(gl);   // zona libera: pulsa, così non sembra la cornice ferma di una Magia
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(S.CW * 1.2, S.CH * 1.1), new THREE.MeshBasicMaterial({ visible: false }));
     pl.rotation.x = -Math.PI / 2; pl.position.set(x, 0.02, z); pl.userData.key = k; pl.userData.zone = true;
     S.get().scene.add(pl); zonePlanes.push(pl);

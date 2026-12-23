@@ -21,17 +21,17 @@ export const TEMI = {
   ossidiana:{ nome: 'Ossidiana viola', nota: 'Pietra vulcanica quasi nera, rombi incisi e grappoli di ametista.',
     fondo: '#16101f', lastra: '#2b2040', cornice: '#7a62a6', luce: '#b468ff', cielo: '#0a0612', orna: 'rombi', prop: 'cristalli' },
   giada:    { nome: 'Giada e ottone', nota: 'Tempio di giada scura con greche e bordi in ottone, obelischi con la sfera.',
-    fondo: '#0d1a17', lastra: '#1f4036', cornice: '#b0935a', luce: '#38e6a6', cielo: '#050d0b', orna: 'greca', prop: 'obelisco' },
+    casella: '#6f6448', acceso: 0.45, fondo: '#0d1a17', lastra: '#1f4036', cornice: '#b0935a', luce: '#38e6a6', cielo: '#050d0b', orna: 'greca', prop: 'obelisco' },
   brace:    { nome: 'Forgia di brace', nota: 'Basalto scuro e liscio, due bracieri accesi, lava tutto attorno.',
     fondo: '#191110', lastra: '#352724', cornice: '#80604f', luce: '#ff5a1c', cielo: '#0e0605', orna: 'fiamma', prop: 'braciere' },
   ghiaccio: { nome: 'Ghiacciaio', nota: 'Il più chiaro dei freddi: lastre di ghiaccio, esagoni e pilastri di ghiaccio.',
-    fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
+    casella: '#6f8f9f', acceso: 0.4, fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
   avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
-    fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
+    casella: '#7d6f52', acceso: 0.4, fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
   foresta:  { nome: 'Foresta oscura', nota: 'Pietre coperte di muschio in un bosco nero, lucciole, funghi luminosi e occhi nel buio.',
-    fondo: '#121a12', lastra: '#27352a', cornice: '#5f6a48', luce: '#8dff6a', cielo: '#03070a', prop: 'funghi' },
+    casella: '#4a5240', acceso: 0.5, fondo: '#121a12', lastra: '#27352a', cornice: '#5f6a48', luce: '#8dff6a', cielo: '#03070a', prop: 'funghi' },
   vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia.',
-    fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', prop: 'stele' },
+    casella: '#7d6d47', acceso: 0.6, fondo: '#5f5236', lastra: '#8c7a4c', cornice: '#bfa766', luce: '#8fd4e8', cielo: '#9db9d3', prop: 'stele' },
 };
 
 const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
@@ -154,31 +154,32 @@ function campo(t, U, modern, tema) {
   for (let i = 0; i < 26; i++) { let x = rnd() * W, z = rnd() * H, a = rnd() * 6.3; const p = [[x, z]]; for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1; p.push([x += Math.cos(a) * U * 0.07, z += Math.sin(a) * U * 0.07]); } L.incidi(g => { g.beginPath(); p.forEach(v => g.lineTo(...v)); }, 1.5 + rnd() * 1.5, 25); }
   for (const s of [-1, 1]) for (const z of [-0.33, 0.33]) { const a = X(s * (modern ? 1.86 : 0.72)), b = X(s * 2.84); fascia(L, tema, Math.min(a, b), Math.max(a, b), Z(z), U * 0.26); }
   for (const s of [-1, 1]) { girata(L, X(s * 3.97), Z(0), s * Math.PI / 2, () => fascia(L, tema, -2.72 * U, 2.72 * U, 0, U * 0.24)); for (const z of [-2.92, 0, 2.92]) { const x = X(s * 3.97), y = Z(z); L.smusso(cerchio(x, y, 0.17 * U), 40, 190, 7, t.cornice); L.smusso(cerchio(x, y, 0.125 * U), 190, 60, 5, t.lastra); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; L.smusso(cerchio(x + Math.cos(a) * 0.08 * U, y + Math.sin(a) * 0.08 * U, 0.024 * U), 60, 200, 4, t.cornice); } L.smusso(cerchio(x, y, 0.045 * U), 60, 235, 7, t.cornice); L.luce(cerchio(x, y, 0.022 * U), 0.7); } }   // fascia lungo i fianchi con tre rosoni
+  const bordoC = t.casella || t.cornice;   // bordo delle caselle: più spento sui terreni dove copriva i colori dei segnali
   // cornice delle caselle: filetto inciso, tacche, borchie a metà lato
-  const rifinisci = (x, y, w, h) => { const q = 0.034 * U; L.incidi(rett(x, y, w - q * 2, h - q * 2, 4), 2, 70); for (const v of [-1, 1]) { for (let i = -4; i <= 4; i++) { if (!i) continue; L.smusso(rett(x + i * w * 0.098, y + v * (h / 2 - q), 0.05 * U, 0.02 * U, 1), 90, 200, 2, t.cornice); L.smusso(rett(x + v * (w / 2 - q), y + i * h * 0.098, 0.02 * U, 0.05 * U, 1), 90, 200, 2, t.cornice); }
-    for (const [a, b] of [[0, v * (h / 2 - q)], [v * (w / 2 - q), 0]]) { const k = r => (g, i) => { const e = r * U - i; poli([[x + a, y + b - e], [x + a + e, y + b], [x + a, y + b + e], [x + a - e, y + b]])(g); }; L.smusso(k(0.042), 60, 215, 5, t.cornice); L.luce(k(0.016), 0.55); } } };
+  const rifinisci = (x, y, w, h) => { const q = 0.034 * U; L.incidi(rett(x, y, w - q * 2, h - q * 2, 4), 2, 70); for (const v of [-1, 1]) { for (let i = -4; i <= 4; i++) { if (!i) continue; L.smusso(rett(x + i * w * 0.098, y + v * (h / 2 - q), 0.05 * U, 0.02 * U, 1), 90, 200, 2, bordoC); L.smusso(rett(x + v * (w / 2 - q), y + i * h * 0.098, 0.02 * U, 0.05 * U, 1), 90, 200, 2, bordoC); }
+    for (const [a, b] of [[0, v * (h / 2 - q)], [v * (w / 2 - q), 0]]) { const k = r => (g, i) => { const e = r * U - i; poli([[x + a, y + b - e], [x + a + e, y + b], [x + a, y + b + e], [x + a - e, y + b]])(g); }; L.smusso(k(0.042), 60, 215, 5, bordoC); L.luce(k(0.016), 0.55); } } };
   const zona = (cx, cz, tipo) => {
     const x = X(cx), y = Z(cz), w = 1.13 * U, h = 1.12 * U;
-    L.smusso(rett(x, y, w, h, 7), 40, 150, 9, t.cornice);
+    L.smusso(rett(x, y, w, h, 7), 40, 150, 9, bordoC);
     rifinisci(x, y, w, h);
     L.smusso(rett(x, y, w - 0.13 * U, h - 0.13 * U, 3), 150, 70, 6, t.lastra);
     L.smusso(gradini(x, y, w - 0.2 * U, h - 0.2 * U, 0.085 * U), 40, 118, 7, tinta(t.lastra, 0.86 + rnd() * 0.3));
     L.smusso(gradini(x, y, w - 0.34 * U, h - 0.34 * U, 0.075 * U), 118, 88, 5, tinta(t.lastra, 0.72));
     if (tipo === 'extra') { L.incidi(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 5, 70); L.luce(gradini(x, y, w - 0.36 * U, h - 0.36 * U, 0.07 * U), 0.55, 2.5); }
     else if (t.orna && t.orna !== 'fiamma') ORNA[t.orna](L, x, y, U, tipo === 'mostro' ? 1 : 0.5);   // Forgia e Vetta: caselle lisce (Vetta e Foresta anche al centro)
-    for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - 0.065 * U), y + b * (h / 2 - 0.065 * U), 0.034 * U), 120, 205, 4, t.cornice);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - 0.065 * U), y + b * (h / 2 - 0.065 * U), 0.034 * U), 120, 205, 4, bordoC);
   };
   const pozzo = (cx, cz, lato, nome, k) => {
     const x = X(cx), y = Z(cz), w = 0.8 * U, h = 1.09 * U, c = 0.17 * U;
-    L.smusso(otto(x, y, w, h, c), 40, 160, 9, t.cornice);
-    L.incidi(otto(x, y, w - 0.05 * U, h - 0.05 * U, c * 0.93), 2, 70); for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - c * 0.5 - 0.02 * U), y + b * (h / 2 - c * 0.5 - 0.02 * U), 0.026 * U), 100, 220, 4, t.cornice);
+    L.smusso(otto(x, y, w, h, c), 40, 160, 9, bordoC);
+    L.incidi(otto(x, y, w - 0.05 * U, h - 0.05 * U, c * 0.93), 2, 70); for (const a of [-1, 1]) for (const b of [-1, 1]) L.smusso(cerchio(x + a * (w / 2 - c * 0.5 - 0.02 * U), y + b * (h / 2 - c * 0.5 - 0.02 * U), 0.026 * U), 100, 220, 4, bordoC);
     L.smusso(otto(x, y, w - 0.1 * U, h - 0.1 * U, c * 0.85), 160, 22, 9, '#07080c');
     L.luce(otto(x, y, w - 0.12 * U, h - 0.12 * U, c * 0.85), k, 3);
     const g = L.e; g.save(); g.translate(x, y); if (lato < 0) g.rotate(Math.PI); g.fillStyle = css(t.luce, 0.6); g.font = `600 ${0.095 * U}px Rajdhani,Inter,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nome, 0, 0); g.restore();
   };
   const vassoio = (cx, cz, lato, nome) => {
     const x = X(cx), y = Z(cz), w = 0.8 * U, h = 1.09 * U;
-    L.smusso(rett(x, y, w, h, 8), 40, 170, 9, t.cornice); rifinisci(x, y, w, h); L.smusso(rett(x, y, w - 0.11 * U, h - 0.11 * U, 4), 170, 60, 6, t.lastra);
+    L.smusso(rett(x, y, w, h, 8), 40, 170, 9, bordoC); rifinisci(x, y, w, h); L.smusso(rett(x, y, w - 0.11 * U, h - 0.11 * U, 4), 170, 60, 6, t.lastra);
     const g = L.e; g.save(); g.translate(x, y); if (lato < 0) g.rotate(Math.PI); g.fillStyle = css(t.luce, 0.5); g.font = `600 ${0.095 * U}px Rajdhani,Inter,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nome, 0, 0); g.restore();
   };
   for (const s of [1, -1]) {
@@ -217,7 +218,7 @@ function arena(tema, U, modern) {
   const alone = (x, y, z, s, k, p = G) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: morbido(), color: luce, opacity: k, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); p.add(m); return m; };
 
   const c = campo(t, U, modern, tema);
-  add(new THREE.PlaneGeometry(PX, PZ).rotateX(-Math.PI / 2), std({ ...c, emissive: 0xffffff, emissiveIntensity: 1.15, normalScale: new THREE.Vector2(1.1, 1.1) }, 0.52, 0.3));
+  add(new THREE.PlaneGeometry(PX, PZ).rotateX(-Math.PI / 2), std({ ...c, emissive: 0xffffff, emissiveIntensity: 1.15 * (t.acceso || 1), normalScale: new THREE.Vector2(1.1, 1.1) }, 0.52, 0.3));
   const mPietra = std(pietra(t, t.lastra), 0.7, 0.15), mMet = std(pietra(t, t.cornice), 0.6, 0.3), mLuce = new THREE.MeshBasicMaterial({ color: luce });
   const pv = pavimento(t); for (const k in pv) pv[k].repeat.set(7, 7);
   const fl = add(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), std({ ...pv, color: 0x8a8a8a }, 0.85, 0.1), 0, -0.55, 0);

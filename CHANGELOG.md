@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.67.0 · 2026-12-23
+- Regole dei colori uguali e leggibili su tutti i campi: bordino scuro attorno a ogni segnale (oro, azzurro, rosso, bianco, verde, rosa)
+- Giada, Ghiacciaio, Marmo e oro, Foresta e Vetta: bordi delle caselle e luci del piano più spenti, così non coprono i segnali
+- Zona libera da scegliere: il contorno verde pulsa, quello fermo resta solo la cornice delle Magie
+
 ## 0.66.0 · 2026-12-23
 - Materiali per le evocazioni dall'Extra Deck (e bersagli multipli): le carte già scelte sul campo hanno contorno bianco e spunta ✓, quelle ancora selezionabili restano rosse; in basso il conto delle scelte
 - Quando una carta torna nel Deck e il Deck viene mescolato, si vede il mazzo che si mescola (per entrambi i giocatori)

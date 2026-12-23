@@ -191,6 +191,9 @@ function makeTextures() {
     g.strokeStyle = '#fff'; g.lineWidth = 9; g.shadowColor = '#fff'; g.shadowBlur = 3;
     rr(g, 12, 12, w - 24, h - 24, 16); g.stroke();
   });
+  /* bordino scuro sotto i segnali: li stacca da qualunque terreno, chiaro o dello stesso colore */
+  T.scuroAlone = canvasTex(256, 360, (g, w, h) => { g.strokeStyle = 'rgba(0,0,0,.9)'; g.shadowColor = '#000'; g.shadowBlur = 8; g.lineWidth = 26; rr(g, 26, 26, w - 52, h - 52, 14); g.stroke(); });
+  T.scuroLinea = canvasTex(256, 360, (g, w, h) => { g.strokeStyle = 'rgba(0,0,0,.9)'; g.shadowColor = '#000'; g.shadowBlur = 8; g.lineWidth = 28; rr(g, 28, 38, w - 56, h - 76, 20); g.stroke(); });
   /* mirino: carta presa come bersaglio */
   T.reticle = canvasTex(256, 256, (g, S) => {
     const c = S / 2;
@@ -1143,9 +1146,15 @@ export function pendulumArc(x, z, tint) {
 
 /* cornice luminosa (Magie e Trappole scoperte): figlia della carta */
 const frameGeo = new THREE.PlaneGeometry(CW * 1.35, CH * 1.3);
+const scuri = {};
+function scuro(tipo, geo) {   // si disegna prima di tutto il resto trasparente: scurisce solo il tavolo, mai la carta o la luce del segnale
+  const mat = scuri[tipo] || (scuri[tipo] = new THREE.MeshBasicMaterial({ map: T[tipo], transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = -1; return m;
+}
 export function addFrame(card, tint) {
   const f = new THREE.Mesh(frameGeo, fxMat(tint, { map: T.frame }));
   f.rotation.x = -Math.PI / 2; f.position.y = CT / 2 + 0.003; f.userData.frame = true;
+  f.add(scuro('scuroAlone', frameGeo));
   card.add(f);
   return f;
 }
@@ -1154,6 +1163,7 @@ const glowGeo = new THREE.PlaneGeometry(CW * 1.7, CH * 1.5);
 /* contorno netto: 'eff' = effetto attivabile (oro, pulsa piano, con una seconda linea esterna e un alone morbido); 'act' = può evocare/attaccare (linea piena);
    'soft' = la carta ha altre azioni ma non un effetto da attivare (linea sottile e tenue) */
 const edgeGeo = new THREE.PlaneGeometry(CW * 1.16, CH * 1.13), edgeGeo2 = new THREE.PlaneGeometry(CW * 1.32, CH * 1.27);
+const scuroGeo = new THREE.PlaneGeometry(CW * 1.46, CH * 1.42);
 export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
   const g = new THREE.Group();
   const a = new THREE.Mesh(edgeGeo, fxMat(tint, { map: T.outline, opacity: kind === 'soft' ? 0.35 : 0.95 }));
@@ -1162,6 +1172,7 @@ export function makeEdge(x, z, tint, rot = 0, kind = 'eff') {
     const b = new THREE.Mesh(edgeGeo2, fxMat(tint, { map: T.outline, opacity: 0.55 })); b.rotation.x = -Math.PI / 2; b.position.y = -0.001; g.add(b); g.userData.pulse = b;
     const c = new THREE.Mesh(glowGeo, fxMat(tint, { map: T.frame, opacity: 0.45 })); c.rotation.x = -Math.PI / 2; c.position.y = -0.002; g.add(c); g.userData.halo = c;   // alone morbido: si nota anche sui terreni chiari
   }
+  if (kind !== 'soft') { const s = scuro('scuroLinea', scuroGeo); s.rotation.x = -Math.PI / 2; s.position.y = -0.003; g.add(s); }
   g.rotation.y = rot; g.position.set(x, 0.014, z);
   scene.add(g);
   g.material = { dispose() { g.children.forEach(m => m.material.dispose()); } };   // come un Mesh per chi lo toglie
@@ -1204,6 +1215,7 @@ export async function shufflePile(pile) {
 export function makeGlow(x, z, tint, rot = 0) {
   const m = new THREE.Mesh(glowGeo, fxMat(tint, { map: T.frame, opacity: 0.8 }));
   m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, 0.012, z);
+  m.add(scuro('scuroAlone', glowGeo));
   scene.add(m);
   return m;
 }
