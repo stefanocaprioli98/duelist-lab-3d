@@ -9,6 +9,7 @@ Uso: python3 tools/immagini-sito.py <cartella> [--max N] [--minuti M]      (serv
   <cartella>/card/<id>.webp   carta intera, 360 px, WebP (circa 30 KB; tutte insieme circa 450 MB): la faccia sul tavolo
   <cartella>/ea/<id>.webp     carta intera in versione EXTENDED ART (il disegno esce dal riquadro), da Yugipedia:
                               solo le carte che Konami ha stampato così (circa 124, elenco nella pagina «Extended art»)
+                              (quelle di Master Duel sono senza scritte: si ricalcano dalla carta normale, scritte())
   <cartella>/elenco.json      {"art": [...], "card": [...], "ea": [...], "fmt": {...}}: gli id disponibili e il formato dei file
 Senza la carta intera il tavolo disegna una cornice (nome, Livello, ATK/DEF) con l'illustrazione vera.
 Il sito intero resta sotto il limite di GitHub Pages (1 GB): circa 860 MB.
@@ -16,7 +17,7 @@ Scarica solo quello che manca. --max limita le carte nuove (per le prove); --min
 (quello che manca arriva alla pubblicazione successiva). Rispetta il limite di YGOPRODeck (20 richieste al secondo)."""
 import io, json, os, re, sys, threading, time, unicodedata, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
 # tipo → (indirizzo, larghezza, formato, qualità)
@@ -59,6 +60,7 @@ def all_ids():
     ids = []
     for c in data:
         NAMES[c.get('name', '').lower()] = int(c['id'])
+        CARDS[int(c['id'])] = (c.get('frameType') or '', c.get('level') or 0)
         for im in c.get('card_images', []):   # comprende gli artwork alternativi
             ids.append(int(im['id']))
             if c.get('race') == 'Field' and 'Spell' in c.get('type', ''):
@@ -98,6 +100,43 @@ def wiki(params):
     raw = get(WIKI + '?' + q)
     return json.loads(raw) if raw else {}
 
+CARD_IMG = 'https://images.ygoprodeck.com/images/cards/{}.jpg'   # carta normale, 813×1185
+CARDS = {}           # id → (tipo di cornice, Livello): per riportare le scritte sulle extended art del videogioco
+EA_VER = 'v2'        # cambiandolo si rifanno solo le extended art prese dal videogioco (file ea/<id>.<versione>)
+def scritte(ea, card, frame, level):
+    """Le extended art di Master Duel (VG) sono senza nome, stelle, attributo ed effetto. La carta normale ha la stessa
+    impaginazione: da lì si ricalcano le scritte (solo l'inchiostro, senza lo sfondo) e si posano sull'extended art."""
+    W, H = 813, 1185
+    im = ea.convert('RGB').resize((W, H), Image.LANCZOS); card = card.convert('RGB').resize((W, H), Image.LANCZOS)
+    # riquadro del testo un po' più chiaro: il disegno sotto si intravede ma si legge bene
+    box = (56, 890, 758, 1112)
+    im.paste(Image.blend(im.crop(box), Image.new('RGB', (box[2] - box[0], box[3] - box[1]), (250, 246, 244)), 0.5), box[:2])
+    def ink(b, white=False, glow=0.0):
+        g = card.crop(b).convert('L')
+        if white: g = ImageChops.invert(g)
+        h = g.histogram(); n = sum(h); t = 0
+        for v in range(255, -1, -1):          # tono dello sfondo: il valore a tre quarti (le lettere coprono meno)
+            t += h[v]
+            if t > n * 0.4: break
+        bg = max(v, 1)
+        m = g.point(lambda x: int(max(0, min(1, (1 - x / bg - 0.22) / 0.5)) * 255))
+        if glow:                               # alone attorno alle lettere: si leggono anche sopra il disegno
+            a = Image.new('L', (W, H), 0); a.paste(m, b[:2])
+            a = a.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(4)).point(lambda x: int(min(255, x * 1.3) * glow))
+            im.paste((0, 0, 0) if white else (255, 255, 255), (0, 0, W, H), a)
+        im.paste((255, 255, 255) if white else (8, 6, 6), b, m)
+    def tondo(cx, cy, r):
+        m = Image.new('L', (r * 8, r * 8), 0); ImageDraw.Draw(m).ellipse((2, 2, r * 8 - 3, r * 8 - 3), fill=255)
+        im.paste(card.crop((cx - r, cy - r, cx + r, cy + r)), (cx - r, cy - r), m.resize((r * 2, r * 2), Image.LANCZOS))
+    ink(box)
+    chiaro = frame.startswith(('spell', 'trap', 'link', 'xyz'))
+    ink((54, 62, 681, 124), chiaro, 0.75)
+    tondo(718, 88, 35)
+    if frame.startswith(('spell', 'trap')): ink((360, 148, 728, 192), False, 0.75)
+    elif level and not frame.startswith('link'):
+        for i in range(level): tondo(106 + 52 * i if frame.startswith('xyz') else 707 - 52 * i, 169, 24)
+    return im
+
 def ea_cards():
     """nomi delle carte con extended art, dalla pagina «Extended art» di Yugipedia"""
     w = wiki({'action': 'parse', 'page': 'Extended_art', 'prop': 'wikitext'}).get('parse', {}).get('wikitext', {}).get('*', '')
@@ -116,15 +155,19 @@ def ea_pick(files):
         return ('-VG-' in n, '-EN-' in n, '-AE-' in n, f.get('width', 0))
     return max(files, key=score) if files else None
 
+nuove = [0]          # extended art scaricate o rifatte in questo giro (la scorta va salvata anche se il numero non cambia)
 def extended(out):
     os.makedirs(os.path.join(out, 'ea'), exist_ok=True)
     done, missing = [], []
+    nuove[0] = 0
     for name in ea_cards():
         cid = NAMES.get(name.lower())
         if not cid:
             missing.append(name); continue
         path = os.path.join(out, 'ea', f'{cid}.webp')
-        if os.path.exists(path):
+        # accanto all'immagine un segno (vuoto) dice con quale versione è stata fatta: senza, si ricontrolla una volta sola
+        segno = os.path.join(out, 'ea', f'{cid}.{EA_VER}')
+        if os.path.exists(path) and os.path.exists(segno):
             done.append(cid); continue
         prefix = re.sub(r'[^0-9A-Za-z]', '', unicodedata.normalize('NFKD', name))
         files, cont = [], {}
@@ -134,18 +177,26 @@ def extended(out):
             if 'continue' not in r: break
             cont = r['continue']
         f = ea_pick([x for x in files if re.search(r'-EA\.(png|jpe?g|webp)$', x['name'], re.I)])
+        vg = bool(f) and '-VG-' in f['name']
+        if os.path.exists(path) and not vg:      # già presa da una scansione, con le sue scritte: va bene com'è
+            if f: open(segno, 'w').close()
+            done.append(cid); continue
         if not f:
             missing.append(name); continue
-        raw = get(f['url'])
         try:
-            im = Image.open(io.BytesIO(raw)).convert('RGB')
-            if im.width > EA_W:
-                im = im.resize((EA_W, round(im.height * EA_W / im.width)), Image.LANCZOS)
+            im = Image.open(io.BytesIO(get(f['url']))).convert('RGB')
+            w = EA_W
+            if vg:
+                im = scritte(im, Image.open(io.BytesIO(get(CARD_IMG.format(cid)))), *CARDS.get(cid, ('', 0)))
+                w = 660                          # un po' più grande: il testo dell'effetto si legge
+            if im.width > w:
+                im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
             im.save(path + '.tmp', 'WEBP', quality=82, method=6)
-            os.replace(path + '.tmp', path)
-            done.append(cid)
+            os.replace(path + '.tmp', path); open(segno, 'w').close()
+            done.append(cid); nuove[0] += 1
         except Exception as e:
-            print('extended art non valida', name, e); missing.append(name)
+            print('extended art non valida', name, e)
+            (done.append(cid) if os.path.exists(path) else missing.append(name))   # resta quella di prima
     print(f'extended art: {len(done)} pronte' + (f', non trovate {len(missing)}: ' + ', '.join(missing[:20]) if missing else ''))
     return sorted(set(done))
 
@@ -180,8 +231,6 @@ def main():
         list(ex.map(job, todo))
     elenco = {k: sorted(i for i in have[k] if i in set(ids)) for k in SRC}
     elenco['fmt'] = {k: SRC[k][2] for k in SRC}
-    eadir = os.path.join(out, 'ea')
-    ea_before = len(os.listdir(eadir)) if os.path.isdir(eadir) else 0
     try:
         elenco['ea'] = extended(out)
     except Exception as e:         # Yugipedia non risponde: si pubblica lo stesso, con le extended art già scaricate
@@ -197,7 +246,7 @@ def main():
     print('pronte: ' + ', '.join(f'{k} {len(elenco[k])}' for k in SRC))
     if os.environ.get('GITHUB_OUTPUT'):   # per l'automazione: salvare la scorta solo se è cambiata
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-            f.write(f'nuove={sum(len(v) for v in have.values()) - before + len(elenco["ea"]) - ea_before}\n')
+            f.write(f'nuove={sum(len(v) for v in have.values()) - before + nuove[0]}\n')
 
 if __name__ == '__main__':
     main()

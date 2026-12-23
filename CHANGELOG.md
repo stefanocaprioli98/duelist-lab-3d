@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.64.0 · 2026-12-23
+- Extended art prese da Master Duel (18 carte, es. Super Polymerization e The Chaotic Phantasmal Sacred Beasts): ora con nome, attributo, stelle, effetto e ATK/DEF, ricalcati dalla carta normale
+
 ## 0.63.0 · 2026-12-23
 - PC, deck aperto e scheda Carte: riquadro più largo e fino a 12 carte per riga
 - PC, clic fuori dal riquadro = tasto indietro: deck, Carte, Ordina, Replay e Impostazioni

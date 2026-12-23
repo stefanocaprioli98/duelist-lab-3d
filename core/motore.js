@@ -93,7 +93,7 @@ const imgId = new Map();
 const baseImg = code => imgId.get(+code) || +code;
 export const isEA = code => { const a = settings.arts; return !!a && a[baseImg(code)] === 'ea'; };
 export const artPick = code => { const r = baseImg(code), a = settings.arts; return (a && +a[r]) || r; };
-const eaUrl = code => new URL(`../img/ea/${baseImg(code)}.webp`, import.meta.url).href;
+const eaUrl = code => new URL(`../img/ea/${baseImg(code)}.webp?v=2`, import.meta.url).href;
 const imgS = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/images/cards_small/${artPick(code)}.jpg`;
 const imgL = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/images/cards/${artPick(code)}.jpg`;
 const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${artPick(code)}.jpg`;

@@ -38,7 +38,7 @@ export const artUrlOf = code => artUrl(realId(code));
 export const realId = code => M.artPick(code);
 /* versione extended art online per questa carta (id della carta base)? */
 export const eaAvail = id => siteEA.has(+id);
-export const eaUrlOf = id => new URL(`../img/ea/${+id}.webp`, import.meta.url).href;
+export const eaUrlOf = id => new URL(`../img/ea/${+id}.webp?v=2`, import.meta.url).href;
 
 const ATTR_TINT = { 1: [0.85, 0.7, 0.45], 2: [0.4, 0.72, 1], 4: [1, 0.45, 0.3], 8: [0.45, 1, 0.7], 16: [1, 0.86, 0.45], 32: [0.74, 0.5, 1], 64: [1, 0.95, 0.6] };
 /* colore dell'ologramma e degli effetti: Attributo per i mostri, verde Magie, rosa Trappole */
