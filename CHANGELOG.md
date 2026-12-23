@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.63.0 · 2026-12-23
+- PC, deck aperto e scheda Carte: riquadro più largo e fino a 12 carte per riga
+- PC, clic fuori dal riquadro = tasto indietro: deck, Carte, Ordina, Replay e Impostazioni
+- PC, Impostazioni (tema Tempio): riquadro centrato con spazio ai lati
+- Stanza delle Impostazioni: tolte le ragnatele
+
 ## 0.62.0 · 2026-12-23
 - Mind Scan: la carta dichiarata appare in grande, viene congelata dal raggio di Mind Scan e resta grigia
 - Mind Scan: riquadro «❄ Negata» a lato del campo e carta piccola su Mind Scan finché la negazione dura (toccali per leggere la carta)

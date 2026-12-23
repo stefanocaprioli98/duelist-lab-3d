@@ -16,7 +16,7 @@ import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
 import { openBuilder } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
 import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, home3dTempio, home3dScrigno, home3dIngranaggi, DIVE_MS } from './home3d.js';
-import { gestoIndietro } from './indietro.js';
+import { gestoIndietro, clicFuori } from './indietro.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
@@ -584,6 +584,8 @@ gestoIndietro(optPag.parentElement, {   // tutta la zona delle pagine: il dito p
   annulla() { const s = optPag.style; s.transition = 'transform .25s ease-out, opacity .25s'; s.transform = s.opacity = ''; },
   torna: chiudiOpt,
 });
+clicFuori({ attivo: () => homeTab === 'opts' && optAperto && !optVolo && home3dTempio(), riquadro: () => optPag, torna: chiudiOpt });
+clicFuori({ attivo: () => homeTab === 'replay' && rpAperto && !rpVolo && home3dTempio(), riquadro: () => $('rplist'), torna: chiudiScrigno });
 const RPF = matchMedia('(prefers-reduced-motion: reduce)');
 function apriScrigno() {
   if (rpVolo) return;

@@ -1,7 +1,7 @@
 /* ============================================================
    Duelist Lab 3D · ARREDI DEL TEMPIO (li chiama tempio3d.js)
    - Teschio: modello di un cranio vero, con pelle d'osso antico (pori, macchie, crepe, suture) e ombre nelle cavità
-   - Oggetti della stanza delle Impostazioni: ossa, vasi canopi, catene, ragnatele, macerie, monete, papiri
+   - Oggetti della stanza delle Impostazioni: ossa, vasi canopi, catene, macerie, monete, papiri
    ============================================================ */
 const T = window.THREE;
 const { abs, min, max, sin, cos, PI, sqrt } = Math, hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c);   // molto più svelto di Math.hypot
@@ -109,12 +109,6 @@ export function arredi(g, { tela, TX, std, box, add, cil, tornio, schiera, tesch
     const q = new T.InstancedMesh(anello, ferro, n); for (let i = 0; i < n; i++) { O.position.set(0, -i * 0.058, 0); O.rotation.set(0, i % 2 * PI / 2, 0); O.scale.setScalar(1); O.updateMatrix(); q.setMatrixAt(i, O.matrix); } q.frustumCulled = false; c.add(q);
     const l = new T.Group(); l.position.y = -L; c.add(l); add(l, new T.ConeGeometry(0.13, 0.1, 8, 1, true), ferro, 0, -0.03, 0); cil(l, ferro, 0.115, 0.1, 0.025, 0, -0.36, 0, 8); cil(l, ferro, 0.12, 0.12, 0.018, 0, -0.085, 0, 8); for (let i = 0; i < 8; i++) { const b = i / 8 * PI * 2 + PI / 8; cil(l, ferro, 0.006, 0.006, 0.27, cos(b) * 0.105, -0.22, sin(b) * 0.105, 6); }
     candele(l, [[0, -0.345, 0, 0.12]]); alone(l, P.f1, 1.1, 0, -0.16, 0, 0.35); anim.push(t => { c.rotation.z = sin(t * 0.7 + v) * 0.035; c.rotation.x = sin(t * 0.53 + v * 2) * 0.02; }); }
-
-  // ragnatele negli angoli della cornice e tra vaso e muro
-  TX.tela = tela(512, 512, (c, w) => { sd = 77; c.clearRect(0, 0, w, w); c.lineCap = 'round'; const R = []; for (let i = 0; i <= 8; i++) { const b = i / 8 * PI / 2, l = 390 + rnd() * 110; R.push([cos(b), sin(b), l]); c.strokeStyle = 'rgba(235,228,210,.75)'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, 0); c.lineTo(cos(b) * l, sin(b) * l); c.stroke(); }
-    for (let k = 1; k < 15; k++) for (let i = 0; i < 8; i++) { if (rnd() < k * 0.018) continue; const q = k / 15 * (0.94 + rnd() * 0.08), [x, y, l] = R[i], [x2, y2, l2] = R[i + 1], m = (l + l2) / 2 * q * 0.86, xm = (x + x2) / 2 * m, ym = (y + y2) / 2 * m; c.strokeStyle = `rgba(235,228,210,${0.3 + rnd() * 0.35})`; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x * l * q, y * l * q); c.quadraticCurveTo(xm, ym, x2 * l2 * q, y2 * l2 * q); c.stroke(); } });
-  const mTela = new T.MeshBasicMaterial({ map: TX.tela, color: '#8a7a5c', transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide });
-  for (const [x, y, z, s, sx, sy] of [[-1.91, 3.46, -0.05, 0.95, 1, 1], [1.91, 3.46, -0.05, 0.8, -1, 1], [-1.91, 0.31, -0.02, 0.6, 1, -1], [1.91, 0.31, -0.02, 0.66, -1, -1]]) { const m = add(g, new T.PlaneGeometry(1, 1).translate(0.5, -0.5, 0), mTela, x, y, z); m.scale.set(s * sx, s * sy, 1); m.renderOrder = 2; }
 
   // macerie, monete, ruote dentate cadute, papiri
   const sasso = new T.IcosahedronGeometry(0.1, 1), sp = sasso.attributes.position; for (let i = 0; i < sp.count; i++) { const k = 1 + grumo(sp.getX(i) * 22, sp.getY(i) * 22, sp.getZ(i) * 22) * 0.55; sp.setXYZ(i, sp.getX(i) * k * 1.2, sp.getY(i) * k * 0.7, sp.getZ(i) * k); } sasso.computeVertexNormals();

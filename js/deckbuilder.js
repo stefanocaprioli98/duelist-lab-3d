@@ -13,7 +13,7 @@ import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { home3dTempio, home3dBacheca, home3dZoom } from './home3d.js';
-import { gestoIndietro } from './indietro.js';
+import { gestoIndietro, clicFuori } from './indietro.js';
 import { eaAvail, eaUrlOf, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
 
 const $ = id => document.getElementById(id);
@@ -247,6 +247,9 @@ export function openBuilder(play) {
     <div id="dbbody"></div></div>`;
   el.querySelector('.db-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; cur = null; render(); } };
   edgeBack(el);
+  // clic fuori dal riquadro: da un deck, dalle Carte e da «Ordina» si torna all'elenco dei deck
+  clicFuori({ attivo: () => !pagina().hidden && !jig && !inVolo && (tab === 'decks' && cur || home3dTempio() && (tab === 'cards' || ordering)), riquadro: () => el,
+    torna() { if (tab === 'decks' && cur) return chiudiDeck(); tab = 'decks'; cur = null; ordering = false; render(); } });
   render();
   refreshBan().then(ch => { if (ch) render(); });
 }

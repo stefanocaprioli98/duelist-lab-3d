@@ -28,3 +28,18 @@ export function gestoIndietro(el, { attivo, inizia = () => {}, segui, annulla, t
   };
   el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
 }
+
+/* CLIC FUORI dal riquadro = tasto indietro (PC e schermi larghi: serve almeno 40 px di spazio libero ai lati).
+   Conta solo se anche la pressione è partita da fuori: trascinando una carta o selezionando un testo e rilasciando fuori non succede niente.
+   clicFuori({ attivo() → si può?, riquadro() → elemento, torna }) */
+export function clicFuori({ attivo, riquadro, torna }) {
+  const menu = document.getElementById('menu');
+  const fuori = e => {
+    if (e.button || !e.target.closest || e.target.closest('button,a,input,select,textarea,label,.tabbar') || !attivo() || document.querySelector('.sheet.open')) return false;
+    const r = riquadro().getBoundingClientRect(), largo = Math.min(r.left, innerWidth - r.right) >= 40;
+    return largo && (e.clientX < r.left || e.clientX > r.right || !!e.target.closest('.home-top'));
+  };
+  let giu = false;
+  menu.addEventListener('pointerdown', e => { giu = fuori(e); });
+  menu.addEventListener('click', e => { const ok = giu && fuori(e); giu = false; if (ok) torna(); });
+}

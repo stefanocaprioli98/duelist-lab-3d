@@ -1411,3 +1411,10 @@ html:not([data-theme=tempio]) :is(#optapri,#optchiudi),[data-theme=tempio] .hpag
 @media (min-width:900px) and (min-height:521px){#nomineg{left:16px;top:190px}#nomineg button{width:132px}#nomineg b{font-size:15px}#nomineg small{font-size:12px}}
 @media (max-height:520px) and (orientation:landscape){#nomineg{left:calc(var(--cl) + var(--cw2) + 8px);top:56px}}
 @media (prefers-reduced-motion:reduce){#nomineg button{animation:none}}
+
+/* PC · deck aperto e scheda Carte: riquadro largo e fino a 12 carte per riga; ai lati resta spazio per il clic che torna indietro */
+@media (min-width:1100px){
+  #menu.home .hpage[data-page=deck]>#dbx:not(:has(.db-wall)){max-width:min(1760px,84vw)!important}
+  #dbx .db-grid{grid-template-columns:repeat(auto-fill,minmax(max(94px,(100% - 88px)/12),1fr));gap:8px}
+  [data-theme=tempio] #menu.home .hpage[data-page=opts]:not(.opt-chiuso){left:max(10px,calc(50% - 565px));right:max(10px,calc(50% - 565px))}
+}
