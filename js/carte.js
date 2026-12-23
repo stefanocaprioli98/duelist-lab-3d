@@ -50,6 +50,12 @@ export function tintOf(code) {
   if (t & T.TRAP) return [1, 0.42, 0.78];
   return ATTR_TINT[ci.data.attribute] || [0.6, 0.75, 1];
 }
+/* cornice delle carte scoperte nella Zona Magie e Trappole: un mostro messo lì (es. gli Angelechy) vale come Magia, quindi verde.
+   Col colore del suo Attributo un LUCE risultava giallo, come il segnale «effetto attivabile» */
+export function frameTintOf(code) {
+  const ci = code && M.info(code);
+  return ci && !(ci.data.type & (T.SPELL | T.TRAP)) ? [0.3, 1, 0.72] : tintOf(code);
+}
 /* colore della cornice, come sulle carte vere */
 function frameColor(t) {
   if (t & T.TOKEN) return ['#8a8f99', '#5d626b'];

@@ -9,7 +9,7 @@
    ============================================================ */
 import * as S from './scena.js';
 import * as M from '../core/motore.js';
-import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
+import { faceTex, artTex, fieldTex, tintOf, frameTintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
 
@@ -219,7 +219,7 @@ function decorate(o, c, instant) {
   const isMon = ci && (ci.data.type & T.MONSTER) && o.loc === L.MZONE;
   // Magie/Trappole scoperte: cornice luminosa, niente ologramma
   const hasFrame = o.card.children.some(ch => ch.userData.frame);
-  if (o.loc === L.SZONE && up && !hasFrame) S.addFrame(o.card, tintOf(o.code));
+  if (o.loc === L.SZONE && up && !hasFrame) S.addFrame(o.card, frameTintOf(o.code));
   if (!(o.loc === L.SZONE && up) && hasFrame) o.card.children.filter(ch => ch.userData.frame).forEach(ch => { o.card.remove(ch); ch.material.dispose(); });
   if (isMon && up && !o.holo) {
     const [x, z] = posOf(o.key);
@@ -420,7 +420,7 @@ async function doMove(f) {
     card.userData.key = key;
     const o = { key, p: tp, loc: tl, code: f.code, pos: f.to.position, card, holo: null, label: null };
     shown.set(key, o);
-    if (tl === L.SZONE && up) S.addFrame(card, tintOf(f.code));
+    if (tl === L.SZONE && up) S.addFrame(card, frameTintOf(f.code));
     if (tl === L.SZONE || !up) S.burst(to.x, 0.05, to.z, 24, [0.7, 0.8, 1], 0.9, 0.4);
     return;
   }
@@ -497,7 +497,7 @@ async function doChain(f) {
   if (o && loc === L.SZONE) {
     const card = o.card;
     if (o.pos & 0xA) await doFlip(f.key, f.code);
-    else if (!card.children.some(ch => ch.userData.frame)) S.addFrame(card, tint);
+    else if (!card.children.some(ch => ch.userData.frame)) S.addFrame(card, frameTintOf(f.code));
     const [x, z] = posOf(f.key);
     const ty = (M.info(f.code) || { data: { type: 0 } }).data.type;
     const quick = !!(ty & T.SPELL) && !!(ty & TQ), counter = !!(ty & T.TRAP) && !!(ty & TCOUNTER);
