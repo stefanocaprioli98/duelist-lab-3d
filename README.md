@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.67.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.68.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -22,7 +22,7 @@ Nella schermata iniziale scegli il tuo deck e quello della CPU tra:
 Le regole seguono il formato del tuo deck. «Prepara questi deck per giocare offline» scarica database, effetti e immagini:
 poi il duello parte anche senza internet.
 
-In partita: mostri olografici, Magie/Trappole con cornice luminosa, catene, attacchi, pile.
+In partita: mostri olografici, Magie/Trappole che si illuminano solo con un effetto attivabile, catene, attacchi, pile.
 Tocchi una carta e compare un menu con le sue azioni; la mano è a ventaglio; la telecamera
 zooma da sola su evocazioni, attacchi e attivazioni; sopra ogni mostro un solo
 numero: ATK se è in Attacco, DEF se è in Difesa, verde se è aumentato e rosso se è diminuito. Toccando una carta del campo

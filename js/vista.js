@@ -9,7 +9,7 @@
    ============================================================ */
 import * as S from './scena.js';
 import * as M from '../core/motore.js';
-import { faceTex, artTex, fieldTex, tintOf, frameTintOf, artUrlOf } from './carte.js';
+import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
 
@@ -218,10 +218,7 @@ function decorate(o, c, instant) {
   const up = !(o.pos & 0xA) && o.code;
   const ci = o.code && M.info(o.code);
   const isMon = ci && (ci.data.type & T.MONSTER) && o.loc === L.MZONE;
-  // Magie/Trappole scoperte: cornice luminosa, niente ologramma
-  const hasFrame = o.card.children.some(ch => ch.userData.frame);
-  if (o.loc === L.SZONE && up && !hasFrame) S.addFrame(o.card, frameTintOf(o.code));
-  if (!(o.loc === L.SZONE && up) && hasFrame) o.card.children.filter(ch => ch.userData.frame).forEach(ch => { o.card.remove(ch); ch.material.dispose(); });
+  // Magie/Trappole scoperte: nessuna cornice, si illuminano solo quando hanno un effetto attivabile (interactive)
   if (isMon && up && !o.holo) {
     const [x, z] = posOf(o.key);
     o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code, o.key));
@@ -421,7 +418,6 @@ async function doMove(f) {
     card.userData.key = key;
     const o = { key, p: tp, loc: tl, code: f.code, pos: f.to.position, card, holo: null, label: null };
     shown.set(key, o);
-    if (tl === L.SZONE && up) S.addFrame(card, frameTintOf(f.code));
     if (tl === L.SZONE || !up) S.burst(to.x, 0.05, to.z, 24, [0.7, 0.8, 1], 0.9, 0.4);
     return;
   }
@@ -498,7 +494,6 @@ async function doChain(f) {
   if (o && loc === L.SZONE) {
     const card = o.card;
     if (o.pos & 0xA) await doFlip(f.key, f.code);
-    else if (!card.children.some(ch => ch.userData.frame)) S.addFrame(card, frameTintOf(f.code));
     const [x, z] = posOf(f.key);
     const ty = (M.info(f.code) || { data: { type: 0 } }).data.type;
     const quick = !!(ty & T.SPELL) && !!(ty & TQ), counter = !!(ty & T.TRAP) && !!(ty & TCOUNTER);
@@ -1319,9 +1314,7 @@ export function layoutHand() {
 }
 
 /* ---------- carte che si possono usare, bersagli, zone ---------- */
-// Magia/Trappola scoperta con effetto attivabile: la sua cornice colorata si nasconde, così si vede lo stesso contorno oro dei mostri
-let hiddenFrames = [];
-function clearGlows() { hiddenFrames.forEach(f => { f.visible = true; }); hiddenFrames = []; glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
+function clearGlows() { glows.forEach(g => { S.get().scene.remove(g); g.material.dispose(); }); glows = []; zonePlanes.forEach(z => { S.get().scene.remove(z); z.material.dispose(); }); zonePlanes = []; }
 // il contorno dell'effetto attivabile «respira» piano (la linea esterna), così si nota senza confondere
 // effetto attivabile: contorno oro fermo, con un alone appena più luminoso che brilla piano
 S.everyFrame(now => { const k = 0.5 + 0.5 * Math.sin(now * 2); const z = 0.5 + 0.5 * Math.sin(now * 5); for (const g of glows) if (g.userData.zona) { g.material.opacity = 0.35 + 0.65 * z; g.scale.setScalar(0.94 + 0.06 * z); } else if (g.userData.pulse) { g.userData.pulse.material.opacity = 0.5 + 0.3 * k; g.userData.halo.material.opacity = 0.35 + 0.3 * k; } });
@@ -1334,9 +1327,9 @@ export function interactive() {
   const glowAt = (key, tint, kind) => {
     const [p, loc, seq] = parseKey(key);
     if (loc !== L.MZONE && loc !== L.SZONE) return;
+    if (kind === 'soft' && loc === L.SZONE) return;   // Zona Magie e Trappole: luce solo se c'è qualcosa da attivare
     const [x, z] = spot(side(p), loc, seq), o = shown.get(key), rot = o && loc === L.MZONE && (o.pos & 0xC) ? Math.PI / 2 : 0;
     glows.push(kind ? S.makeEdge(x, z, tint, rot, kind) : S.makeGlow(x, z, tint, rot));
-    if (kind === 'eff' && loc === L.SZONE && o) o.card.children.forEach(ch => { if (ch.userData.frame && ch.visible) { ch.visible = false; hiddenFrames.push(ch); } });
   };
   // carte sul campo che puoi usare: contorno netto. Oro che pulsa = effetto attivabile; rosso/azzurro = attacco/evocazione;
   // linea sottile e tenue = solo altre azioni (es. cambiare posizione), nessun effetto da attivare
@@ -1351,7 +1344,7 @@ export function interactive() {
   for (const [k] of M.placeSet()) {
     const [p, loc, seq] = parseKey(k), [x, z] = spot(side(p), loc, seq);
     const picked = D.picks.some(z2 => keyOf(z2.player, z2.location, z2.sequence) === k);
-    const gl = S.makeGlow(x, z, picked ? [1, 1, 1] : [0.4, 1, 0.75]); gl.userData.zona = !picked; glows.push(gl);   // zona libera: pulsa, così non sembra la cornice ferma di una Magia
+    const gl = S.makeGlow(x, z, picked ? [1, 1, 1] : [0.4, 1, 0.75]); gl.userData.zona = !picked; glows.push(gl);   // zona libera: pulsa, così si nota subito
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(S.CW * 1.2, S.CH * 1.1), new THREE.MeshBasicMaterial({ visible: false }));
     pl.rotation.x = -Math.PI / 2; pl.position.set(x, 0.02, z); pl.userData.key = k; pl.userData.zone = true;
     S.get().scene.add(pl); zonePlanes.push(pl);

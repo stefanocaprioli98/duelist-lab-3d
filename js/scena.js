@@ -1145,18 +1145,10 @@ export function pendulumArc(x, z, tint) {
 }
 
 /* cornice luminosa (Magie e Trappole scoperte): figlia della carta */
-const frameGeo = new THREE.PlaneGeometry(CW * 1.35, CH * 1.3);
 const scuri = {};
 function scuro(tipo, geo) {   // si disegna prima di tutto il resto trasparente: scurisce solo il tavolo, mai la carta o la luce del segnale
   const mat = scuri[tipo] || (scuri[tipo] = new THREE.MeshBasicMaterial({ map: T[tipo], transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const m = new THREE.Mesh(geo, mat); m.renderOrder = -1; return m;
-}
-export function addFrame(card, tint) {
-  const f = new THREE.Mesh(frameGeo, fxMat(tint, { map: T.frame }));
-  f.rotation.x = -Math.PI / 2; f.position.y = CT / 2 + 0.003; f.userData.frame = true;
-  f.add(scuro('scuroAlone', frameGeo));
-  card.add(f);
-  return f;
 }
 /* bagliore sotto la carta: si può usare (giallo effetto, azzurro evocazione, rosso attacco) o è scelta */
 const glowGeo = new THREE.PlaneGeometry(CW * 1.7, CH * 1.5);

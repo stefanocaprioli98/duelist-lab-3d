@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.68.0 · 2026-12-24
+- Zona Magie e Trappole (e Terreno): tolta la cornice colorata fissa, per entrambi i giocatori; una carta si illumina d'oro solo se ha un effetto attivabile
+
 ## 0.67.0 · 2026-12-23
 - Regole dei colori uguali e leggibili su tutti i campi: bordino scuro attorno a ogni segnale (oro, azzurro, rosso, bianco, verde, rosa)
 - Giada, Ghiacciaio, Marmo e oro, Foresta e Vetta: bordi delle caselle e luci del piano più spenti, così non coprono i segnali
