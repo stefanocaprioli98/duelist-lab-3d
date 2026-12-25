@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.70.0 · 2026-12-25
+- Extended art: aggiunte 19 carte che mancavano (es. Blue-Eyes Toon Dragon, Toon Dark Magician Girl, Borrelend Dragon, Chaos Angel, Supreme King Z-ARC); 6 di queste sono per ora solo in giapponese
+
 ## 0.69.0 · 2026-12-25
 - Deck aperto: le carte si spostano trascinandole, senza passare da «Modifica» (telefono: tieni premuto e trascina; PC: clicca e trascina, Esc annulla)
 - Si passa tra Main e Side, e tra Extra e Side per i mostri dell'Extra Deck: le sezioni non adatte si spengono

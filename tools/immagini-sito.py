@@ -155,6 +155,18 @@ def ea_pick(files):
         return ('-VG-' in n, '-EN-' in n, '-AE-' in n, f.get('width', 0))
     return max(files, key=score) if files else None
 
+# Carte stampate SOLO in extended art in quel set: su Yugipedia il file non finisce in «-EA» e la ricerca non le trova.
+# Elenco controllato a occhio, scansione per scansione (nome della carta → parte finale del nome del file).
+EA_A_MANO = dict(
+    {n: 'BLGG-EN-UR-1E.png' for n in ('Dragon Master Magia', 'Red Supernova Dragon', 'Number 62: Galaxy-Eyes Prime Photon Dragon',
+        'Supreme King Z-ARC', 'Borrelend Dragon', 'Chaos Angel', 'Underworld Goddess of the Closed World')}
+    | {n: 'MAMS-EN-UR-1E.png' for n in ('Blue-Eyes Toon Dragon', 'Toon Dark Magician Girl', 'Unchained Abomination')}
+    | {n: 'BETB-EN-UR-1E.png' for n in ('The Great Gallant Bandit', 'Elemental Saga Doriado')}
+    | {'Phara the Primordial Goddess': 'CORI-EN-UR-1E.png'}
+    # per ora solo in giapponese
+    | {n: 'RV02-JP-ScR.png' for n in ('Crimson Nova the Dark Cubic Lord', 'Crimson Nova Trinity the Dark Cubic Lord', 'Marincess Great Bubble Reef',
+        'Marincess Aqua Argonaut', 'Ghostrick Angel of Mischief', 'Ghostrick Festival')})
+
 nuove = [0]          # extended art scaricate o rifatte in questo giro (la scorta va salvata anche se il numero non cambia)
 def extended(out):
     os.makedirs(os.path.join(out, 'ea'), exist_ok=True)
@@ -177,9 +189,11 @@ def extended(out):
             if 'continue' not in r: break
             cont = r['continue']
         f = ea_pick([x for x in files if re.search(r'-EA\.(png|jpe?g|webp)$', x['name'], re.I)])
+        a_mano = not f and name in EA_A_MANO     # senza segno: quando uscirà la versione del videogioco prenderà il suo posto
+        if a_mano: f = next((x for x in files if x['name'] == f'{prefix}-{EA_A_MANO[name]}'), None)
         vg = bool(f) and '-VG-' in f['name']
         if os.path.exists(path) and not vg:      # già presa da una scansione, con le sue scritte: va bene com'è
-            if f: open(segno, 'w').close()
+            if f and not a_mano: open(segno, 'w').close()
             done.append(cid); continue
         if not f:
             missing.append(name); continue
@@ -192,7 +206,8 @@ def extended(out):
             if im.width > w:
                 im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
             im.save(path + '.tmp', 'WEBP', quality=82, method=6)
-            os.replace(path + '.tmp', path); open(segno, 'w').close()
+            os.replace(path + '.tmp', path)
+            if not a_mano: open(segno, 'w').close()
             done.append(cid); nuove[0] += 1
         except Exception as e:
             print('extended art non valida', name, e)
