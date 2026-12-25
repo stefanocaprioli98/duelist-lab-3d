@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.68.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.69.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -93,8 +93,9 @@ Il campo del duello resta sempre scuro.
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo ed extended art per ogni carta; i deck di Duelist Lab si modificano come «versione tua».
 Elenco dei deck (o porta-deck 3D, dalle Impostazioni), ordinabile trascinando (⇅ Ordina). Sul telefono, con un deck aperto, si torna all'elenco trascinando il dito dal bordo sinistro verso destra.
-In un deck: tieni premuta una carta per toglierla (−); **✎ Modifica** per spostare le carte trascinandole
-(telefono: tieni premuto; PC: clicca e trascina), anche tra Main e Side; l'ordine scelto resta.
+In un deck aperto le carte si spostano trascinandole (telefono: tieni premuto e trascina; PC: clicca e trascina, Esc annulla),
+anche tra Main, Extra e Side: mentre trascini, in basso compare una barra con le sezioni dove lasciarla. L'ordine scelto resta.
+Tenendo premuta una carta senza spostarla compare il − per toglierla.
 
 **Duello: grafica.** Ologrammi accendibili dalle Impostazioni (spenti di base: solo le carte, che negli attacchi si muovono).
 Turno e fasi sotto il campo, con fasce grandi all'inizio di ogni fase. Carte con effetto attivabile: contorno oro fermo che brilla appena
@@ -158,7 +159,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `vendor/fonts/`: caratteri Chakra Petch e Inter (licenza OFL), in locale
 - `.github/workflows/pubblica.yml`: pubblica il sito con le illustrazioni di tutte le carte
 - `tools/immagini-sito.py`: scarica le illustrazioni che mancano (lo usa l'automazione)
-- `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, ✎ Modifica)
+- `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, trascinamento delle carte)
 - `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
 - `js/cronaca.js`: cronologia dettagliata del duello (🕒; blu = tu, rosso = avversario) e log completo in testo dei replay (📝)
 - `js/lingering.js`: finestra ⏳ «Effetti ancora attivi» nel duello; i dati li dà `lingering()` in `core/motore.js` (script Lua `LNG_LUA`)

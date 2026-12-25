@@ -2,9 +2,9 @@
    Duelist Lab 3D · GESTO «INDIETRO» sul telefono
    dito dal bordo sinistro verso destra: la pagina segue il dito; oltre 90 px (o con uno scatto veloce) si torna indietro,
    altrimenti torna al suo posto. Se il dito va più in su/giù che di lato è uno scorrimento normale.
-   gestoIndietro(elemento, { attivo() → si può?, inizia(), segui(dx), annulla(), torna() })
+   gestoIndietro(elemento, { attivo() → si può?, ferma() → c'è una carta in mano, inizia(), segui(dx), annulla(), torna() })
    ============================================================ */
-export function gestoIndietro(el, { attivo, inizia = () => {}, segui, annulla, torna }) {
+export function gestoIndietro(el, { attivo, ferma = () => false, inizia = () => {}, segui, annulla, torna }) {
   let g = null;
   el.addEventListener('touchstart', e => {
     const t = e.touches[0];
@@ -12,6 +12,7 @@ export function gestoIndietro(el, { attivo, inizia = () => {}, segui, annulla, t
   }, { passive: true });
   el.addEventListener('touchmove', e => {
     if (!g) return;
+    if (!g.on && ferma()) { g = null; return; }
     const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
     if (!g.on) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // scorrimento in verticale: non è il gesto

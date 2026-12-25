@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.69.0 · 2026-12-25
+- Deck aperto: le carte si spostano trascinandole, senza passare da «Modifica» (telefono: tieni premuto e trascina; PC: clicca e trascina, Esc annulla)
+- Si passa tra Main e Side, e tra Extra e Side per i mostri dell'Extra Deck: le sezioni non adatte si spengono
+- Mentre trascini, in basso compare una barra con le sezioni: ci lasci la carta senza scorrere tutto il deck
+- Tenendo premuta una carta senza spostarla resta il − per toglierla
+
 ## 0.68.0 · 2026-12-24
 - Zona Magie e Trappole (e Terreno): tolta la cornice colorata fissa, per entrambi i giocatori; una carta si illumina d'oro solo se ha un effetto attivabile
 
