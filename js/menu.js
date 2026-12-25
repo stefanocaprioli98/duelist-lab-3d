@@ -6,13 +6,14 @@
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import * as C from './cloud.js';
-import { ready as imagesReady, artUrlOf } from './carte.js';
+import { ready as imagesReady, artUrlOf, eaCover } from './carte.js';
 import { home3dDecks } from './home3d.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const art = code => code ? M.imgArt(code) : '';   // con l'artwork scelto dal giocatore
+const art = code => code ? eaCover(code) || M.imgArt(code) : '';   // con l'artwork scelto dal giocatore, extended art compresa
+const artImg = (code, o = '') => `<img${eaCover(code) ? ' class="ea"' : ''} src="${art(code)}" alt=""${o} onerror="this.remove()">`;
 const RULES_IT = { edison: 'Edison', modern: 'Modern' };
 
 let pick = { mine: K.SAMPLE, opp: K.SAMPLE };
@@ -98,30 +99,32 @@ function tile(side) {
   // Impostazioni «Deck della sfida in 3D»: porta-deck 3D (stessa scatola della scheda Deck) con la copertina sul fronte
   if (M.getSettings().duelBox === true) return `<button class="dk dk3 ${side}" data-side="${side}">
     <span class="dk-box" aria-hidden="true"><span class="bx3"><span class="bx">
-      <i class="bf fr">${d.cover ? `<img src="${art(d.cover)}" alt="" onerror="this.remove()">` : ''}</i>
+      <i class="bf fr">${d.cover ? artImg(d.cover) : ''}</i>
       <i class="bf bk"></i><i class="bf lf"></i><i class="bf rt"></i><i class="bf st"></i><i class="bf tp"></i><i class="bf bt"></i></span><span class="bx-sh"></span></span></span>
     <span class="dk-who">${side === 'mine' ? 'Il tuo deck' : 'CPU'}</span>
     <b>${esc(d.name)}</b>
     <small>${d.counts.join('-')} · ${RULES_IT[d.rules]}</small>
     <span class="dk-ch">Cambia</span></button>`;
   return `<button class="dk ${side}" data-side="${side}"><span class="dk-rim" aria-hidden="true"></span>
-    <span class="dk-art">${d.cover ? `<img src="${art(d.cover)}" alt="" onerror="this.remove()">` : ''}</span>
+    <span class="dk-art">${d.cover ? artImg(d.cover) : ''}</span>
     <span class="dk-who">${side === 'mine' ? 'Il tuo deck' : 'CPU'}</span>
     <b>${esc(d.name)}</b>
     <small>${d.counts.join('-')} · ${RULES_IT[d.rules]}</small>
     <span class="dk-ch">Cambia</span></button>`;
 }
+addEventListener('dl3d-artwork', () => { if (pick.mine) draw(); });   // artwork cambiato nella scheda Deck
 function draw() {
-  $('decks').innerHTML = `${tile('mine')}<button id="swap" class="vs" title="Scambia i deck" aria-label="Scambia i deck">⇄</button>${tile('opp')}`;
+  const riquadri = () => `${tile('mine')}<button id="swap" class="vs" title="Scambia i deck" aria-label="Scambia i deck">⇄</button>${tile('opp')}`, h = $('decks').innerHTML = riquadri();
+  imagesReady.then(() => { const n = riquadri(); if (n !== h) $('decks').innerHTML = n; });   // appena si sa quali extended art ci sono
   // gli stessi due deck sul tavolo 3D del tema Tempio (immagini del nostro sito: quelle di YGOPRODeck non si possono usare in 3D)
-  imagesReady.then(() => { const v = d => ({ id: d.id, name: d.name, art: d.cover ? artUrlOf(d.cover) : '' }); home3dDecks({ mine: v(pick.mine), opp: v(pick.opp) }); });
+  imagesReady.then(() => { const v = d => ({ id: d.id, name: d.name, art: d.cover ? eaCover(d.cover) || artUrlOf(d.cover) : '', ea: !!eaCover(d.cover) }); home3dDecks({ mine: v(pick.mine), opp: v(pick.opp) }); });
 }
 
 /* ---------- elenco dei deck ---------- */
 function row(d, side) {
   const on = pick[side].id === d.id;
   return `<div class="dkrow${on ? ' on' : ''}">
-    <button class="opt" data-id="${esc(d.id)}"><span class="dk-thumb">${d.cover ? `<img src="${art(d.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+    <button class="opt" data-id="${esc(d.id)}"><span class="dk-thumb">${d.cover ? artImg(d.cover, ' loading="lazy"') : ''}</span>
     <span><b>${esc(d.name)}</b><small>${d.counts.join('-')} carte · ${SRC_SHORT[d.src] || ''}${on ? ' · scelto' : ''}</small></span></button>
     ${d.src !== 'ydk' || !d.hidden ? `<button class="dk-del" data-del="${esc(d.id)}" aria-label="Elimina ${esc(d.name)}" title="Elimina">✕</button>` : ''}</div>`;
 }

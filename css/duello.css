@@ -1450,3 +1450,6 @@ canvas.esito{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-ev
 .an-bar{display:grid;grid-template-columns:110px 1fr 76px;align-items:center;gap:10px;font-size:13.5px}
 .an-bar i{height:10px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}.an-bar u{display:block;height:100%;border-radius:5px;background:#4c8dff}
 .an-bar b{font-weight:600}.an-bar small{color:var(--dim);font-weight:400}
+/* copertina con l'extended art: la scansione è la carta intera, si inquadra il disegno */
+.dk-art img.ea,.dk-thumb img.ea,.db-thumb img.ea,.db-cov img.ea{object-position:50% 24%}
+#menu .dk-art img.ea,#menu.home .dk-art img.ea{transform:scale(1.42);transform-origin:50% 27%}

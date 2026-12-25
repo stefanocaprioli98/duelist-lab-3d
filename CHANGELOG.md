@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.74.0 · 2026-12-25
+- Copertina dei deck: se per quella carta hai scelto l'extended art, ora si vede anche da fuori (parete dei deck del Tempio, elenco e porta-deck 3D, deck aperto, schermata Gioca, scelta del deck)
+- Nei riquadri piccoli si inquadra il disegno della carta, senza nome e testo
+- Cambiando artwork la copertina si aggiorna subito, senza ricaricare
+
 ## 0.73.0 · 2026-12-25
 - Nuovo pulsante «📊 Analisi» dentro ogni deck: probabilità della mano iniziale (mano giocabile, starter, hand trap, board breaker, brick), con 5 o 6 carte; in Edison sempre 6
 - Ruolo di ogni carta del Main Deck (starter, extender, hand trap, interruzione, board breaker, brick, altro): proposto leggendo il testo, si corregge a mano e resta salvato per quel deck

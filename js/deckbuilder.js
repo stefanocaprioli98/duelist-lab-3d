@@ -15,7 +15,7 @@ import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { home3dTempio, home3dBacheca, home3dZoom } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
-import { eaAvail, eaUrlOf, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
+import { eaAvail, eaUrlOf, eaCover, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -84,6 +84,8 @@ const isEA = id => artOf(id) === 'ea' && eaAvail(id);
 const imgId = id => (!isEA(id) && +artOf(id)) || (card(id) && card(id).img) || id;
 /* immagine piccola e grande della carta: con l'extended art scelta è la scansione messa online dall'automazione */
 const thumb = id => isEA(id) ? eaUrlOf(id) : IMG(imgId(id));
+/* copertina del deck nei riquadri piccoli: segue anche lei l'artwork scelto (classe ea = scansione intera, inquadrata sul disegno) */
+const coverImg = id => { const e = eaCover(id); return `<img${e ? ' class="ea"' : ''} src="${e || IMG_C(imgId(id))}" alt="" loading="lazy" onerror="this.remove()">`; };
 const bigImg = id => isEA(id) ? eaUrlOf(id) : IMG_L(imgId(id));
 /* sceglie l'artwork di una carta (imgId = uno degli id in card(id).ims; quello base = nessuna scelta).
    Si salva nelle impostazioni, quindi anche nell'account; le immagini già a schermo si aggiornano subito */
@@ -107,6 +109,8 @@ function setArt(id, img) {
   if (!img || (img !== 'ea' && +img === +def)) delete arts[+id]; else arts[+id] = img === 'ea' ? 'ea' : +img;
   M.setSettings({ arts });
   document.querySelectorAll(`.dcard[data-c="${+id}"] img`).forEach(im => { im.src = thumb(id); });
+  const d = cur && deckById(cur), cop = d && +d.cover === +id && document.querySelector('.db-cov img'); if (cop) cop.outerHTML = coverImg(id);   // copertina del deck aperto
+  dispatchEvent(new Event('dl3d-artwork'));   // la schermata Gioca ridisegna i due deck
 }
 
 async function api(params) {
@@ -406,13 +410,13 @@ function renderDeckList() {
   const lab = sortByOrder(K.labDecks());
   // porta-deck 3D (fuori da ⇅ Ordina): scatola con la copertina sul fronte, bordi del colore del tema; nome e conteggi sotto
   const box = d => `<button class="db-deck dbox" data-id="${esc(d.id)}"><span class="bx3" aria-hidden="true"><span class="bx">
-      <i class="bf fr">${d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</i>
+      <i class="bf fr">${d.cover ? coverImg(d.cover) : ''}</i>
       <i class="bf bk"></i><i class="bf lf"></i><i class="bf rt"></i><i class="bf st"></i><i class="bf tp"></i><i class="bf bt"></i></span><span class="bx-sh"></span></span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0}</small>
       <small><span class="fmt f-${d.rules}">${RULES[d.rules]}</span>${issues(d).length ? ' <span class="warn" title="Non valido per il formato">⚠</span>' : ''}</small></span></button>`;
   const boxes = !ordering && M.getSettings().deckBox === true;   // Impostazioni: porta-deck 3D (predefinito: elenco)
   const row = d => boxes ? box(d) : `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
-      <span class="db-thumb">${d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+      <span class="db-thumb">${d.cover ? coverImg(d.cover) : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
   // tema Tempio: una bacheca per formato, si passa dall'una all'altra coi due tasti (Ordina resta un elenco unico)
@@ -436,7 +440,7 @@ function renderDeckList() {
   body.classList.toggle('db-boxes', boxes);
   // tema Tempio: gli stessi deck appesi al muro 3D (i bottoni diventano trasparenti e tengono il posto, il tocco e lo scorrimento)
   body.classList.toggle('db-wall', !ordering); home3dZoom(null);
-  imagesReady.then(() => home3dBacheca([...mieiB, ...labB, ...provaB].map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? cardUrlOf(d.cover) : '', art: d.cover ? artUrlOf(d.cover) : '' })), body, bacheca === 'edison' ? 1 : 0));
+  imagesReady.then(() => home3dBacheca([...mieiB, ...labB, ...provaB].map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? eaCover(d.cover) || cardUrlOf(d.cover) : '', art: d.cover ? artUrlOf(d.cover) : '' })), body, bacheca === 'edison' ? 1 : 0));
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
     if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }
@@ -543,7 +547,7 @@ function renderDeck() {
   const nK = k => S.main.filter(id => kindOf(card(id)) === k).length;
   const iss = issues(d);
   let starred = 0;   // la stella della copertina va su una copia sola
-  const cov = d.cover ? `<img src="${IMG_C(imgId(d.cover))}" alt="" onerror="this.remove()">` : '';
+  const cov = d.cover ? coverImg(d.cover) : '';
   body.innerHTML = `<div class="db-dhead">
       <button class="btn ghost" data-a="list">← Deck</button>
       ${mine ? `<button class="db-cov" data-a="cover" title="Cambia la copertina" aria-label="Cambia la copertina">${cov}<i>🖼</i></button>` : `<span class="db-cov">${cov}</span>`}

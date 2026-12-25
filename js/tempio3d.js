@@ -476,7 +476,10 @@ function fronte(P, tex, d, lato, img) {
   const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, B = 12;
   g.fillStyle = P.met; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, w, h); g.fillStyle = P.tappeto; g.fillRect(B, B, w - B * 2, h - B * 2);
   g.save(); g.beginPath(); g.rect(B, B, w - B * 2, h - B * 2); g.clip();
-  if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k); }
+  if (img) {   // extended art: è la carta intera, si inquadra solo il disegno (senza nome e testo)
+    const [x, y, l, a] = d.ea ? [0.05, 0.13, 0.9, 0.58] : [0, 0, 1, 1], iw = img.width * l, ih = img.height * a, k = Math.max(w / iw, h / ih);
+    g.drawImage(img, img.width * x + (iw - w / k) / 2, img.height * y + (ih - h / k) / 2, w / k, h / k, 0, 0, w, h);
+  }
   const q = g.createLinearGradient(0, h * 0.55, 0, h - 40); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = q; g.fillRect(0, h * 0.5, w, h * 0.5);
   g.fillStyle = '#0b0a08'; g.fillRect(B, B, 104, 50);
   g.fillStyle = lato === 'mine' ? '#fff' : P.acc[0]; g.font = '700 34px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lato === 'mine' ? 'TU' : 'CPU', B + 52, B + 27);
