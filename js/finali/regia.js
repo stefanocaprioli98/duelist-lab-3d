@@ -3,7 +3,7 @@
    - Tutto dipende solo dal tempo t: telecamera, blocchi, particelle, luci. Le scene si provano a un istante preciso
    - Il campo vero (terreni.js) tagliato in blocchi, con le carte vere del duello appoggiate sopra
    - Passata finale: alone, messa a fuoco, foschia, riflessi della lente, bianco e nero fotografico
-   dati = { faccia, dorso, mostro, campo: [{ x, z, ry, img }], lp, modern }: immagini e carte del duello in corso
+   dati = { faccia, dorso, mostro, campo: [{ x, z, ry, img }], modern, buio() }: immagini e carte del duello in corso
    ============================================================ */
 import * as Terreni from '../terreni.js';
 const THREE = window.THREE;
@@ -90,7 +90,8 @@ export const creaRegia = (cv, ov, dati) => {
   /* obiettivo: fuoco sul soggetto inquadrato, foschia, riflessi della lente; no = bianco e nero fotografico con la sua esposizione */
   const film = ({ ap = 0.5, f = 0, fos, stria = 0.5, tinta, no = 0, esp = 0.35 }) => { if (f) U.fuoco.value = f; U.aper.value = ap; if (fos) U.fos.value.set(...fos); U.stria.value = stria; if (tinta) U.striC.value.setRGB(...tinta); if (no > 0) { U.noir.value = no; U.esp.value *= mix(1, esp, no); U.bloom.value = mix(1, 0.55, no); U.stria.value = mix(stria, 0.3, no); U.luce.value.w *= mix(1, 0.4, no); } };
   /* chiusura: i Life Points scendono a zero, poi si va a nero */
-  const chiusura = (t, a, c = '#d9c6a0') => { const k = t - a; if (k <= 0) return; const z = u(), al = sg(k, 0, 0.4) * (1 - sg(k, 2.5, 3)), y = H * 0.8; g.save(); g.translate(W / 2, y - 14 * z); g.scale(2.6, 1); const om = g.createRadialGradient(0, 0, 0, 0, 0, 130 * z); om.addColorStop(0, `rgba(0,0,0,${0.62 * al})`); om.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = om; g.fillRect(-130 * z, -130 * z, 260 * z, 260 * z); g.restore(); testo('LIFE POINTS', W / 2, y - 62 * z, 25 * z, c, { p: 600, a: al * 0.85 }); testo(String(Math.round(dati.lp * (1 - io(sg(k, 0.35, 1.7))))), W / 2, y, 104 * z, '#fff', { p: 600, a: al }); U.buio.value = sg(k, 2.4, 3.2); };
+  /* fine della scena: il conto dei Life Points e la parola li disegna js/esito.js (lo guida finali.js), qui solo il nero finale */
+  const chiusura = () => { U.buio.value = dati.buio ? dati.buio() : 0; };
   const proietta = v => { const p = v.clone().project(cam); return [p.x / 2 + 0.5, p.y / 2 + 0.5]; };
   const radiale = (v, k) => { const [x, y] = proietta(v); U.rad.value.set(cl(x, -0.3, 1.3), cl(y, -0.3, 1.3), calmo ? k * 0.4 : k); };
 

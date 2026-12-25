@@ -111,7 +111,7 @@ export const creaMilleLame = Regia => {
         /* bianco e nero fotografico: la scena vera, contrastata, negli istanti sospesi */
         const no = Math.max(t >= I && t < I + 1.3 ? 1 : 0, t >= X ? 1 - sg(t, X + 0.9, X + 1.0) : 0, ...GR.map(b => t >= b.a + 0.2 && t < b.a + 0.36 ? 1 : 0)); U.noir.value = no; if (no > 0.5) { const e = t >= X ? 0.2 + 0.12 * sg(t, X, X + 0.9) : t >= I ? 0.3 : 0.5; U.esp.value *= e; U.bloom.value = 0.55; U.stria.value = 0.3; U.luce.value.w *= 0.4; }
         /* chiusura: i Life Points scendono a zero, poi si va a nero */
-        chiusura(t, 21.6);
+        chiusura();
       } };
     }
   };

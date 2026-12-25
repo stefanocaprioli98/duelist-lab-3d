@@ -13,7 +13,7 @@ import { faceTex, artTex } from './carte.js';
 
 const W = 540, FPS = 30, BITRATE = 1_000_000;
 /* cosa dell'interfaccia finisce nel video (la barra del replay e i pulsanti no) */
-const LAYERS = ['#top', '#game > .lp.me', '#hand', '.stat', '.dmg', '.banner', '#cpucap', '#chain', '.cutin', '.drawshow', '#bpbox', '.kotitle'];
+const LAYERS = ['#top', '#game > .lp.me', '#hand', '.stat', '.dmg', '.banner', '#cpucap', '#chain', '.cutin', '.drawshow', '#bpbox'];
 
 let rec = null;   // registrazione in corso
 export const recording = () => !!rec;
@@ -75,6 +75,7 @@ function paint(src) {
   try { g.drawImage(src, 0, 0, c.width, c.height); } catch {}
   g.scale(k, k);
   for (const sel of LAYERS) for (const el of document.querySelectorAll(sel)) drawTree(g, el, r);
+  for (const el of document.querySelectorAll('canvas.esito')) { const q = el.getBoundingClientRect(); if (q.width) g.drawImage(el, q.left, q.top, q.width, q.height); }   // VITTORIA/SCONFITTA
   caption(g, r, now);
   if (++r.tick % 90 === 1) try { g.getImageData(0, 0, 1, 1); } catch { console.error('video: pellicola sporcata da un\'immagine esterna'); }
   if (r.onTick && r.tick % 15 === 0) r.onTick();

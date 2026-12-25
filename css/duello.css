@@ -413,29 +413,11 @@ body:has(.histp:not([hidden])) #backdrop{z-index:11}body:has(.histp:not([hidden]
 @keyframes ciTxt{from{opacity:0;transform:skewY(-9deg) translateX(-30%) scale(1.6);filter:blur(6px)}}
 @keyframes ciOut{to{transform:skewY(-9deg) translateX(-115%) scaleY(.2);opacity:0}}
 @keyframes ciTxtOut{to{transform:skewY(-9deg) translateX(40%);opacity:0}}
-/* K.O.: raggi di luce e scritta che arriva lettera per lettera */
+/* K.O.: il campo perde colore; conto e scritta li disegna js/esito.js */
 #c{transition:filter 1.6s ease}
 #stage.ko #c{filter:saturate(.2) contrast(1.15) brightness(.8)}
-.korays{position:absolute;left:50%;top:46%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;z-index:8;pointer-events:none;border-radius:50%;
-  -webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.6) 18%,transparent 52%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.6) 18%,transparent 52%);
-  animation:raysIn .6s ease-out both,raysSpin 14s linear infinite}
-.korays.won{background:repeating-conic-gradient(rgba(255,200,90,.42) 0 6deg,transparent 6deg 18deg)}
-.korays.lost{background:repeating-conic-gradient(rgba(255,40,70,.4) 0 6deg,transparent 6deg 18deg)}
-.korays.out,.kotitle.out{animation:fadeOut .6s ease-in forwards}
-@keyframes raysIn{from{opacity:0;transform:scale(.3)}}
-@keyframes raysSpin{to{transform:rotate(360deg)}}
 @keyframes fadeOut{to{opacity:0}}
-.kotitle{position:absolute;left:0;right:0;top:46%;transform:translateY(-50%);z-index:9;text-align:center;pointer-events:none;font-family:"Chakra Petch",sans-serif}
-.kotitle b{display:block;font:700 54px/1 "Chakra Petch";letter-spacing:.1em;white-space:nowrap}
-.kotitle i{display:inline-block;font-style:normal;animation:koL .55s calc(var(--i) * .06s) cubic-bezier(.2,1.5,.3,1) both}
-.kotitle.won i{background:linear-gradient(180deg,#fff 0%,#ffeaa8 40%,#ffb43c 75%,#b86a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,170,50,.9)) drop-shadow(0 3px 0 #2a1600)}
-.kotitle.lost i{background:linear-gradient(180deg,#fff 0%,#ffc0c8 40%,#ff3b55 75%,#7a0016 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,40,70,.9)) drop-shadow(0 3px 0 #200006)}
-.kotitle em{display:block;margin-top:12px;font:600 13px "Chakra Petch";letter-spacing:.28em;text-transform:uppercase;color:#f2f4ff;animation:koSub .6s .7s ease-out both}
-.kotitle::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:2px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:koLine .8s .45s ease-out both;mix-blend-mode:screen}
-@keyframes koL{from{opacity:0;transform:translateY(-60px) scale(2.2);filter:blur(8px)}}
-@keyframes koSub{from{opacity:0;letter-spacing:.8em}}
-@keyframes koLine{from{transform:scaleX(0);opacity:1}to{transform:scaleX(1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.ci-art,.ci-lines,.korays{animation:none}.kotitle i{animation-duration:.2s}}
+@media (prefers-reduced-motion:reduce){.ci-art,.ci-lines{animation:none}}
 /* entrata dei boss: stacco più corto e più sottile del colpo finale */
 .cutin.mini{--c1:#46c8ff;--c2:#dff6ff}
 .cutin.mini.opp{--c1:#ff3d64;--c2:#ffd0d8}
@@ -1440,3 +1422,5 @@ html:not([data-theme=tempio]) :is(#optapri,#optchiudi),[data-theme=tempio] .hpag
 .finale small{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));padding:6px 12px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font:500 13px/1.2 Inter,sans-serif;opacity:0;pointer-events:none}
 .finale.via small{animation:fiSalta 5s .8s both}
 @keyframes fiSalta{0%,100%{opacity:0}12%,80%{opacity:.85}}
+/* conto dei Life Points che va a zero e VITTORIA/SCONFITTA (js/esito.js) */
+canvas.esito{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}

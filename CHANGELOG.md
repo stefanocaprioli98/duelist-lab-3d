@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.72.0 · 2026-12-25
+- VITTORIA e SCONFITTA rifatte e attaccate all'azzeramento dei Life Points, su tutti i campi: il conto precipita a 0, lo 0 si crepa ed esplode, le schegge si ricompongono nella parola
+- Vittoria in metallo dorato con raggi e braci; Sconfitta in metallo rosso che si spacca e crolla; nuova scritta PAREGGIO se i Life Points vanno a zero a tutti e due
+- Nelle scene dei colpi finali la scritta arriva dentro la scena, sul campo distrutto; se la salti, conto e scritta si vedono sul campo normale
+- Se l'avversario può ancora rispondere al colpo, la scena non mostra più i Life Points a zero in anticipo
+
 ## 0.71.0 · 2026-12-25
 - Scene dei colpi finali: l'attacco che azzera i Life Points diventa una scena a tutto schermo che distrugge il campo. Quattro scene, ognuna solo sul suo terreno sperimentale: Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola. Sugli altri campi resta il finale di prima
 - Nella scena ci sono l'illustrazione e la carta di chi attacca, le carte vere sul campo e i Life Points rimasti; vale anche quando vince l'avversario

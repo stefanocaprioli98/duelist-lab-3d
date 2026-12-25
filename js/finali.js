@@ -3,14 +3,17 @@
    Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola. Sugli altri campi resta il finale di vista.js (ultimate)
    - prepara(art): all'attacco letale carica in anticipo i file della scena e l'illustrazione
    - gioca({...}): schermo nero, costruisce la scena, la mostra a tutto schermo. Un tocco, un clic o un tasto la salta.
-     Restituisce false se non è riuscita (allora parte il finale normale)
+     Restituisce false se non è riuscita (allora parte il finale normale), 'esito' se ha già mostrato VITTORIA/SCONFITTA
    - ferma(): il duello è stato chiuso, si toglie tutto subito
    - se il telefono non tiene il passo abbassa la risoluzione; se resta quasi fermo chiude la scena
    Le scene stanno in js/finali/ e si caricano solo quando servono.
    ============================================================ */
+import { creaEsito, DURATA, ZERO, SCOPPIO, SALDA, USCITA } from './esito.js';
 export const CAMPI = ['brace', 'ghiaccio', 'avorio', 'ossidiana'];
 /* suoni già presenti nel gioco, all'istante di scena (senza contare i rallentatori) */
 const SUONI = { brace: [[8.5, 'strike'], [10.2, 'destroy'], [14.45, 'strike']], ghiaccio: [[9, 'attack'], [11.2, 'strike'], [12.35, 'destroy']], avorio: [[14.6, 'strike'], [18.2, 'strike'], [18.6, 'destroy']], ossidiana: [[5.4, 'attack'], [9.25, 'strike'], [12.9, 'destroy']] };
+/* istante di scena in cui i Life Points crollano: da lì parte js/esito.js (conto → 0 → parola) */
+const FINE = { brace: 16.4, ghiaccio: 16.3, avorio: 21.6, ossidiana: 13.6 };
 export const prova = { lento: false, t: null };   // solo per le prove automatiche: lento = non chiudere se va piano, t = istante fisso
 
 let moduli = null, corrente = null;
@@ -34,14 +37,14 @@ function apparizione(img) {
 
 export function ferma() { if (corrente) corrente(); }
 
-export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, carte, bassa, suono = () => {}, copri = () => {} }) {
+export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, carte, bassa, tipo = 'won', certo = () => true, suono = () => {}, copri = () => {} }) {
   const tela = document.createElement('div');
-  tela.className = 'finale'; tela.innerHTML = '<div class="fi-box"><canvas></canvas><canvas></canvas></div><small>Tocca per saltare</small>';
+  tela.className = 'finale'; tela.innerHTML = '<div class="fi-box"><canvas></canvas><canvas></canvas><canvas></canvas></div><small>Tocca per saltare</small>';
   document.body.appendChild(tela);
-  let R = null, giro = 0, basta = null, salta = false, chiusa = false, ok = false;
+  let R = null, es = null, buio = 0, visto = false, giro = 0, basta = null, salta = false, chiusa = false, ok = false;
   const fine = new Promise(r => { basta = r; });
   const tocco = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() - nato > 500) { salta = true; basta(true); } };
-  const nato = performance.now(), misura = () => { if (R) R.misura(); };
+  const nato = performance.now(), misura = () => { if (R) R.misura(); if (es) es.misura(); };
   const togli = () => { if (chiusa) return; chiusa = true; cancelAnimationFrame(giro); removeEventListener('keydown', tocco, true); removeEventListener('resize', misura); copri(false); if (R) try { R.chiudi(); } catch (e) { /* già persa */ } R = null; corrente = null; };
   corrente = () => { salta = true; basta(true); togli(); tela.remove(); };
   tela.addEventListener('pointerdown', tocco); tela.addEventListener('click', e => e.stopPropagation());
@@ -52,8 +55,8 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
     if (salta) ok = true;
     else {
       copri(true);
-      const [cv, ov] = tela.querySelectorAll('canvas');
-      R = creaRegia(cv, ov, { faccia, dorso, campo: carte, lp, modern });
+      const [cv, ov, ev] = tela.querySelectorAll('canvas');
+      R = creaRegia(cv, ov, { faccia, dorso, campo: carte, modern, buio: () => buio });
       cv.addEventListener('webglcontextlost', () => { if (!chiusa) basta(false); });
       R.leggero = bassa || Math.min(innerWidth, innerHeight) < 700; R.misura();
       const m = campo === 'avorio' ? creaMilleLame(R) : creaMosse(R)[campo];
@@ -64,6 +67,10 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
       for (const k of [0.1, 0.3, 0.5, 0.65, 0.8, 0]) { await attesa(0); if (salta) break; quadro(m.dur * k); }
       if (!salta) {
         const coda = SUONI[campo].map(([t, n]) => [scena.reale ? scena.reale(t) : t, n]);
+        /* i Life Points vanno a zero solo se è già sicuro; se l'avversario può ancora rispondere la scena sfuma e decide il duello */
+        const inizio = scena.reale ? scena.reale(FINE[campo]) : FINE[campo]; let sicuro = null;
+        es = creaEsito(ev, { tipo, lp, calmo: R.calmo }); es.misura();
+        const colpi = [[ZERO, 'destroy'], [SCOPPIO, 'strike'], [SALDA, 'strike']];
         let t = 0, prima = 0, somma = 0, n = 0, piano = 0;
         tela.classList.add('via');
         const passo = ora => {
@@ -71,8 +78,11 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
           const dt = prima ? (ora - prima) / 1000 : 0; prima = ora;
           t = prova.t ?? t + Math.min(dt, 0.25);
           while (coda.length && t >= coda[0][0]) suono(coda.shift()[1]);
-          try { quadro(Math.min(t, m.dur)); } catch (e) { console.error('colpo finale', e); basta(false); return; }
-          if (t >= m.dur) { basta(true); return; }
+          const k = t - inizio; if (k >= 0 && sicuro === null) sicuro = !!certo();
+          buio = k < 0 ? 0 : sicuro ? Math.min(1, Math.max(0, (k - USCITA) / (DURATA - USCITA))) : Math.min(1, k / 1.2);
+          if (sicuro) { while (colpi.length && k >= colpi[0][0]) suono(colpi.shift()[1]); if (k > SALDA + 0.3) visto = true; }
+          try { quadro(t); if (sicuro) es.disegna(k); } catch (e) { console.error('colpo finale', e); basta(false); return; }
+          if (k >= (sicuro ? DURATA : 1.3)) { basta(true); return; }
           if (dt && dt < 1) { somma += dt; n++; }
           if (somma > 1.2) {
             const fps = n / somma; somma = n = 0;
@@ -90,5 +100,5 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
   tela.classList.remove('via'); await attesa(salta ? 220 : 60);
   togli(); await attesa(60);
   tela.classList.remove('buio'); setTimeout(() => tela.remove(), 500);
-  return ok;
+  return ok && visto ? 'esito' : ok;
 }
