@@ -15,7 +15,8 @@ const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ??
 const FIELD = 0x80000;   // TYPE_FIELD
 const MAX = { hand: 10, gy: 40, rem: 40 };
 // mz: 0–4 Zone Mostri, 5–6 Zone Mostri Extra (numerate dal punto di vista di chi le controlla: la 5 tua è la 6 dell'avversario)
-const EMPTY = () => ({ lp: 8000, hand: [], mz: [null, null, null, null, null, null, null], sz: [null, null, null, null, null], fz: null, gy: [], rem: [], pool: [] });
+// fill = «Completa la mano a caso»: con meno di 5 carte scelte le altre arrivano dal Deck; spento = in mano solo quelle scelte
+const EMPTY = () => ({ lp: 8000, hand: [], fill: true, mz: [null, null, null, null, null, null, null], sz: [null, null, null, null, null], fz: null, gy: [], rem: [], pool: [] });
 const gid = x => +(x && typeof x === 'object' ? x.id : x);
 const SIDE = { mine: 'Tu', opp: 'Avversario' };
 const SEC = { emz: 'Zona Mostri Extra', mz: 'Zona Mostri', sz: 'Zona Magie/Trappole', fz: 'Zona Terreno', hand: 'Mano', gy: 'Cimitero', rem: 'Carte bandite' };
@@ -74,6 +75,7 @@ function clean(b, pool) {
   B.gy = B.gy.filter(x => ok.has(gid(x)));
   B.rem = (B.rem || []).filter(x => x && ok.has(+x.id)).map(z);
   B.mz = [0, 1, 2, 3, 4, 5, 6].map(i => z(B.mz[i])); B.sz = [0, 1, 2, 3, 4].map(i => z(B.sz[i])); B.fz = z(B.fz);
+  B.fill = B.fill !== false;
   B.lp = Math.max(1, Math.min(999999, Math.round(+B.lp || 8000)));
   return B;
 }
@@ -118,6 +120,16 @@ export function openLab(mode, deckMine, deckOpp, rules = 'modern') {
     const changed = () => { save(key, B); draw(); };
     const img = (s, id) => `<img src="${M.imgS(id)}" alt="${esc(mOf(s, id).name)}" loading="lazy" draggable="false">`;
 
+    /* interruttore «Completa la mano a caso» (solo Sperimentale), con il conto delle carte che si avranno in mano */
+    const HAND = 5, carte = n => (n === 1 ? '1 carta' : `${n} carte`);
+    const fillSw = s => {
+      const n = B[s].hand.length, on = B[s].fill;
+      const d = !n ? 'Nessuna carta scelta: 5 a caso.' : n >= HAND ? `Mano già piena: ${carte(n)}, tutte scelte.`
+        : on ? `${carte(n)} scelt${n === 1 ? 'a' : 'e'} + ${HAND - n} a caso dal Deck = mano da ${HAND}.` : `Solo ${n === 1 ? 'la carta scelta' : 'le ' + n + ' carte scelte'}: mano da ${n}.`;
+      return `<button class="sbsw${on ? ' on' : ''}" data-fill="${s}" role="switch" aria-checked="${on}"><span><b>🎲 Completa la mano a caso</b><small>${d}</small></span><em>${on ? 'ON' : 'OFF'}</em></button>`;
+    };
+    const flipFill = s => { B[s].fill = !B[s].fill; changed(); };
+
     /* ---- vista: tutto il campo ---- */
     function draw() {
       const zone = (s, sec, i) => {
@@ -143,7 +155,7 @@ export function openLab(mode, deckMine, deckOpp, rules = 'modern') {
         return `<button class="sbz ez${x ? ' full ' + own : ''}${x && x.pos !== 1 ? ' def' : ''}" data-ez="${side}" aria-label="Zona Mostri Extra">${x ? img(own, x.id) : '<i>Extra</i>'}${tag ? `<b>${tag}</b>` : ''}${x && x.np ? '<u>NO</u>' : ''}</button>`;
       };
       const exRow = () => emz ? `<div class="sbg sbx"><span></span><span></span>${ezone(0)}<span></span>${ezone(1)}<span></span><span></span></div>` : '';
-      const hand = s => `<button class="sbh" data-z="${s}|hand|0"><b>Mano</b>${B[s].hand.length ? B[s].hand.map(id => img(s, id)).join('') : `<small>${test ? '5 carte a caso' : '5 carte a caso'} · tocca per sceglierle</small>`}</button>`;
+      const hand = s => `<button class="sbh" data-z="${s}|hand|0"><b>Mano</b>${B[s].hand.length ? B[s].hand.map(id => img(s, id)).join('') : `<small>${test ? '5 carte a caso' : '5 carte a caso'} · tocca per sceglierle</small>`}</button>${!test && B[s].hand.length && B[s].hand.length < HAND ? fillSw(s) : ''}`;
       const who = s => `<div class="sbw"><b>${SIDE[s]}</b><span>${esc(decks[s].name)}</span>${test ? '' : `<button class="btn small-btn" data-lp="${s}">LP ${B[s].lp} ✎</button>`}</div>`;
       const sw = (id, on, t, d) => `<button class="sbsw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><span><b>${t}</b><small>${d}</small></span><em>${on ? 'ON' : 'OFF'}</em></button>`;
       root.innerHTML = `<div class="menu-box sb">
@@ -163,6 +175,7 @@ export function openLab(mode, deckMine, deckOpp, rules = 'modern') {
       const t = e.target.closest('button');
       if (!t) return;
       if (t.dataset.z) { const [s, sec, i] = t.dataset.z.split('|'); return (sec === 'hand' || sec === 'gy' || sec === 'rem') ? listSheet(s, sec) : zoneSheet(s, sec, +i); }
+      if (t.dataset.fill) return flipFill(t.dataset.fill);
       if (t.dataset.ez) return exSheet(+t.dataset.ez);
       if (t.dataset.lp) return lpSheet(t.dataset.lp);
       if (t.id === 'sbEnh') { enh = !enh; M.setSettings({ sbEnh: enh }); return draw(); }
@@ -257,7 +270,9 @@ export function openLab(mode, deckMine, deckOpp, rules = 'modern') {
         const l = B[s][sec];
         const sh = openSheet(`<h2>${SEC[sec]} · ${SIDE[s]} <small class="muted">${l.length}/${max}</small></h2>
           ${l.length ? `<p class="small muted">Tocca una carta per rileggerla o toglierla.</p><div class="sbchips">${l.map((x, k) => `<button data-k="${k}">${img(s, gid(x))}</button>`).join('')}</div>` : ''}
+          ${sec === 'hand' && !test ? fillSw(s) : ''}
           ${l.length < max ? '<h3>Aggiungi</h3><input class="sbq" type="search" placeholder="Cerca per nome" autocomplete="off"><div class="sbl"></div>' : '<p class="small muted">Pieno.</p>'}`, { tall: true });
+        const fl = sh.querySelector('[data-fill]'); if (fl) fl.onclick = () => { flipFill(s); render(); };
         // tocco: si apre la carta (rileggi l'effetto) con «Togli»; se non c'è il testo si toglie subito come prima
         sh.querySelectorAll('.sbchips [data-k]').forEach(b => { b.onclick = () => {
           const k = +b.dataset.k, id = gid(l[k]), drop = () => { l.splice(k, 1); changed(); render(); };

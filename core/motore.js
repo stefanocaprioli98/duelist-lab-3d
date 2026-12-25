@@ -610,8 +610,9 @@ function createDuel(cfg, first, setup) {
   const boardOf = p => (p === me ? cfg.mine.board : cfg.opp.board) || null;
   const teamOf = p => {
     const b = boardOf(p), hand = (p === me ? cfg.mine.hand : cfg.opp.hand) || [];
+    const fill = !!(p === me ? cfg.mine.fill : cfg.opp.fill);   // «Completa la mano a caso»: le carte scelte + altre dal Deck fino a 5 (i replay di prima non ce l'hanno: mano esatta)
     const lp = b && b.lp > 0 ? Math.min(999999, Math.round(b.lp)) : 8000;
-    return { drawCountPerTurn: 1, startingDrawCount: cfg.sandbox && hand.length ? Math.min(10, hand.length) : 5, startingLP: lp };
+    return { drawCountPerTurn: 1, startingDrawCount: cfg.sandbox && hand.length ? Math.max(fill ? 5 : 1, Math.min(10, hand.length)) : 5, startingLP: lp };
   };
   const missing = new Set();
   const h = core.createDuel({
@@ -3500,7 +3501,7 @@ function saveReplay(asked = false) {
   if (!D || D.sim || D.watch || D.savedReplay || D.history.length < (asked ? 1 : 4)) return;
   D.savedReplay = true;
   const c = D.cfg;
-  const side = x => ({ name: x.name, cards: x.cards, hand: x.hand || [], board: x.board || null, versions: x.versions || null });
+  const side = x => ({ name: x.name, cards: x.cards, hand: x.hand || [], fill: !!x.fill, board: x.board || null, versions: x.versions || null });
   const r = {
     v: 1, id: Date.now().toString(36), at: Date.now(), mine: c.mine.name || 'Tu', opp: c.opp.name || 'Avversario',
     result: !D.over ? 'stop' : D.over.winner === D.me ? 'won' : D.over.winner < 0 ? 'draw' : 'lost',

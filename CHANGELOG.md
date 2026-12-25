@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.75.0 · 2026-12-25
+- Modalità Sperimentale: interruttore «🎲 Completa la mano a caso», separato per te e per l'avversario. Acceso (di base): le carte scelte + altre a caso dal Deck fino a 5; spento: in mano solo quelle scelte
+- Sotto l'interruttore c'è scritto quante carte avrai in mano; la scelta si salva con la situazione e nei replay
+
 ## 0.74.0 · 2026-12-25
 - Copertina dei deck: se per quella carta hai scelto l'extended art, ora si vede anche da fuori (parete dei deck del Tempio, elenco e porta-deck 3D, deck aperto, schermata Gioca, scelta del deck)
 - Nei riquadri piccoli si inquadra il disegno della carta, senza nome e testo

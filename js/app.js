@@ -380,7 +380,7 @@ async function play() {
       $('loading').hidden = false;
       for (const [d, b] of [[mine, lab.mine], [opp, lab.opp]]) {
         d.hand = b.hand.slice();
-        if (mode === 'sandbox') { d.board = b; d.cards = d.cards.concat(extraCodes(b)); d.names = Object.assign({}, d.names, extraNames(b)); }
+        if (mode === 'sandbox') { d.fill = b.fill; d.board = b; d.cards = d.cards.concat(extraCodes(b)); d.names = Object.assign({}, d.names, extraNames(b)); }
       }
     }
     const cfg0 = { rules: choices.rules, rv: M.RULES_V, ai: choices.ai, speed: choices.speed, steps: !!(lab && lab.enh), both: !!(lab && lab.both),
