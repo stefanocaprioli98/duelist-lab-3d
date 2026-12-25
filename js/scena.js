@@ -278,6 +278,10 @@ export async function preparaTerreno(nome, modern, effetti = true) {
     Object.assign(terr, { key, modern, passo: T3.PASSO });
   } catch (e) { console.error('terreno sperimentale non riuscito: resta il tavolo normale', e); terr = null; }
 }
+/* terreno sperimentale in uso adesso: { nome, modern } oppure null */
+export const terrenoInUso = () => terr && terr.group.parent ? { nome: terr.key.split('|')[0], modern: terr.modern } : null;
+/* retro delle carte come immagine (tela) */
+export const retroImg = () => T.back.image;
 export function buildTable(modern) {
   const nuovo = !!terr && terr.modern === !!modern;
   passo = nuovo ? terr.passo : 1.3;
@@ -1654,6 +1658,10 @@ export function everyFrame(fn) { frameHooks.push(fn); }
 const drawnHooks = [];
 export function afterDraw(fn) { drawnHooks.push(fn); return () => { const i = drawnHooks.indexOf(fn); if (i >= 0) drawnHooks.splice(i, 1); }; }
 let keepAwake = false;
+/* una scena a tutto schermo (js/finali.js) copre il campo: non si disegna sotto, così la scheda grafica lavora solo per lei */
+let coperto = false;
+export const copri = on => { coperto = !!on; };
+export const registra = () => keepAwake;   // si sta registrando il video del replay
 export function setKeepAwake(on) { keepAwake = !!on; }   // registrazione: niente risparmio batteria (un'immagine sì e una no)
 export function canvas() { return R && R.domElement; }
 const clock = new THREE.Clock();
@@ -1661,7 +1669,7 @@ const menuEl = document.getElementById('menu');
 function frame() {
   // nel menu il campo 3D è coperto del tutto: non si disegna (prima si disegnava sotto, col bagliore, e rallentava il menu).
   // Le animazioni in corso finiscono lo stesso, così nessuna resta a metà
-  if (menuEl && !menuEl.hidden) {
+  if (coperto || (menuEl && !menuEl.hidden)) {
     const d = Math.min(clock.getDelta(), 0.05) * speed; now += d;
     for (let i = tw.length - 1; i >= 0; i--) { const t = tw[i], k = (now - t.t0) / t.dur; if (k < 0) continue; try { t.fn(Math.min(k, 1)); } catch (e) { console.error(e); } if (k >= 1) { tw.splice(i, 1); t.res(); } }
     requestAnimationFrame(frame); return;

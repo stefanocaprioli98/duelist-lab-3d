@@ -381,8 +381,8 @@ function ambiente(tema, opz = {}) {
 
   // zoccolo dell'arena che scende nel lago, con i fianchi ad arco
   const sh = new THREE.Shape(), arco = z => 4.62 + 0.42 * (1 - (z / 3.4) ** 2); for (let i = 0; i <= 16; i++) { const z = -3.42 + i * 0.4275; i ? sh.lineTo(arco(z), z) : sh.moveTo(arco(z), z); } for (let i = 16; i >= 0; i--) { const z = -3.42 + i * 0.4275; sh.lineTo(-arco(z), z); }
-  add(new THREE.ExtrudeGeometry(sh, { depth: 0.75, bevelEnabled: false }).rotateX(-Math.PI / 2), muro, 0, -1.2, 0);
-  for (const [x, z, r] of [[-5.72, 0.9, 0.95], [5.72, -0.1, 0.95]]) add(new THREE.CylinderGeometry(r, r * 1.12, 0.7, 28), muro, x, -0.88, z);
+  const zoc = [add(new THREE.ExtrudeGeometry(sh, { depth: 0.75, bevelEnabled: false }).rotateX(-Math.PI / 2), muro, 0, -1.2, 0)];
+  for (const [x, z, r] of [[-5.72, 0.9, 0.95], [5.72, -0.1, 0.95]]) zoc.push(add(new THREE.CylinderGeometry(r, r * 1.12, 0.7, 28), muro, x, -0.88, z)); zoc.forEach(z => { /* le scene dei colpi finali li nascondono quando il campo si rompe */ z.userData.vivo = z.userData.zoccolo = true; });
   if (tema !== 'ghiaccio' && tema !== 'foresta') for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) add(new THREE.BoxGeometry(1.4, 0.7, 1.4), muro, x, -0.88, z);
 
   // rocce: una sola forma ripetuta

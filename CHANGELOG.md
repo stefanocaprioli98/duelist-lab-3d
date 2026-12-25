@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.71.0 · 2026-12-25
+- Scene dei colpi finali: l'attacco che azzera i Life Points diventa una scena a tutto schermo che distrugge il campo. Quattro scene, ognuna solo sul suo terreno sperimentale: Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola. Sugli altri campi resta il finale di prima
+- Nella scena ci sono l'illustrazione e la carta di chi attacca, le carte vere sul campo e i Life Points rimasti; vale anche quando vince l'avversario
+- Un tocco, un clic o un tasto salta la scena
+- Impostazioni > Terreni sperimentali: interruttore «Scene dei colpi finali» (acceso di base)
+- Se il dispositivo rallenta la scena abbassa da sola la risoluzione; se non riesce a partire si vede il finale normale. Niente scena con le animazioni Veloci o mentre si registra il video del replay
+
 ## 0.70.0 · 2026-12-25
 - Extended art: aggiunte 19 carte che mancavano (es. Blue-Eyes Toon Dragon, Toon Dark Magician Girl, Borrelend Dragon, Chaos Angel, Supreme King Z-ARC); 6 di queste sono per ora solo in giapponese
 

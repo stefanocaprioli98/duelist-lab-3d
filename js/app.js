@@ -168,15 +168,16 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
 syncPrefs();
 /* terreni sperimentali: interruttore spento di base; acceso, si sceglie il campo e se tenere l'ambiente animato */
 const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'foresta', 'vetta'];
-function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false }; }
+function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false, fine: s.terrFinale !== false }; }
 function applyTerr() {
   const t = terrNow();
-  $('terrbox').hidden = !t.on; $('terrfx').checked = t.fx; $('terrmagia').checked = t.mt;
+  $('terrbox').hidden = !t.on; $('terrfx').checked = t.fx; $('terrmagia').checked = t.mt; $('terrfinale').checked = t.fine;
   document.querySelectorAll('#terreni button').forEach(b => { const on = b.dataset.v === t.nome; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 $('terreni').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ terreno: b.dataset.v }); applyTerr(); });
 $('terrfx').addEventListener('change', e => M.setSettings({ terrFx: e.target.checked }));
 $('terrmagia').addEventListener('change', e => M.setSettings({ terrMagia: e.target.checked }));
+$('terrfinale').addEventListener('change', e => M.setSettings({ terrFinale: e.target.checked }));
 applyTerr();
 /* prima di ogni duello o replay: carica e disegna il terreno scelto (se è già pronto non fa niente) */
 const preparaTerreno = cfg => { const t = terrNow(); $('game').classList.toggle('terr-on', t.on); return S.preparaTerreno(t.on ? t.nome : null, cfg.rules !== 'edison', t.fx); };

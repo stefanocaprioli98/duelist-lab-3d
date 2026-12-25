@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.70.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.71.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -174,6 +174,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/home.js`, `js/home3d.js`: particelle e sfondo 3D della schermata principale
 - `js/nuclei3d.js`: nuclei dei temi Reattore, Tesseract e Forgia con la luce «RTX» (riflessi, bloom, vetro)
 - `js/terreni.js`: terreni sperimentali del duello (si carica solo se accesi); anteprime in `assets/terreni/`
+- `js/finali.js`: scene dei colpi finali su Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola (un tocco le salta, interruttore `terrFinale`); le scene stanno in `js/finali/` e si caricano solo quando servono
 - `js/terreni-bordi.js`: cornici, fregi e angoli dei terreni sperimentali, uno stile per tema
 - `js/terreno-foresta.js`: alberi, funghi luminosi, raggi di luna e occhi nel buio della «Foresta oscura»
 - `js/terreno-vetta.js`: terreno sperimentale «Vetta Antica» (rovine sopra le nuvole)

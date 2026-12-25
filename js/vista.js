@@ -12,6 +12,7 @@ import * as M from '../core/motore.js';
 import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
+import * as Finali from './finali.js';
 
 const { THREE, CT, CH, spot } = S;
 const L = M.L, T = M.T;
@@ -91,7 +92,7 @@ export function clearAll() {
   fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0; stopMarks(() => true);
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
-  fin = null; cine(false); $('stage').classList.remove('ko'); S.camFree(0.01); S.screenFx(0, 0);
+  Finali.ferma(); fin = null; cine(false); $('stage').classList.remove('ko'); S.camFree(0.01); S.screenFx(0, 0);
   document.querySelectorAll('.lp.gone,.lp.show').forEach(e => e.classList.remove('gone', 'show', 'krack'));
   for (const m of locks.values()) { S.get().scene.remove(m); m.material.dispose(); }
   locks.clear();
@@ -770,6 +771,7 @@ async function doAttack(f) {
 }
 async function doStrike() {
   if (!atk) return;
+  if (fin && !fin.struck && fin.f && !ancoraLetale(fin.f)) endFin();
   if (fin && !fin.struck) return ultimate();
   const { h, to, dir } = atk;
   const from = h.base.clone(), start = h.off.clone(), end = to.clone().sub(from).sub(dir.clone().multiplyScalar(0.55));
@@ -847,8 +849,9 @@ function overlay(cls, html = '', ms = 0) {
 const artHD = code => M.imgArt(code);
 function finisherArm(o, h, f) {
   const mine = f.attacker === me;
-  fin = { mine, h, code: o.code, glow0: h.glow.material.opacity, atk: (() => { const c = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]]; return c && c.attack; })() };
+  fin = { mine, h, f, code: o.code, glow0: h.glow.material.opacity, atk: (() => { const c = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]]; return c && c.attack; })() };
   new Image().src = artHD(o.code);   // l'illustrazione grande arriva prima dello stacco
+  if (conScena()) Finali.prepara(artUrlOf(o.code));
   overlay('beat' + (mine ? ' mine' : ' opp'), '', 1600);
   const [x, z] = posOf(f.key);
   S.punch(x, z, 0.75, 0.5);
@@ -900,8 +903,40 @@ function impactFrames() {
   seq.forEach((f, i) => setTimeout(() => { c.style.filter = f; if (i === seq.length - 1) setTimeout(() => { c.style.transition = ''; }, 50); }, i * 65));
 }
 function screenAt(v) { const p = S.toScreen(v), st = $('stage').getBoundingClientRect(); return [p.x / st.width, 1 - p.y / st.height]; }
+/* scene dei colpi finali (js/finali.js): ognuna solo sul suo terreno sperimentale. Si spengono dalle Impostazioni (terrFinale).
+   Mentre si registra il video del replay resta il finale normale, perché il video copia la tela del campo */
+function conScena() { const t = S.terrenoInUso(); return t && Finali.CAMPI.includes(t.nome) && M.getSettings().terrFinale !== false && !S.registra() ? t : null; }
+/* l'attacco è ancora letale? tra la dichiarazione e il colpo gli ATK possono essere cambiati */
+function ancoraLetale(f) {
+  if (D.over || D.lp[1 - f.attacker] <= 0) return true;
+  const c = k => { const [p, , seq] = parseKey(k); return { controller: p, sequence: seq }; };
+  return M.predictLethal({ card: c(f.key), target: f.tkey ? c(f.tkey) : null });
+}
+/* le carte sul campo, viste da chi attacca (se vince la CPU il campo si gira): { x, z, ry, img } senza la carta che attacca */
+function carteInCampo(att) {
+  const v = side(att), l = [], metti = (x, z, ry, img) => l.push({ x: x * v, z: z * v, ry: ry + (v < 0 ? Math.PI : 0), img });
+  for (const o of shown.values()) {
+    if (o.key === fin.f.key) continue;
+    const [x, z] = posOf(o.key), su = o.pos & 0x5, def = o.loc === L.MZONE && (o.pos & 0xC), t = su && o.code ? faceTex(o.code) : null;
+    metti(x, z, (side(o.p) < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), t && t.image);
+  }
+  for (const [k, q] of piles) { const [p, loc] = parseKey(k); if (q.count > 0 && (loc === L.DECK || loc === L.EXTRA)) metti(...spot(side(p), loc, 0), side(p) < 0 ? Math.PI : 0, null); }
+  return l;
+}
+async function scenaFinale() {
+  const t = conScena(), f = fin.f, d0 = D;
+  if (!t) return false;
+  const ok = await Finali.gioca({ campo: t.nome, modern: t.modern, lp: lpShown[1 - f.attacker], faccia: faceTex(fin.code).image, dorso: S.retroImg(), art: artUrlOf(fin.code), riserva: artTex(fin.code).image,
+    carte: carteInCampo(f.attacker), bassa: S.qualityInfo().level === 'bassa', suono: n => { if (rpSpeed <= 2) A.play(n, { big: 1 }); }, copri: S.copri });
+  if (D !== d0 || !fin) return true;   // duello chiuso nel frattempo
+  if (!ok) return false;
+  const f0 = fin; setTimeout(() => { if (fin === f0 && !fin.ko) endFin(); }, 6000);   // danno annullato all'ultimo: si torna al duello
+  await atkBack();
+  return true;
+}
 async function ultimate() {
   fin.struck = true;
+  if (await scenaFinale()) return;
   const { h, to } = atk, tint = h.tint, s = atk.s, P = h.base.clone(), white = S.mixWhite(tint, 0.5);
   const dirXZ = V3(to.x - P.x, 0, to.z - P.z).normalize();
   cine(true);

@@ -1430,3 +1430,13 @@ html:not([data-theme=tempio]) :is(#optapri,#optchiudi),[data-theme=tempio] .hpag
   #dbx .db-grid{grid-template-columns:repeat(auto-fill,minmax(max(94px,(100% - 88px)/12),1fr));gap:8px}
   [data-theme=tempio] #menu.home .hpage[data-page=opts]:not(.opt-chiuso){left:max(10px,calc(50% - 565px));right:max(10px,calc(50% - 565px))}
 }
+
+/* ---------- scene dei colpi finali (js/finali.js): sopra a tutto, entrano ed escono dal nero ---------- */
+.finale{position:fixed;inset:0;z-index:400;background:#000;opacity:0;transition:opacity .4s;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+.finale.buio{opacity:1}
+.finale .fi-box{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .2s}
+.finale.via .fi-box{opacity:1}
+.finale canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.finale small{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));padding:6px 12px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font:500 13px/1.2 Inter,sans-serif;opacity:0;pointer-events:none}
+.finale.via small{animation:fiSalta 5s .8s both}
+@keyframes fiSalta{0%,100%{opacity:0}12%,80%{opacity:.85}}
