@@ -1424,3 +1424,29 @@ html:not([data-theme=tempio]) :is(#optapri,#optchiudi),[data-theme=tempio] .hpag
 @keyframes fiSalta{0%,100%{opacity:0}12%,80%{opacity:.85}}
 /* conto dei Life Points che va a zero e VITTORIA/SCONFITTA (js/esito.js) */
 canvas.esito{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+
+/* 📊 Analisi del deck (js/analisi.js) */
+.an h3{font-size:17px;margin:20px 0 8px}.an h4{font-size:13px;margin:14px 0 6px;color:var(--dim);font-weight:600}
+.an-ps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.an-p{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.an-p:first-child{grid-column:1/-1;display:flex;align-items:center;gap:14px;border-color:var(--acc)}
+.an-p>b{display:block;font:700 26px/1.1 "Chakra Petch",sans-serif}.an-p:first-child>b{font-size:38px}
+.an-p>span{font-size:14px}.an-p small,.an-r small,.an-c small{display:block;color:var(--dim);font-size:12px;line-height:1.3}
+.an-mano button.on{color:#fff}
+@media (min-width:700px){.an-ps{grid-template-columns:repeat(4,1fr)}}
+.db-tools .btn.primary{flex:1 1 180px}.db-tools .btn{white-space:nowrap}@media (max-width:599px){.db-tools .btn.primary{flex-basis:215px}.db-tools [data-a=analisi]{flex:1 1 auto}}
+.an-manca{color:#e0a040}
+.an-ruoli{display:flex;flex-direction:column;gap:6px}
+.an-r{border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04)}.an-r.on{border-color:var(--acc)}
+.an-r>button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border:0;background:none;color:var(--ink);font:600 14.5px Inter,sans-serif;text-align:left;cursor:pointer}
+.an-r>button:disabled{opacity:.5;cursor:default}
+.an-r>button>b{flex:none;width:34px;text-align:center;font:700 22px "Chakra Petch",sans-serif}.an-r>button>span{flex:1}.an-r small{font-weight:400}.an-r>button>i{font-style:normal;color:var(--dim)}
+.an-cs{display:flex;flex-direction:column;gap:6px;padding:2px 10px 10px}
+.an-c{display:flex;align-items:center;gap:10px}.an-c>button{flex:none;padding:0;border:0;background:none;cursor:pointer}
+.an-c img{display:block;width:38px;aspect-ratio:59/86;border-radius:4px;background:#141a36}
+.an-c>span{flex:1;min-width:0;font-size:14px;line-height:1.3}.an-c select{flex:none;width:136px;min-height:44px;margin:0;padding:4px 8px;font-size:16px}
+.an-reset{margin-top:10px}
+.an-bars{max-width:560px;display:flex;flex-direction:column;gap:6px}
+.an-bar{display:grid;grid-template-columns:110px 1fr 76px;align-items:center;gap:10px;font-size:13.5px}
+.an-bar i{height:10px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}.an-bar u{display:block;height:100%;border-radius:5px;background:#4c8dff}
+.an-bar b{font-weight:600}.an-bar small{color:var(--dim);font-weight:400}

@@ -13,6 +13,7 @@ import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { home3dTempio, home3dBacheca, home3dZoom } from './home3d.js';
+import { apriAnalisi } from './analisi.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
 import { eaAvail, eaUrlOf, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
 
@@ -551,6 +552,7 @@ function renderDeck() {
     <div class="db-tools">
       ${mine ? `<button class="fmtbtn" data-a="fmt" title="Cambia formato"><span class="fmt f-${d.rules}">${RULES[d.rules]}</span></button>` : `<span class="fmt f-${d.rules}">${RULES[d.rules]}</span>`}
       <button class="btn primary" data-a="play">▶ Gioca con questo deck</button>
+      ${S.main.length ? '<button class="btn" data-a="analisi">📊 Analisi</button>' : ''}
       <button class="btn" data-a="more" aria-label="Altre azioni">⋯</button>
     </div>
     ${mine && all.length ? `<div class="db-editbar"><span>${HOVER_OK.matches ? 'Trascina una carta per spostarla, anche tra Main, Extra e Side.' : 'Tieni premuta una carta e trascinala per spostarla, anche tra Main, Extra e Side.'}</span>${d.ordered ? '<button class="btn" data-a="autosort">↺ Ordine automatico</button>' : ''}</div>` : ''}
@@ -585,13 +587,14 @@ function renderDeck() {
     else if (a.dataset.a === 'orig') restoreOriginal(x);
     else if (a.dataset.a === 'del') deleteDeck(x);
     else if (a.dataset.a === 'fmt') { const x = own(); x.rules = x.rules === 'edison' ? 'modern' : 'edison'; K.saveMyDeck(x); toast(`Formato: ${RULES[x.rules]}`); renderDeck(); }
+    else if (a.dataset.a === 'analisi') analisi(x);
     else if (a.dataset.a === 'more') moreMenu(x);
     else if (a.dataset.a === 'cover') coverPicker();
   };
   body.classList.toggle('db-editing', !!mine);
   if (mine) { holdToRemove(body); dragCards(body); } else jig = null;
   jigShow();
-  if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') { fixAlt(d); renderDeck(); } }).catch(() => {});
+  if (all.some(id => !card(id))) ensureCards(all).then(ch => { if (ch && cur === d.id && tab === 'decks') { fixAlt(d); renderDeck(); if (pannello) pannello.ridisegna(); } }).catch(() => {});
   else if (all.some(id => card(id).alt) && fixAlt(d)) renderDeck();
 }
 /* ---------- tieni premuto una carta: vibra e compare il "−" rosso per toglierla ----------
@@ -759,6 +762,7 @@ function own() {
 function deleteDeck(d) {
   const lab = K.isLab(d) || !!d.of;
   if (!confirm(`Eliminare "${d.name}"?` + (d.src === 'sample' ? '\nSparisce dagli elenchi: se era scelto, al suo posto va il primo dei tuoi deck.' : lab ? '\nSparisce da Duelist Lab 3D (anche dagli altri dispositivi collegati all\'account). Nel sito di Duelist Lab il deck resta.' : '\nSparisce anche dagli altri dispositivi collegati all\'account.'))) return;
+  if (!lab) salvaRuoli(d, {});
   K.deleteDeck(d); cur = null; jig = null; renderDeckList(); toast('Deck eliminato');
 }
 function restoreOriginal(d) {
@@ -772,7 +776,23 @@ function restoreOriginal(d) {
 function copyDeck(d) {
   const S = K.sections(d);
   const x = K.saveMyDeck({ id: K.newDeckId(), name: d.name + ' (copia)', rules: d.rules, main: S.main, extra: S.extra, side: S.side, cover: d.cover, names: d.names, versions: d.versions });
+  const r = ruoliDi(d); if (Object.keys(r).length) salvaRuoli(x, r);   // i ruoli corretti in Analisi restano
   cur = x.id; renderDeck(); toast('Copia creata: ora puoi modificarla');
+}
+/* ---------- 📊 Analisi (analisi.js): i ruoli corretti a mano stanno nelle impostazioni, uno per deck ----------
+   la versione modificata di un deck di Duelist Lab usa gli stessi ruoli dell'originale */
+let pannello = null;
+const chiaveRuoli = d => d.of || d.id;
+const ruoliDi = d => (M.getSettings().ruoli || {})[chiaveRuoli(d)] || {};
+function salvaRuoli(d, miei) {
+  const r = Object.assign({}, M.getSettings().ruoli);
+  if (Object.keys(miei).length) r[chiaveRuoli(d)] = miei; else delete r[chiaveRuoli(d)];
+  M.setSettings({ ruoli: r });
+}
+function analisi(d) {
+  pannello = apriAnalisi({ deck: d, sez: K.sections(d), card, nome: nameOf, thumb, kind: kindOf, esc, miei: ruoliDi(d),
+    nomi: { attr: a => it(ATTR_IT, a) || a, race: r => it(RACE_IT, r) || r },
+    salva: m => salvaRuoli(d, m), apri: html => openSheet(html, { tall: true }), guarda: id => peek(id, d.rules, []) });
 }
 /* ---------- copertina: la carta che fa da immagine del deck (menu, elenco dei deck) ---------- */
 function setCover(id) {

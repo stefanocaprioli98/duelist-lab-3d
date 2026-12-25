@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.73.0 · 2026-12-25
+- Nuovo pulsante «📊 Analisi» dentro ogni deck: probabilità della mano iniziale (mano giocabile, starter, hand trap, board breaker, brick), con 5 o 6 carte; in Edison sempre 6
+- Ruolo di ogni carta del Main Deck (starter, extender, hand trap, interruzione, board breaker, brick, altro): proposto leggendo il testo, si corregge a mano e resta salvato per quel deck
+- Composizione: mostri, magie e trappole, Livelli, Attributi, Tipi, Extra Deck
+
 ## 0.72.0 · 2026-12-25
 - VITTORIA e SCONFITTA rifatte e attaccate all'azzeramento dei Life Points, su tutti i campi: il conto precipita a 0, lo 0 si crepa ed esplode, le schegge si ricompongono nella parola
 - Vittoria in metallo dorato con raggi e braci; Sconfitta in metallo rosso che si spacca e crolla; nuova scritta PAREGGIO se i Life Points vanno a zero a tutti e due
