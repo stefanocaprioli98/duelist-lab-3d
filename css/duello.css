@@ -1510,3 +1510,7 @@ canvas.esito{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-ev
 .cb-out .cb-ramo{position:relative}.cb-out .cb-ramo em{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;height:74px;margin-top:6px}
 .cb-ramo:not(:first-child)::before,.cb-out .cb-ramo:not(:last-child)::after{content:"";position:absolute;left:0;border-left:3px solid var(--k)}.cb-out .cb-ramo:not(:first-child)::before{top:-14px;height:93px}.cb-out .cb-ramo:not(:last-child)::after{top:77px;bottom:0}
 .cb-in .cb-ramo::before{content:none!important}}
+
+/* contatore degli FPS (Impostazioni › Mostra gli FPS): sopra a tutto, non riceve tocchi */
+#fps{position:fixed;z-index:500;top:env(safe-area-inset-top);right:env(safe-area-inset-right);padding:1px 6px 2px;border-radius:0 0 0 8px;background:rgba(0,0,0,.72);color:#7dffb0;font:700 11px/1.3 "Chakra Petch",monospace;font-variant-numeric:tabular-nums;pointer-events:none}
+#fps[hidden]{display:none}

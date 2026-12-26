@@ -20,6 +20,7 @@ import { gestoIndietro, clicFuori } from './indietro.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
+import * as FPS from './fps.js';
 import { rollDice } from './dado.js';
 A.initUI();
 
@@ -53,6 +54,20 @@ M.setUI({
   story: storyHook,                                  // cronologia dettagliata (🕒)
   speedAnims: () => { const D = M.getDuel(); V.setReplaySpeed(D && D.watch ? rpSaved() : 1); }
 });
+/* guardiano: se il duello resta fermo senza motivo lo fa ripartire.
+   - la tua scelta non si vede (finestra sparita): dopo 2 secondi si riapre
+   - la CPU non risponde da 45 secondi, senza animazioni né pausa: risponde con la scelta più semplice */
+{
+  let ultima = null, sec = 0;
+  setInterval(() => {
+    const D = M.getDuel();
+    if (!D || D.over || D.watch || D.paused || document.hidden || !$('menu').hidden || !D.req || V.isBusy()) { sec = 0; return; }
+    if (ultima !== D.req) { ultima = D.req; sec = 0; return; }
+    sec++;
+    if (sec >= 2 && UIx.sceltaPersa()) { console.error('[guardiano] scelta riaperta, tipo', D.req.type); sec = 0; UIx.ask(D.req); }
+    else if (sec >= 45 && M.sblocca()) sec = 0;
+  }, 1000);
+}
 UIx.onRefresh(() => { V.interactive(); UIx.bar(V.isBusy()); });
 
 /* ---------- scena ---------- */
@@ -141,7 +156,7 @@ $('zout').addEventListener('click', () => S.zoomBy(1 / 1.35));
 /* CPU: solo «Ferma» o «Difficile» (Facile e Normale tolte dal menu; chi le aveva scelte passa a Difficile).
    Il codice della CPU Normale resta nel motore: la Difficile lo usa per le scelte di tutti i giorni, e i replay vecchi si rivedono uguali. */
 const aiOk = v => v === 'off' ? 'off' : 'hard';
-const choices = { rules: opt('rules', 'edison'), ai: aiOk(opt('ai', 'hard')), first: opt('first', 'random'), quality: opt('quality', 'auto'),
+const choices = { rules: opt('rules', 'edison'), ai: aiOk(opt('ai', 'hard')), first: opt('first', 'random'), quality: opt('quality', 'auto'), fps: opt('fps', 'auto'),
   mode: opt('mode', 'normal'), speed: opt('speed', 'normal'), anim: V.isAnimFast() ? 'fast' : 'normal', draw: M.manualDraw() ? 'manual' : 'auto', chain: M.chainMode() };
 document.querySelectorAll('#menu [data-opt]').forEach(group => {
   const name = group.dataset.opt;
@@ -153,6 +168,7 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
     else if (name === 'chain') M.setSettings({ chainMode: b.dataset.v });
     else if (name === 'anim') { V.setAnimFast(b.dataset.v === 'fast'); syncFast(); }
     else setOpt(name, b.dataset.v);
+    if (name === 'fps') FPS.setLimite(b.dataset.v);
     sync(); infos();
   });
   sync();
@@ -163,9 +179,12 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
   M.setSettings({ [i.dataset.pref]: i.checked });
   if (i.dataset.pref === 'holo') S.setHolos(i.checked);
   if (i.dataset.pref === 'terrExp') applyTerr();
+  if (i.dataset.pref === 'fpsShow') FPS.mostra(i.checked);
   if (i.dataset.pref === 'duelBox') reloadPicks();   // i due deck della scheda Gioca si ridisegnano (schede o porta-deck 3D)
 }));
 syncPrefs();
+const applyFps = () => { FPS.setLimite(choices.fps); FPS.mostra(M.getSettings().fpsShow === true); };
+applyFps();
 /* terreni sperimentali: interruttore spento di base; acceso, si sceglie il campo e se tenere l'ambiente animato */
 const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'foresta', 'vetta'];
 function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false, fine: s.terrFinale !== false }; }
@@ -197,14 +216,14 @@ C.init(changed => {
   if (changed.includes('settings')) {
     applyTheme(); applyBlur(); applyTerr();
     const p = M.getSettings();
-    for (const n of ['rules', 'ai', 'first', 'quality', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
+    for (const n of ['rules', 'ai', 'first', 'quality', 'fps', 'mode', 'speed']) if (p['start_' + n]) choices[n] = p['start_' + n];
     choices.ai = aiOk(choices.ai);
     choices.draw = M.manualDraw() ? 'manual' : 'auto'; choices.chain = M.chainMode();
     if (p.anim && (p.anim === 'fast') !== V.isAnimFast()) { V.setAnimFast(p.anim === 'fast'); syncFast(); }
     choices.anim = V.isAnimFast() ? 'fast' : 'normal';
     Object.keys(choices).forEach(syncSeg); infos();
     S.setQuality(choices.quality); home3dQuality(choices.quality); qInfo();
-    syncPrefs();
+    syncPrefs(); applyFps();
     A.syncUI();
   }
   reloadPicks();

@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.77.2</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.78.0</small></div>
       <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
     </header>
     <main class="home-pages">
@@ -45,6 +45,9 @@
         <h2 class="hp-title">Impostazioni</h2>
         <button id="accrow" class="btn small-btn acc-row">👤 Account e salvataggio</button>
         <div class="mopt"><span>Grafica <small id="qinfo" class="muted"></small></span><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="bassa">Bassa</button></div></div>
+        <div class="mopt"><span>Immagini al secondo (FPS)</span><div class="seg" data-opt="fps"><button data-v="auto">Auto</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="120">120</button><button data-v="max">MAX</button></div>
+          <p class="small muted">Auto risparmia batteria quando non succede niente. Non si può superare la frequenza del tuo schermo: 120 e MAX si vedono solo sugli schermi veloci.</p>
+          <label class="tgl"><input type="checkbox" data-pref="fpsShow"><i aria-hidden="true"></i><span>📈 Mostra gli FPS<small>Un numero in alto a destra, anche durante il duello</small></span></label></div>
         <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Aspetto</span>
           <label class="tgl"><input type="checkbox" data-pref="holo"><i aria-hidden="true"></i><span>✨ Ologrammi dei mostri<small>Spenti: sul tavolo restano solo le carte (più pulito e leggero)</small></span></label>

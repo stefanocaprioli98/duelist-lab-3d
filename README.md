@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.77.2.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.78.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -84,6 +84,10 @@ carte in orbita col retro originale, griglia e particelle; passando a Deck si vo
 **Terreni sperimentali** (Impostazioni, spenti di base): 7 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro, **Foresta oscura**: alberi neri, lucciole, funghi luminosi) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate solo dove c'è acqua, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
 
 **Temi** (Impostazioni, in un menu a comparsa): 8 temi animati (Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo), 5 temi **Nuclei 3D** (Reattore, Tesseract, Forgia: ognuno col suo nucleo; **Piedistalli**: 4 oggetti in cerchio, uno per scheda — spade, mazzo, bobina, ingranaggio — cambiando scheda la telecamera si allontana verso l'alto e scende veloce sull'oggetto, e toccando un oggetto si apre la sua scheda; col telefono in orizzontale l'oggetto sta al centro; 6 colori scuri della stanza: Notte, Abisso, Brace, Smeraldo, Ametista, Carbone; **Tempio**: 4 stanze di pietra dietro 4 porte, si cammina da una all'altra; sul tavolo ci sono i due deck scelti, con copertina e nome, e toccandoli si cambiano; nella scheda Deck i deck sono carte appuntate su due papiri, Modern ed Edison (zoom dentro e fuori), nei Replay c'è uno scrigno con l'occhio del Millennio che si apre sull'elenco, nelle Impostazioni una macchina di ingranaggi che si tocca per aprirle a tutto schermo; candele, teschi e colonne egizie, visuale fissa che ondeggia appena; pannello compatto a righe e barra con icone a linea, 5 combinazioni di colori: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde; tutti con luce «RTX» con riflessi sul pavimento, bagliore e vetro; la luce RTX è accesa con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo), temi **fermi scuri** (Ossidiana, Grafite, Nero OLED: niente 3D né particelle) e **temi chiari** (Perla, Sabbia, Menta). Chi non ha mai scelto un tema parte da **Perla**.
+
+**FPS** (Impostazioni, `js/fps.js`): quante immagini al secondo disegnare (Auto = risparmio batteria quando non succede niente, 30, 60, 120, MAX; mai oltre la frequenza dello schermo) e interruttore «Mostra gli FPS», numero in alto a destra anche in duello.
+
+**Duello che non si ferma**: calcolo della CPU in parallelo con scadenza di 20 secondi (`conScadenza`), errori della CPU e delle animazioni isolati, guardiano in `js/app.js` che riapre una scelta sparita (2 s) e fa ripartire una CPU ferma (45 s, `sblocca`).
 
 **Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli; interruttore **Deck della sfida in 3D** (spento di base): nella scheda Gioca i due deck che si sfidano diventano porta-deck 3D, che si girano trascinandoli col dito.
 Il campo del duello resta sempre scuro.

@@ -99,6 +99,19 @@ export function clearAll() {
   locks.clear();
 }
 
+/* un'animazione che non finisce mai (immagine persa, scheda grafica in difficoltà) non deve tenere fermo il duello:
+   dopo un tempo larghissimo si va avanti e il tavolo si allinea da solo. Conta solo il tempo a pagina visibile e senza un tocco in attesa */
+function alMassimo(lavoro, sec, nome) {
+  return new Promise(res => {
+    let n = 0;
+    const giro = setInterval(() => {
+      if (document.hidden || drawTap || S.registra() || ++n < sec) return;
+      clearInterval(giro); console.error('[vista] animazione troppo lunga, si va avanti:', nome); res();
+    }, 1000);
+    Promise.resolve(lavoro).catch(e => console.error('[vista]', nome, e)).finally(() => { clearInterval(giro); res(); });
+  });
+}
+
 /* ---------- gancio render del motore ---------- */
 export function render() {
   D = M.getDuel();
@@ -118,8 +131,8 @@ export function render() {
   queue = queue.then(async () => {
     if (M.getDuel() !== myD) return;
     nomiPronti = snap.nomi;
-    for (const f of fx) { try { await play(f); } catch (e) { console.error('[vista]', f.kind, e); } }
-    await lpChange(snap.lp);
+    for (const f of fx) { try { await alMassimo(play(f), f.kind === 'strike' ? 120 : 30, f.kind); } catch (e) { console.error('[vista]', f.kind, e); } }
+    await alMassimo(lpChange(snap.lp), 120, 'Life Points');
     nomi = snap.nomi;
     reconcile(snap.state);
   }).catch(e => console.error('[vista]', e)).finally(() => {

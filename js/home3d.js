@@ -17,6 +17,7 @@
    initHome3d(menu, qualità) → true se la scena 3D è partita · home3dQuality(qualità) quando cambia l'impostazione Grafica
    ============================================================ */
 import { paintBack } from './dorso.js';
+import * as FPS from './fps.js';
 import { nucleoPer, makeNucleo } from './nuclei3d.js';
 import { makeStanza } from './stanza3d.js';
 import { makeTempio } from './tempio3d.js';
@@ -280,14 +281,15 @@ export function initHome3d(menu, quality) {
     const v = R.dive;
     if (v.k !== v.to) v.k = v.from + (v.to - v.from) * Math.min(1, (performance.now() - v.t0) / DIVE_MS);
     // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz; dentro al nucleo (scheda Deck) ~30: si muove appena, consuma poco
-    if (t - last < (v.k === 1 && v.to === 1 ? 32 : 15)) return;
+    // (questo con fps su Auto; altrimenti vale la scelta delle Impostazioni)
+    if (FPS.auto() ? t - last < (v.k === 1 && v.to === 1 ? 32 : 15) : !FPS.tocca(t, 'menu')) return;
     // Auto: con la luce RTX accesa si misurano i fotogrammi; sotto ~40 al secondo per due volte di fila si spegne
     if ((R.nuc || R.stanza) && rtxOn() && R.quality === 'auto' && v.k === 0 && last && t - last < 250) {
       perf.t += t - last; perf.n++;
-      if (perf.t > 3000) { if (perf.n / perf.t * 1000 < 40) { if (++perf.slow >= 2) R.rtxSlow = true; } else perf.slow = 0; perf.t = perf.n = 0; }
+      if (perf.t > 3000) { if (perf.n / perf.t * 1000 < FPS.soglia(40)) { if (++perf.slow >= 2) R.rtxSlow = true; } else perf.slow = 0; perf.t = perf.n = 0; }
     }
     last = t;
-    draw(t);
+    draw(t); FPS.conta();
   };
   requestAnimationFrame(loop);
   return true;

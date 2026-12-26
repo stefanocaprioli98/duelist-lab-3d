@@ -8,6 +8,7 @@
    - se il telefono non tiene il passo abbassa la risoluzione; se resta quasi fermo chiude la scena
    Le scene stanno in js/finali/ e si caricano solo quando servono.
    ============================================================ */
+import * as FPS from './fps.js';
 import { creaEsito, DURATA, ZERO, SCOPPIO, SALDA, USCITA } from './esito.js';
 export const CAMPI = ['brace', 'ghiaccio', 'avorio', 'ossidiana'];
 /* suoni già presenti nel gioco, all'istante di scena (senza contare i rallentatori) */
@@ -75,6 +76,8 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
         tela.classList.add('via');
         const passo = ora => {
           giro = requestAnimationFrame(passo);
+          if (!FPS.tocca(ora, 'finale')) return;
+          FPS.conta();
           const dt = prima ? (ora - prima) / 1000 : 0; prima = ora;
           t = prova.t ?? t + Math.min(dt, 0.25);
           while (coda.length && t >= coda[0][0]) suono(coda.shift()[1]);
@@ -86,7 +89,7 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
           if (dt && dt < 1) { somma += dt; n++; }
           if (somma > 1.2) {
             const fps = n / somma; somma = n = 0;
-            if (fps < 34 && R.scala > 0.5) { R.scala = Math.max(0.5, R.scala * 0.75); R.misura(); }
+            if (fps < FPS.soglia(34) && R.scala > 0.5) { R.scala = Math.max(0.5, R.scala * 0.75); R.misura(); }
             else if (fps < 9 && !prova.lento) { if (++piano >= 3) basta(true); } else piano = 0;
           }
         };

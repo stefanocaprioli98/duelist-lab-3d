@@ -733,6 +733,10 @@ ${lines.join('\n')}`;
 
 function log(text, cls = '') { D.log.push({ text, cls }); }
 
+/* CPU: un errore in una regola o in un calcolo non deve fermare il duello, si passa alla scelta più semplice */
+function prova(f, nome) { try { return f(); } catch (e) { console.error('[IA] errore:', nome, e); return null; } }
+const nonRiuscito = e => { console.error('[IA] calcolo non riuscito:', e); return null; };
+
 /* ---------- ciclo del motore ---------- */
 function step(resumeSt) {
   const { core } = E;
@@ -800,7 +804,7 @@ function step(resumeSt) {
     }
     // CPU Difficile: regole scritte a mano (docs/cpu-istruzioni.md), prima di tutto il resto
     if (isCpu && D.cfg.ai === 'hard' && !D.sim && !askForOpp(req, true)) {
-      const r = hardRules(req);
+      const r = prova(() => hardRules(req), 'regole');
       if (r) {
         send(r);
         if (D.fx.some(f => f.kind !== 'sound')) return afterCpuMove();
@@ -809,7 +813,7 @@ function step(resumeSt) {
     }
     // CPU Difficile: combo del libro (core/combo-libro.js), se ha in mano le carte giuste
     if (isCpu && D.cfg.ai === 'hard' && !D.sim) {
-      const r = comboAnswer(req);
+      const r = prova(() => comboAnswer(req), 'combo');
       if (r) {
         send(r);
         if (D.fx.some(f => f.kind !== 'sound')) return afterCpuMove();
@@ -838,8 +842,8 @@ function step(resumeSt) {
         const myD = D;
         render();
         UI.cpuThinking(true);
-        planTurn(D.planCount > 1 ? PLAN_BUDGET_AGAIN : PLAN_BUDGET).then(p => {
-          if (D !== myD || D.over) return;
+        planTurn(D.planCount > 1 ? PLAN_BUDGET_AGAIN : PLAN_BUDGET).catch(nonRiuscito).then(p => {
+          if (D !== myD || D.over || D.req !== req) return;
           UI.cpuThinking(false);
           let f = null;
           if (p && p.plan.length) {
@@ -849,7 +853,7 @@ function step(resumeSt) {
           }
           bumpSteps();
           if (f) { if (f.c) aiMark(f.c); send(f.resp); }
-          else send(cpuAnswer(req) || bot(req));
+          else send(prova(() => cpuAnswer(req), 'risposta') || bot(req));
           afterCpuMove();
         });
         return;
@@ -870,13 +874,13 @@ function step(resumeSt) {
     // con un piano attivo le scelte intermedie restano quelle usate per calcolarlo (altrimenti la partita devia dal piano);
     // le risposte alle tue giocate invece si valutano sempre
     if (isCpu && D.cfg.ai === 'hard' && !D.sim && !askForOpp(req, true) && !(planValid() && D.chainBy !== D.me)) {
-      const cands = hardCandidates(req);
+      const cands = prova(() => hardCandidates(req), 'alternative');
       if (cands && cands.length > 1) {
         const myD = D;
         render();
         UI.cpuThinking(true);
-        planHard(cands).then(best => {
-          if (D !== myD || D.over) return;
+        planHard(cands).catch(nonRiuscito).then(best => {
+          if (D !== myD || D.over || D.req !== req) return;
           UI.cpuThinking(false);
           if (req.type === 11) { D.aiSteps = (D.aiStepTurn === D.turn ? D.aiSteps || 0 : 0) + 1; D.aiStepTurn = D.turn; }
           let resp = best ? best.resp : null;
@@ -886,7 +890,7 @@ function step(resumeSt) {
             if (j >= 0 && D.tp !== aiCpu() && D.phase >= 4) { resp = { type: 8, index: j }; aiMark(req.selects[j]); best = null; }
           }
           if (best && best.c) aiMark(best.c);
-          send(resp || cpuAnswer(req) || bot(req));
+          send(resp || prova(() => cpuAnswer(req), 'risposta') || bot(req));
           afterCpuMove();
         });
         return;
@@ -894,7 +898,7 @@ function step(resumeSt) {
     }
     const both = isCpu && askForOpp(req);               // Sperimentale: le risposte dell'avversario le scegli tu
     D.askOpp = both ? req : null;
-    const auto = both ? null : isCpu ? cpuAnswer(req) : autoMine(req);
+    const auto = both ? null : isCpu ? prova(() => cpuAnswer(req), 'risposta') || bot(req) : autoMine(req);
     if (auto) {
       send(auto);
       // dopo una mossa della CPU che ha prodotto animazioni, si aspetta prima di continuare
@@ -931,6 +935,16 @@ function afterCpuMove() {
   const wait = D.fxBattle ? Math.max(150, fxBusyUntil - vnow())
     : Math.max(D.cfg.ai === 'off' ? 400 : pause, fxBusyUntil - vnow() + pause * 0.6);
   later(() => { if (D === myD && !D.over) step(); }, wait);
+}
+/* guardiano (js/app.js): la CPU è ferma da troppo tempo senza animazioni né pausa → risponde con la scelta più semplice e si riparte */
+export function sblocca() {
+  if (!D || D.over || D.watch || D.paused || D.pendingDraw || D.stash || !D.req || D.req.player === D.me || D.askOpp === D.req) return false;
+  const req = D.req;
+  console.error('[motore] CPU ferma: si riparte, richiesta', req.type);
+  UI.cpuThinking(false);
+  send(prova(() => cpuAnswer(req), 'sblocco') || bot(req));
+  afterCpuMove();
+  return true;
 }
 function togglePause() {
   if (!D || D.over) return;
@@ -3061,12 +3075,32 @@ async function simPool() {
   await Promise.all(simWs.map(sw => Promise.race([sw.ready, new Promise((_, rej) => later(() => rej(new Error('avvio lento')), 15000))]).then(() => ok.push(sw), () => {})));
   return ok.filter(sw => !sw.dead);
 }
+/* manda il lavoro al Worker e aspetta al massimo 20 secondi: sul telefono il sistema può chiuderlo per liberare memoria,
+   e senza scadenza la CPU aspettava per sempre. Alla scadenza si butta e la prossima volta se ne crea uno nuovo; al terzo si smette */
+const SCADENZA = 20000;
+let scaduti = 0;
+function conScadenza(sw, id, job) {
+  return new Promise(res => {
+    const fine = r => { clearTimeout(t); sw.jobs.delete(id); res(r); };
+    const t = setTimeout(() => {
+      console.error('[IA] il calcolo in parallelo non risponde: si va avanti senza');
+      sw.dead = true;
+      try { sw.w.terminate(); } catch {}
+      simWs = simWs.filter(x => x !== sw);
+      if (simW === sw && ++scaduti < 3) simW = null;
+      const altri = [...sw.jobs.values()]; fine({ error: 'tempo scaduto', scaduto: true });
+      altri.forEach(j => j({ error: 'tempo scaduto', scaduto: true }));
+    }, SCADENZA);
+    sw.jobs.set(id, fine);
+    sw.w.postMessage({ type: 'sim', id, job });
+  });
+}
 /* un lavoro per un Worker (con gli effetti delle carte che non ha ancora) */
 function workerCall(sw, job) {
   const add = [...scripts].filter(([n]) => !sw.sent.has(n));
   add.forEach(([n]) => sw.sent.add(n));
   const id = ++sw.seq;
-  return new Promise(res => { sw.jobs.set(id, res); sw.w.postMessage({ type: 'sim', id, job: Object.assign({}, job, { scripts: add }) }); });
+  return conScadenza(sw, id, Object.assign({}, job, { scripts: add }));
 }
 async function planInWorker(base, prefix, cands) {
   const sw = simWorker();
@@ -3077,7 +3111,8 @@ async function planInWorker(base, prefix, cands) {
   const id = ++sw.seq, t0 = vnow();
   const job = { cfg: base.cfg, setup: base.setup, me: base.me, aiUsed: base.aiUsed ? [...base.aiUsed] : null, aiSteps: base.aiSteps, aiStepTurn: base.aiStepTurn,
     prefix, cands: cands.map(c => c.resp), mode: cands.mode, budget: HARD_BUDGET, scripts: add };
-  const r = await new Promise(res => { sw.jobs.set(id, res); sw.w.postMessage({ type: 'sim', id, job }); });
+  const r = await conScadenza(sw, id, job);
+  if (r.scaduto) return { resp: null };                // la CPU sceglie con le regole di tutti i giorni (non si riprova qui: bloccherebbe la pagina)
   if (r.error || !r.scores || !r.scores.length) { if (r.error) console.warn('[IA] simulazione nel Worker:', r.error); return null; }
   let best = null;
   r.scores.forEach((sc, i) => { if (sc !== null && (!best || sc > best.sc)) best = { c: cands[i], sc }; });

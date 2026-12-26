@@ -5,6 +5,7 @@
    Non sa niente di regole: lo usa vista.js. Three.js r149 è caricato prima (vendor/three.min.js).
    ============================================================ */
 import { paintBack } from './dorso.js';
+import * as FPS from './fps.js';
 const THREE = window.THREE;
 export { THREE };
 
@@ -72,7 +73,7 @@ function watchPerf(realDt) {
   if (perf.t < 2.5) return;
   const fps = perf.n / perf.t;
   perf.t = perf.n = 0;
-  if (fps < 48) {
+  if (fps < FPS.soglia(48)) {
     if (++perf.slow >= 2 && qLevel !== 'bassa') { qLevel = LEVELS[LEVELS.indexOf(qLevel) + 1]; perf.slow = 0; applyQuality(); }
   } else perf.slow = 0;
 }
@@ -1402,8 +1403,8 @@ export function shockwave(x, z, tint, size = 9, dur = 1.1, width = 0.2) {
 /* fermo immagine dell'impatto: la scena quasi si ferma per qualche istante (tempo reale) */
 export function hitStop(ms = 240) {
   if (reduce) return Promise.resolve();
-  const s0 = speed; speed = s0 * 0.03;
-  return new Promise(r => setTimeout(() => { speed = s0; r(); }, ms));
+  const s0 = speed, lento = s0 * 0.03; speed = lento;
+  return new Promise(r => setTimeout(() => { if (speed === lento) speed = s0; r(); }, ms));   // se intanto la velocità è stata cambiata, resta quella nuova
 }
 export const getSpeed = () => speed;
 
@@ -1666,17 +1667,25 @@ export function setKeepAwake(on) { keepAwake = !!on; }   // registrazione: nient
 export function canvas() { return R && R.domElement; }
 const clock = new THREE.Clock();
 const menuEl = document.getElementById('menu');
-function frame() {
+/* un errore in un'immagine non deve fermare le successive: senza disegno le animazioni non finiscono e il duello resta bloccato */
+let erroriDisegno = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  try { disegna(t); } catch (e) { if (erroriDisegno++ < 5) console.error('[scena]', e); }
+}
+function disegna(t) {
   // nel menu il campo 3D è coperto del tutto: non si disegna (prima si disegnava sotto, col bagliore, e rallentava il menu).
   // Le animazioni in corso finiscono lo stesso, così nessuna resta a metà
   if (coperto || (menuEl && !menuEl.hidden)) {
     const d = Math.min(clock.getDelta(), 0.05) * speed; now += d;
     for (let i = tw.length - 1; i >= 0; i--) { const t = tw[i], k = (now - t.t0) / t.dur; if (k < 0) continue; try { t.fn(Math.min(k, 1)); } catch (e) { console.error(e); } if (k >= 1) { tw.splice(i, 1); t.res(); } }
-    requestAnimationFrame(frame); return;
+    return;
   }
-  // risparmio batteria: fermo da più di 3 secondi → un'immagine sì e una no
-  idle = !keepAwake && tw.length === 0 && performance.now() - lastInput > 3000 && foc.b === 0;
-  if (idle && (skipOdd = !skipOdd)) { requestAnimationFrame(frame); return; }
+  // fps scelti nelle Impostazioni (durante la registrazione del video si disegna sempre)
+  if (!keepAwake && !FPS.tocca(t, 'campo')) return;
+  // risparmio batteria (solo con fps su Auto): fermo da più di 3 secondi → un'immagine sì e una no
+  idle = FPS.auto() && !keepAwake && tw.length === 0 && performance.now() - lastInput > 3000 && foc.b === 0;
+  if (idle && (skipOdd = !skipOdd)) return;
   const realDt = clock.getDelta();
   watchPerf(realDt);
   const dt = Math.min(realDt, 0.05) * speed;
@@ -1736,6 +1745,6 @@ function frame() {
   for (const m of foilMats) m.uniforms.uTime.value = now;
   stepParts(dt);
   if (post && QUALITY[qLevel].post) post.render(); else R.render(scene, cam);
+  FPS.conta();
   for (const f of drawnHooks) try { f(); } catch (e) { console.error(e); }
-  requestAnimationFrame(frame);
 }

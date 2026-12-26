@@ -5,6 +5,7 @@
    - carte dei deck in 3D: si inclinano seguendo il dito o il mouse e tornano dritte da sole.
    Con «riduci movimento» attivo nel telefono gli effetti restano fermi.
    ============================================================ */
+import * as FPS from './fps.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let COLORS = [[124, 196, 255], [168, 124, 255], [255, 120, 180], [255, 210, 110]];
 /* colori delle scintille presi dal tema (variabile CSS --h-fx: "r g b,r g b,…") */
@@ -89,6 +90,8 @@ function sparks(menu, cv) {
   const frame = t => {
     requestAnimationFrame(frame);
     if (menu.hidden || document.hidden) { last = t; return; }
+    if (!FPS.tocca(t, 'particelle')) return;
+    FPS.conta();
     const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
     if (mode !== MODE) { mode = MODE; P.length = 0; S.length = 0; for (let i = 0; i < COUNT[MODE]; i++) spawn(true); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

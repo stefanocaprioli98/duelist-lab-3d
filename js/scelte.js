@@ -17,9 +17,10 @@ let refresh = () => {};
 export function onRefresh(fn) { refresh = fn; }
 
 /* ---------- foglio che sale dal basso ---------- */
-let sheetOnClose = null;
+let sheetOnClose = null, chiusura = 0;
 export function openSheet(html, opts = {}) {
   const s = $('sheet'), b = $('backdrop');
+  clearTimeout(chiusura);   // la finestra di prima si stava chiudendo: il suo timer non deve cancellare questa (il duello restava senza scelta)
   s.className = 'sheet' + (opts.tall ? ' tall' : '');
   s.innerHTML = `<div class="sheet-head"><span class="grab"></span><button class="sheet-x" aria-label="${opts.onClose ? 'Riduci e guarda il campo' : 'Chiudi'}">${opts.onClose ? '▾' : '✕'}</button></div><div class="sheet-body">${html}</div>`;
   s.hidden = false; b.hidden = false;
@@ -33,7 +34,8 @@ export function closeSheet() {
   if (s.hidden) return;
   s.classList.remove('open'); b.classList.remove('open');
   const cb = sheetOnClose; sheetOnClose = null;
-  setTimeout(() => { if (!s.classList.contains('open')) { s.hidden = true; b.hidden = true; s.innerHTML = ''; } }, 220);
+  clearTimeout(chiusura);
+  chiusura = setTimeout(() => { if (!s.classList.contains('open')) { s.hidden = true; b.hidden = true; s.innerHTML = ''; } }, 220);
   if (cb) cb();
 }
 export function dismissSheet() { sheetOnClose = null; closeSheet(); closeQuick(); closePeek(); }
@@ -266,6 +268,13 @@ function barAction(what) {
     case 'autoplace': return M.answer({ type: r.type === 18 ? 10 : 9, places: M.freePlaces(r) });
     case 'reopen': D.minimized = false; refresh(); return ask(r);
   }
+}
+
+/* la scelta che tocca a te non si vede da nessuna parte (finestra sparita): true = va riproposta */
+export function sceltaPersa() {
+  const D = M.getDuel(), r = D && D.req;
+  if (!r || D.over || D.watch || D.minimized || D.mode || r.type === 10 || r.type === 11) return false;
+  return (r.player === D.me || D.askOpp === r) && $('sheet').hidden && !document.getElementById('peek');
 }
 
 /* ---------- domande del motore (come askInner di Duelist Lab) ---------- */

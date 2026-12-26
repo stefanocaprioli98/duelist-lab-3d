@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.78.0 · 2026-12-26
+- Duello che si fermava: se una finestra di scelta si apriva mentre la precedente si stava ancora chiudendo, spariva dopo un attimo e non si poteva più rispondere. Ora resta aperta
+- Duello che si fermava: la CPU aspetta il calcolo in parallelo al massimo 20 secondi (prima all'infinito, se il telefono lo chiudeva), poi decide con le regole semplici; un errore in un calcolo della CPU, in un'immagine o in un'animazione non blocca più la partita
+- Guardiano: una scelta tua che non si vede si riapre dopo 2 secondi; una CPU ferma da 45 secondi riparte
+- Impostazioni: «Immagini al secondo (FPS)» con Auto, 30, 60, 120, MAX e interruttore «Mostra gli FPS» (numero in alto a destra)
+
 ## 0.77.2 · 2026-12-26
 - Log e Cronologia: quando una carta agisce mentre si risolve l'effetto di un'altra, la mossa è scritta a nome suo («Perfect Toon World bandisce Funny Dark Rabbit», non più «Evil Box bandisce…») e c'è la riga del mostro che torna sul campo
 - Log: carte messe sul campo a faccia in su da un effetto («Funny Dark Rabbit mette sul campo Perfect Toon World dal Deck»), materiali delle Fusioni rimessi nel Deck o banditi scritti come materiali, danno dell'ultimo attacco e vittoria (prima il log si fermava un attimo prima)
