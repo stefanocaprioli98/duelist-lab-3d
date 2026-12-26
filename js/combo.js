@@ -2,7 +2,7 @@
    Duelist Lab 3D · COMBO (Deck › 🧩 Combo)
    Carichi un file di testo (il log di un replay, o appunti tuoi) e diventa uno schema a blocchi:
    mano di partenza → ogni passo con quello che produce → campo finale → interruzioni, contate e spiegate.
-   La lettura del testo è in combo-lettura.js; qui ci sono schermata e salvataggio (dl3d-combo, solo su questo dispositivo).
+   La lettura del testo è in combo-lettura.js; qui ci sono schermata e salvataggio (dl3d-combo; con l'accesso fatto anche nell'account, vedi cloud.js).
    ============================================================ */
 import { KEY } from '../config.js';
 import * as M from '../core/motore.js';
@@ -14,7 +14,7 @@ import { openSheet, closeSheet, toast, readCard } from './scelte.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MAX = 30, MAX_TESTO = 300000;
 const leggi = () => { try { return JSON.parse(localStorage.getItem(KEY.combo)) || []; } catch { return []; } };
-function scrivi(l) { try { localStorage.setItem(KEY.combo, JSON.stringify(l)); return true; } catch { toast('Memoria del dispositivo piena: combo non salvata'); return false; } }
+function scrivi(l) { try { localStorage.setItem(KEY.combo, JSON.stringify(l)); K.saved(KEY.combo); return true; } catch { toast('Memoria del dispositivo piena: combo non salvata'); return false; } }
 
 let ix = null, el = null, cur = null, errore = '', carico = null;   // ix = nomi delle carte; el = contenitore; cur = id della combo aperta
 /* i nomi e i testi delle carte sono nel database del motore: la prima volta si scarica */
@@ -211,7 +211,7 @@ function scegliFile() {
 const inCima = () => { const p = el && el.closest('.hpage'); if (p) p.scrollTop = 0; };
 function cambia(f, fuoco, ridisegna = true) {
   const l = leggi(), c = l.find(q => q.id === cur); if (!c) return;
-  f(c); scrivi(l); if (!ridisegna) return;
+  f(c); c.up = Date.now(); scrivi(l); if (!ridisegna) return;
   disegna(); if (fuoco) el.querySelector(fuoco)?.focus({ preventScroll: true });
 }
 async function carica(files) {

@@ -193,7 +193,7 @@ export function maskEmail(email) {
   const dot = dom.lastIndexOf('.'), name = dot > 0 ? dom.slice(0, dot) : dom, tld = dot > 0 ? dom.slice(dot) : '';
   return `${u}@${name.slice(0, 1)}${'*'.repeat(Math.min(Math.max(name.length - 1, 2), 6))}${tld}`;
 }
-const ST_ICON = { ok: '✓', sync: '⟳', err: '⚠' };
+const ST_ICON = { ok: '✓', wait: '⟳', sync: '⟳', err: '⚠' };
 function accBtn() {
   const acc = K.accountInfo(), c = C.info(), b = $('accbtn');
   if (!b) return;
@@ -208,6 +208,7 @@ C.onStatus(() => { accBtn(); const p = document.querySelector('.sheet .acc-sync'
 const hhmm = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function syncLine() {
   const c = C.info();
+  if (c.status === 'wait') return '⟳ Modifiche in partenza…';
   if (c.status === 'sync') return LOADING + 'Salvo…';
   if (c.status === 'err') return `<span class="err">⚠ ${esc(c.errMsg)}</span>`;
   return c.last ? `✓ Tutto salvato · ${esc(hhmm(c.last))}` : '';
@@ -220,7 +221,7 @@ function accountPanel() {
     const s = openSheet(`<h2 class="q">Account di Duelist Lab</h2>
       <div class="acc-card"><span class="acc-ic big">👤</span><div><b>${esc(maskEmail(acc.email))}</b>
         <small class="muted">${acc.n} deck letti · ${esc(hhmm(acc.when))}</small></div></div>
-      <p class="small">⚠ Accedi di nuovo: così deck .ydk, replay e impostazioni si salvano nell'account e li ritrovi su ogni dispositivo.</p>
+      <p class="small">⚠ Accedi di nuovo: così deck .ydk, replay, combo e impostazioni si salvano nell'account e li ritrovi su ogni dispositivo.</p>
       <div class="row"><button class="btn primary" data-a="in">Accedi</button><button class="btn ghost" data-a="out">Esci</button></div>`);
     s.querySelector('[data-a=in]').onclick = () => accountForm(null);
     s.querySelector('[data-a=out]').onclick = () => { K.forgetAccount(); fixPicks(); accBtn(); closeSheet(); toast('Uscito dall\'account'); };
@@ -229,10 +230,10 @@ function accountPanel() {
   const s = openSheet(`<h2 class="q">Il tuo account</h2>
     <div class="acc-card"><span class="acc-ic big">👤</span><div><b>${esc(maskEmail(c.user.email))}</b>
       <small class="muted">${acc ? `${acc.n} deck di Duelist Lab · letti ${esc(hhmm(acc.when))}` : 'Deck di Duelist Lab non ancora letti'}</small></div></div>
-    <p class="small">☁ Salvati nell'account: <b>deck .ydk, replay e impostazioni</b>. Accedi con la stessa email e password su un altro dispositivo e li ritrovi lì.</p>
+    <p class="small">☁ <b>Salvataggio automatico</b>: ogni modifica a deck, replay, combo, situazioni della Sperimentale e impostazioni parte da sola dopo 3 secondi. Accedi con la stessa email e password su un altro dispositivo e li ritrovi lì.</p>
     <p class="small muted acc-sync">${syncLine()}</p>
     <p class="small muted">Combo e deck di Duelist Lab vengono solo letti: lì non cambia niente.</p>
-    <div class="row"><button class="btn primary" data-a="upd">⟳ Sincronizza ora</button><button class="btn ghost" data-a="out">Esci</button></div>`);
+    <div class="row"><button class="btn primary" data-a="upd">⟳ Controlla adesso</button><button class="btn ghost" data-a="out">Esci</button></div>`);
   s.querySelector('[data-a=upd]').onclick = async e => {
     e.target.disabled = true;
     const [ok] = await Promise.all([C.sync(), K.refreshAccountDecks().then(() => fixPicks()).catch(err => toast(err.message))]);
@@ -241,7 +242,7 @@ function accountPanel() {
     accountPanel();
   };
   s.querySelector('[data-a=out]').onclick = async () => {
-    if (!confirm('Uscire dall\'account? Deck .ydk, replay e impostazioni restano anche su questo dispositivo; si toglie solo la copia dei deck di Duelist Lab.')) return;
+    if (!confirm('Uscire dall\'account? Deck .ydk, replay, combo e impostazioni restano anche su questo dispositivo; si toglie solo la copia dei deck di Duelist Lab.')) return;
     await C.logout(); fixPicks(); accBtn(); closeSheet(); toast('Uscito dall\'account');
   };
 }
@@ -252,8 +253,8 @@ function accountForm(side, mode = 'login') {
   const acc = K.accountInfo(), create = mode === 'create';
   const s = openSheet(`<h2 class="q">${create ? 'Crea un account' : 'Accedi'}</h2>
     <p class="small muted">${create
-      ? 'Scegli email e password: ti servono per ritrovare deck .ydk, replay e impostazioni su ogni dispositivo. Lo stesso account vale anche per Duelist Lab.'
-      : 'Stessa email e password di Duelist Lab. Deck .ydk, replay e impostazioni si salvano nell\'account; i deck di Duelist Lab vengono solo letti. La password non viene salvata.'}</p>
+      ? 'Scegli email e password: ti servono per ritrovare deck .ydk, replay, combo e impostazioni su ogni dispositivo. Lo stesso account vale anche per Duelist Lab.'
+      : 'Stessa email e password di Duelist Lab. Deck .ydk, replay, combo e impostazioni si salvano nell\'account; i deck di Duelist Lab vengono solo letti. La password non viene salvata.'}</p>
     <form id="accf" class="accf">
       <input class="field" type="email" name="email" autocomplete="${create ? 'email' : 'username'}" autocapitalize="off" spellcheck="false" placeholder="Email" value="${esc(acc ? acc.email : '')}" required>
       <input class="field" type="password" name="pass" autocomplete="${create ? 'new-password' : 'current-password'}" placeholder="Password${create ? ' (almeno 6 caratteri)' : ''}" required>

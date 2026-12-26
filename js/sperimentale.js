@@ -5,6 +5,7 @@
    Le situazioni si salvano in dl3d-sandbox; quelle di Duelist Lab (stesso browser) si leggono e basta.
    ============================================================ */
 import * as M from '../core/motore.js';
+import { saved as avvisa } from './mazzi.js';
 import { KEY, DUELIST_LAB } from '../config.js';
 import { openSheet, closeSheet, toast, readCard, closePeek } from './scelte.js';
 import { fitLab } from './home.js';
@@ -58,7 +59,12 @@ export const extraNames = b => Object.fromEntries((b.pool || []).map(c => [+c.id
 
 /* ---------- salvataggi ---------- */
 const store = () => readJSON(KEY.sandbox, {});
-function save(key, B) { const all = store(); all[key] = { mine: B.mine, opp: B.opp }; try { localStorage.setItem(KEY.sandbox, JSON.stringify(all)); } catch {} }
+function save(key, B) {
+  const all = store(), o = all[key];
+  if (o && JSON.stringify([o.mine, o.opp]) === JSON.stringify([B.mine, B.opp])) return;   // niente di nuovo
+  all[key] = { mine: B.mine, opp: B.opp, at: Date.now() };
+  try { localStorage.setItem(KEY.sandbox, JSON.stringify(all)); avvisa(KEY.sandbox); } catch {}
+}
 /* situazione salvata in Duelist Lab per gli stessi due deck (solo deck del dispositivo o dell'account) */
 function fromDuelistLab(mine, opp) {
   const raw = d => (/^(device|account):/.test(d.id) ? d.id.replace(/^[^:]+:/, '') : null);

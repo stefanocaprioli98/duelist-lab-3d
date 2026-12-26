@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.79.0 · 2026-12-26
+- Account: si salvano anche le combo caricate e le situazioni della Modalità Sperimentale e di Test mani
+- Account: chiudendo o cambiando app le ultime modifiche partono subito, senza aspettare 3 secondi; se il salvataggio non riesce riprova da solo
+- Account: i deck di Duelist Lab si rileggono da soli all'avvio e quando riapri l'app (sola lettura, al massimo ogni 5 minuti)
+- Account: la scheda dice che il salvataggio è automatico; il tasto ora si chiama «Controlla adesso»
+
 ## 0.78.0 · 2026-12-26
 - Duello che si fermava: se una finestra di scelta si apriva mentre la precedente si stava ancora chiudendo, spariva dopo un attimo e non si poteva più rispondere. Ora resta aperta
 - Duello che si fermava: la CPU aspetta il calcolo in parallelo al massimo 20 secondi (prima all'infinito, se il telefono lo chiudeva), poi decide con le regole semplici; un errore in un calcolo della CPU, in un'immagine o in un'animazione non blocca più la partita

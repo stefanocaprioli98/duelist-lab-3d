@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.78.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.79.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -92,8 +92,8 @@ carte in orbita col retro originale, griglia e particelle; passando a Deck si vo
 **Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli; interruttore **Deck della sfida in 3D** (spento di base): nella scheda Gioca i due deck che si sfidano diventano porta-deck 3D, che si girano trascinandoli col dito.
 Il campo del duello resta sempre scuro.
 
-**Account** (email e password, Firebase): deck `.ydk`, replay e impostazioni salvati nell'account e uguali su ogni dispositivo
-(`js/cloud.js`, Firestore `users/<uid>/dl3d`). I dati di Duelist Lab si leggono e basta.
+**Account** (email e password, Firebase): deck `.ydk`, replay, combo, situazioni della Sperimentale e impostazioni salvati nell'account e uguali su ogni dispositivo
+(`js/cloud.js`, Firestore `users/<uid>/dl3d`). Tutto automatico: 3 secondi dopo ogni modifica, subito se chiudi o cambi app, all'avvio, al ritorno della rete. I dati di Duelist Lab si leggono e basta.
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo ed extended art per ogni carta (anche sulla copertina del deck); i deck di Duelist Lab si modificano come «versione tua».

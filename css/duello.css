@@ -505,7 +505,7 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 .accbtn.on{border-color:var(--acc)}
 .accbtn.warn{border-color:#e0a040}
 .accbtn .acc-st{font-size:12px;opacity:.9}
-.acc-st.st-ok{color:#5fd38a}.acc-st.st-sync{color:var(--acc)}.acc-st.st-err{color:#e0a040}
+.acc-st.st-ok{color:#5fd38a}.acc-st.st-wait,.acc-st.st-sync{color:var(--acc)}.acc-st.st-err{color:#e0a040}
 .acc-switch{text-align:center;margin:10px 0 0}
 .linkbtn.inline{display:inline;margin:0}
 .accbtn .acc-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

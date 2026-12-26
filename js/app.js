@@ -228,7 +228,7 @@ C.init(changed => {
   }
   reloadPicks();
   if (homeTab === 'replay') renderReplays();
-  if (homeTab === 'deck') openBuilder();
+  if (homeTab === 'deck' && changed.some(c => c !== 'sandbox')) openBuilder();
 });
 // qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
 S.setQuality(choices.quality);
