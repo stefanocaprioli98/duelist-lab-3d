@@ -195,10 +195,15 @@ export function blocchi(ix, turno) {
    APPUNTI SCRITTI A MANO
    ============================================================ */
 const R_FINALE = /^\W*(campo finale|end ?board|final board|board finale|tavola finale|campo)\W*[:=-]\s*(.*)$|^\W*(campo finale|end ?board|final board|board finale)\W*$/i;
-const R_MANO = /^\W*(mano iniziale|mano|hand|starting hand|starter|si parte con|partenza)\W*[:=-]\s*(.*)$|^\W*(mano iniziale|mano|starting hand)\W*$/i;
-const TIPI = [['Link', /\blink\b/i], ['Synchro', /\bs[iy]nc(h?ro)?\b/i], ['Xyz', /\bxyz\b|overlay/i], ['Fusione', /\bfus/i], ['Rituale', /\britual/i], ['Normale', /\bns\b|normal(e|mente)?\b|evocazione normale/i], ['Speciale', /\bss\b|special|\bevoc|\bsummon/i]];
-const FA = [['aggiunge', /\b(search|add|cerc|aggiun|prend|tutor|add)/i], ['manda', /\b(send|mand|mill|dump)/i], ['scarta', /\b(discard|scart|pitch)/i], ['bandisce', /\b(banish|band|bandi)/i], ['distrugge', /\b(destroy|distrugg|pop)/i], ['pesca', /\b(draw|pesc)/i], ['evoca', /\b(ss|special|evoc|summon|revive|rianim)/i], ['nega', /\b(negat|nega)/i]];
-export function appunti(ix, testo, mie = []) {
+const R_MANO = /^\W*(mano iniziale|mano di partenza|mano|hand|starting hand|starters?|cart[ae] inizial[ei]|cart[ae] di partenza|si parte con|partenza)\W*[:=-]\s*(.*)$|^\W*(mano iniziale|mano|starting hand)\W*$/i;
+const TIPI = [['Link', /\blink\b/i], ['Synchro', /\bs[iy]nc(h?ro)?\b/i], ['Xyz', /\bxyz\b|overlay/i], ['Fusione', /\b(fus|fond)/i], ['Rituale', /\britual/i], ['Normale', /\bns\b|normal(e|mente)?\b|evocazione normale/i], ['Speciale', /\bss\b|special|\bevoc|\bsummon/i]];
+const FA = [['rimette', /\b(rimett|rimisch|shuffle)/gi], ['riprende', /\b(recuper|riprend|recover)/gi], ['aggiunge', /\b(search|add|cerc|aggiun|prend|tutor)/gi], ['manda', /\b(send|mand|mill|dump|cimi)/gi], ['scarta', /\b(discard|scart|pitch)/gi], ['bandisce', /\b(banish|band|bandi)/gi], ['distrugge', /\b(destroy|distru|spacc|pop)/gi],
+  ['pesca', /\b(draw|pesc)/gi], ['nega', /\b(negat|nega)/gi], ['tributo', /\b(tribut|offr)/gi], ['piazza', /\b(piazz|place|mett|posizion|set)\p{L}*/giu], ['rivela', /\b(rivel|reveal|mostra)/gi], ['evoca', /\b(ss|special|evoc|summon|revive|rianim)/gi], ['attiva', /\b(attiv|activat)/gi]];
+/* il verbo più vicino prima della carta («aggiunge X e scarta Y» → aggiunge, scarta) */
+const verbo = t => { let v = '', p = -1; for (const [k, re] of FA) for (const m of t.matchAll(re)) if (m.index > p) { p = m.index; v = k; } return v; };
+const MINUTI = /\(?\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}\)?/;
+/* extra(id) = la carta sta nell'Extra Deck? Serve a capire chi è il risultato e chi i materiali */
+export function appunti(ix, testo, mie = [], extra = () => false) {
   let righe = String(testo).split(/\r?\n/).map(r => r.trim()).filter(Boolean);
   if (righe.length <= 3) righe = righe.flatMap(r => R_FINALE.test(r) || R_MANO.test(r) ? [r] : r.split(/\s*(?:→|⇒|=>|-+>|»)\s*/)).filter(Boolean);   // tutta la combo su una riga
   const viste = new Map(mie.map(c => [c.id, c]));
@@ -210,20 +215,43 @@ export function appunti(ix, testo, mie = []) {
     let r = r0, m;
     if ((m = R_FINALE.exec(r))) { dove = 'fine'; finale = true; r = m[2] || ''; } else if ((m = R_MANO.exec(r))) { dove = 'mano'; r = m[2] || ''; if (r) { mano.push(...cerca(r)); dove = 'passi'; continue; } }
     if (!r) continue;
-    if (dove === 'fine') { fine.push(...cerca(r).map(c => ({ ...c, giu: /\bset\b|copert/i.test(r), hand: /\b(in )?(mano|hand)\b/i.test(r), grave: /\bgy\b|cimi|graveyard/i.test(r) }))); continue; }
-    if (dove === 'mano') { const c = cerca(r); if (c.length && !FA.some(f => f[1].test(r)) && !TIPI.some(f => f[1].test(r))) { mano.push(...c); continue; } dove = 'passi'; }
-    r = r.replace(/^(\d+[.)\-:]|[-*•])\s*/, '');
+    if (dove === 'fine') { const c = cerca(r), P = [scritte, vic].map(v => trova(ix, r, true, v)).find(p => p.length === c.length) || [];
+      // «coperta», «in mano», «nel cimi» valgono per la carta vicina; scritti a inizio riga («Set: …», «In mano: …») per tutte
+      const vale = (re, i) => re.test(r.slice(0, P[0] ? P[0].i : 0)) || re.test(P[i] ? r.slice(P[i].f, P[i + 1] ? P[i + 1].i : undefined).split(/[,;]|\be\b/)[0] : r);
+      fine.push(...c.map((c, i) => ({ ...c, giu: vale(/\bset\b|copert/i, i), hand: vale(/\b(mano|hand)\b/i, i), grave: vale(/\bgy\b|cimi|graveyard/i, i) }))); continue; }
+    if (dove === 'mano') { const c = cerca(r); if (c.length && !verbo(r) && !TIPI.some(f => f[1].test(r))) { mano.push(...c); continue; } dove = 'passi'; }
+    const testa = /^\s*(#|[═=─*_]{2,})/.test(r) || /:\s*[*_]*$/.test(r) || MINUTI.test(r) && r.replace(MINUTI, '').trim().length < 60;
+    r = r.replace(/^[#═=─\s]+|[═=─\s]+$/g, '').replace(/\*\*|__/g, '').replace(/^(\d+[.)\-:](?!\d)|[-*•])\s*/, '');
+    if (!r) continue;
     const c = cerca(r);
-    if (!c.length) { B.push({ k: 'nota', opp: false, c: [], out: [], testo: r }); continue; }
-    const opp = /\b(oppo|avversari|opponent)/i.test(r), set = /^\W*(set|posizion|copr)/i.test(r), tipo = (TIPI.find(x => x[1].test(r)) || [])[0];
-    const extra = ['Link', 'Synchro', 'Xyz', 'Fusione'].includes(tipo);
-    if (set) B.push({ k: 'set', opp, c, out: [], testo: r });
-    else if (extra) { const f = c[c.length - 1]; B.push({ k: 'evoca', opp, tipo, c: [f], out: c.length > 1 ? [{ v: 'materiale', c: c.slice(0, -1) }] : [], testo: r }); }
-    else {
-      const inizio = r.slice(0, Math.max(0, trova(ix, r, true, vic)[0]?.i ?? 0)), evoca = TIPI.some(x => x[1].test(inizio));
-      const resto = r.slice(inizio.length + 1), v = (FA.find(x => x[1].test(resto)) || [])[0] || 'altro';
-      B.push({ k: evoca ? 'evoca' : 'attiva', opp, tipo: evoca ? tipo : '', c: c.slice(0, 1), out: c.length > 1 ? [{ v, c: c.slice(1) }] : [], testo: r });
+    const fatti = B.some(b => b.k !== 'titolo' && b.k !== 'nota'), agisce = verbo(r) || TIPI.some(f => f[1].test(r)) || /→|->|=>|\b(effett|effect|usa|use)/i.test(r);
+    if (!c.length) { B.push({ k: testa || (!fatti && r.length < 80 && !agisce) ? 'titolo' : 'nota', opp: false, c: [], out: [], testo: r.replace(/:$/, '') }); continue; }
+    if (testa && (!agisce || !fatti && /combo/i.test(r))) { B.push({ k: 'titolo', c: [], out: [], testo: r.replace(/:$/, '') }); continue; }
+    if (!fatti && !agisce) {   // prima dei passi: il titolo degli appunti, oppure le carte da cui si parte
+      if (/combo|deck|guida|video|parte/i.test(r)) B.push({ k: 'titolo', c: [], out: [], testo: r }); else mano.push(...c);
+      continue;
     }
+    const opp = /\b(oppo|avversari|opponent)/i.test(r), P = trova(ix, r, true, vic).length === c.length ? trova(ix, r, true, vic) : trova(ix, r, true, scritte), inizio = r.slice(0, P[0] ? P[0].i : 0);
+    const metti = (b, v, x) => { const u = b.out[b.out.length - 1]; if (u && u.v === v) u.c.push(x); else b.out.push({ v, c: [x] }); };
+    const base = { opp, out: [], testo: r, appunti: true };
+    if (/^\W*(set|posizion|copr)/i.test(r)) { B.push({ ...base, k: 'set', c }); continue; }
+    const tipo = (TIPI.find(x => x[1].test(inizio)) || TIPI.slice(0, 5).find(x => x[1].test(r)) || [])[0];
+    // Extra Deck: il risultato è la carta dell'Extra Deck; se ce n'è più d'una decide la frase («A con B + C» / «B + C → A»)
+    if (['Link', 'Synchro', 'Xyz', 'Fusione'].includes(tipo) && c.some(q => extra(q.id))) {
+      const E = c.map((q, i) => extra(q.id) ? i : -1).filter(i => i >= 0), dopo = P[1] ? r.slice(P[0].f, P[1].i) : '';
+      const primo = E[0] === 0 && (E.length === 1 || /\b(con|usa|using|with|from|material|by)|[(:=←]|<-/i.test(dopo)), k = primo ? 0 : E[E.length - 1];
+      // chi permette l'evocazione («Toon X: Fusione in Y con…») resta un materiale solo se viene unito agli altri
+      const b = { ...base, k: 'evoca', tipo, c: [c[k]] };
+      c.forEach((q, i) => { if (i === k) return; const v = i > k && !primo ? verbo(r.slice(P[i - 1].f, P[i].i)) || 'altro' : primo && i > 0 && /\b(aggiun|cerc|add|search|piazz|set|scart|mand|distru)/i.test(r.slice(P[i - 1].f, P[i].i)) ? verbo(r.slice(P[i - 1].f, P[i].i)) : 'materiale'; metti(b, v, q); });
+      B.push(b); continue;
+    }
+    const evoca = TIPI.some(x => x[1].test(inizio)), b = { ...base, k: evoca ? 'evoca' : 'attiva', tipo: evoca ? tipo : '' };
+    // «Cerca X con Y»: chi agisce è l'ultima carta
+    const u = c.length - 1, retro = !evoca && c.length > 1 && /^(aggiunge|manda|pesca|piazza|riprende)$/.test(verbo(inizio)) && /\b(con|usando|tramite|grazie|with|using|via|off|di)\b[^,;]*$/i.test(r.slice(P[u - 1].f, P[u].i));
+    b.c = [c[retro ? u : 0]];
+    let v = retro ? verbo(inizio) : '';
+    c.forEach((q, i) => { if (i === (retro ? u : 0)) return; const w = verbo(r.slice(i ? P[i - 1].f : 0, P[i].i)); if (w) v = w; metti(b, v || 'altro', q); });
+    B.push(b);
   }
   let campo = fine, ricostruito = false;
   if (!finale) {   // campo finale non scritto: quello evocato e non più usato come materiale, più le carte posizionate
@@ -232,7 +260,7 @@ export function appunti(ix, testo, mie = []) {
     for (const b of B) {
       if (b.opp) continue;
       for (const o of b.out) if (o.v === 'materiale') o.c.forEach(via);
-      if (b.k === 'evoca') campo.push(...b.c); if (b.k === 'set') campo.push(...b.c.map(c => ({ ...c, giu: true })));
+      if (b.k === 'evoca') campo.push(...b.c); for (const o of b.out) if (o.v === 'piazza') campo.push(...o.c.map(c => ({ ...c, giu: /\bset\b|copert/i.test(b.testo || '') }))); if (b.k === 'set') campo.push(...b.c.map(c => ({ ...c, giu: true })));
       for (const o of b.out) if (o.v === 'evoca') campo.push(...o.c);
     }
   }

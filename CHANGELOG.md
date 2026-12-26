@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.77.0 · 2026-12-26
+- Combo: disegno rifatto come un vero schema a blocchi. Carte grandi, frecce che collegano ogni passo al successivo (anche quando si va a capo) e, dentro il passo, materiali → carta → risultati, con scritto sulla freccia cosa succede
+- Mano di partenza e campo finale fanno parte dello schema; i titoli degli appunti dividono la combo in parti
+- Appunti letti meglio: risultato e materiali non si scambiano più nelle evocazioni dall'Extra Deck, ogni carta ha il suo verbo («aggiunge X e scarta Y»), titolo e carta iniziale non contano come passi, sotto ogni passo c'è la frase originale, «coperta» vale solo per la carta vicina
+
 ## 0.76.0 · 2026-12-26
 - Nuova sezione Deck › «🧩 Combo»: da un file .txt (il log di un duello, o appunti con un passo per riga) nasce uno schema a blocchi: mano di partenza, ogni passo con costi, materiali e risultati, campo finale
 - In fondo allo schema le interruzioni: quante sono e di che tipo (omni-negate, negate di mostro, negate Magia/Trappola, bandisce, distrugge, blocco…), lette dal testo delle carte in campo, coperte, in mano e nel Cimitero. Con «conta / non conta» si correggono
