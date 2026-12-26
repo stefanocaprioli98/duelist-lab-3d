@@ -14,6 +14,7 @@
    - setFxBusy(t) dice al motore fino a quando (vnow()) le animazioni sono in corso:
      la CPU aspetta che finiscano prima della mossa successiva.
    ============================================================ */
+import { NOMI_UFFICIALI } from '../js/nomi-carte.js';
 import createCore, { OcgDuelMode, OcgProcessResult, cardMatchesOpcode } from '../engine/index.js';
 import { KEY } from '../config.js';
 import { COMBOS, NON_SCARTARE, COMBO_CARDS as CC } from './combo-libro.js';
@@ -263,7 +264,8 @@ function info(code) {
   cardCache.set(code, v);
   return v;
 }
-const nameOf = code => ((info(code) || {}).name || 'Carta coperta').replace(/ \(Pre-Errata\)$/, '');
+const UFFICIALI = new Map(NOMI_UFFICIALI.map(x => [x[0], x[1]]));   // nome ufficiale dove il database ha ancora quello provvisorio
+const nameOf = code => (UFFICIALI.get(+code) || (info(code) || {}).name || 'Carta coperta').replace(/ \(Pre-Errata\)$/, '');
 const needsScript = c => !(c.data.type & T.TOKEN) && !((c.data.type & T.NORMAL) && !(c.data.type & T.PENDULUM));
 
 /* testo di una descrizione del motore: stringa di sistema o stringa dell'effetto di una carta */
@@ -3662,9 +3664,9 @@ export function replayLog(cfg, rep) {
       const st = E.core.duelProcess(D.h);
       for (const m of E.core.duelGetMessage(D.h)) onMsg(m);
       D.fx = [];
-      if (D.over || st === OcgProcessResult.END || !q.length) break;
+      if (D.over || st === OcgProcessResult.END) break;
       if (st !== OcgProcessResult.WAITING) continue;
-      if (!D.req) break;
+      if (!D.req || !q.length) break;   // finite le scelte ci si ferma solo quando il motore chiede altro: prima c'è ancora da scrivere (il danno dell'ultimo attacco)
       D.state = readState();
       const k = `${D.turn}|${D.phase}`;
       if (D.req.type === 11 && !snapped.has(k)) { snapped.add(k); (D.story || (D.story = [])).push({ cls: 'state', parts: [], objs: [], st: D.state, lp: [...D.lp] }); }

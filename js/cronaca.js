@@ -15,6 +15,9 @@ const FACEDOWN = 0xA;
 const PHASES = { 2: 'Standby Phase', 4: 'Main Phase 1', 8: 'Battle Phase', 256: 'Main Phase 2', 512: 'End Phase' };
 
 let D = null, lastSumReason = 0, lastSumFrom = 0;
+/* carta che agisce DENTRO la risoluzione di un altro effetto senza fare Catena (Perfect Toon World bandisce un tuo Toon un attimo prima):
+   il motore la annuncia (HINT_CARD) e poi sposta le carte. fuori = { ref, k: gruppo di spostamenti che le appartiene } */
+let fuori = null;
 /* materiale Xyz: il motore lo segna con overlay_sequence (la zona è quella del mostro Xyz) */
 const isOvl = x => !!x && x.overlay_sequence !== undefined;
 
@@ -27,11 +30,18 @@ const subj = (p, tu, lui) => isMe(p) ? `Tu ${tu}` : `L'avversario ${lui}`;
 const whoseLoc = (p, me, opp) => isMe(p) ? me : opp;
 
 /* la carta che sta agendo: l'anello che si risolve, o quello appena attivato (per i costi) */
-function source(reason) {
+function source(reason, m) {
   if (!D.chainLinks) return null;
   const link = reason & R.COST ? D.chainLinks[D.chainMax] : D.solving ? D.chainLinks[D.solving] : null;
+  if (m && reason & R.EFFECT && !(reason & (R.COST | R.MATERIAL | R.SUMMON | R.RULE))) {
+    const k = `${m.from.location}|${m.to.location}|${reason}`;
+    if (fuori && (!fuori.k || fuori.k === k)) { fuori.k = k; return fuori.ref; }
+  }
   return link ? ref(link.code, link.mine ? D.me : 1 - D.me) : null;
 }
+
+/* di chi è la carta annunciata (chi la controlla sul campo) */
+const suoCampo = c => [D.me, 1 - D.me].find(p => D.state && D.state[p] && [...D.state[p].s, ...D.state[p].m].some(x => x && x.code === c)) ?? D.me;
 
 /* aggiunge una riga. gk: righe consecutive con la stessa chiave si uniscono ("distrugge: A, B, C") */
 function add(cls, parts, obj, gk) {
@@ -110,12 +120,19 @@ function move(m) {
       return;
     }
     if (t === L.MZONE) { lastSumReason = r; lastSumFrom = f; }    // serve all'evocazione che segue (Synchro, Fusione…, da dove)
+    // torna sul campo da dove era stato bandito per un momento: non è un'evocazione (se lo è, la riga si toglie: vedi 62)
+    if (f === L.REMOVED && !(to.position & FACEDOWN)) return add('dim', [{ objs: 1 }, ' ', { v: ['torna', 'tornano'] }, ' sul campo (', { a: 'era stat' }, ' ', { a: 'bandit' }, ' temporaneamente)'], ref(m.card, to.controller), 'rit').tmp = m.card;
+    // messa a faccia in su nella zona Magie & Trappole/Terreno da un effetto (dal Deck, dal Cimitero…): non è un'attivazione
+    if (t === L.SZONE && !(to.position & FACEDOWN) && (f === L.DECK || f === L.GRAVE || f === L.EXTRA || f === L.HAND && D.solving)) {
+      const src = source(R.EFFECT, m), o = ref(m.card, to.controller), da = LOC_FROM[f];
+      add('', src ? [src, ' mette sul campo ', { objs: 1 }, ` ${da}`] : [subj(to.controller, 'metti', 'mette'), ' sul campo ', { objs: 1 }, ` ${da}`], o, `pz|${src ? src.c : ''}|${da}|${D.solving || 0}`);
+    }
     return;                                  // evocazioni, attivazioni, carte posizionate: hanno la loro riga
   }
   if (r & 0x2000000) return;                // pescata: ha la sua riga
   const obj = ref(m.card, from.controller, hiddenMove(m));
   obj.code = m.card;                         // per scoprirla se poi viene rivelata
-  const src = source(r);
+  const src = source(r, m);
     const gk = s => `${s}|${src ? src.c : ''}|${D.solving || 0}`;
 
   // Token che lascia il campo: sparisce (il motore lo sposta "da nessuna parte"); stesse righe del Cimitero, senza dire "al Cimitero"
@@ -149,6 +166,11 @@ function move(m) {
     // magie normali usate, equipaggiamenti senza mostro, regole
     return add('dim', [{ objs: 1 }, ' ', { v: ['va', 'vanno'] }, ' al Cimitero'], obj, gk('gy0'));
   }
+  // materiali rimessi nel Deck, banditi o ripresi in mano (Fusioni per contatto come Blue-Eyes Toon Ultimate Dragon)
+  if (r & R.MATERIAL && t !== L.OVERLAY) {
+    const k = r & R.SYNCHRO ? ' Synchro' : r & R.FUSION ? ' Fusione' : r & R.LINK ? ' Link' : r & R.RITUAL ? ' Rituale' : '';
+    return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'usat' }, ` come materiale${k} (`, { a: t === L.REMOVED ? 'bandit' : t === L.HAND ? 'ripres' : 'rimess' }, `${t === L.DECK ? ' nel Deck' : t === L.EXTRA ? " nell'Extra Deck" : t === L.HAND ? ' in mano' : ''})`], obj, gk('mat' + (t === L.EXTRA ? L.DECK : t)));
+  }
   if (t === L.REMOVED) {
     const how = to.position & FACEDOWN ? ' (coperta)' : '';
     if (r & R.COST) return add('', [{ objs: 1 }, ' ', { v: ['viene', 'vengono'] }, ' ', { a: 'bandit' }, ` ${LOC_FROM[f] || ''}`, ...costOf(src, obj), how], obj, gk('bc'));
@@ -175,6 +197,8 @@ function move(m) {
 
 function story(m, duel) {
   D = duel;
+  if (m.type === 2) { if (m.hint_type === 10 && D.solving) { const l = D.chainLinks[D.solving], c = Number(m.hint); fuori = c && l && c !== l.code && M.info(c) ? { ref: ref(c, suoCampo(c)), k: '' } : null; } return; }
+  if ((m.type >= 70 && m.type <= 76) || [40, 41, 53, 101, 102, 130, 131].includes(m.type)) fuori = null;   // l'annuncio serviva ad altro
   switch (m.type) {
     case 40: add('turn', [`Turno ${D.turn} · ${isMe(m.player) ? 'Tu' : 'Avversario'}`]).mine = isMe(m.player); break;
     case 41: if (PHASES[m.phase]) add('phase', [PHASES[m.phase]]); break;
@@ -191,6 +215,8 @@ function story(m, duel) {
       break;
     }
     case 60: case 62: case 64: {
+      const ul = D.story && D.story[D.story.length - 1];
+      if (ul && ul.gk === 'rit' && ul.tmp === m.code) { ul.objs.pop(); if (!ul.objs.length) D.story.pop(); }   // era un'Evocazione Speciale dalle bandite
       const c = ref(m.code, m.controller), st = statsOf(m.code);
       let how, gk = null;
       if (m.type === 60) how = [subj(m.controller, 'evochi', 'evoca'), ' Normalmente ', c];
@@ -282,13 +308,13 @@ function story(m, duel) {
       break;
     }
     case 91: {
-      const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
+      const src = fuori && !fuori.k ? fuori.ref : D.solving && D.chainLinks[D.solving] ? source(0) : null; fuori = null;
       add('loss', [subj(m.player, 'subisci', 'subisce'), ` ${m.amount} danni `, ...(src ? ["dall'effetto di ", src] : ['in battaglia']),
         { small: `LP ${D.lp[m.player]}` }]);
       break;
     }
     case 92: {
-      const src = D.solving && D.chainLinks[D.solving] ? source(0) : null;
+      const src = fuori && !fuori.k ? fuori.ref : D.solving && D.chainLinks[D.solving] ? source(0) : null; fuori = null;
       add('heal', [subj(m.player, 'guadagni', 'guadagna'), ` ${m.amount} LP`, ...(src ? [' grazie a ', src] : []), { small: `LP ${D.lp[m.player]}` }]);
       break;
     }

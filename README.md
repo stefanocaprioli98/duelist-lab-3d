@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.77.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.77.2.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -116,6 +116,7 @@ Scelte di carte da tutti e due i Cimiteri: prima le tue, poi quelle dell'avversa
 **📝 Log completo** (tasto accanto a ogni replay): il duello si rigioca di nascosto, senza animazioni, e diventa un testo
 da copiare o scaricare (.txt): ogni mossa, catena, bersaglio ed effetto attivato, con tutte le carte visibili (anche mano e
 coperte dell'avversario), la situazione completa a inizio di ogni Main Phase, la situazione finale e i deck usati.
+Se una carta agisce dentro la risoluzione di un'altra (Perfect Toon World), la mossa è a nome suo: la annuncia il motore (HINT_CARD).
 Serve a rileggere le scelte della CPU (`M.replayLog` in `core/motore.js`, `logText` in `js/cronaca.js`).
 
 **CPU e Sperimentale.** Nel menu la CPU è solo **Ferma** o **Difficile** (Facile e Normale tolte dalla 0.29.8: chi le

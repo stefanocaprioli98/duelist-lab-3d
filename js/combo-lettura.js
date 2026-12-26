@@ -157,20 +157,24 @@ export function blocchi(ix, turno) {
     }
     if (/^(Peschi|L'avversario pesca) /.test(t)) {
       const o = { v: 'pesca', c: C(t), testo: (/(\d+) cart/.exec(t) || [])[0] || '' };
-      if (cur && cur.k === 'attiva') cur.out.push(o); else if (o.c.length || o.testo) { nuovo('pesca', { opp, c: o.c, testo: o.testo }); cur = null; }
+      if (cur && cur.k === 'attiva') cur.out.push(o); else if (fase && (o.c.length || o.testo)) {   // la pescata di inizio turno non è un passo
+        nuovo('pesca', { opp, c: o.c, testo: o.testo }); cur = null; }
       continue;
     }
     if (/ attacca( direttamente| )/.test(t)) { const [a, b] = t.split(' attacca'); nuovo('attacca', { opp: false, c: C(a).slice(0, 1), tg: C(b || ''), testo: /direttamente/.test(t) ? 'direttamente' : '' }); continue; }
     if (/^(Carte rivelate|Si risolve|⚔? ?Calcolo dei danni)/.test(t) || / (va|vanno) al Cimitero$/.test(t)) continue;
     if ((m = /^L'(?:attivazione|effetto) di (.+) viene negat/.exec(t))) { const n = C(m[1])[0], b = n && conNome(n.name); if (b) b.neg = true; continue; }
     // conseguenze: "FONTE verbo carte" oppure "carte viene/vengono …"
-    const VERBI = [[/^(.+?) aggiunge (.+)$/, 'aggiunge'], [/^(.+?) nega (?:l'attivazione di|l'effetto di|gli effetti di) (.+)$/, 'nega'], [/^(.+?) distrugge (.+)$/, 'distrugge'], [/^(.+?) bandisce (.+)$/, 'bandisce'],
+    if (/ torn(?:a|ano) sul campo/.test(t)) { if (cur) cur.out.push({ v: 'ritorna', c: C(t) }); continue; }
+    const VERBI = [[/^(.+?) mett[ei] sul campo (.+)$/, 'piazza'], [/^(.+?) aggiunge (.+)$/, 'aggiunge'], [/^(.+?) nega (?:l'attivazione di|l'effetto di|gli effetti di) (.+)$/, 'nega'], [/^(.+?) distrugge (.+)$/, 'distrugge'], [/^(.+?) bandisce (.+)$/, 'bandisce'],
       [/^(.+?) fa scartare (.+)$/, 'scarta'], [/^(.+?) fa riprendere (.+)$/, 'riprende'], [/^(.+?) fa tornare in mano (.+)$/, 'rimbalza'], [/^(.+?) rimanda (.+)$/, 'rimette'], [/^(.+?) manda (.+)$/, 'manda']];
     let fatto = false;
     for (const [re, v] of VERBI) {
       if (!(m = re.exec(t))) continue;
       const src = C(m[1])[0], c = C(m[2]), b = (src && conNome(src.name)) || cur;
-      const o = { v, c, da: v === 'manda' || v === 'riprende' || v === 'bandisce' || v === 'aggiunge' ? daDove(m[2]) : '' };
+      const o = { v, c, da: v === 'manda' || v === 'riprende' || v === 'bandisce' || v === 'aggiunge' || v === 'piazza' ? daDove(m[2]) : '' };
+      // agisce una carta diversa da quella che si sta risolvendo (Perfect Toon World bandisce mentre si risolve Evil Box)
+      if (src && b && !(b.c[0] && b.c[0].name === src.name)) o.fonte = src;
       if (v === 'nega') { const x = c[0] && Object.values(catena).find(q => q !== b && q.c[0] && q.c[0].name === c[0].name); if (x) x.neg = true; }
       if (b) b.out.push(o); else nuovo('attiva', { opp, c: src ? [src] : [], out: [o] });
       fatto = true; break;

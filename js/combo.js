@@ -115,7 +115,7 @@ const passi = x => x.blocchi.filter(b => !b.opp && b.k !== 'titolo' && b.k !== '
 
 const VERBO = { aggiunge: ['🔎', 'aggiunge'], evoca: ['✦', 'evoca'], manda: ['⬇', 'manda al Cimitero'], scarta: ['🗑', 'scarta'], bandisce: ['🌀', 'bandisce'], distrugge: ['💥', 'distrugge'], riprende: ['↩', 'riprende'],
   rimbalza: ['↩', 'fa tornare in mano'], rimette: ['🔁', 'rimette nel Deck'], pesca: ['🂠', 'pesca'], nega: ['⛔', 'nega'], materiale: ['⚙', 'materiali'], tributo: ['⚙', 'tributa'], stacca: ['⚙', 'stacca'], danni: ['💥', 'danni'], paga: ['💔', 'paga'], guadagna: ['💚', 'guadagna'],
-  piazza: ['⬒', 'mette sul campo'], attiva: ['▶', 'attiva'], rivela: ['👁', 'rivela'], bersaglio: ['🎯', 'bersaglio'], altro: ['', ''] };
+  ritorna: ['↩', 'torna sul campo'], piazza: ['⬒', 'mette sul campo'], attiva: ['▶', 'attiva'], rivela: ['👁', 'rivela'], bersaglio: ['🎯', 'bersaglio'], altro: ['', ''] };
 const COSTI = new Set(['materiale', 'tributo', 'stacca', 'paga']);
 const grande = c => `<button class="cb-g${c.giu ? ' giu' : ''}" data-g="${c.id}" aria-label="Leggi ${esc(c.name)}"><span>${img(c.id)}${c.n > 1 ? `<b>×${c.n}</b>` : ''}${c.giu ? '<i>coperta</i>' : ''}</span><small>${esc(c.name)}</small></button>`;
 /* un passo: [materiali e costi] ──▶ CARTA ──▶ [quello che ottieni]; le frecce tra un passo e l'altro le disegna linee() */
@@ -124,7 +124,7 @@ function blocco(b, n) {
   if (b.k === 'nota') return `<li class="cb-n k-nota"><div class="cb-box" data-nodo><p>${esc(b.testo)}</p></div></li>`;
   const titolo = b.k === 'evoca' ? (b.tipo ? `Evocazione ${b.tipo}` : 'Evocazione') : b.k === 'attiva' ? (b.effetto ? 'Attiva l\'effetto' : 'Attiva') : b.k === 'set' ? 'Posiziona' : b.k === 'pesca' ? 'Pesca' : 'Attacca';
   const ramo = o => { const [ic, v] = VERBO[o.v] || VERBO.altro;
-    return `<div class="cb-ramo v-${o.v}"><em><span>${ic} ${o.v === 'evoca' && o.tipo && o.tipo !== 'Speciale' ? `Evocazione ${o.tipo}` : o.costo && !COSTI.has(o.v) ? 'costo: ' + v : v}${o.v === 'danni' ? (o.mio ? ' subiti' : ' all\'avversario') : ''}</span>${o.da || o.testo ? `<small>${esc([o.da, o.testo].filter(Boolean).join(' · '))}</small>` : ''}</em>${o.c.length ? `<div class="cb-carte">${o.c.map(grande).join('')}</div>` : ''}</div>`; };
+    return `<div class="cb-ramo v-${o.v}${o.fonte ? ' altra' : ''}"><em>${o.fonte ? `<small>${esc(o.fonte.name)}</small>` : ''}<span>${ic} ${o.v === 'evoca' && o.tipo && o.tipo !== 'Speciale' ? `Evocazione ${o.tipo}` : o.costo && !COSTI.has(o.v) ? 'costo: ' + v : v}${o.v === 'danni' ? (o.mio ? ' subiti' : ' all\'avversario') : ''}</span>${o.da || o.testo ? `<small>${esc([o.da, o.testo].filter(Boolean).join(' · '))}</small>` : ''}</em>${o.c.length ? `<div class="cb-carte">${o.c.map(grande).join('')}</div>` : ''}</div>`; };
   const prima = b.out.filter(o => o.costo || COSTI.has(o.v)), poi = b.out.filter(o => !prima.includes(o));
   if (b.tg && b.tg.length) poi.unshift({ v: 'bersaglio', c: b.tg });
   const testo = b.appunti ? b.testo : b.eff && !poi.length ? b.eff : !b.c.length && b.testo || '';
@@ -139,7 +139,8 @@ function blocco(b, n) {
 let guarda = null;
 function linee() {
   const f = el && el.querySelector('.cb-flow'); if (!f) return;
-  const o = f.getBoundingClientRect(), R = [...f.querySelectorAll('[data-nodo]')].map(x => { const r = x.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height, top: x.closest('.cb-n').offsetTop }; });
+  // offset… e non getBoundingClientRect: durante le animazioni di apertura la pagina è rimpicciolita e le frecce finirebbero fuori posto
+  const R = [...f.querySelectorAll('[data-nodo]')].map(x => ({ x: x.offsetLeft, y: x.offsetTop, w: x.offsetWidth, h: x.offsetHeight, top: x.closest('.cb-n').offsetTop }));
   let d = '', p = '';
   const punta = (x, y, giu) => { p += giu ? `M${x - 8} ${y - 11}L${x} ${y}L${x + 8} ${y - 11}Z` : `M${x - 11} ${y - 8}L${x} ${y}L${x - 11} ${y + 8}Z`; };
   for (let i = 1; i < R.length; i++) {

@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.77.2 · 2026-12-26
+- Log e Cronologia: quando una carta agisce mentre si risolve l'effetto di un'altra, la mossa è scritta a nome suo («Perfect Toon World bandisce Funny Dark Rabbit», non più «Evil Box bandisce…») e c'è la riga del mostro che torna sul campo
+- Log: carte messe sul campo a faccia in su da un effetto («Funny Dark Rabbit mette sul campo Perfect Toon World dal Deck»), materiali delle Fusioni rimessi nel Deck o banditi scritti come materiali, danno dell'ultimo attacco e vittoria (prima il log si fermava un attimo prima)
+- Nomi ufficiali delle carte in tutto il gioco, non solo nella sezione Combo
+- Combo: le nuove righe entrano nello schema; la mossa di un'altra carta ha la freccia tratteggiata con il suo nome; la pescata di inizio turno non conta come passo; frecce al posto giusto anche appena aperto lo schema
+
 ## 0.77.1 · 2026-12-26
 - Combo: riconosce anche i nomi ufficiali delle carte che nel motore hanno ancora il nome provvisorio (113 carte: per esempio «Perfect Toon World» non diventa più «Toon World», e «Comic Cat» è mostrata come «Animimicat»)
 
