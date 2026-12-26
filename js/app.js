@@ -9,7 +9,7 @@ import * as UIx from './scelte.js';
 import { storyHook, storyHTML, logText } from './cronaca.js';
 import { initLingering } from './lingering.js';
 import * as VR from './video.js';
-import { ready as imagesReady, artUrlOf, cardUrlOf, eaCover, artCheck } from './carte.js';
+import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
@@ -544,37 +544,18 @@ function watching(on) { $('game').classList.toggle('watching', on); if (!on) { $
 function renderReplays() {
   const list = M.loadReplays(), el = $('rplist');
   const when = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const tempio = home3dTempio();
+  const tempio = home3dTempio();   // tema Tempio: lo stesso elenco, scritto sul papiro appeso al muro
   el.classList.toggle('db-wall', tempio);
-  if (tempio) return bachecaReplay(el, list, when);
-  el.innerHTML = `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>
-    ${list.length ? `<div class="rp-list">${list.map((r, i) => `<div class="rp-row" style="--d:${Math.min(i, 12) * 40}ms"><button class="rp-item ${r.result}" data-i="${i}">
+  const righe = list.length ? `<div class="rp-list">${list.map((r, i) => `<div class="rp-row" style="--d:${Math.min(i, 12) * 40}ms"><button class="rp-item ${r.result}" data-i="${i}">
       <b>${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</b>
-      <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>
+      <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP&nbsp;${r.lp[0]}&nbsp;–&nbsp;${r.lp[1]}</span></button>
       <button class="rp-log" data-log="${i}" aria-label="Genera log completo" title="Genera log completo">📝<small>Log</small></button></div>`).join('')}</div>`
-      : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`;
+    : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>';
+  el.innerHTML = tempio ? `<div class="db-sec-h"><h2>Replay</h2><span class="muted small">${list.length}</span></div><div class="db-papiro">${righe}</div>`
+    : `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>${righe}`;
+  if (tempio) home3dBacheca([], el, 0);   // solo il papiro, senza carte: si allunga quanto l'elenco
   el.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => watchReplay(list[+b.dataset.i]); });
   el.querySelectorAll('.rp-log').forEach(b => { b.onclick = () => replayLogSheet(list[+b.dataset.log]); });
-}
-/* tema Tempio: ogni partita è una carta appesa al papiro (copertina del tuo deck, esito e data, avversario).
-   I bottoni sono trasparenti e tengono posto, tocco e scorrimento; le carte le disegna tempio3d.js. Toccandone una: rivedi o log */
-const ESITO = { won: '✓', lost: '✗', draw: '=', stop: '…' };
-function bachecaReplay(el, list, when) {
-  const mazzi = K.allDecks();
-  const cop = r => { const d = mazzi.find(q => q.name === r.mine), c = (r.cfg && r.cfg.mine && r.cfg.mine.cards) || []; return (d && d.cover) || c[c.length - 1] || 0; };
-  el.innerHTML = `<div class="db-sec-h"><h2>Replay</h2><span class="muted small">${list.length}</span></div>
-    <div class="db-papiro">${list.length ? `<div class="db-list rp-muro">${list.map((r, i) => `<button class="db-deck" data-id="${escH(r.id)}" data-i="${i}">
-      <span class="db-dtext"><b>${escH(r.mine)} contro ${escH(r.opp)}</b><small>${when(r.at)} · ${M.resultText(r)}</small></span></button>`).join('')}</div>`
-    : '<p>Ancora nessun replay: gioca un duello e lo troverai appeso qui.</p>'}</div>`;
-  imagesReady.then(() => home3dBacheca(list.map(r => ({ id: r.id, name: `${ESITO[r.result] || ''} ${when(r.at).replace(',', '')}\n${r.opp}`, card: eaCover(cop(r)) || cardUrlOf(cop(r)) || '', art: artUrlOf(cop(r)) || '' })), el, 0));
-  el.querySelectorAll('.db-deck').forEach(b => { b.onclick = () => {
-    const r = list[+b.dataset.i];
-    const s = UIx.openSheet(`<h2 class="q">${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</h2>
-      <p class="muted">${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</p>
-      <div class="row"><button class="btn primary" data-v>▶ Rivedi</button><button class="btn" data-l>📝 Log completo</button></div>`);
-    s.querySelector('[data-v]').onclick = () => { UIx.closeSheet(); watchReplay(r); };
-    s.querySelector('[data-l]').onclick = () => replayLogSheet(r);
-  }; });
 }
 /* tema Tempio, Impostazioni: prima si vedono gli ingranaggi; toccandoli girano forte e le impostazioni si aprono a tutto schermo.
    «← Chiudi» o il gesto indietro riportano agli ingranaggi */

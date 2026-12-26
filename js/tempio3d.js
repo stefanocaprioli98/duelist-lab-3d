@@ -1,6 +1,6 @@
 /* ============================================================
    Duelist Lab 3D · TEMA «TEMPIO» (sfondo 3D della home, usato da home3d.js)
-   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Replay (bacheca di papiro con le partite appese),
+   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Replay (bacheca di papiro con l'elenco delle partite),
      Deck (scrigno d'oro), Impostazioni (macchina di ingranaggi; ossa, vasi e lanterne in tempio-arredi.js)
    - cambiando scheda si esce dalla stanza, ci si gira nella sala, la porta di pietra si alza e si entra nell'altra
    - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
@@ -8,7 +8,7 @@
    - colori: TEMPIO_COL (5 palette oro, nero e verde), scelti con data-tempio su <html>
    - sul tavolo ci sono i due deck scelti, con copertina e nome: decks({ mine, opp }); toccandone uno pick dà 'mine' o 'opp'
    - stanza 1 = bacheca (scheda Replay), stanza 2 = scrigno (scheda Deck): lo scambio con le schede è in home3d.js
-   - Replay: ogni partita è una carta appesa al muro; il posto lo decide la pagina (bottoni trasparenti veri): bacheca(lista, corpo), zoom(id | null)
+   - Replay: elenco scritto dalla pagina sopra al papiro (lista vuota = solo papiro, lungo quanto l'elenco); con una lista appende carte, e il posto lo decide la pagina (bottoni trasparenti veri): bacheca(lista, corpo), zoom(id | null)
    - Deck: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude
    makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }
    ============================================================ */
