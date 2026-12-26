@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.84.0 · 2026-12-26
+- Tema Tempio, scrigno: i deck stanno in piedi, con la carta di copertina rivolta verso di te, tra due fermalibri d'oro
+- Aprendo il coperchio sale dalla cassa una gradinata d'ebano e velluto: un gradino per ogni riga di deck, col nome sull'alzata
+- Telecamera di fronte invece che dall'alto; il sole d'oro sul muro si sposta e non disturba più i pulsanti
+
 ## 0.83.0 · 2026-12-26
 - Tolti gli ologrammi dei mostri e il loro interruttore nelle Impostazioni: sul tavolo solo le carte, come già di base
 - Sito più leggero di circa 350 MB (da circa 940 a circa 590): le illustrazioni a parte non ci sono più, si ritagliano dalla carta intera (deck in Gioca, colpi finali)

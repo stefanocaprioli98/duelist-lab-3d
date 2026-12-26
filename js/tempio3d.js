@@ -308,7 +308,7 @@ gl_FragColor=vec4(c,1.);
   /* Replay: scrigno d'oro con l'occhio del Millennio sul coperchio inclinato; il coperchio gira sul bordo di dietro */
   const scr = { posa() {}, vasca: null, soffitto: null };
   function scrigno(a) {
-    const g = new T.Group(), scuro = std(P.tappeto, { roughness: 0.6 });
+    const g = new T.Group(), q = new T.Group(), scuro = std(P.tappeto, { roughness: 0.6 });   // q = sole d'oro sul muro: sale via quando ci si avvicina ai deck
     box(g, M2, 3.3, 0.22, 2.2, 0, 0.11, 0); box(g, M, 2.7, 0.22, 1.75, 0, 0.33, 0);
     const y0 = 0.44, L = 2, H = 0.72, D = 1.15, KO = E.oro, EB = E.ebano, coppie = [-1, 1], ebN = '#120c08';   // cofano d'ebano: oro solo su spigoli, cordoni e segni
     /* cornice egizia attorno a una scatola: profilo [quanto sporge, y] che gira sui 4 lati */
@@ -349,15 +349,15 @@ gl_FragColor=vec4(c,1.);
     // dentro: interno decorato e deck (tempio-scrigno.js), più il bagliore che esce mentre si apre
     scr.vasca = vasca({ P, E, std, add, schiera, tela, TX, g, ca, lid, bordo: y0 + H, L, D, DD, carta: dipingiCarta, nome: dipingiNome, R: R, ridisegna });
     const dentro = new T.Group(); g.add(dentro); const l1 = alone(dentro, P.luce, 3.2, 0, y0 + 0.9, 0.1, 1), l2 = alone(dentro, P.f2, 1.5, 0, y0 + 0.75, 0.2, 1);
-    /* ap = coperchio aperto (0…1), su = telecamera sopra la cassa (0…1) */
+    /* ap = coperchio aperto (0…1), su = telecamera davanti ai deck (0…1) */
     scr.posa = (ap, su, t, dt, still) => {
-      const e = smooth(ap), k = 1 - su; lid.rotation.x = -e * 1.85; dentro.visible = ap > 0.01 && k > 0.02;
+      const e = smooth(ap), k = 1 - su, dietro = scr.vasca.fondo() * smooth(su); lid.rotation.x = -e * 1.85; q.position.set(0, 3.05 + smooth(su) * 3.4, -1.75 - dietro); q.visible = su < 0.75; scr.muro.position.z = -3.2 - dietro; dentro.visible = ap > 0.01 && k > 0.02;
       l1.material.opacity = 0.13 * e * k; l2.material.opacity = 0.08 * e * k; l1.scale.setScalar(1.2 + e * 2.4);
       return scr.vasca.passo(ap, su, t, dt, still);
     };
     candele(g, [[-1.22, 0.22, 0.86, 0.4], [-1.08, 0.22, 0.98, 0.24], [-1.3, 0.22, 1, 0.15], [1.22, 0.22, 0.86, 0.36], [1.08, 0.22, 0.98, 0.2], [1.3, 0.22, 1, 0.27]]); teschi(g, [[-0.84, 0.22, 0.98, 0.8, 0.35], [0.84, 0.22, 0.98, 0.8, -0.35]]);
     // sole d'oro sul muro dietro
-    const q = new T.Group(); q.position.set(0, 3.05, -1.75); g.add(q); add(q, new T.TorusGeometry(0.95, 0.06, 14, 72), KO); add(q, new T.TorusGeometry(0.84, 0.025, 10, 72), KO); add(q, new T.TorusGeometry(1.08, 0.02, 8, 72), luceM(a, 0.9));
+    q.position.set(0, 3.05, -1.75); g.add(q); add(q, new T.TorusGeometry(0.95, 0.06, 14, 72), KO); add(q, new T.TorusGeometry(0.84, 0.025, 10, 72), KO); add(q, new T.TorusGeometry(1.08, 0.02, 8, 72), luceM(a, 0.9));
     add(q, new T.CircleGeometry(0.84, 48), E.targa('targaS', 640, 640, f => { for (let i = 0; i < 12; i++) { const b = i / 12 * Math.PI * 2; f.glifo(i % 2 ? 'ankh' : 'soleali', 320 + Math.cos(b) * 235, 320 + Math.sin(b) * 235, i % 2 ? 92 : 72); } f.glifo('scarabeo', 320, 320, 250); }, { cornice: 6 }), 0, 0, 0);
     { const raggio = (l, w) => { const e = new T.ExtrudeGeometry(new T.Shape([[-w, 0], [w, 0], [w * 0.5, l * 0.6], [0, l], [-w * 0.5, l * 0.6]].map(v => new T.Vector2(...v))), { depth: 0.02, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.014, bevelSegments: 2 }); return e; }, A = raggio(0.36, 0.07), B = raggio(0.2, 0.045), pe = [];
       for (let i = 0; i < 32; i++) { const b = i / 32 * Math.PI * 2; add(q, i % 2 ? B : A, KO, Math.cos(b) * 1.12, Math.sin(b) * 1.12, -0.01, [0, 0, b - Math.PI / 2]); } for (let i = 0; i < 64; i++) { const b = i / 64 * Math.PI * 2; pe.push([Math.cos(b) * 0.895, Math.sin(b) * 0.895, 0.03, 1.4]); } schiera(q, gPerla, KO, pe); }
@@ -451,7 +451,8 @@ gl_FragColor=vec4(c,1.);
     const p = new T.Group(); g.add(p); porte.push(p);
     box(p, pietra(0.85), 3.1, 3.55, 0.3, 0, 1.78, -R0); box(p, K, 0.06, 3.5, 0.33, 0, 1.78, -R0); add(p, new T.TorusGeometry(0.6, 0.05, 8, 40), luceM(a, 0.8), 0, 1.9, -R0 + 0.17);
     const q = new T.Group(); q.position.z = -R0 - 3.9; g.add(q); stanze.push(q);   // la stanza dietro la porta
-    box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); const so = box(q, M2, 7, 0.4, 7, 0, ALT, 0); if (i === 2) scr.soffitto = so;
+    const mu = box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); if (i === 2) scr.muro = mu;   // con tanti deck la gradinata è profonda: il muro arretra
+    const so = box(q, M2, 7, 0.4, 7, 0, ALT, 0); if (i === 2) scr.soffitto = so;
     for (const s of [-1, 1]) {
       const fi = box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
       if (i === 1) { muro.fianchi.push(fi); continue; }   // muro dei deck: niente statue davanti
@@ -693,14 +694,14 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       const on = still ? 0 : cur === 1 ? 1 - smooth(k) : da === 1 ? smooth(k) : 1, ox = Math.sin(t * 0.42) * 0.07 * on, oy = Math.sin(t * 0.31 + 1) * 0.035 * on;
       cam.position.set(occhio.x + lx * ox, occhio.y + oy, occhio.z + lz * ox);
       cam.lookAt(look.x - lx * ox * 0.5, look.y, look.z - lz * ox * 0.5);
-      if (su > 0) scr.vasca.posa(cam, smooth(su));   // dall'alto, agganciata all'elenco della pagina
+      if (su > 0) scr.vasca.posa(cam, smooth(su));   // davanti alla gradinata dei deck, agganciata all'elenco della pagina
       porte.forEach((p, i) => {   // si alza la porta davanti; quella dietro si richiude quando sei uscito
         const v = (i === cur && (k > 0.25 || k >= 1)) || (i === da && k < 0.55) ? 1 : 0;
         aperta[i] += (v - aperta[i]) * (still ? 1 : 1 - Math.exp(-dt * 11)); p.position.y = 3.5 * aperta[i]; stanze[i].visible = aperta[i] > 0.01;
       });
       if (k < 1) R.shadowMap.needsUpdate = true;
       for (const f of anim) f(t);
-      if (su > 0 || buio) { luci(coppia, cur); penombra(coppia, smooth(su), cam.position.x, scr.vasca.alto() + 0.62, cam.position.z); buio = su > 0; }   // dopo il tremolio delle luci
+      if (su > 0 || buio) { luci(coppia, cur); const l = scr.vasca.lume(); penombra(coppia, smooth(su), l.x, l.y, l.z); buio = su > 0; }   // dopo il tremolio delle luci
       if (mode !== rtx) { mode = rtx; R.toneMapping = rtx ? T.NoToneMapping : T.ACESFilmicToneMapping; R.toneMappingExposure = rtx ? 1 : 1.3; R.shadowMap.needsUpdate = true; }
       R.outputEncoding = T.sRGBEncoding;
       fx.disegna(sc, cam, rtx);
