@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.77.1 · 2026-12-26
+- Combo: riconosce anche i nomi ufficiali delle carte che nel motore hanno ancora il nome provvisorio (113 carte: per esempio «Perfect Toon World» non diventa più «Toon World», e «Comic Cat» è mostrata come «Animimicat»)
+
 ## 0.77.0 · 2026-12-26
 - Combo: disegno rifatto come un vero schema a blocchi. Carte grandi, frecce che collegano ogni passo al successivo (anche quando si va a capo) e, dentro il passo, materiali → carta → risultati, con scritto sulla freccia cosa succede
 - Mano di partenza e campo finale fanno parte dello schema; i titoli degli appunti dividono la combo in parti

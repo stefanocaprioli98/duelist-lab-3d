@@ -90,6 +90,7 @@ const imgId = new Map();
    Vale per quella carta ovunque (tavolo, mano, finestre), per tutti e due i giocatori.
    Valore 'ea' = versione EXTENDED ART (il disegno esce dal riquadro): carta intera messa online dall'automazione in img/ea/
    (da Yugipedia: YGOPRODeck non le ha). Per l'illustrazione ritagliata (ologrammi) si usa quella normale */
+export const setImg = (code, off) => { if (!imgId.has(+code)) imgId.set(+code, +off); };
 const baseImg = code => imgId.get(+code) || +code;
 export const isEA = code => { const a = settings.arts; return !!a && a[baseImg(code)] === 'ea'; };
 export const artPick = code => { const r = baseImg(code), a = settings.arts; return (a && +a[r]) || r; };

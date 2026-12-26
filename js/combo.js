@@ -8,6 +8,7 @@ import { KEY } from '../config.js';
 import * as M from '../core/motore.js';
 import * as K from './mazzi.js';
 import * as L from './combo-lettura.js';
+import { NOMI_UFFICIALI } from './nomi-carte.js';
 import { openSheet, closeSheet, toast, readCard } from './scelte.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,7 +20,7 @@ let ix = null, el = null, cur = null, errore = '', carico = null;   // ix = nomi
 /* i nomi e i testi delle carte sono nel database del motore: la prima volta si scarica */
 function pronto() {
   if (ix) return Promise.resolve();
-  return carico || (carico = M.loadEngine().then(() => { ix = L.indice(M.allNames()); errore = ''; }).catch(e => { errore = String(e.message || e); throw e; }).finally(() => { carico = null; }));
+  return carico || (carico = M.loadEngine().then(() => { ix = L.indice(M.allNames(), NOMI_UFFICIALI); for (const [id, , off] of NOMI_UFFICIALI) if (off) M.setImg(id, off); errore = ''; }).catch(e => { errore = String(e.message || e); throw e; }).finally(() => { carico = null; }));
 }
 export const aperta = () => !!cur;
 export function chiudi() { cur = null; disegna(); }

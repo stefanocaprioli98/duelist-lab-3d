@@ -11,10 +11,12 @@
 /* ---------- nomi delle carte dentro un testo ---------- */
 const piatto = s => String(s).replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
 const PAROLA = /[\p{L}\p{N}]/u;
-/* elenco = [[codice, nome]…] da M.allNames(); in caso di nome doppio vale il primo */
-export function indice(elenco) {
-  const m = new Map(), id = new Map();
-  for (const [c, n] of elenco) { const k = piatto(n).toLowerCase(); if (!m.has(k)) m.set(k, { id: +c, name: n }); if (!id.has(+c)) id.set(+c, n); }
+/* elenco = [[codice, nome]…] da M.allNames(); in caso di nome doppio vale il primo.
+   ufficiali = nomi-carte.js: la carta si trova sia col nome del motore sia con quello ufficiale, e si mostra quello ufficiale */
+export function indice(elenco, ufficiali = []) {
+  const m = new Map(), id = new Map(), uff = new Map(ufficiali.map(x => [x[0], x[1]]));
+  for (const [c, n] of elenco) { const k = piatto(n).toLowerCase(); if (!m.has(k)) m.set(k, { id: +c, name: uff.get(+c) || n, scritto: n }); if (!id.has(+c)) id.set(+c, n); }
+  for (const [c, n] of ufficiali) if (id.has(c)) m.set(piatto(n).toLowerCase(), { id: c, name: n, scritto: n });
   return { nomi: m, id };
 }
 // parole comuni che sono anche nomi di carte: negli appunti non si prendono per carte
@@ -30,7 +32,7 @@ export function trova(ix, testo, libero = false, vicine = null) {
       if (e < s.length && PAROLA.test(s[e]) && PAROLA.test(s[e - 1]) || /\s/.test(s[e - 1])) continue;
       const h = ix.nomi.get(low.slice(i, e));
       if (!h) continue;
-      if (libero ? (/\s/.test(h.name) || /^\p{Lu}/u.test(s[i]) && !COMUNI.has(low.slice(i, e))) : s.slice(i, e) === piatto(h.name)) { hit = h; f = e; break; }
+      if (libero ? (/\s/.test(h.scritto) || /^\p{Lu}/u.test(s[i]) && !COMUNI.has(low.slice(i, e))) : s.slice(i, e) === piatto(h.scritto)) { hit = h; f = e; break; }
     }
     if (!hit && vicine && /\p{Lu}/u.test(s[i])) {
       const w = /^[\p{L}\p{N}:'-]{3,}/u.exec(s.slice(i)), k = w && w[0].toLowerCase();
