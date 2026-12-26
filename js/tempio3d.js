@@ -12,6 +12,7 @@
    - Deck: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude: mentre il coperchio si alza la telecamera sale sopra la cassa
    makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }
    ============================================================ */
+import { riquadro } from './ritaglio.js';
 import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
 import { gatto } from './tempio-gatto.js';
 import { egizio } from './tempio-egizio.js';
@@ -485,9 +486,9 @@ function fronte(P, tex, d, lato, img) {
   const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, B = 12;
   g.fillStyle = P.met; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, w, h); g.fillStyle = P.tappeto; g.fillRect(B, B, w - B * 2, h - B * 2);
   g.save(); g.beginPath(); g.rect(B, B, w - B * 2, h - B * 2); g.clip();
-  if (img) {   // extended art: è la carta intera, si inquadra solo il disegno (senza nome e testo)
-    const [x, y, l, a] = d.ea ? [0.05, 0.13, 0.9, 0.58] : [0, 0, 1, 1], iw = img.width * l, ih = img.height * a, k = Math.max(w / iw, h / ih);
-    g.drawImage(img, img.width * x + (iw - w / k) / 2, img.height * y + (ih - h / k) / 2, w / k, h / k, 0, 0, w, h);
+  if (img) {   // è la carta intera: si inquadra solo il disegno (senza nome e testo)
+    const [x, y, iw, ih] = d.ea ? [0.05 * img.width, 0.13 * img.height, 0.9 * img.width, 0.58 * img.height] : riquadro(d.art, img.width, img.height), k = Math.max(w / iw, h / ih);
+    g.drawImage(img, x + (iw - w / k) / 2, y + (ih - h / k) / 2, w / k, h / k, 0, 0, w, h);
   }
   const q = g.createLinearGradient(0, h * 0.55, 0, h - 40); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = q; g.fillRect(0, h * 0.5, w, h * 0.5);
   g.fillStyle = '#0b0a08'; g.fillRect(B, B, 104, 50);

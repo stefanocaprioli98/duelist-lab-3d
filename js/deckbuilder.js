@@ -16,7 +16,7 @@ import { home3dTempio, home3dScrigno, home3dDeck, home3dTuffo } from './home3d.j
 import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
-import { eaAvail, eaUrlOf, eaCover, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
+import { eaAvail, eaUrlOf, eaCover, cardUrlOf, ready as imagesReady } from './carte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -438,7 +438,7 @@ const deProva = () => K.sampleHidden() ? [] : [K.SAMPLE];
 function nelloScrigno(body) {
   if (!home3dTempio()) return;
   const l = [...ordinati().flat(), ...deProva()].filter(d => d.rules === bacheca);
-  imagesReady.then(() => home3dDeck(l.map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? eaCover(d.cover) || cardUrlOf(d.cover) || '' : '', art: d.cover ? artUrlOf(d.cover) || '' : '' })), body));
+  imagesReady.then(() => home3dDeck(l.map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? eaCover(d.cover) || cardUrlOf(d.cover) || '' : '' })), body));
 }
 function renderDeckList() {
   if (!cur) home3dTuffo(null);   // nessun deck aperto: la telecamera torna sopra tutta la cassa

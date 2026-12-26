@@ -7,11 +7,11 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '0.82.0';   // uguale a APP_VERSION in config.js
+const VERSION = '0.83.0';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'assets/dorso-konami.webp', 'assets/modelli/teschio.bin', 'css/duello.css',
-  'js/app.js', 'js/carte.js', 'js/cronaca.js', 'js/lingering.js', 'js/video.js', 'js/cloud.js', 'js/deckbuilder.js', 'js/analisi.js', 'js/combo.js', 'js/combo-lettura.js', 'js/nomi-carte.js', 'js/fps.js', 'js/home.js', 'js/home3d.js', 'js/tempio3d.js', 'js/tempio-scrigno.js', 'js/tempio-arredi.js', 'js/tempio-gatto.js', 'js/gatto-pelo.js', 'js/tempio-glifi.js', 'js/tempio-egizio.js', 'js/indietro.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/terreni.js', 'js/terreni-bordi.js', 'js/terreno-vetta.js', 'js/terreno-foresta.js', 'js/sperimentale.js', 'js/vista.js', 'js/finali.js', 'js/esito.js', 'js/finali/regia.js', 'js/finali/mosse.js', 'js/finali/mille-lame.js', 'js/finali/katana.js', 'js/audio.js', 'js/dado.js',
+  'js/app.js', 'js/carte.js', 'js/ritaglio.js', 'js/cronaca.js', 'js/lingering.js', 'js/video.js', 'js/cloud.js', 'js/deckbuilder.js', 'js/analisi.js', 'js/combo.js', 'js/combo-lettura.js', 'js/nomi-carte.js', 'js/fps.js', 'js/home.js', 'js/home3d.js', 'js/tempio3d.js', 'js/tempio-scrigno.js', 'js/tempio-arredi.js', 'js/tempio-gatto.js', 'js/gatto-pelo.js', 'js/tempio-glifi.js', 'js/tempio-egizio.js', 'js/indietro.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/terreni.js', 'js/terreni-bordi.js', 'js/terreno-vetta.js', 'js/terreno-foresta.js', 'js/sperimentale.js', 'js/vista.js', 'js/finali.js', 'js/esito.js', 'js/finali/regia.js', 'js/finali/mosse.js', 'js/finali/mille-lame.js', 'js/finali/katana.js', 'js/audio.js', 'js/dado.js',
   'core/motore.js', 'core/motore-worker.js', 'core/combo-libro.js',
   'engine/index.js', 'engine/chunk-6GYI7QPM.js', 'engine/chunk-L5TW24SS.js', 'engine/ocgcore.sync-QT457TNR.js', 'engine/ocgcore.sync-VACWSK37.js',
   'vendor/three.min.js', 'vendor/sqljs/sql-wasm.js', 'vendor/sqljs/sql-wasm.wasm',
@@ -26,6 +26,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('dl3d-shell-') && k !== SHELL_CACHE).map(k => caches.delete(k))))
+    // illustrazioni a parte (img/art/, assets/art/) di prima della 0.83: non servono più, si libera spazio sul dispositivo
+    .then(() => caches.open(IMG_CACHE)).then(c => c.keys().then(rs => Promise.all(rs.filter(r => /\/(img|assets)\/art\//.test(r.url)).map(r => c.delete(r))))).catch(() => {})
     .then(() => self.clients.claim()));
 });
 

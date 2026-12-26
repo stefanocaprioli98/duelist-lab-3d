@@ -1,6 +1,6 @@
 /* ============================================================
    Duelist Lab 3D · SCENA 3D
-   Tavolo, telecamera, luci, texture disegnate, shader degli ologrammi, particelle,
+   Tavolo, telecamera, luci, texture disegnate, particelle,
    animazioni (tween) ed effetti (anelli, colonne di luce, cerchi magici, fulmini).
    Non sa niente di regole: lo usa vista.js. Three.js r149 è caricato prima (vendor/three.min.js).
    ============================================================ */
@@ -124,7 +124,7 @@ function resize() {
   fit(w, h);
 }
 /* inquadratura automatica: la distanza più vicina (e il punto guardato) con cui tutto il tavolo,
-   la mano dell'avversario e gli ologrammi stanno tra la barra in alto e la mano in basso */
+   la mano dell'avversario e il campo stanno tra la barra in alto e la mano in basso */
 const FIT_PTS = [];
 // angoli del tavolo (pile comprese): devono entrare tutti nello schermo
 for (const x of [-3.75, 3.75]) for (const z of [-(ROW_S + 0.52), ROW_S + 0.52]) FIT_PTS.push(new THREE.Vector3(x, 0, z));
@@ -465,54 +465,7 @@ function makePost() {
 }
 
 /* ---------- shader ---------- */
-const HV = `
-uniform sampler2D map; uniform float uDepth;
-varying vec2 vUv;
-void main(){
-  vUv = uv;
-  vec3 c = texture2D(map, uv).rgb*.4 + texture2D(map, uv+vec2(.03,0.)).rgb*.15 + texture2D(map, uv-vec2(.03,0.)).rgb*.15
-         + texture2D(map, uv+vec2(0.,.03)).rgb*.15 + texture2D(map, uv-vec2(0.,.03)).rgb*.15;
-  float lum = dot(c, vec3(.3,.59,.11));
-  float bulge = 1. - smoothstep(.12, .72, length(uv-.5));
-  float d = bulge * (.55 + .45*lum) * uDepth;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.,0.,d), 1.);
-}`;
-const HF = `
-uniform sampler2D map; uniform vec3 uTint; uniform float uTime, uReveal, uFlick, uAlpha, uIce, uGray;
-varying vec2 vUv;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
-void main(){
-  vec2 uv = vUv;
-  float band = step(.975 - uFlick*.25, hash(vec2(floor(uv.y*36.), floor(uTime*14.))));
-  uv.x += band * (.012 + uFlick*.04) * (hash(vec2(uTime)) - .5);
-  float split = .003 + uFlick*.012;
-  vec3 col = vec3(texture2D(map, uv+vec2(split,0.)).r, texture2D(map, uv).g, texture2D(map, uv-vec2(split,0.)).b);
-  vec2 q = abs(vUv-.5)*2.;
-  float edge = pow(pow(q.x,4.)+pow(q.y,4.), .25);
-  float n = noise(vUv*7. + uTime*.25);
-  float mask = 1. - smoothstep(.74, 1.0, edge + n*.14);
-  float r = uReveal*1.3 - vUv.y - n*.2;
-  float shown = smoothstep(0., .05, r);
-  float line = smoothstep(-.02, .02, r) * (1. - smoothstep(.02, .1, r));
-  float scan = .9 + .1*sin(vUv.y*130. - uTime*7.);
-  col = col*scan*1.12 + uTint*(.08 + .55*pow(edge,4.)) + uTint*line*2.2;
-  col += uTint * .25 * step(.5, fract(vUv.y*3. - uTime*.6)) * smoothstep(.6,1.,edge);
-  col = mix(col, vec3(dot(col, vec3(.3,.59,.11)))*vec3(.55,.8,1.3) + vec3(.05,.12,.2), uIce);
-  col = mix(col, vec3(dot(col, vec3(.3,.59,.11))) * .65, uGray);
-  float a = mask * max(shown, line) * uAlpha * (.93 + .07*sin(uTime*23.));
-  gl_FragColor = vec4(col, a);
-}`;
 const BV = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const BF = `
-uniform vec3 uTint; uniform float uTime, uAlpha;
-varying vec2 vUv;
-void main(){
-  float a = pow(1.-vUv.y, 1.6) * (.55 + .45*sin(vUv.x*50.27 + vUv.y*6. - uTime*2.));
-  a *= .7 + .3*sin(vUv.y*24. - uTime*5.);
-  gl_FragColor = vec4(uTint*1.2, a*.55*uAlpha);
-}`;
 /* Magia Terreno proiettata sul tavolo */
 const FF = `
 uniform sampler2D map; uniform vec3 uTint; uniform float uTime, uAlpha, uSquash;
@@ -613,7 +566,6 @@ export function setFoil(card, on) {
 /* retro come immagine, per le carte coperte nell'interfaccia */
 export function backURL() { return T.back.image.toDataURL('image/jpeg', 0.85); }
 export function setGray(card, k) { const g = card.material[2].userData.gray; if (g) g.value = k; }
-export function setHoloGray(h, k) { if (h && h.mat.uniforms.uGray) h.mat.uniforms.uGray.value = k; }
 export function setFace(card, tex) { card.material[2].map = tex || T.back; card.material[2].needsUpdate = true; }
 export function disposeCard(card) {
   if (card.parent) card.parent.remove(card);
@@ -646,75 +598,19 @@ export function makePile(x, z, side) {
   return p;
 }
 
-/* ---------- ologrammi ---------- */
-const holoGeo = new THREE.PlaneGeometry(1.42, 1.42, 90, 90);
-const beamGeo = new THREE.CylinderGeometry(0.52, 0.36, 1.45, 48, 1, true); beamGeo.translate(0, 0.725, 0);
-export const holos = new Set();
-const poolGeo = new THREE.PlaneGeometry(2.3, 2.3); poolGeo.rotateX(-Math.PI / 2);
-/* Ologrammi spenti (Impostazioni, predefinito): l'oggetto ologramma esiste lo stesso (le animazioni lo usano come punto di riferimento)
-   ma non si vede niente sopra la carta (né figura, né colonna di luce, né riflesso); negli attacchi è la carta stessa a lanciarsi */
-let holosOn = false;
-export function setHolos(on) { holosOn = !!on; }
-export const holosShown = () => holosOn;
-export function makeHolo(art, tint, x, z, o = {}) {
-  const tc = new THREE.Color(...tint);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: art }, uTint: { value: tc }, uTime: { value: 0 }, uReveal: { value: 0 }, uDepth: { value: o.depth ?? 0.3 }, uFlick: { value: 0 }, uAlpha: { value: 1 }, uIce: { value: 0 }, uGray: { value: 0 } },
-    vertexShader: HV, fragmentShader: HF, transparent: true, depthWrite: false, side: THREE.DoubleSide
-  });
-  const holo = new THREE.Mesh(holoGeo, mat);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color: tc, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
-  glow.scale.set(2.8, 2.8, 1); glow.position.z = -0.2;
-  const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.add(glow, holo); g.visible = false;
-  const bmat = new THREE.ShaderMaterial({ uniforms: { uTint: { value: tc }, uTime: { value: 0 }, uAlpha: { value: 0 } }, vertexShader: BV, fragmentShader: BF, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const beam = new THREE.Mesh(beamGeo, bmat); beam.position.set(x, 0.02, z);
-  const s = o.scale ?? 1; beam.scale.set(s, s, s);
-  const light = new THREE.PointLight(tc, 0, 3.2 * s); light.position.set(x, 0.9 * s, z);
-  // riflesso sul tavolo: una pozza di luce del colore dell'ologramma
-  const pool = new THREE.Mesh(poolGeo, fxMat(tint, { map: T.glow, opacity: 0 }));
-  pool.position.set(x, 0.006, z); pool.scale.setScalar(s);
-  scene.add(g, beam, light, pool);
-  const h = { flat: !holosOn, tint, x, z, g, holo, mat, glow, beam, bmat, light, pool, s, base: new THREE.Vector3(x, (o.height ?? 1.2) * (o.hy ?? 1), z), off: new THREE.Vector3(), lift: 0, phase: Math.random() * 6, alive: false, hold: false, motes: o.motes ?? 12, dim: o.dim ?? 1, hy: o.hy ?? 1, dz: o.dz ?? 0 };
-  if (o.top) { holo.renderOrder = 4; glow.renderOrder = 4; }   // Zona Mostri Extra: sopra gli ologrammi davanti
-  holos.add(h);
+/* ---------- guide dei mostri ----------
+   una guida invisibile per ogni mostro scoperto: posizione, colore e altezza del colpo. Negli attacchi la carta segue
+   lo spostamento (off); attorno ci girano le sfere dei materiali Xyz e le frecce Link. (Gli ologrammi non ci sono più) */
+export const guide = new Set();
+export function makeGuida(tint, x, z, o = {}) {
+  const h = { tint, x, z, s: o.scale ?? 1, hy: o.hy ?? 1, base: new THREE.Vector3(x, 1.2 * (o.hy ?? 1), z), off: new THREE.Vector3(), lift: 0, alive: false, hold: false };
+  guide.add(h);
   return h;
 }
-export function moveHolo(h, x, z) {
-  h.x = x; h.z = z; h.base.x = x; h.base.z = z; h.pool.position.set(x, 0.006, z);
-  h.beam.position.set(x, 0.02, z); h.light.position.set(x, 0.9 * h.s, z);
-}
-export function showHolo(h, k) {
-  const e = easeOut(k);
-  h.lift = e;
-  if (h.flat) { h.g.visible = false; return; }
-  h.g.visible = true;
-  h.mat.uniforms.uReveal.value = k;
-  h.glow.material.opacity = 0.55 * e * h.s * h.dim;
-  h.bmat.uniforms.uAlpha.value = Math.sin(Math.min(1, k * 1.4) * Math.PI / 2) * h.dim;
-  h.light.intensity = 1.6 * e * h.s * h.dim;
-  h.pool.material.opacity = 0.2 * e * h.dim;
-}
-export function hideHolo(h, k) {
-  if (h.flat) return;
-  h.mat.uniforms.uFlick.value = 1;
-  h.mat.uniforms.uReveal.value = 1 - k;
-  h.glow.material.opacity = 0.55 * (1 - k) * h.s * h.dim;
-  h.bmat.uniforms.uAlpha.value = (1 - k) * h.dim;
-  h.light.intensity = 1.6 * (1 - k) * h.s * h.dim;
-  h.pool.material.opacity = 0.2 * (1 - k) * h.dim;
-}
-export function dropHolo(h) {
-  setOrbs(h, 0); setLinkArrows(h, 0);
-  scene.remove(h.g, h.beam, h.light, h.pool); holos.delete(h); h.pool.material.dispose();
-  h.mat.dispose(); h.bmat.dispose(); h.glow.material.dispose();
-}
-/* posizione in Difesa: l'ologramma resta più basso e trasparente */
-export function setHoloDim(h, def) {
-  h.dim = def ? 0.55 : 1;
-  h.mat.uniforms.uAlpha.value = def ? 0.62 : 1;
-  h.base.y = (def ? 0.85 : 1.2) * h.hy;
-  if (h.alive) showHolo(h, 1);
-}
+export function showGuida(h, k) { h.lift = easeOut(k); }
+export function dropGuida(h) { setOrbs(h, 0); setLinkArrows(h, 0); guide.delete(h); }
+/* posizione in Difesa: il colpo parte più in basso */
+export function setGuidaDif(h, def) { h.base.y = (def ? 0.85 : 1.2) * h.hy; if (h.alive) showGuida(h, 1); }
 
 /* Magia Terreno proiettata sulla metà del tavolo di chi la controlla */
 /* una per metà campo: con le regole attuali ognuno ha la sua (side 1 = tu, -1 = avversario; senza side si tolgono tutte e due) */
@@ -905,7 +801,7 @@ export function bolt(a, b, tint) {
     line.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3;
   });
 }
-/* negate: blocco di ghiaccio che cresce dal basso e imprigiona la carta (o l'ologramma), si crepa e va in frantumi.
+/* negate: blocco di ghiaccio che cresce dal basso e imprigiona la carta, si crepa e va in frantumi.
    o: { w, h, d: misure del blocco; yaw; flat: steso sul tavolo; hold: secondi da congelato; onFrozen, onShatter } */
 export const ICE = [0.62, 0.86, 1];
 export async function freeze(pos, o) {
@@ -958,37 +854,6 @@ export async function freeze(pos, o) {
   await tween(0.5, k => { floor.material.opacity = 0.4 * (1 - k); });
   scene.remove(floor); floor.geometry.dispose(); floor.material.dispose();
 }
-/* distruzione: l'ologramma si spezza in tessere con i pezzi della sua illustrazione, che volano via e cadono */
-export function shatterHolo(h, n = 7) {
-  h.holo.updateMatrixWorld(true);
-  const mw = h.holo.matrixWorld, q = new THREE.Quaternion(), sc = new THREE.Vector3(), p0 = new THREE.Vector3();
-  mw.decompose(p0, q, sc);
-  const mat = new THREE.MeshBasicMaterial({ map: h.mat.uniforms.map.value, color: new THREE.Color(...mixWhite(h.tint, 0.55)), transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  if (reduce) n = 4;
-  const S = 1.42, cell = S / n, list = [];
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const geo = new THREE.PlaneGeometry(cell * 0.96, cell * 0.96), uv = geo.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, (i + uv.getX(k)) / n, (j + uv.getY(k)) / n);
-    const m = new THREE.Mesh(geo, mat);
-    const lc = new THREE.Vector3(-S / 2 + (i + 0.5) * cell, -S / 2 + (j + 0.5) * cell, 0);
-    m.position.copy(lc.clone().applyMatrix4(mw)); m.quaternion.copy(q); m.scale.copy(sc);
-    const out = lc.clone().normalize().applyQuaternion(q);
-    m.userData.v = out.multiplyScalar(1.2 + Math.random() * 1.6).add(new THREE.Vector3(0, 0.6 + Math.random() * 1.4, 0));
-    m.userData.w = new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
-    scene.add(m); list.push(m);
-  }
-  let last = 0;
-  return tween(1.1, k => {
-    const dt = (k - last) * 1.1; last = k;
-    for (const m of list) {
-      const v = m.userData.v; v.y -= 5 * dt;
-      m.position.addScaledVector(v, dt);
-      if (m.position.y < 0.02) { m.position.y = 0.02; v.y *= -0.3; v.x *= 0.6; v.z *= 0.6; }
-      m.rotation.x += m.userData.w.x * dt; m.rotation.y += m.userData.w.y * dt;
-    }
-    mat.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-  }).then(() => { list.forEach(m => { scene.remove(m); m.geometry.dispose(); }); mat.dispose(); });
-}
 /* bandita: la carta si dissolve in una spirale viola che sale */
 export function banishSwirl(x, y, z, tint = [0.75, 0.45, 1]) {
   return tween(0.9, k => {
@@ -998,7 +863,7 @@ export function banishSwirl(x, y, z, tint = [0.75, 0.45, 1]) {
     }
   });
 }
-/* schegge di vetro/ghiaccio che volano via (ologramma che va in frantumi) */
+/* schegge di vetro/ghiaccio che volano via (carta che va in frantumi) */
 const shardGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.08, -0.09, 0), new THREE.Vector3(0.09, -0.05, 0), new THREE.Vector3(0, 0.12, 0)]);
 export function shards(pos, tint, n = 26, spread = 0.6) {
   const mat = fxMat(mixWhite(tint, 0.5), { opacity: 1 }), list = [];
@@ -1441,7 +1306,7 @@ const cineMat = (frag, tint, extra = {}) => {
   return m;
 };
 const dropMesh = m => { scene.remove(m); m.geometry.dispose(); cineMats.delete(m.material); m.material.dispose(); };
-/* aura di fiamme che sale attorno all'ologramma */
+/* aura di fiamme che sale attorno al mostro */
 export function aura(x, z, tint, r = 0.75, hgt = 2.8) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r, hgt, 48, 1, true), cineMat(`
 void main(){
@@ -1708,17 +1573,9 @@ function disegna(t) {
   if (shakeAmp > 0.001) { cam.position.x += (Math.random() - 0.5) * shakeAmp; cam.position.y += (Math.random() - 0.5) * shakeAmp; shakeAmp *= Math.pow(0.02, dt); }
   cam.lookAt(look);
   for (const m of cineMats) m.uniforms.uTime.value = now;
-  for (const h of holos) {
-    const bob = reduce ? 0 : Math.sin(now * 1.6 + h.phase) * 0.05 * h.s;
-    h.g.position.set(h.x, 0.3 * h.s + (h.base.y - 0.3 * h.s) * h.lift + bob, h.z + h.dz * h.lift).add(h.off);
-    h.g.scale.setScalar((0.35 + 0.65 * h.lift) * h.s);
-    const ang = Math.atan2(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
-    h.g.rotation.set(-0.32 - Math.max(0, pitch - 0.95) * 0.9, ang * 0.55, 0);
-    if (h.face) { const yv = cam.position.y - h.g.position.y, dh = Math.hypot(cam.position.x - h.g.position.x, cam.position.z - h.g.position.z);
-      h.g.rotation.set(h.g.rotation.x * (1 - h.face) + Math.atan2(-yv, dh) * 0.35 * h.face, h.g.rotation.y * (1 - h.face) + ang * h.face, 0); }   // dall'alto l'ologramma si inclina verso chi guarda
-    h.mat.uniforms.uTime.value = now; h.bmat.uniforms.uTime.value = now;
-    // solo carte: la carta segue lo spostamento dell'ologramma (attacchi), un po' sollevata; poi torna esattamente al suo posto
-    if (h.flat && h.card) {
+  for (const h of guide) {
+    // la carta segue lo spostamento della guida (attacchi), un po' sollevata; poi torna esattamente al suo posto
+    if (h.card) {
       const d = h.off.length();
       if (d > 1e-4) { h.card.position.set(h.x + h.off.x, h.cardY + Math.min(0.35, d * 0.25), h.z + h.off.z); h.cardMoved = true; }
       else if (h.cardMoved) { h.card.position.set(h.x, h.cardY, h.z); h.cardMoved = false; }
@@ -1729,11 +1586,6 @@ function disegna(t) {
       o.material.opacity = 0.85 * h.lift;
     });
     if (h.arrows) h.arrows.forEach(a => { a.material.opacity = (0.55 + 0.35 * Math.sin(now * 3)) * h.lift; });
-    if (h.alive && !h.hold && h.mat.uniforms.uFlick.value > 0) h.mat.uniforms.uFlick.value = Math.max(0, h.mat.uniforms.uFlick.value - dt * 2);
-    if (h.alive && !h.flat && !reduce && Math.random() < dt * h.motes * h.dim * partsK()) {
-      const a = Math.random() * Math.PI * 2;
-      emit(h.x + Math.cos(a) * 0.42 * h.s, 0.05, h.z + Math.sin(a) * 0.42 * h.s, 0, 0.5 + Math.random() * 0.6, 0, 1.6, mixWhite(h.tint, 0.2));
-    }
   }
   for (const fp of [fieldProj[1], fieldProj[-1]]) if (fp) {
     fp.mat.uniforms.uTime.value = now;

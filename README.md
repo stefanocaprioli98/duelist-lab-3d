@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.82.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.83.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -33,7 +33,7 @@ un dito (a zoom normale) gira e inclina un po' il campo, al massimo ±11°; il p
 Ogni tipo di evocazione ha il suo effetto: Synchro (stelle quante i Livelli, poi anelli), Xyz (galassia; le sfere dei
 materiali girano intorno al mostro), Link (circuito; le frecce Link restano sul tavolo), Fusione (vortice), Rituale (fiamme),
 Pendulum (arco). Nel menu «Grafica»: Auto (scende da sola se il telefono fatica), Alta, Media, Bassa.
-Effetti grafici: sfondo a nebulosa con pulviscolo luminoso, alone di luce sotto gli ologrammi, carte con angoli arrotondati
+Effetti grafici: sfondo a nebulosa con pulviscolo luminoso, carte con angoli arrotondati
 e ombra morbida, effetto foil sui mostri boss, bagliore (bloom) solo in qualità Alta. Negate a tema ghiaccio, mostri distrutti
 che vanno in frantumi, banditi risucchiati da un vortice, numeri dei danni che esplodono con scossa e bordi rossi.
 Come in Duella: nella catena, sotto ogni carta, il bersaglio dell'effetto; sotto i Life Points l'ATK totale dei mostri
@@ -102,7 +102,7 @@ In un deck aperto le carte si spostano trascinandole (telefono: tieni premuto e 
 anche tra Main, Extra e Side: mentre trascini, in basso compare una barra con le sezioni dove lasciarla. L'ordine scelto resta.
 Tenendo premuta una carta senza spostarla compare il − per toglierla.
 
-**Duello: grafica.** Ologrammi accendibili dalle Impostazioni (spenti di base: solo le carte, che negli attacchi si muovono).
+**Duello: grafica.** Sul tavolo ci sono solo le carte, che negli attacchi si muovono.
 Turno e fasi sotto il campo, con fasce grandi all'inizio di ogni fase. Carte con effetto attivabile: contorno oro fermo che brilla appena
 (anche Magie/Trappole). Carte **negate**: grigie finché restano negate. **Mind Scan**: la carta dichiarata si congela e resta grigia
 a lato (`#nomineg`) e su Mind Scan finché dura (`nomiNegati()` in `core/motore.js`, `doNomeNeg` in `js/vista.js`). Mano della CPU: dorsi piccoli, carte grandi quando sono visibili
@@ -197,10 +197,10 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `core/combo-libro.js`: combo della CPU Difficile
 - `CHANGELOG.md`: cosa cambia in ogni versione; `CLAUDE.md`: regole per chi sviluppa
 - `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)
-- `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, ologrammi, particelle, effetti)
+- `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, particelle, effetti)
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello
 - `js/scelte.js`: finestre e pulsanti per rispondere al motore (catena, bersagli, zone, posizione, …)
-- `js/carte.js`: texture delle carte; immagini da `assets/cards`, `img/card` e `img/art` se ci sono, altrimenti faccia disegnata
+- `js/carte.js`: texture delle carte; immagini da `assets/cards` e `img/card` se ci sono, altrimenti faccia disegnata
 - `tests/zoom-3d.cjs`: prova dello zoom a due dita con tocchi veri di Chromium
 - `demo.html`: la demo grafica della fase 0
 - `tools/scarica-immagini.py`: scarica da YGOPRODeck le immagini delle carte per il tavolo 3D
@@ -216,20 +216,20 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `config.js`: nomi per i dati nel browser e versione del motore copiato
 - `vendor/three.min.js`: Three.js r149 (licenza MIT, `vendor/three-LICENSE`), in locale per funzionare offline
 - `assets/demo/`: immagini delle carte usate dalla demo
-- `assets/cards/`, `assets/art/`: immagini delle carte per il tavolo 3D (per ora quelle del deck di prova)
+- `js/ritaglio.js`: ritaglia l'illustrazione dalla carta intera
+- `assets/cards/`: immagini delle carte per il tavolo 3D (per ora quelle del deck di prova)
 
 ## Immagini delle carte nel 3D
 
 YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini come texture WebGL.
 Nella mano e nelle finestre si usano direttamente; sul tavolo 3D solo immagini dello stesso sito:
 - **`img/card/`: le carte intere** (circa 15.000, 360 px, WebP, circa 450 MB): la faccia delle carte sul tavolo, identica a quella vera.
-- **`img/art/`: le illustrazioni di tutte le carte** (circa 15.000, 384 px, WebP, circa 360 MB), per gli ologrammi. **Nessuna delle due sta nella repo**:
+  Da qui si ritagliano anche le illustrazioni (`js/ritaglio.js`). **Non stanno nella repo**:
   le scarica l'automazione `.github/workflows/pubblica.yml` (con `tools/immagini-sito.py`) a ogni pubblicazione,
   solo quelle che mancano, e le tiene da parte nella cache di GitHub. Il 2 di ogni mese aggiunge le carte nuove.
-- `assets/cards/`, `assets/art/`: le carte del deck di prova, con la carta intera (`tools/scarica-immagini.py`).
+- `assets/cards/`: le carte del deck di prova, con la carta intera (`tools/scarica-immagini.py`).
 
-Sul tavolo la carta è la carta intera se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF) con l'illustrazione vera;
-l'ologramma usa l'illustrazione. Se un'immagine manca resta la versione disegnata.
+Sul tavolo la carta è la carta intera se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF).
 
 **Impostazione necessaria:** Settings → Pages → Source = «GitHub Actions» (il sito lo pubblica l'automazione, non più il ramo).
 - `engine/`, `errata.json`, `icons/`: da Duelist Lab

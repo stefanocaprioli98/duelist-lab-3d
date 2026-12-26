@@ -24,7 +24,7 @@ const $ = id => document.getElementById(id);
 
 let D = null, me = 0;
 const side = p => (p === me ? 1 : -1);
-const shown = new Map();      // chiave della zona → { code, pos, card, holo, label, glow }
+const shown = new Map();      // chiave della zona → { code, pos, card, guida, label, glow }
 const piles = new Map();      // "giocatore|luogo" → pila
 let oppSig = '', fieldCode = { 1: 0, '-1': 0 }, lpShown = [8000, 8000];
 let queue = Promise.resolve(), pending = 0, busyUntil = 0;
@@ -78,7 +78,6 @@ export function begin(duel) {
   hud();
 }
 export function clearAll() {
-  S.setHolos(!!M.getSettings().holo);   // Impostazioni: ologrammi accesi solo se scelto (predefinito: solo carte)
   for (const o of shown.values()) dropSlot(o);
   shown.clear();
   for (const p of piles.values()) p.dispose();
@@ -197,7 +196,7 @@ function rotFor(p, pos, loc = L.MZONE) {
   const s = side(p), def = loc === L.MZONE && (pos & 0xC);
   return { y: (s < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), z: (pos & 0xA) && !peekSide(p) ? Math.PI : 0 };
 }
-/* modalità Sperimentale con "👁 Carte CPU": le carte coperte della CPU si vedono a faccia in su (senza ologramma) */
+/* modalità Sperimentale con "👁 Carte CPU": le carte coperte della CPU si vedono a faccia in su */
 // si possono scoprire le carte dell'avversario: Modalità Sperimentale e replay
 const canPeek = () => { const D = M.getDuel(); return !!(D && (D.watch || (D.cfg && D.cfg.sandbox))); };
 const peekSide = p => oppReveal && p !== me && canPeek();
@@ -212,45 +211,39 @@ function makeSlot(key, c) {
   card.rotation.set(0, r.y, r.z);
   card.userData.key = key;
   S.get().scene.add(card);
-  const o = { key, p, loc, code: c.code, pos: c.position, card, holo: null, label: null };
+  const o = { key, p, loc, code: c.code, pos: c.position, card, guida: null, label: null };
   decorate(o, c, true);
   return o;
 }
-/* misura degli ologrammi: più piccoli (soprattutto da PC) e quelli della CPU più bassi,
-   così non coprono le Magie/Trappole coperte dietro i suoi mostri */
-function holoOpts(p, code, key) {
-  // dz: quelli della CPU si spostano un po' verso il centro del tavolo, davanti alla fila delle Magie/Trappole
+/* grandezza degli effetti attorno al mostro e altezza da cui parte il colpo */
+function guidaOpts(p, code, key) {
   const opp = side(p) < 0, k = wideOn ? (opp ? 0.64 : 0.76) : (opp ? 0.8 : 0.92);
-  // Zone Mostri Extra (al centro): l'ologramma sta più in alto, un po' più piccolo e si disegna sopra gli altri,
-  // così i mostri della tua Zona Mostri davanti non lo coprono
   const emz = key && parseKey(key)[1] === L.MZONE && parseKey(key)[2] >= 5;
-  if (emz) return { scale: (M.isBoss(code) ? 1.05 : 0.95) * (wideOn ? 0.72 : 0.78), hy: wideOn ? 0.8 : HOLO_EMZ_HY, dz: wideOn ? 0.4 : 0.2, top: true };   // dz: un po' verso di te, tra le due file
-  return { scale: (M.isBoss(code) ? 1.12 : 1) * k, hy: opp ? (wideOn ? 0.62 : 0.8) : HOLO_ME_HY, dz: opp ? 0.4 : 0 };
+  if (emz) return { scale: (M.isBoss(code) ? 1.05 : 0.95) * (wideOn ? 0.72 : 0.78), hy: wideOn ? 0.8 : ALT_EMZ };
+  return { scale: (M.isBoss(code) ? 1.12 : 1) * k, hy: opp ? (wideOn ? 0.62 : 0.8) : ALT_ME };
 }
-const HOLO_EMZ_HY = 1.08, HOLO_ME_HY = 0.82;
-/* ologramma, cornice e targa ATK/DEF secondo lo stato della carta */
+const ALT_EMZ = 1.08, ALT_ME = 0.82;
+/* guida, cornice e targa ATK/DEF secondo lo stato della carta */
 function decorate(o, c, instant) {
   const up = !(o.pos & 0xA) && o.code;
   const ci = o.code && M.info(o.code);
   const isMon = ci && (ci.data.type & T.MONSTER) && o.loc === L.MZONE;
   // Magie/Trappole scoperte: nessuna cornice, si illuminano solo quando hanno un effetto attivabile (interactive)
-  if (isMon && up && !o.holo) {
+  if (isMon && up && !o.guida) {
     const [x, z] = posOf(o.key);
-    o.holo = S.makeHolo(artTex(o.code), tintOf(o.code), x, z, holoOpts(o.p, o.code, o.key));
-    if (o.neg) S.setHoloGray(o.holo, 1);
-    o.holo.holo.userData.key = o.key;
-    o.holo.card = o.card; o.holo.cardY = CT / 2;   // ologrammi spenti: negli attacchi si muove la carta
-    S.setHoloDim(o.holo, !!(o.pos & 0xC));
-    if (instant) { S.showHolo(o.holo, 1); o.holo.alive = true; }
+    o.guida = S.makeGuida(tintOf(o.code), x, z, guidaOpts(o.p, o.code, o.key));
+    o.guida.card = o.card; o.guida.cardY = CT / 2;   // negli attacchi si muove la carta
+    S.setGuidaDif(o.guida, !!(o.pos & 0xC));
+    if (instant) { S.showGuida(o.guida, 1); o.guida.alive = true; }
   }
-  if (o.holo && !(isMon && up)) { const h = o.holo; o.holo = null; h.alive = false; S.tween(0.35, k => S.hideHolo(h, k)).then(() => S.dropHolo(h)); }
-  if (o.holo) S.setHoloDim(o.holo, !!(o.pos & 0xC));
+  if (o.guida && !(isMon && up)) { S.dropGuida(o.guida); o.guida = null; }
+  if (o.guida) S.setGuidaDif(o.guida, !!(o.pos & 0xC));
   // riflesso olografico (foil) sulla carta dei boss scoperti
   S.setFoil(o.card, !!(isMon && up && M.isBoss(o.code)));
   // Xyz: sfere dei materiali che girano intorno; Link: frecce sul tavolo
-  if (o.holo && c) {
-    S.setOrbs(o.holo, (ci.data.type & T.XYZ) && c.overlayCards ? c.overlayCards.length : 0);
-    S.setLinkArrows(o.holo, (ci.data.type & T.LINK) && c.link ? c.link.marker : 0, side(o.p));
+  if (o.guida && c) {
+    S.setOrbs(o.guida, (ci.data.type & T.XYZ) && c.overlayCards ? c.overlayCards.length : 0);
+    S.setLinkArrows(o.guida, (ci.data.type & T.LINK) && c.link ? c.link.marker : 0, side(o.p));
   }
   // ATK/DEF
   if (isMon && up && c) {
@@ -264,7 +257,7 @@ function decorate(o, c, instant) {
   } else if (o.label) { o.label.dispose(); o.label = null; }
 }
 function dropSlot(o) {
-  if (o.holo) { S.dropHolo(o.holo); o.holo = null; }
+  if (o.guida) { S.dropGuida(o.guida); o.guida = null; }
   if (o.label) { o.label.dispose(); o.label = null; }
   S.disposeCard(o.card);
 }
@@ -289,7 +282,7 @@ function reconcile(st) {
       }
       decorate(o, c, false);
       setNeg(o, c);
-      if (o.holo && !o.holo.alive) { const h = o.holo; h.alive = true; S.tween(0.6, k => S.showHolo(h, k)); }
+      if (o.guida && !o.guida.alive) { const h = o.guida; h.alive = true; S.tween(0.6, k => S.showGuida(h, k)); }
     });
   }
   for (const [key, o] of [...shown]) if (!seen.has(key)) { shown.delete(key); fadeOut(o); }
@@ -315,12 +308,12 @@ function reconcile(st) {
   segnaNomi(st);
   lockUI();
 }
-/* carta negata (stato del motore, bit 1) e scoperta: carta e ologramma diventano grigi finché resta negata */
+/* carta negata (stato del motore, bit 1) e scoperta: la carta diventa grigia finché resta negata */
 function setNeg(o, c) {
   const neg = !!(c.status & 1 || M.nomeNegato(c.code, nomi)) && !(c.position & 0xA);
   if (neg === !!o.neg) return;
   o.neg = neg; const a = neg ? 0 : 1, b = neg ? 1 : 0;
-  S.tween(0.5, k => { const g = a + (b - a) * k; S.setGray(o.card, g); S.setHoloGray(o.holo, g); });
+  S.tween(0.5, k => { const g = a + (b - a) * k; S.setGray(o.card, g); });
 }
 function setPile(p, loc, n, topCode) {
   const pile = piles.get(`${p}|${loc}`);
@@ -330,8 +323,7 @@ function setPile(p, loc, n, topCode) {
 }
 function fadeOut(o) {
   if (o.label) { o.label.dispose(); o.label = null; }
-  const h = o.holo; o.holo = null;
-  if (h) { h.alive = false; S.tween(0.4, k => S.hideHolo(h, k)).then(() => S.dropHolo(h)); }
+  if (o.guida) { S.dropGuida(o.guida); o.guida = null; }
   S.tween(0.3, k => S.setOpacity(o.card, 1 - k)).then(() => S.disposeCard(o.card));
 }
 
@@ -366,26 +358,24 @@ async function doMove(f) {
     shown.delete(k);
     card = o.card;
     if (o.label) { o.label.dispose(); o.label = null; }
-    const h = o.holo;
+    const h = o.guida;
     if (h) {
       h.alive = false;
       const destroyed = f.reason & 0x1, material = f.reason & (0x2 | 0x8), banished = tl === L.REMOVED;
       if (destroyed) {
-        // distrutto: l'ologramma va in pezzi (tessere della sua illustrazione) con lampo e scossone
-        if (h.flat) { S.shards(new THREE.Vector3(h.x, 0.1, h.z), S.mixWhite(h.tint, 0.4), 26, 0.4); S.burst(h.x, 0.25, h.z, 70, h.tint, 2, 1); }   // solo carte: schegge dalla carta
-        else { S.shatterHolo(h); S.burst(h.x, 1.1, h.z, 70, h.tint, 2.3, 1.1); }
+        // distrutto: schegge dalla carta, con lampo e scossone
+        S.shards(new THREE.Vector3(h.x, 0.1, h.z), S.mixWhite(h.tint, 0.4), 26, 0.4); S.burst(h.x, 0.25, h.z, 70, h.tint, 2, 1);
         S.shake(0.2); S.flash(0.2);
-        S.hideHolo(h, 1);
         await S.wait(0.35);
       } else if (banished) {
         // bandito: si dissolve in una spirale viola che sale
         S.banishSwirl(h.x, 0.3, h.z);
-        await S.tween(0.6, k2 => S.hideHolo(h, k2));
+        await S.wait(0.6);
       } else {
         if (material) S.burst(h.x, 1.0, h.z, 70, S.mixWhite(h.tint, 0.6), 1.2, 1.6);
-        await S.tween(0.35, k2 => S.hideHolo(h, k2));
+        await S.wait(0.35);
       }
-      S.dropHolo(h);
+      S.dropGuida(h);
     } else if ((f.reason & 0x1) && fl === L.SZONE) {
       const [x, z] = posOf(k); S.burst(x, 0.2, z, 60, tintOf(f.code), 1.6, 0.8);
       S.shards(new THREE.Vector3(x, 0.1, z), S.mixWhite(tintOf(f.code), 0.4), 22, 0.35); S.shake(0.1);
@@ -431,7 +421,7 @@ async function doMove(f) {
     const old = shown.get(key);
     if (old) dropSlot(old);
     card.userData.key = key;
-    const o = { key, p: tp, loc: tl, code: f.code, pos: f.to.position, card, holo: null, label: null };
+    const o = { key, p: tp, loc: tl, code: f.code, pos: f.to.position, card, guida: null, label: null };
     shown.set(key, o);
     if (tl === L.SZONE || !up) S.burst(to.x, 0.05, to.z, 24, [0.7, 0.8, 1], 0.9, 0.4);
     return;
@@ -446,19 +436,18 @@ function cardNow(key) { try { const r = M.cardAt(key); return r && r.c; } catch 
 async function doSummon(f) {
   let o = shown.get(f.key);
   const [p, loc] = parseKey(f.key);
-  if (!o) { o = makeSlot(f.key, { code: f.code, position: 1 }); shown.set(f.key, o); if (o.holo) { o.holo.alive = false; S.showHolo(o.holo, 0); } }
+  if (!o) { o = makeSlot(f.key, { code: f.code, position: 1 }); shown.set(f.key, o); if (o.guida) { o.guida.alive = false; S.showGuida(o.guida, 0); } }
   o.code = f.code;
   if (o.pos & 0xA) o.pos = 1;
   S.setFace(o.card, faceTex(f.code));
   const r = rotFor(p, o.pos, loc); o.card.rotation.set(0, r.y, r.z);
-  if (!o.holo) {
+  if (!o.guida) {
     const [x, z] = posOf(f.key);
-    o.holo = S.makeHolo(artTex(f.code), tintOf(f.code), x, z, holoOpts(p, f.code, f.key));
-    o.holo.holo.userData.key = f.key;
-    o.holo.card = o.card; o.holo.cardY = CT / 2;
-    S.setHoloDim(o.holo, !!(o.pos & 0xC));
+    o.guida = S.makeGuida(tintOf(f.code), x, z, guidaOpts(p, f.code, f.key));
+    o.guida.card = o.card; o.guida.cardY = CT / 2;
+    S.setGuidaDif(o.guida, !!(o.pos & 0xC));
   }
-  const h = o.holo, [x, z] = posOf(f.key), tint = tintOf(f.code);
+  const h = o.guida, [x, z] = posOf(f.key), tint = tintOf(f.code);
   const ci = M.info(f.code), t = ci ? ci.data.type : 0;
   const big = M.isBoss(f.code) || f.how === 62;
   const boss = !!ci && (t & T.MONSTER) && (M.isBoss(f.code) || ci.data.level >= 7);
@@ -480,7 +469,7 @@ async function doSummon(f) {
   S.burst(x, 0.05, z, big ? 140 : 70, tint, big ? 3 : 2, 0.6);
   S.shake(big ? 0.22 : 0.1);
   if (big) S.flash(0.5);
-  await S.tween(0.9, k => S.showHolo(h, k));
+  await S.tween(0.9, k => S.showGuida(h, k));
   h.alive = true;
 }
 async function doFlip(key, code) {
@@ -496,7 +485,7 @@ async function doFlip(key, code) {
   const [x, z] = posOf(key);
   S.ring(x, z, tintOf(o.code), 1.4);
   decorate(o, null, false);
-  if (o.holo && !o.holo.alive) { const h = o.holo; await S.tween(0.5, k => S.showHolo(h, k)); h.alive = true; }
+  if (o.guida && !o.guida.alive) { const h = o.guida; await S.tween(0.5, k => S.showGuida(h, k)); h.alive = true; }
 }
 
 /* ---------- catena ---------- */
@@ -526,19 +515,12 @@ async function doChain(f) {
     await S.tween(0.3, k => { const e = S.easeIO(k); card.position.y = CT / 2 + lift * (1 - e); card.rotation.x = tilt * (1 - e); card.scale.setScalar(1 + 0.25 * (1 - e)); });
     return;
   }
-  if (o && o.holo && o.holo.flat) {
-    // solo carte: il mostro sul tavolo si alza un attimo e si accende
+  if (o && o.guida) {
+    // il mostro sul tavolo si alza un attimo e si accende
     const [x, z] = posOf(f.key), card = o.card;
     S.ring(x, z, tint, 2); S.burst(x, 0.4, z, 60, tint, 1.8, 1);
     await S.tween(0.5, k => { card.position.y = CT / 2 + Math.sin(k * Math.PI) * 0.35; });
     card.position.y = CT / 2;
-    return;
-  }
-  if (o && o.holo) {
-    const h = o.holo, [x, z] = posOf(f.key);
-    h.mat.uniforms.uFlick.value = 0.8;
-    S.ring(x, z, tint, 2); S.burst(x, 1.2, z, 60, tint, 1.8, 1);
-    await S.tween(0.5, k => { h.glow.material.opacity = (0.55 + 0.6 * Math.sin(k * Math.PI)) * h.dim; });
     return;
   }
   // dal Cimitero, dalle bandite o dall'Extra Deck: il mucchio si accende (cerchio, colonna di luce) e la carta
@@ -602,7 +584,7 @@ async function doTarget(f) {
   const tint = (link ? link.mine : f.mine) ? [0.45, 0.8, 1] : [1, 0.3, 0.38];   // colore di chi prende di mira
   if (!f.key) return floatTarget(f);
   const t = whereIs(f.key, f.mine);
-  const at = t.kind === 'holo' ? t.at.clone().setY(t.at.y + 0.95) : t.at.clone().setY(0.62);
+  const at = t.at.clone().setY(0.62);
   let from = null;
   // freccia solo da una carta sul campo: attivata da mano, Cimitero o bandite → solo il mirino sul bersaglio
   const fromLoc = link && link.key ? +link.key.split('|')[1] : 0;
@@ -616,7 +598,6 @@ async function doTarget(f) {
   if (!f.hold) setTimeout(() => stopMarks(m => m.h === h), 1800);   // scelta durante la risoluzione: si vede e poi sparisce
   const [x, z] = posOf(f.key);
   S.reticle(x, z, tint);
-  if (t.o && t.o.holo) t.o.holo.mat.uniforms.uFlick.value = 0.6;
   return S.wait(0.6);
 }
 /* bersaglio fuori dal campo (Cimitero, bandite, Extra Deck, mano): solo un mirino rosso sopra il mucchio con la
@@ -647,7 +628,6 @@ function effSnippet(code, desc) {
    si crepa e va in frantumi; banner azzurro e anello della catena congelato */
 function whereIs(key, mine) {
   const o = key && shown.get(key);
-  if (o && o.holo && !o.holo.flat) return { o, at: o.holo.g.position.clone(), kind: 'holo' };
   if (o && o.card) { const [x, z] = posOf(key); return { o, at: new THREE.Vector3(x, 0.02, z), kind: 'card' }; }
   return { o: null, at: new THREE.Vector3(0, 1.3, side(mine ? me : 1 - me) * 1.1), kind: 'float' };
 }
@@ -664,7 +644,7 @@ async function doNegate(f) {
     await S.tween(0.2, k => S.setOpacity(float, k));
   }
   // 1. il colpo: un raggio gelido dalla carta che nega
-  const hit = t.kind === 'holo' ? t.at : t.kind === 'card' ? t.at.clone().setY(0.15) : t.at;
+  const hit = t.kind === 'card' ? t.at.clone().setY(0.15) : t.at;
   if (f.by) {
     const b = whereIs(f.by.key, f.by.mine);
     const from = b.kind === 'card' ? b.at.clone().setY(0.35) : b.at;
@@ -675,15 +655,11 @@ async function doNegate(f) {
   negBanner(f);
   // 2. il ghiaccio: la telecamera si avvicina, il blocco cresce e imprigiona la carta
   S.punch(t.at.x, t.at.z, 0.72, 1.2);
-  const h = t.kind === 'holo' && t.o.holo;
   const face = t.kind === 'card' ? t.o.card.material[2] : float ? float.material[2] : null;
-  if (h) { h.hold = true; S.tween(0.4, k => { h.mat.uniforms.uIce.value = k; }); }
   if (face) S.tween(0.4, k => { face.color.setRGB(1 - 0.35 * k, 1 - 0.15 * k, 1); });
-  // il blocco (verticale) si gira verso chi guarda; quello sulla Magia/Trappola è steso come la carta
-  const cp = S.get().cam.position, toCam = Math.atan2(cp.x - t.at.x, cp.z - t.at.z);
+  // il blocco sulla carta del campo è steso come lei; quello delle altre è rivolto a chi guarda
   let opts;
-  if (h) opts = [new THREE.Vector3(t.at.x, 0.02, t.at.z), { w: 1.25 * h.s, h: t.at.y + 0.75 * h.s, d: 0.55, yaw: toCam }];
-  else if (t.kind === 'card') opts = [t.at, { w: S.CW * 1.35, h: 0.16, d: S.CH * 1.25, flat: true, yaw: t.o.card.rotation.y }];
+  if (t.kind === 'card') opts = [t.at, { w: S.CW * 1.35, h: 0.16, d: S.CH * 1.25, flat: true, yaw: t.o.card.rotation.y }];
   else {
     const q = S.get().cam.quaternion.clone(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
     opts = [t.at.clone().addScaledVector(up, f.nome ? -1.07 : -0.85), { w: f.nome ? 1.55 : 1.25, h: f.nome ? 2.15 : 1.7, d: 0.35, quat: q }];
@@ -691,7 +667,6 @@ async function doNegate(f) {
   await S.freeze(opts[0], Object.assign(opts[1], {
     onFrozen: () => { if (float && f.resta) S.setGray(float, 1); },   // sotto il ghiaccio è già grigia: il colore non torna
     onShatter: () => {
-      if (h) { h.mat.uniforms.uFlick.value = 1; h.hold = false; S.tween(0.7, k => { h.mat.uniforms.uIce.value = 1 - k; }); }
       if (face) S.tween(0.7, k => { face.color.setRGB(0.65 + 0.35 * k, 0.85 + 0.15 * k, 1); });
     }
   }));
@@ -772,15 +747,15 @@ function negBanner(f) {
 /* ---------- battaglia ---------- */
 async function doAttack(f) {
   const o = shown.get(f.key);
-  if (!o || !o.holo) return;
-  const h = o.holo, s = side(f.attacker);
+  if (!o || !o.guida) return;
+  const h = o.guida, s = side(f.attacker);
   const t = f.tkey && shown.get(f.tkey);
-  const to = t && t.holo ? t.holo.base.clone() : f.tkey ? new THREE.Vector3(...(() => { const [x, z] = posOf(f.tkey); return [x, 0.6, z]; })()) : new THREE.Vector3(0, 1.1, -s * 3.0);
+  const to = t && t.guida ? t.guida.base.clone() : f.tkey ? new THREE.Vector3(...(() => { const [x, z] = posOf(f.tkey); return [x, 0.6, z]; })()) : new THREE.Vector3(0, 1.1, -s * 3.0);
   const dir = to.clone().sub(h.base).normalize();
   if (f.lethal && cinema()) finisherArm(o, h, f);
   if (f.tkey) { const [x, z] = posOf(f.tkey); S.reticle(x, z, [1, 0.35, 0.4], 1.4); }
   h.hold = true;
-  await S.tween(0.3, k => { h.off.copy(dir).multiplyScalar(-0.35 * S.easeOut(k)); h.mat.uniforms.uFlick.value = 0.4 * k; });
+  await S.tween(0.3, k => { h.off.copy(dir).multiplyScalar(-0.35 * S.easeOut(k)); });
   atk = { h, to, dir, tkey: f.tkey, tint: h.tint, direct: !f.tkey, s, code: o.code };
 }
 async function doStrike() {
@@ -792,11 +767,11 @@ async function doStrike() {
   S.punch((from.x + to.x) / 2, (from.z + to.z) / 2, 0.84, 0.25);
   await S.tween(0.18, k => { h.off.lerpVectors(start, end, S.easeIn(k)); S.emit(from.x + h.off.x, from.y + h.off.y - 0.3, from.z + h.off.z, 0, 0.2, 0, 0.4, h.tint); });
   const hit = from.clone().add(h.off);
-  if (h.flat) hit.y = 0.4;   // solo carte: il colpo è all'altezza delle carte
+  hit.y = 0.4;   // il colpo è all'altezza delle carte
   S.flash(atk.direct ? 0.9 : 0.6); S.shake(atk.direct ? 0.45 : 0.3);
   S.burst(hit.x, hit.y, hit.z, 150, S.mixWhite(h.tint, 0.3), 3.3, 1);
   { const ai = atk.code && M.info(atk.code); if (ai) S.attrFx(atk.direct ? hit.x : to.x, atk.direct ? hit.z : to.z, ai.data.attribute, h.tint, 0.8, true); }
-  if (atk.tkey) { const [x, z] = posOf(atk.tkey); S.ring(x, z, [1, 0.4, 0.4], 2); const t = shown.get(atk.tkey); if (t && t.holo) t.holo.mat.uniforms.uFlick.value = 1; }
+  if (atk.tkey) { const [x, z] = posOf(atk.tkey); S.ring(x, z, [1, 0.4, 0.4], 2); }
   await atkBack();
 }
 async function atkBack() {
@@ -804,7 +779,7 @@ async function atkBack() {
   if (!atk) return;
   const { h } = atk; atk = null;
   const back = h.off.clone();
-  await S.tween(0.35, k => { h.off.copy(back).multiplyScalar(1 - S.easeIO(k)); h.mat.uniforms.uFlick.value = 0.4 * (1 - k); });
+  await S.tween(0.35, k => { h.off.copy(back).multiplyScalar(1 - S.easeIO(k)); });
   h.off.set(0, 0, 0); h.hold = false;
 }
 
@@ -868,7 +843,7 @@ function overlay(cls, html = '', ms = 0) {
 const artHD = code => M.imgArt(code);
 function finisherArm(o, h, f) {
   const mine = f.attacker === me;
-  fin = { mine, h, f, code: o.code, glow0: h.glow.material.opacity, atk: (() => { const c = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]]; return c && c.attack; })() };
+  fin = { mine, h, f, code: o.code, atk: (() => { const c = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]]; return c && c.attack; })() };
   new Image().src = artHD(o.code);   // l'illustrazione grande arriva prima dello stacco
   if (conScena()) Finali.prepara(artUrlOf(o.code));
   overlay('beat' + (mine ? ' mine' : ' opp'), '', 1600);
@@ -877,10 +852,10 @@ function finisherArm(o, h, f) {
 }
 /* stacco con l'illustrazione */
 function cutIn() {
-  const nm = esc(M.nameOf(fin.code)), url = artHD(fin.code), alt = artUrlOf(fin.code);
+  const nm = esc(M.nameOf(fin.code)), url = artHD(fin.code);
   return overlay('cutin ' + (fin.mine ? 'mine' : 'opp'), `
     <div class="ci-stripe a"></div><div class="ci-stripe b"></div>
-    <div class="ci-band"><div class="ci-art" style="background-image:url('${url}'),url('${alt}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
+    <div class="ci-band"><div class="ci-art" style="background-image:url('${url}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
     <div class="ci-txt"><small>${fin.mine ? 'Colpo finale' : "Colpo finale dell'avversario"}</small><b>${nm}</b>${fin.atk != null ? `<em>ATK ${fin.atk}</em>` : ''}</div>`);
 }
 /* entrata dei boss (Livello 7 o più, Extra Deck, Rituali, ATK 2800+): stacco corto con l'illustrazione */
@@ -892,7 +867,7 @@ async function bossEntrance(f, p, x, z, h, tint) {
   const lv = t & T.LINK ? `LINK-${ci.data.level}` : t & T.XYZ ? `Rango ${ci.data.level}` : `Livello ${ci.data.level}`;
   const el = overlay('cutin mini ' + (mine ? 'mine' : 'opp'), `
     <div class="ci-stripe a"></div><div class="ci-stripe b"></div>
-    <div class="ci-band"><div class="ci-art" style="background-image:url('${artHD(f.code)}'),url('${artUrlOf(f.code)}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
+    <div class="ci-band"><div class="ci-art" style="background-image:url('${artHD(f.code)}')"></div><div class="ci-lines"></div><div class="ci-shade"></div></div>
     <div class="ci-txt"><small>${mine ? kind : kind + " dell'avversario"}</small><b>${esc(M.nameOf(f.code))}</b><em>${lv} · ATK ${ci.data.attack < 0 ? '?' : ci.data.attack}</em></div>`);
   S.punch(x, z, 0.7, 0.8);
   S.flash(0.3);
@@ -971,7 +946,7 @@ async function ultimate() {
   S.converge(P.x, P.y, P.z, tint, 1.6, 340);
   S.magicCircle(P.x, P.z, tint, 2.6);
   const bolts = setInterval(() => { const a = Math.random() * 6.28, r = 1.2 + Math.random(); S.bigBolt(V3(P.x + Math.cos(a) * r, 0.05, P.z + Math.sin(a) * r), V3(P.x, P.y + 0.2, P.z), white); S.shake(0.05); }, 150);
-  S.tween(0.9, k => { const e = S.easeOut(k); h.face = e; h.s = s0 * (1 + 0.25 * e); au.set(0.7 * e); h.glow.material.opacity = fin.glow0 * (1 + 0.6 * e); h.mat.uniforms.uFlick.value = 0.15 * e; });
+  S.tween(0.9, k => { const e = S.easeOut(k); h.s = s0 * (1 + 0.25 * e); au.set(0.7 * e); });
   await S.wait(0.65);
   // 2) stacco con l'illustrazione (la scena continua a caricarsi sotto)
   const ci = cutIn();
@@ -1009,12 +984,11 @@ async function ultimate() {
   S.burst(tP.x, tP.y, tP.z, 380, white, 4.8, 1.2);
   S.burst(tP.x, 0.2, tP.z, 200, [1, 0.8, 0.45], 3.2, 0.9);
   S.shards(tP, tint, 40, 1.4);
-  if (atk.tkey) { const t = shown.get(atk.tkey); if (t && t.holo) t.holo.mat.uniforms.uFlick.value = 1; }
   S.screenFx(0.012, 0.45, sx, sy);
   await S.hitStop(340);
   // il raggio si spegne, il mostro torna normale
   S.tween(0.6, k => { bm.set(1.4 * (1 - k), 0.8 * (1 - k * 0.7)); ob.set(1.5 * (1 - k), 0.9 * (1 - k)); S.screenFx(0.012 * (1 - k), 0.45 * (1 - k), sx, sy); }).then(() => { bm.dispose(); ob.dispose(); S.screenFx(0, 0); });
-  S.tween(0.8, k => { const e = S.easeIO(k); h.s = s0 * (1 + 0.25 * (1 - e)); h.face = 1 - e; au.set(0.7 * (1 - e)); h.glow.material.opacity = fin.glow0 * (1 + 0.6 * (1 - e)); }).then(() => { au.dispose(); h.s = s0; h.face = 0; h.glow.material.opacity = fin.glow0; });
+  S.tween(0.8, k => { const e = S.easeIO(k); h.s = s0 * (1 + 0.25 * (1 - e)); au.set(0.7 * (1 - e)); }).then(() => { au.dispose(); h.s = s0; });
   await S.wait(0.7);
   dim.classList.add('out'); setTimeout(() => dim.remove(), 600);
   const f0 = fin; setTimeout(() => { if (fin === f0 && !fin.ko) endFin(); }, 6000);   // danno ridotto o annullato: la scena si chiude da sola
@@ -1022,7 +996,6 @@ async function ultimate() {
 }
 function endFin() {
   if (!fin) return;
-  if (fin.h && fin.h.glow && fin.glow0 != null) fin.h.glow.material.opacity = fin.glow0;
   fin = null;
   cine(false);
   S.camFree(1.0);
@@ -1432,7 +1405,7 @@ function handGlow(acts) {
 /* oggetti toccabili */
 export function pickables() {
   const out = [];
-  for (const o of shown.values()) { out.push(o.card); if (o.holo && o.holo.g.visible) out.push(o.holo.holo); }
+  for (const o of shown.values()) out.push(o.card);
   for (const p of piles.values()) if (p.m.visible) out.push(p.m);
   for (const m of minis.values()) out.push(m.card);
   return zonePlanes.concat(out, [...locks.values()]);

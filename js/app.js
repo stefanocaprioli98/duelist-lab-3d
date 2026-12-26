@@ -9,7 +9,7 @@ import * as UIx from './scelte.js';
 import { storyHook, storyHTML, logText } from './cronaca.js';
 import { initLingering } from './lingering.js';
 import * as VR from './video.js';
-import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
+import { ready as imagesReady, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
@@ -173,11 +173,10 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
   });
   sync();
 });
-/* interruttori delle Impostazioni: ologrammi (vale dal prossimo duello) e porta-deck 3D; spenti di base */
+/* interruttori delle Impostazioni: porta-deck 3D e altro; spenti di base */
 const syncPrefs = () => document.querySelectorAll('#menu [data-pref]').forEach(i => { i.checked = M.getSettings()[i.dataset.pref] === true; });
 document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('change', () => {
   M.setSettings({ [i.dataset.pref]: i.checked });
-  if (i.dataset.pref === 'holo') S.setHolos(i.checked);
   if (i.dataset.pref === 'terrExp') applyTerr();
   if (i.dataset.pref === 'fpsShow') FPS.mostra(i.checked);
   if (i.dataset.pref === 'duelBox') reloadPicks();   // i due deck della scheda Gioca si ridisegnano (schede o porta-deck 3D)
@@ -240,7 +239,7 @@ const MODE_INFO = { normal: '', test: "Scegli le carte della mano iniziale tua e
 const CHAIN_INFO = { auto: "Ti chiede di rispondere solo quando l'avversario fa qualcosa o hai un effetto che si innesca.", always: 'Ti chiede sempre se vuoi rispondere, anche quando non succede niente.', never: 'Non ti chiede mai di rispondere: attivi solo tu, quando tocca a te.' };
 function infos() { $('modeinfo').textContent = MODE_INFO[choices.mode] || ''; $('chaininfo').textContent = CHAIN_INFO[choices.chain] || ''; }
 infos();
-// illustrazioni del tavolo: si vede subito se sul telefono arrivano (utile se gli ologrammi restano senza immagine)
+// illustrazioni del tavolo: si vede subito se sul telefono arrivano
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
@@ -415,8 +414,8 @@ async function prepareOffline() {
     const r = await M.prepareOffline(decks, progress);
     // illustrazioni per il tavolo 3D (dallo stesso sito): le salva il service worker
     await imagesReady;
-    await fetch('img/elenco.json').catch(() => {});   // lo salva il service worker: serve per sapere quali illustrazioni ci sono
-    const codes = [...new Set(decks.flatMap(d => d.cards))], arts = [...codes.map(artUrlOf), ...codes.map(cardUrlOf)].filter(Boolean);   // illustrazioni e carte intere
+    await fetch('img/elenco.json').catch(() => {});   // lo salva il service worker: serve per sapere quali carte ci sono
+    const codes = [...new Set(decks.flatMap(d => d.cards))], arts = codes.map(cardUrlOf).filter(Boolean);   // carte intere (le illustrazioni si ritagliano da qui)
     for (let i = 0; i < arts.length; i += 8) {
       progress(`Immagini per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
       await Promise.all(arts.slice(i, i + 8).map(u => fetch(u).catch(() => {})));

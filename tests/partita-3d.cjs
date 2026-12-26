@@ -58,7 +58,7 @@ require('fs').mkdirSync(out, { recursive: true });
   let k = 0;
   while (Date.now() - t0 < MAXT) {
     await p.waitForTimeout(4000);
-    const st = await p.evaluate(() => { const D = window.__dl3d.M.getDuel(); return D ? { turn: D.turn, over: !!D.over, lp: D.lp, holos: window.__dl3d.S.holos.size } : null; });
+    const st = await p.evaluate(() => { const D = window.__dl3d.M.getDuel(); return D ? { turn: D.turn, over: !!D.over, lp: D.lp, holos: window.__dl3d.S.guide.size } : null; });
     if (k < 8 && st && st.holos >= 2 + (k > 3 ? 1 : 0) && st.turn >= 2 + k) { await p.screenshot({ path: `${out}/t${String(st.turn).padStart(2, '0')}.png` }); k++; }
     if (!st || st.over) break;
   }

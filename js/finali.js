@@ -9,6 +9,7 @@
    Le scene stanno in js/finali/ e si caricano solo quando servono.
    ============================================================ */
 import * as FPS from './fps.js';
+import { ritaglia } from './ritaglio.js';
 import { creaEsito, DURATA, ZERO, SCOPPIO, SALDA, USCITA } from './esito.js';
 export const CAMPI = ['brace', 'ghiaccio', 'avorio', 'ossidiana'];
 /* suoni già presenti nel gioco, all'istante di scena (senza contare i rallentatori) */
@@ -20,7 +21,7 @@ export const prova = { lento: false, t: null };   // solo per le prove automatic
 let moduli = null, corrente = null;
 const carica = () => moduli || (moduli = Promise.all([import('./finali/regia.js'), import('./finali/mosse.js'), import('./finali/mille-lame.js')]).catch(e => { moduli = null; throw e; }));
 const attesa = ms => new Promise(r => setTimeout(r, ms));
-const foto = url => new Promise(r => { if (!url) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
+const foto = url => new Promise(r => { if (!url) return r(null); const i = new Image(); i.onload = () => r(ritaglia(i, url)); i.onerror = () => r(null); i.src = url; });
 
 export function prepara(art) { carica().catch(() => {}); foto(art); }
 

@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.83.0 · 2026-12-26
+- Tolti gli ologrammi dei mostri e il loro interruttore nelle Impostazioni: sul tavolo solo le carte, come già di base
+- Sito più leggero di circa 350 MB (da circa 940 a circa 590): le illustrazioni a parte non ci sono più, si ritagliano dalla carta intera (deck in Gioca, colpi finali)
+- Duello più leggero: via le luci e le figure invisibili che ogni mostro si portava dietro
+- Deck per l'uso offline più veloci da scaricare: un'immagine per carta invece di due
+
 ## 0.82.0 · 2026-12-26
 - Tema Tempio, scrigno rifatto: cofano d'ebano con oro solo su spigoli, filetti e segni, bordo con tasselli di lapislazzuli e angolari d'oro; dentro velluto imbottito blu notte (verde nei colori verdi), tolte le monete
 - Scrigno aperto in penombra: luce di candela che segue quello che si guarda, niente più riflessi abbaglianti

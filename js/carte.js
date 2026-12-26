@@ -2,36 +2,37 @@
    Duelist Lab 3D · TEXTURE DELLE CARTE
    YGOPRODeck non permette al browser di usare le sue immagini in WebGL (mancano gli header CORS),
    quindi sul tavolo 3D si usano solo immagini dello stesso sito:
-   - img/card: le carte intere (WebP compresso) e img/art: le illustrazioni di tutte le carte,
+   - img/card: le carte intere (WebP compresso); le illustrazioni si ritagliano da qui (js/ritaglio.js);
      scaricate dall'automazione che pubblica il sito (non stanno nella repo);
-   - assets/cards e assets/art: poche carte salvate nella repo (deck di prova e demo), con la carta intera.
-   Faccia sul tavolo: la carta intera (identica a quella vera) se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF)
-   con l'illustrazione vera dentro, appena arriva. Nell'interfaccia (mano, finestre) si usano le immagini di YGOPRODeck con <img>.
+   - assets/cards: poche carte salvate nella repo (deck di prova e demo).
+   Faccia sul tavolo: la carta intera (identica a quella vera) se c'è, altrimenti una cornice disegnata (nome, Livello, ATK/DEF). Nell'interfaccia (mano, finestre) si usano le immagini di YGOPRODeck con <img>.
    ============================================================ */
 import { THREE, canvasTex, rr } from './scena.js';
 import * as M from '../core/motore.js';
+import { ritaglia } from './ritaglio.js';
 
 const T = M.T;
-let avail = new Set(), siteArt = new Set(), siteCard = new Set(), siteField = new Set(), siteEA = new Set(), artExt = 'webp';
+let avail = new Set(), siteCard = new Set(), siteField = new Set(), siteEA = new Set(), sitePend = new Set();
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => j || {}).then(j => { siteArt = new Set(j.art || []); siteCard = new Set(j.card || []); siteField = new Set(j.field || []); siteEA = new Set(j.ea || []); artExt = (j.fmt && j.fmt.art) || (j.art ? 'jpg' : 'webp'); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteCard = new Set(j.card || []); siteField = new Set(j.field || []); siteEA = new Set(j.ea || []); sitePend = new Set(j.pend || []); })
 ]);
-// se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso l'illustrazione del sito
-const artUrl = id => siteArt.has(id) || (!siteArt.size && !avail.has(id)) ? new URL(`../img/art/${id}.${artExt}`, import.meta.url).href
-  : avail.has(id) ? new URL(`../assets/art/${id}.jpg`, import.meta.url).href : null;
 /* carta intera messa online dall'automazione (WebP compresso): la faccia sul tavolo identica a quella vera */
-const cardUrl = id => siteCard.has(id) ? new URL(`../img/card/${id}.webp`, import.meta.url).href : null;
+// se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso la carta del sito
+const cardUrl = id => siteCard.has(id) || (!siteCard.size && !avail.has(id)) ? new URL(`../img/card/${id}.webp`, import.meta.url).href
+  : avail.has(id) ? new URL(`../assets/cards/${id}.jpg`, import.meta.url).href : null;
 export const cardUrlOf = code => cardUrl(realId(code));
-/* controllo per il menu: quante illustrazioni conosce l'app e se una si carica davvero */
+/* illustrazione di una carta: la carta intera col segno di dove tagliare (#art, #pend) */
+const artUrl = id => { const u = cardUrl(id); return u && u + (sitePend.has(id) ? '#pend' : '#art'); };   // i Pendulum si sanno dall'elenco: nel menu il database non c'è ancora
+/* controllo per il menu: quante carte conosce l'app e se una si carica davvero */
 export async function artCheck() {
   await ready;
-  const url = new URL(`../img/art/89631139.${artExt}`, import.meta.url).href;
+  const url = new URL('../img/card/89631139.webp', import.meta.url).href;
   const ok = await new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth > 0); im.onerror = () => res(false); im.src = url; });
-  return { list: siteArt.size, ok };
+  return { list: siteCard.size, ok };
 }
-/* illustrazione vera di una carta (per scaricarla in anticipo, ad esempio per l'uso offline) */
+/* indirizzo dell'illustrazione: chi la usa la ritaglia con js/ritaglio.js */
 export const artUrlOf = code => artUrl(realId(code));
 
 /* numero ufficiale della carta (le carte nuove nel motore hanno un numero provvisorio) */
@@ -43,7 +44,7 @@ export const eaUrlOf = id => new URL(`../img/ea/${+id}.webp?v=2`, import.meta.ur
 export const eaCover = code => { if (!code || !M.isEA(code)) return null; const id = [+code, realId(code)].find(i => siteEA.has(i)); return id ? eaUrlOf(id) : null; };
 
 const ATTR_TINT = { 1: [0.85, 0.7, 0.45], 2: [0.4, 0.72, 1], 4: [1, 0.45, 0.3], 8: [0.45, 1, 0.7], 16: [1, 0.86, 0.45], 32: [0.74, 0.5, 1], 64: [1, 0.95, 0.6] };
-/* colore dell'ologramma e degli effetti: Attributo per i mostri, verde Magie, rosa Trappole */
+/* colore degli effetti: Attributo per i mostri, verde Magie, rosa Trappole */
 export function tintOf(code) {
   const ci = code && M.info(code);
   if (!ci) return [0.6, 0.75, 1];
@@ -80,8 +81,8 @@ function wrap(g, text, x, y, maxW, lh, maxLines) {
 /* faccia disegnata: si usa finché non arriva l'immagine vera, o al suo posto */
 // la tela è il doppio (512×744, nitida anche da vicino con lo zoom); si disegna in coordinate 256×372
 const FK = 2;
-function drawFace(code, img) {
-  return canvasTex(256 * FK, 372 * FK, g => paintFace(g, 256, 372, code, img));
+function drawFace(code) {
+  return canvasTex(256 * FK, 372 * FK, g => paintFace(g, 256, 372, code));
 }
 /* testo che entra in una riga: il carattere si rimpicciolisce finché serve */
 function fitLine(g, text, x, y, maxW, size, min, weight = 700, fam = 'Inter,sans-serif') {
@@ -105,7 +106,7 @@ function fitPara(g, text, x, y, maxW, maxH, size, min) {
     }
   }
 }
-function paintFace(g, w, h, code, img) {
+function paintFace(g, w, h, code) {
   const ci = M.info(code);
   // si ridisegna sulla stessa tela quando arriva l'illustrazione: allineamenti azzerati (prima il nome dei mostri usciva tagliato a sinistra)
   g.setTransform(FK, 0, 0, FK, 0, 0); g.textAlign = 'left'; g.textBaseline = 'top';
@@ -122,15 +123,9 @@ function paintFace(g, w, h, code, img) {
     const ix = 22, iy = 64, iw = w - 44, ih = 172;
     const ag = g.createRadialGradient(w / 2, iy + ih / 2, 8, w / 2, iy + ih / 2, ih * 0.75);
     ag.addColorStop(0, css(tint.map(v => Math.min(1, v * 1.2)))); ag.addColorStop(0.5, css(tint.map(v => v * 0.45))); ag.addColorStop(1, '#05060c');
-    if (img) {
-      // illustrazione vera, ritagliata per riempire il riquadro
-      const k = Math.max(iw / img.width, ih / img.height), sw = iw / k, sh = ih / k;
-      g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, ix, iy, iw, ih);
-    } else {
-      g.fillStyle = ag; g.fillRect(ix, iy, iw, ih);
-      g.strokeStyle = 'rgba(255,255,255,.35)';
-      for (const r of [30, 52, 74]) { g.beginPath(); g.arc(w / 2, iy + ih / 2, r, 0, 7); g.stroke(); }
-    }
+    g.fillStyle = ag; g.fillRect(ix, iy, iw, ih);
+    g.strokeStyle = 'rgba(255,255,255,.35)';
+    for (const r of [30, 52, 74]) { g.beginPath(); g.arc(w / 2, iy + ih / 2, r, 0, 7); g.stroke(); }
     g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.strokeRect(ix, iy, iw, ih);
     if (ci && (t & T.MONSTER)) {
       const lv = ci.data.level, mark = t & T.LINK ? `LINK-${lv}` : t & T.XYZ ? `Rango ${lv}` : '★'.repeat(Math.min(12, lv));
@@ -153,7 +148,7 @@ function paintFace(g, w, h, code, img) {
     }
   }
 }
-/* illustrazione disegnata per l'ologramma, se non c'è quella vera */
+/* illustrazione disegnata, finché non arriva quella vera */
 function drawArt(code) {
   const ci = M.info(code), tint = tintOf(code);
   return canvasTex(256, 256, (g, S) => {
@@ -170,9 +165,9 @@ function drawArt(code) {
 
 const faces = new Map(), arts = new Map();
 const loader = new THREE.TextureLoader();
-function withImage(tex, url) {
+function withImage(tex, url, taglia = im => im) {
   // la memoria della texture sulla GPU ha la misura della faccia disegnata: va liberata prima di cambiare immagine
-  loader.load(url, t => { tex.dispose(); tex.image = t.image; tex.needsUpdate = true; t.dispose(); }, undefined, () => {});
+  loader.load(url, t => { tex.dispose(); tex.image = taglia(t.image); tex.needsUpdate = true; t.dispose(); }, undefined, () => {});
 }
 /* texture della faccia della carta (sempre pronta; l'immagine vera la sostituisce appena arriva) */
 export function faceTex(code) {
@@ -188,22 +183,14 @@ export function faceTex(code) {
     faces.set(key, t);
     return t;
   }
-  const t = drawFace(code), au = artUrl(id), cu = cardUrl(id);
-  const framed = () => {
-    if (!au) return;
-    // cornice disegnata con l'illustrazione vera: stessa tela, si ridisegna quando l'immagine arriva
-    const im = new Image();
-    im.onload = () => { const c = t.image; if (c.getContext) { paintFace(c.getContext('2d'), 256, 372, code, im); t.needsUpdate = true; } };
-    im.src = au;
-  };
+  const t = drawFace(code), cu = cardUrl(id);
   if (avail.has(id)) withImage(t, new URL(`../assets/cards/${id}.jpg`, import.meta.url).href);
-  else if (cu) loader.load(cu, x => { t.dispose(); t.image = x.image; t.needsUpdate = true; x.dispose(); }, undefined, framed);   // se la carta intera non arriva: cornice disegnata
-  else framed();
+  else if (cu) loader.load(cu, x => { t.dispose(); t.image = x.image; t.needsUpdate = true; x.dispose(); }, undefined, () => {});   // se la carta intera non arriva resta la cornice disegnata
   faces.set(key, t);
   return t;
 }
 /* Magia Terreno proiettata sul tavolo: illustrazione a piena risoluzione (img/field/), se l'automazione l'ha preparata;
-   altrimenti quella normale. Texture a parte, così l'ologramma della carta non usa memoria in più */
+   altrimenti quella ritagliata dalla carta */
 const fields = new Map();
 export function fieldTex(code) {
   code = +code;
@@ -220,7 +207,7 @@ export function artTex(code) {
   const id = realId(code), key = code + ':' + id;
   if (arts.has(key)) return arts.get(key);
   const t = drawArt(code), au = artUrl(id);
-  if (au) withImage(t, au);
+  if (au) withImage(t, au, im => ritaglia(im, au));
   arts.set(key, t);
   return t;
 }

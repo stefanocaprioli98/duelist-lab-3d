@@ -2,14 +2,12 @@
 Perché: YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini in WebGL,
 quindi le carte sul tavolo 3D possono usare solo immagini dello stesso sito.
 Uso: python3 tools/scarica-immagini.py 89631139 46986414 ...   (servono Python 3 e Pillow)
-Salva assets/cards/<id>.jpg (carta intera, 300 px), assets/art/<id>.jpg (illustrazione, 400 px)
-e aggiorna assets/cards/elenco.json (gli id disponibili: la pagina non chiede file che non ci sono)."""
+Salva assets/cards/<id>.jpg (carta intera, 300 px) e aggiorna assets/cards/elenco.json (gli id disponibili: la pagina non chiede file che non ci sono)."""
 import io, json, os, sys, time, urllib.request
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-SRC = {'cards': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 300),
-       'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 400)}
+SRC = {'cards': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 300)}
 
 def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'duelist-lab-3d-tools'})

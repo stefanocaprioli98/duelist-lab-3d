@@ -1,5 +1,5 @@
-# Pubblica il sito su GitHub Pages insieme alle illustrazioni di tutte le carte.
-# Le illustrazioni NON stanno nella repo: questo lavoro le scarica da YGOPRODeck (solo quelle che mancano),
+# Pubblica il sito su GitHub Pages insieme alle immagini di tutte le carte.
+# Le immagini NON stanno nella repo: questo lavoro le scarica da YGOPRODeck (solo quelle che mancano),
 # le tiene da parte tra una pubblicazione e l'altra (cache di GitHub) e le mette online in img/.
 # Serve perché il tavolo 3D può usare solo immagini dello stesso sito (YGOPRODeck non dà il permesso CORS).
 # Impostazione necessaria: Settings → Pages → Source = "GitHub Actions".

@@ -1,30 +1,28 @@
-"""Scarica da YGOPRODeck le illustrazioni di TUTTE le carte per il tavolo 3D (lo usa l'automazione che pubblica il sito).
+"""Scarica da YGOPRODeck le immagini di TUTTE le carte per il tavolo 3D (lo usa l'automazione che pubblica il sito).
 Perché: YGOPRODeck non dà al browser il permesso (CORS) di usare le sue immagini in WebGL, quindi il tavolo 3D
 può usare solo immagini dello stesso sito. Le immagini NON stanno nella repo: le scarica l'automazione di GitHub
 (.github/workflows/pubblica.yml), le tiene da parte tra una pubblicazione e l'altra e le mette online in img/.
 
 Uso: python3 tools/immagini-sito.py <cartella> [--max N] [--minuti M]      (servono Python 3 e Pillow)
-  <cartella>/art/<id>.webp    illustrazione, 384 px, WebP (circa 24 KB; tutte insieme circa 350 MB): per gli ologrammi
-                              (prima erano JPG a 280 px: i vecchi file si cancellano man mano che arrivano i nuovi)
   <cartella>/card/<id>.webp   carta intera, 360 px, WebP (circa 30 KB; tutte insieme circa 450 MB): la faccia sul tavolo
   <cartella>/ea/<id>.webp     carta intera in versione EXTENDED ART (il disegno esce dal riquadro), da Yugipedia:
                               solo le carte che Konami ha stampato così (circa 124, elenco nella pagina «Extended art»)
                               (quelle di Master Duel sono senza scritte: si ricalcano dalla carta normale, scritte())
-  <cartella>/elenco.json      {"art": [...], "card": [...], "ea": [...], "fmt": {...}}: gli id disponibili e il formato dei file
-Senza la carta intera il tavolo disegna una cornice (nome, Livello, ATK/DEF) con l'illustrazione vera.
-Il sito intero resta sotto il limite di GitHub Pages (1 GB): circa 860 MB.
+  <cartella>/elenco.json      {"card": [...], "ea": [...], "pend": [...], "fmt": {...}}: gli id disponibili e il formato dei file
+Le illustrazioni a parte (art/, 350 MB) non ci sono più: l'app le ritaglia dalla carta intera (js/ritaglio.js).
+Il sito intero resta sotto il limite di GitHub Pages (1 GB): circa 590 MB.
 Scarica solo quello che manca. --max limita le carte nuove (per le prove); --minuti ferma il lavoro dopo M minuti
 (quello che manca arriva alla pubblicazione successiva). Rispetta il limite di YGOPRODeck (20 richieste al secondo)."""
-import io, json, os, re, sys, threading, time, unicodedata, urllib.parse, urllib.request
+import io, json, os, re, shutil, sys, threading, time, unicodedata, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
 # tipo → (indirizzo, larghezza, formato, qualità)
-SRC = {'art': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 384, 'webp', 65),
-       'card': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 360, 'webp', 70),
+SRC = {'card': ('https://images.ygoprodeck.com/images/cards/{}.jpg', 360, 'webp', 70),
        # Magie Terreno: illustrazione a piena risoluzione (proiettata su tutto il tavolo, a 384 px era sfocata). Larghezza 0 = com'è
        'field': ('https://images.ygoprodeck.com/images/cards_cropped/{}.jpg', 0, 'webp', 88)}
+PEND = set()       # id dei mostri Pendulum: il riquadro dell'illustrazione è diverso (js/ritaglio.js)
 FIELD = set()      # id delle Magie Terreno (solo queste hanno anche 'field')
 NAMES = {}         # nome inglese → id della carta (per le extended art di Yugipedia)
 def kinds(cid):
@@ -63,6 +61,7 @@ def all_ids():
         CARDS[int(c['id'])] = (c.get('frameType') or '', c.get('level') or 0)
         for im in c.get('card_images', []):   # comprende gli artwork alternativi
             ids.append(int(im['id']))
+            if 'pendulum' in (c.get('frameType') or ''): PEND.add(int(im['id']))
             if c.get('race') == 'Field' and 'Spell' in c.get('type', ''):
                 FIELD.add(int(im['id']))
     return sorted(set(ids))
@@ -223,6 +222,9 @@ def main():
     stop_at = time.monotonic() + minutes * 60 if minutes else None
     for k in SRC:
         os.makedirs(os.path.join(out, k), exist_ok=True)
+    vecchie = os.path.join(out, 'art')         # illustrazioni a parte: non servono più, via anche dalla scorta
+    tolte = os.path.isdir(vecchie)
+    if tolte: shutil.rmtree(vecchie)
     ids = all_ids()
     if not ids:
         sys.exit('Elenco delle carte non disponibile')
@@ -246,6 +248,7 @@ def main():
         list(ex.map(job, todo))
     elenco = {k: sorted(i for i in have[k] if i in set(ids)) for k in SRC}
     elenco['fmt'] = {k: SRC[k][2] for k in SRC}
+    elenco['pend'] = sorted(PEND)
     try:
         elenco['ea'] = extended(out)
     except Exception as e:         # Yugipedia non risponde: si pubblica lo stesso, con le extended art già scaricate
@@ -261,7 +264,7 @@ def main():
     print('pronte: ' + ', '.join(f'{k} {len(elenco[k])}' for k in SRC))
     if os.environ.get('GITHUB_OUTPUT'):   # per l'automazione: salvare la scorta solo se è cambiata
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-            f.write(f'nuove={sum(len(v) for v in have.values()) - before + nuove[0]}\n')
+            f.write(f'nuove={sum(len(v) for v in have.values()) - before + nuove[0] + tolte}\n')
 
 if __name__ == '__main__':
     main()
