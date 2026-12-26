@@ -9,13 +9,13 @@ import * as UIx from './scelte.js';
 import { storyHook, storyHTML, logText } from './cronaca.js';
 import { initLingering } from './lingering.js';
 import * as VR from './video.js';
-import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js';
+import { ready as imagesReady, artUrlOf, cardUrlOf, eaCover, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
-import { openBuilder, apriCombo } from './deckbuilder.js';
+import { openBuilder, apriCombo, scrignoChiuso } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, home3dTempio, home3dScrigno, home3dIngranaggi, DIVE_MS } from './home3d.js';
+import { initHome3d, home3dTheme, home3dQuality, home3dTab, home3dOnPick, home3dTempio, home3dBacheca, home3dIngranaggi } from './home3d.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
 import * as C from './cloud.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
@@ -244,31 +244,24 @@ infos();
 artCheck().then(r => { $('artinfo').textContent = `Illustrazioni del tavolo: elenco ${r.list ? r.list + ' carte' : 'non caricato'} · immagine di prova ${r.ok ? 'OK' : 'NON caricata'}`; });
 $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
-let homeTab = 'play', leaveTimer = 0, rpAperto = false, rpVolo = false, optAperto = false, optVolo = false;   // tema Tempio: rpAperto = scrigno dei replay aperto, optAperto = impostazioni aperte
+let homeTab = 'play', optAperto = false, optVolo = false;   // tema Tempio: optAperto = impostazioni aperte
 function homeTabOra() { try { return homeTab; } catch { return ''; } }   // all'avvio applyTheme gira prima che la scheda esista
 const TABS = ['play', 'deck', 'replay', 'opts'];
 export function showTab(t) {
-  const dive = (t === 'deck') !== (homeTab === 'deck') && !!$('home3d') && !home3dStanza();   // si entra o si esce dal nucleo: le pagine seguono il volo (non col tema Piedistalli)
   const prev = homeTab;
   homeTab = t;
   $('menu').dataset.tab = t;   // tema Tempio: tinta dei menu diversa per scheda
-  clearTimeout(leaveTimer);
-  $('menu').style.setProperty('--dive', DIVE_MS + 'ms');
   document.querySelectorAll('#menu .hpage').forEach(p => {
-    const on = p.dataset.page === t, old = p.dataset.page === prev && dive;
-    p.classList.remove('leave');
-    if (old) { p.classList.remove('enter', 'late'); p.classList.add('leave'); return; }   // la pagina vecchia sfuma nella prima metà del volo, poi si nasconde
+    const on = p.dataset.page === t;
     p.hidden = !on;
-    if (on) { p.classList.remove('enter', 'late'); void p.offsetWidth; p.classList.add('enter'); p.classList.toggle('late', dive); }
+    if (on) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
   });
-  if (dive) leaveTimer = setTimeout(() => document.querySelectorAll('#menu .hpage.leave').forEach(p => { p.classList.remove('leave'); p.hidden = true; }), DIVE_MS / 2);
   document.querySelectorAll('#menu .tabbar [data-tab]').forEach((b, i) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) $('menu').style.setProperty('--tab', i); });
-  home3dDive(t === 'deck');
-  home3dTab(TABS.indexOf(t));   // tema Piedistalli: la telecamera vola all'oggetto della scheda   // sfondo 3D: dentro il nucleo nella scheda Deck, scuro e quasi fermo (si muove appena)
+  home3dTab(TABS.indexOf(t));   // tema Tempio: si cammina fino alla stanza della scheda
+  if (prev !== t) scrignoChiuso();   // tema Tempio: lo scrigno dei deck si ritrova chiuso
   if (t === 'deck') openBuilder(d => { setPick('mine', d); showTab('play'); });
   else UIx.closeSheet();
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
-  if (prev !== t) { rpAperto = false; home3dScrigno(false); }   // lo scrigno dei replay si ritrova chiuso
   if (t === 'replay') renderReplays();
   if (prev !== t) { optAperto = false; home3dIngranaggi(false); }   // e gli ingranaggi pure
   if (t === 'opts') { qInfo(); optVista(); }
@@ -285,29 +278,23 @@ document.querySelector('#menu [data-page=play]').addEventListener('click', e => 
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
 home3dOnPick(i => { if (typeof i === 'string') return chooser(i);   // tema Tempio: toccando un deck sul tavolo si cambia
-  if (TABS[i] !== homeTab) showTab(TABS[i]); });   // tema Piedistalli: toccando un oggetto si apre la sua scheda
+  if (TABS[i] !== homeTab) showTab(TABS[i]); });   // e toccando un oggetto si apre la sua scheda
 initHome();
 /* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
-const THEMES = ['notte', 'faraone', 'eroi', 'signer', 'barian', 'pendulum', 'cyber', 'torneo', 'reattore', 'tesseract', 'forgia', 'stanza', 'tempio', 'ossidiana', 'grafite', 'oled', 'perla', 'sabbia', 'menta'];
-const DEFAULT_THEME = 'perla';   // chi non ha mai scelto un tema parte da uno neutro (chiaro, fermo); gli altri si scelgono in Impostazioni
 const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
-const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // scuri e fermi: niente sfondo 3D, particelle o animazioni dietro al menu   // i temi vecchi tolti tornano al tema predefinito
-const STANZA_COLS = ['notte', 'abisso', 'brace', 'smeraldo', 'ametista', 'carbone'];
+const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // semplici e fermi: niente sfondo 3D, particelle o animazioni dietro al menu
+const DEFAULT_THEME = 'tempio';   // per chi non ha mai scelto e per chi usava uno dei temi tolti (elenco uguale in index.html, primo script)
+const THEMES = [DEFAULT_THEME, ...STATIC_THEMES];
 const TEMPIO_COLS = ['oronero', 'smeraldo', 'giada', 'sole', 'serpente'];
 function applyTheme() {
   const t = THEMES.includes(M.getSettings().theme) ? M.getSettings().theme : DEFAULT_THEME;
   document.documentElement.dataset.theme = t;
   if (STATIC_THEMES.includes(t)) document.documentElement.dataset.static = '1'; else delete document.documentElement.dataset.static;
   if (LIGHT_THEMES.includes(t)) document.documentElement.dataset.light = '1'; else delete document.documentElement.dataset.light;
-  document.querySelectorAll('#themes button, #themes4 button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+  document.querySelectorAll('#themes button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
   // pulsante chiuso del menu Temi: pallino e nome del tema in uso
   const ora = document.querySelector(`#thbox .themes [data-v=${t}]`); $('thopen').dataset.v = t; $('thnow').textContent = ora ? ora.textContent : t;
-  // tema Piedistalli: colori della stanza (scuri), la riga dei colori si vede solo con questo tema
-  const sc = STANZA_COLS.includes(M.getSettings().stanzaCol) ? M.getSettings().stanzaCol : 'notte';
-  document.documentElement.dataset.stanza = sc;
-  $('stanzacol').hidden = t !== 'stanza';
-  document.querySelectorAll('#stanzacol button').forEach(b => b.classList.toggle('on', b.dataset.v === sc));
-  // tema Tempio: stessa cosa coi suoi colori (oro, nero, verde)
+  // tema Tempio: 5 combinazioni di colori, la riga si vede solo con questo tema
   const tc = TEMPIO_COLS.includes(M.getSettings().tempioCol) ? M.getSettings().tempioCol : 'oronero';
   document.documentElement.dataset.tempio = tc;
   $('tempiocol').hidden = t !== 'tempio';
@@ -318,7 +305,7 @@ function applyTheme() {
   home3dTheme();
   if (homeTabOra() === 'opts') { optAperto = true; optVista(); home3dIngranaggi(true); }   // cambiando tema da qui le impostazioni restano aperte
 }
-for (const id of ['themes', 'themes4', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
+for (const id of ['themes', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
 /* menu Temi che "esplode": chiuso si vede solo il tema in uso; aperto, i temi schizzano fuori dal pulsante con uno scoppio di scintille.
    Con "Riduci movimento" si apre e si chiude senza animazione */
 let thAnim = [];
@@ -343,7 +330,6 @@ function temiMenu(apri) {
   }
 }
 $('thopen').addEventListener('click', e => temiMenu(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
-$('stanzacol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ stanzaCol: b.dataset.v }); applyTheme(); });
 $('tempiocol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ tempioCol: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,
@@ -558,23 +544,37 @@ function watching(on) { $('game').classList.toggle('watching', on); if (!on) { $
 function renderReplays() {
   const list = M.loadReplays(), el = $('rplist');
   const when = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  // tema Tempio: prima si vede lo scrigno; toccandolo si apre e l'elenco occupa tutto lo schermo
   const tempio = home3dTempio();
-  el.classList.toggle('rp-chiuso', tempio && !rpAperto);
-  if (tempio && !rpAperto) {
-    el.innerHTML = `<button class="scrigno" aria-label="Apri lo scrigno dei replay"><b>Replay</b><small>${list.length ? `${list.length} ${list.length === 1 ? 'partita' : 'partite'} · tocca lo scrigno` : 'Ancora vuoto: gioca un duello e lo troverai qui'}</small></button>`;
-    el.firstChild.onclick = apriScrigno;
-    return;
-  }
-  el.innerHTML = `${tempio ? '<button class="btn ghost rp-chiudi">← Chiudi</button>' : ''}<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>
+  el.classList.toggle('db-wall', tempio);
+  if (tempio) return bachecaReplay(el, list, when);
+  el.innerHTML = `<h2 class="hp-title">Replay</h2><p class="muted small">Le ultime 20 partite, anche quelle interrotte. Tocca per rivederla con tutte le animazioni, saltare dove vuoi o farne un video. Con 📝 generi il log completo in testo.</p>
     ${list.length ? `<div class="rp-list">${list.map((r, i) => `<div class="rp-row" style="--d:${Math.min(i, 12) * 40}ms"><button class="rp-item ${r.result}" data-i="${i}">
       <b>${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</b>
       <span>${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</span></button>
       <button class="rp-log" data-log="${i}" aria-label="Genera log completo" title="Genera log completo">📝<small>Log</small></button></div>`).join('')}</div>`
       : '<p class="muted">Ancora nessun replay: gioca un duello e comparirà qui.</p>'}`;
-  if (tempio) el.querySelector('.rp-chiudi').onclick = chiudiScrigno;
   el.querySelectorAll('.rp-item').forEach(b => { b.onclick = () => watchReplay(list[+b.dataset.i]); });
   el.querySelectorAll('.rp-log').forEach(b => { b.onclick = () => replayLogSheet(list[+b.dataset.log]); });
+}
+/* tema Tempio: ogni partita è una carta appesa al papiro (copertina del tuo deck, esito e data, avversario).
+   I bottoni sono trasparenti e tengono posto, tocco e scorrimento; le carte le disegna tempio3d.js. Toccandone una: rivedi o log */
+const ESITO = { won: '✓', lost: '✗', draw: '=', stop: '…' };
+function bachecaReplay(el, list, when) {
+  const mazzi = K.allDecks();
+  const cop = r => { const d = mazzi.find(q => q.name === r.mine), c = (r.cfg && r.cfg.mine && r.cfg.mine.cards) || []; return (d && d.cover) || c[c.length - 1] || 0; };
+  el.innerHTML = `<div class="db-sec-h"><h2>Replay</h2><span class="muted small">${list.length}</span></div>
+    <div class="db-papiro">${list.length ? `<div class="db-list rp-muro">${list.map((r, i) => `<button class="db-deck" data-id="${escH(r.id)}" data-i="${i}">
+      <span class="db-dtext"><b>${escH(r.mine)} contro ${escH(r.opp)}</b><small>${when(r.at)} · ${M.resultText(r)}</small></span></button>`).join('')}</div>`
+    : '<p>Ancora nessun replay: gioca un duello e lo troverai appeso qui.</p>'}</div>`;
+  imagesReady.then(() => home3dBacheca(list.map(r => ({ id: r.id, name: `${ESITO[r.result] || ''} ${when(r.at).replace(',', '')}\n${r.opp}`, card: eaCover(cop(r)) || cardUrlOf(cop(r)) || '', art: artUrlOf(cop(r)) || '' })), el, 0));
+  el.querySelectorAll('.db-deck').forEach(b => { b.onclick = () => {
+    const r = list[+b.dataset.i];
+    const s = UIx.openSheet(`<h2 class="q">${escH(r.mine)} <small>contro</small> ${escH(r.opp)}</h2>
+      <p class="muted">${when(r.at)} · Turno ${r.turn} · ${M.resultText(r)} · LP ${r.lp[0]} – ${r.lp[1]}</p>
+      <div class="row"><button class="btn primary" data-v>▶ Rivedi</button><button class="btn" data-l>📝 Log completo</button></div>`);
+    s.querySelector('[data-v]').onclick = () => { UIx.closeSheet(); watchReplay(r); };
+    s.querySelector('[data-l]').onclick = () => replayLogSheet(r);
+  }; });
 }
 /* tema Tempio, Impostazioni: prima si vedono gli ingranaggi; toccandoli girano forte e le impostazioni si aprono a tutto schermo.
    «← Chiudi» o il gesto indietro riportano agli ingranaggi */
@@ -605,31 +605,7 @@ gestoIndietro(optPag.parentElement, {   // tutta la zona delle pagine: il dito p
   torna: chiudiOpt,
 });
 clicFuori({ attivo: () => homeTab === 'opts' && optAperto && !optVolo && home3dTempio(), riquadro: () => optPag, torna: chiudiOpt });
-clicFuori({ attivo: () => homeTab === 'replay' && rpAperto && !rpVolo && home3dTempio(), riquadro: () => $('rplist'), torna: chiudiScrigno });
 const RPF = matchMedia('(prefers-reduced-motion: reduce)');
-function apriScrigno() {
-  if (rpVolo) return;
-  home3dScrigno(true);
-  const via = () => { rpVolo = false; if (homeTab !== 'replay') return; rpAperto = true; renderReplays(); $('rplist').closest('.hpage').scrollTop = 0; };
-  if (RPF.matches) return via();
-  rpVolo = true; $('rplist').firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
-  setTimeout(() => { via(); if (rpAperto) $('rplist').animate([{ opacity: 0, transform: 'translateY(12vh) scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); }, 1000);   // l'elenco esce dallo scrigno quando il coperchio è su
-}
-function chiudiScrigno() {
-  if (rpVolo) return;
-  const el = $('rplist'), via = () => { rpVolo = false; rpAperto = false; el.style.transition = el.style.transform = el.style.opacity = ''; if (homeTab === 'replay') renderReplays(); };
-  home3dScrigno(false);
-  if (RPF.matches) return via();
-  rpVolo = true;
-  el.animate([{ opacity: el.style.opacity || 1, transform: el.style.transform || 'none' }, { opacity: 0, transform: 'translateY(12vh) scale(.3)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { via(); a.cancel(); });
-}
-gestoIndietro($('rplist').closest('.hpage'), {
-  attivo: () => rpAperto && !rpVolo && home3dTempio(),
-  inizia() { $('rplist').style.transition = 'none'; },
-  segui(dx) { const q = dx / innerWidth, s = $('rplist').style; s.transform = `scale(${1 - q * 0.45})`; s.opacity = String(1 - Math.min(0.5, q)); },
-  annulla() { const s = $('rplist').style; s.transition = 'transform .25s ease-out, opacity .25s'; s.transform = s.opacity = ''; },
-  torna: chiudiScrigno,
-});
 /* 📝 LOG COMPLETO: il replay si rigioca di nascosto (senza animazioni) e diventa un testo da copiare o scaricare.
    Si vedono tutte le carte, anche quelle segrete dell'avversario: serve a rileggere le scelte della CPU. */
 async function replayLogSheet(r) {

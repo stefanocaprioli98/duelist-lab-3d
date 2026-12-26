@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.80.0 · 2026-12-26
+- Tema Tempio: i deck stanno nello scrigno (si tocca e si apre sull'elenco, con Modern ed Edison) e i replay sono appesi alla bacheca di papiro, uno per carta: copertina del tuo deck, esito, data e avversario; toccandone uno si rivede o si apre il log
+- Temi: il predefinito è Tempio, con le sue 5 combinazioni di colori; restano i 6 semplici (Ossidiana, Grafite, Nero OLED, Perla, Sabbia, Menta). Tolti Arena, Millennium, Eroi, Signer, Barian, Pendulum, Cyberse, Torneo, Reattore, Tesseract, Forgia e Piedistalli: chi ne usava uno passa a Tempio
+
 ## 0.79.0 · 2026-12-26
 - Account: si salvano anche le combo caricate e le situazioni della Modalità Sperimentale e di Test mani
 - Account: chiudendo o cambiando app le ultime modifiche partono subito, senza aspettare 3 secondi; se il salvataggio non riesce riprova da solo

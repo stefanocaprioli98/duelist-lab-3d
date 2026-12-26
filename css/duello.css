@@ -611,13 +611,6 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 .hpage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 24px}
 .hpage>*{max-width:560px;margin-left:auto;margin-right:auto}
 .hpage.enter{animation:pgin .5s cubic-bezier(.2,.8,.2,1)}
-/* entrando o uscendo dalla scheda Deck: il cambio di pagina segue il volo nel nucleo (home3d.js, --dive = durata del volo).
-   Prima metà: la pagina vecchia si avvicina e sfuma (si «passa attraverso»); seconda metà: la nuova arriva da dentro e si ferma */
-.hpage.leave{animation:pgout calc(var(--dive,800ms) / 2) cubic-bezier(.55,0,1,.45) both;pointer-events:none}
-.hpage.enter.late{animation:pgdive calc(var(--dive,800ms) / 2) cubic-bezier(0,.55,.45,1) calc(var(--dive,800ms) / 2) both}
-@keyframes pgout{to{opacity:0;transform:scale(1.12);filter:blur(4px)}}
-@keyframes pgdive{from{opacity:0;transform:scale(.9);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
-@media (prefers-reduced-motion:reduce){.hpage.leave{animation:none;display:none}.hpage.enter.late{animation:none}}
 @keyframes pgin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .hp-title{font:700 24px "Chakra Petch",sans-serif;margin:6px auto 8px;background:var(--h-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 
@@ -713,96 +706,13 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 /* ---------- temi (Impostazioni → Tema) ----------
    Ogni tema: colori (--h-*), particelle (--h-mode, --h-fx: vedi home.js) e un elemento di sfondo suo
    (.home-bg::before sotto le particelle, ::after sopra). Il campo 3D e i colori Tu (blu) / CPU (rosso) non cambiano.
-   8 temi: Arena (notte), Millennium (faraone), Eroi, Signer, Barian, Pendulum, Cyberse (cyber), Torneo
-   + 3 temi col nucleo 3D (nuclei3d.js): Reattore (colori di Arena), Tesseract (di Cyberse), Forgia (di Signer); Piedistalli (stanza3d.js, colori di Arena): un oggetto per ogni scheda */
+   Temi: Tempio (predefinito, stanze 3D di tempio3d.js), semplici scuri (Ossidiana, Grafite, Nero OLED) e chiari (Perla, Sabbia, Menta).
+   Qui sotto i valori di base */
 .home-bg::before,.home-bg::after{content:"";position:absolute;inset:0;pointer-events:none}
-:root,[data-theme=notte],[data-theme=reattore],[data-theme=stanza]{--h-bg:#04050d;--h-a1:#2a6bff;--h-a2:#9a3cff;--h-a3:#ff3f8e;--h-grid:124,196,255;--h-p1:#3b7dff;--h-p2:#7b4dff;--h-p3:#c04dff;--h-glow:110,120,255;
+:root{--h-bg:#04050d;--h-a1:#2a6bff;--h-a2:#9a3cff;--h-a3:#ff3f8e;--h-grid:124,196,255;--h-p1:#3b7dff;--h-p2:#7b4dff;--h-p3:#c04dff;--h-glow:110,120,255;
   --h-logo:linear-gradient(90deg,#9fd8ff,#c9a8ff 35%,#ff9ccc 60%,#ffe08a 80%,#9fd8ff);--h-duel:linear-gradient(120deg,#ff3f6e,#ff8a3c 30%,#ffcf4a 50%,#7b4dff 75%,#3b7dff);
   --h-duelglow:255,90,90;--h-label:#9fb0e8;--h-glass:rgba(10,14,34,.55);--h-glass2:rgba(12,16,38,.68);--h-mode:sparks;--h-fx:124 196 255,168 124 255,255 120 180,255 210 110}
 
-/* ---- temi rifatti: ispirati agli anime (senza loghi) e al neon dei tornei online ----
-   Arena (predefinito, id notte): fari da palco che oscillano e linea d'orizzonte al neon */
-[data-theme=notte] .home-bg::before,[data-theme=reattore] .home-bg::before,[data-theme=stanza] .home-bg::before{top:-20%;height:100%;opacity:.55;transform-origin:50% 0;
-  background:conic-gradient(from 165deg at 30% 0,transparent 0 8deg,rgba(80,160,255,.45) 12deg,transparent 18deg),conic-gradient(from 165deg at 70% 0,transparent 0 12deg,rgba(255,60,160,.4) 16deg,transparent 22deg);
-  -webkit-mask-image:linear-gradient(#000,transparent 90%);mask-image:linear-gradient(#000,transparent 90%);animation:beams 7s ease-in-out infinite alternate}
-[data-theme=notte] .home-bg::after,[data-theme=reattore] .home-bg::after,[data-theme=stanza] .home-bg::after{inset:auto 0 22% 0;height:2px;background:linear-gradient(90deg,transparent,#3b7dff 20%,#e6f0ff 50%,#ff3f8e 80%,transparent);box-shadow:0 0 20px 4px rgba(120,120,255,.7),0 0 90px 24px rgba(120,80,255,.25)}
-@keyframes beams{to{transform:skewX(10deg) scaleX(1.1);opacity:.8}}
-
-/* Millennium (id faraone): blu notte e oro, grande anello d'oro che gira con un triangolo luminoso dentro, polvere d'oro */
-[data-theme=faraone]{--bg:#060b1f;--acc:#ffd36b;--line:rgba(255,210,120,.3);--panel:rgba(10,16,40,.92);--h-bg:#050a1c;--h-a1:#1f4fd1;--h-a2:#d49a1a;--h-a3:#0fb5a6;--h-grid:255,205,110;
-  --h-p1:#a86d00;--h-p2:#e8b93a;--h-p3:#1f6fd1;--h-glow:255,190,70;--h-logo:linear-gradient(90deg,#fff3c4,#ffd36b 25%,#c98a12 45%,#4fb8ff 70%,#fff3c4);
-  --h-duel:linear-gradient(120deg,#0b2a6b,#1f6fd1 25%,#e8b93a 50%,#fff0b0 62%,#a86d00 85%);--h-duelglow:255,180,50;--h-label:#e8d39a;--h-glass:rgba(10,18,48,.55);--h-glass2:rgba(12,20,52,.72);
-  --h-mode:dust;--h-fx:255 214 120,255 240 180,90 200 255,230 170 60}
-[data-theme=faraone] .home-bg::before{inset:0;margin:auto;top:-14%;width:min(80vmin,620px);height:min(80vmin,620px);border-radius:50%;
-  border:2px dashed rgba(255,214,120,.55);box-shadow:0 0 0 14px rgba(255,214,120,.06),0 0 0 15px rgba(255,214,120,.35),0 0 60px rgba(255,190,60,.35),inset 0 0 60px rgba(255,190,60,.2);animation:spin 60s linear infinite}
-[data-theme=faraone] .home-bg::after{inset:0;margin:auto;top:-14%;width:min(46vmin,360px);height:min(40vmin,312px);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.32;
-  background:linear-gradient(#fff3c4,#e8b93a 45%,rgba(168,109,0,.2));filter:drop-shadow(0 0 30px #ffb300);animation:sunp 5s ease-in-out infinite alternate}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes sunp{from{opacity:.22}to{opacity:.42}}
-
-/* Eroi: arancio e azzurro da accademia dei duelli, raggiera dall'alto e strisce diagonali che scorrono */
-[data-theme=eroi]{--bg:#070b1a;--acc:#ffb13b;--line:rgba(255,170,70,.3);--panel:rgba(12,16,36,.92);--h-bg:#060a18;--h-a1:#ff7a1a;--h-a2:#1f8fff;--h-a3:#ffd23f;--h-grid:255,170,80;
-  --h-p1:#e0560f;--h-p2:#ff9d2e;--h-p3:#1f8fff;--h-glow:255,150,50;--h-logo:linear-gradient(90deg,#fff2d0,#ffd23f 25%,#ff7a1a 50%,#3fb8ff 75%,#fff2d0);
-  --h-duel:linear-gradient(120deg,#c2410c,#ff7a1a 30%,#ffd23f 50%,#3fb8ff 75%,#1f5fd1);--h-duelglow:255,130,40;--h-label:#ffcf9a;--h-glass:rgba(14,18,40,.55);--h-glass2:rgba(16,20,44,.72);
-  --h-mode:sparks;--h-fx:255 170 60,255 220 90,80 180 255,255 120 40}
-[data-theme=eroi] .home-bg::before{top:-30%;height:95%;opacity:.3;background:repeating-conic-gradient(from 0deg at 50% 0,rgba(255,190,80,.55) 0 4deg,transparent 4deg 12deg);
-  -webkit-mask-image:radial-gradient(70% 80% at 50% 0,#000,transparent);mask-image:radial-gradient(70% 80% at 50% 0,#000,transparent);animation:rays2 20s linear infinite}
-[data-theme=eroi] .home-bg::after{opacity:.12;background:repeating-linear-gradient(115deg,transparent 0 40px,#3fb8ff 40px 44px,transparent 44px 90px,#ff7a1a 90px 93px);background-size:200% 100%;animation:stripes 6s linear infinite}
-@keyframes rays2{to{transform:rotate(12deg)}}
-@keyframes stripes{to{background-position:-200px 0}}
-
-/* Signer: nero e cremisi, corsie di una strada che corrono verso l'orizzonte, bagliore rosso, linee di velocità */
-[data-theme=signer],[data-theme=forgia]{--bg:#070204;--acc:#ff4655;--line:rgba(255,70,85,.3);--panel:rgba(20,4,8,.93);--h-bg:#050103;--h-a1:#b0001e;--h-a2:#3a0a5a;--h-a3:#ff5a1f;--h-grid:255,70,85;
-  --h-p1:#8a0014;--h-p2:#ff2a3d;--h-p3:#ff8a3c;--h-glow:255,40,60;--h-logo:linear-gradient(90deg,#ffe3e5,#ff4655 30%,#ff8a3c 55%,#ffe3e5);
-  --h-duel:linear-gradient(120deg,#2a0008,#b0001e 25%,#ff2a3d 50%,#ffb08a 62%,#b0001e 85%);--h-duelglow:255,40,60;--h-label:#e39aa2;--h-glass:rgba(22,4,8,.62);--h-glass2:rgba(24,5,9,.78);
-  --h-mode:speed;--h-fx:255 70 85,255 140 90,255 210 200,200 30 60}
-[data-theme=signer] .home-bg::before,[data-theme=forgia] .home-bg::before{top:auto;height:52%;opacity:.55;transform:perspective(320px) rotateX(62deg);transform-origin:50% 100%;
-  background:linear-gradient(90deg,transparent 47%,rgba(255,230,230,.8) 47.6% 48%,transparent 48.6% 51.4%,rgba(255,230,230,.8) 52% 52.4%,transparent 53%),repeating-linear-gradient(transparent 0 30px,rgba(255,60,80,.7) 30px 34px);
-  background-size:100% 100%,100% 64px;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%);animation:lanes .6s linear infinite}
-[data-theme=signer] .home-bg::after,[data-theme=forgia] .home-bg::after{top:auto;height:60%;background:radial-gradient(90% 55% at 50% 52%,rgba(255,30,60,.35),transparent 70%)}
-@keyframes lanes{to{background-position:0 0,0 64px}}
-
-/* Barian: viola scuro e rosso, grande cristallo che ruota, sfaccettature, schegge di cristallo che salgono */
-[data-theme=barian]{--bg:#09030f;--acc:#ff5ad1;--line:rgba(255,80,200,.3);--panel:rgba(22,6,30,.93);--h-bg:#07020c;--h-a1:#c2185b;--h-a2:#5a189a;--h-a3:#ff2d55;--h-grid:255,80,200;
-  --h-p1:#7b1fa2;--h-p2:#e91e63;--h-p3:#ff5ad1;--h-glow:230,40,150;--h-logo:linear-gradient(90deg,#ffe0f5,#ff5ad1 25%,#e91e63 50%,#9d4dff 75%,#ffe0f5);
-  --h-duel:linear-gradient(120deg,#2a0640,#7b1fa2 25%,#e91e63 50%,#ff9ad9 62%,#7b1fa2 85%);--h-duelglow:230,40,150;--h-label:#d9a0d0;--h-glass:rgba(24,6,32,.6);--h-glass2:rgba(26,7,36,.76);
-  --h-mode:shards;--h-fx:255 90 210,233 30 99,160 80 255,255 180 230}
-[data-theme=barian] .home-bg::before{inset:0;margin:auto;top:-16%;width:min(42vmin,300px);height:min(64vmin,460px);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);opacity:.42;
-  background:linear-gradient(135deg,#ffd0f0 0,#ff5ad1 22%,#7b1fa2 50%,#e91e63 74%,#2a0640);filter:drop-shadow(0 0 40px #e91e63);animation:crystal 9s ease-in-out infinite alternate}
-[data-theme=barian] .home-bg::after{opacity:.08;background:linear-gradient(60deg,transparent 49%,#ff9ad9 49.5% 50.5%,transparent 51%) 0 0/120px 70px,linear-gradient(-60deg,transparent 49%,#ff9ad9 49.5% 50.5%,transparent 51%) 0 0/120px 70px}
-@keyframes crystal{from{transform:rotateY(0) scale(.96)}to{transform:rotateY(180deg) scale(1.04)}}
-
-/* Pendulum: colori dell'arcobaleno, un pendolo che oscilla tra due colonne di luce (blu e rossa) */
-[data-theme=pendulum]{--bg:#06061a;--acc:#7cf0ff;--line:rgba(160,140,255,.3);--panel:rgba(12,10,34,.92);--h-bg:#05051a;--h-a1:#2b6bff;--h-a2:#ff2d6f;--h-a3:#2bd99f;--h-grid:160,150,255;
-  --h-p1:#2b6bff;--h-p2:#a64dff;--h-p3:#ff2d6f;--h-glow:150,120,255;--h-logo:linear-gradient(90deg,#ff5f6d,#ffc371 20%,#47e891 40%,#4fc3ff 60%,#a64dff 80%,#ff5f6d);
-  --h-duel:linear-gradient(120deg,#ff2d6f,#ff9f1a 25%,#2bd99f 50%,#2b6bff 75%,#a64dff);--h-duelglow:150,110,255;--h-label:#b9b3f0;--h-glass:rgba(14,12,38,.55);--h-glass2:rgba(16,14,42,.72);
-  --h-mode:sparks;--h-fx:255 95 109,255 195 113,71 232 145,79 195 255,166 77 255}
-[data-theme=pendulum] .home-bg::before{inset:-4% 0 auto 0;margin:auto;width:6px;height:min(62vh,520px);transform-origin:50% 0;border-radius:3px;
-  background:linear-gradient(#fff,#ff5f6d 20%,#ffc371 38%,#47e891 56%,#4fc3ff 74%,#a64dff);box-shadow:0 0 18px rgba(170,140,255,.8);opacity:.6;animation:swing 3.2s ease-in-out infinite alternate}
-[data-theme=pendulum] .home-bg::after{opacity:.5;background:linear-gradient(90deg,transparent 6%,rgba(43,107,255,.35) 9%,transparent 13%),linear-gradient(90deg,transparent 87%,rgba(255,45,111,.35) 91%,transparent 94%);
-  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
-@keyframes swing{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
-
-/* Cyberse (id cyber): nero e azzurro elettrico, circuiti, righe da schermo, pioggia di dati */
-[data-theme=cyber],[data-theme=tesseract]{--bg:#020a10;--acc:#3df2ff;--line:rgba(60,230,255,.3);--panel:rgba(4,18,28,.92);--h-bg:#01070c;--h-a1:#00a8e8;--h-a2:#00e0a4;--h-a3:#3d5afe;--h-grid:60,230,255;
-  --h-p1:#0077b6;--h-p2:#00c2e0;--h-p3:#00e0a4;--h-glow:40,220,255;--h-logo:linear-gradient(90deg,#e0fdff,#3df2ff 30%,#00e0a4 55%,#7c9dff 75%,#e0fdff);
-  --h-duel:linear-gradient(120deg,#012a40,#0077b6 25%,#00d9ff 50%,#b8fff0 62%,#00a37a 85%);--h-duelglow:40,220,255;--h-label:#8fd3e0;--h-glass:rgba(2,20,30,.6);--h-glass2:rgba(3,22,34,.76);
-  --h-mode:rain;--h-fx:61 242 255,0 224 164,124 157 255,200 255 250}
-[data-theme=cyber] .home-bg::before,[data-theme=tesseract] .home-bg::before{opacity:.16;background:linear-gradient(rgba(61,242,255,.9) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(61,242,255,.9) 1px,transparent 1px) 0 0/48px 48px;
-  -webkit-mask-image:radial-gradient(70% 60% at 50% 60%,#000,transparent);mask-image:radial-gradient(70% 60% at 50% 60%,#000,transparent);animation:grid2 10s linear infinite}
-[data-theme=cyber] .home-bg::after,[data-theme=tesseract] .home-bg::after{opacity:.06;background:repeating-linear-gradient(#fff 0 1px,transparent 1px 3px)}
-@keyframes grid2{to{background-position:0 48px,48px 0}}
-
-/* Torneo: nero, viola e lime come le dirette dei tornei, maxischermo a led e palco illuminato, scie al neon */
-[data-theme=torneo]{--bg:#05030a;--acc:#c6ff3d;--line:rgba(190,255,60,.28);--panel:rgba(14,8,24,.93);--h-bg:#040208;--h-a1:#7b2bff;--h-a2:#c6ff3d;--h-a3:#ff2bd6;--h-grid:190,255,60;
-  --h-p1:#5b1fd1;--h-p2:#9d4dff;--h-p3:#c6ff3d;--h-glow:150,90,255;--h-logo:linear-gradient(90deg,#f4ffd9,#c6ff3d 30%,#9d4dff 60%,#f4ffd9);
-  --h-duel:linear-gradient(120deg,#2a0a5e,#7b2bff 30%,#c6ff3d 55%,#e9ffb0 65%,#7b2bff 90%);--h-duelglow:150,90,255;--h-label:#c3b0f0;--h-glass:rgba(16,8,28,.6);--h-glass2:rgba(18,9,32,.76);
-  --h-mode:neon;--h-fx:198 255 61,157 77 255,255 43 214,240 255 200}
-[data-theme=torneo] .home-bg::before{top:0;height:60%;opacity:.2;background:radial-gradient(circle,#c6ff3d 1.2px,transparent 1.8px) 0 0/10px 10px;
-  -webkit-mask-image:radial-gradient(60% 70% at 50% 20%,#000,transparent);mask-image:radial-gradient(60% 70% at 50% 20%,#000,transparent);animation:led 2.4s ease-in-out infinite alternate}
-[data-theme=torneo] .home-bg::after{top:auto;height:40%;background:radial-gradient(100% 70% at 50% 120%,rgba(123,43,255,.55),transparent 70%),linear-gradient(transparent calc(100% - 3px),rgba(198,255,61,.7) calc(100% - 3px));
-  box-shadow:0 0 40px rgba(198,255,61,.3)}
-@keyframes led{from{opacity:.12}to{opacity:.26}}
 @media (prefers-reduced-motion:reduce){.home-bg::before,.home-bg::after{animation:none!important}}
 
 /* scelta del tema */
@@ -813,18 +723,6 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 .themes button.on{border-color:transparent;box-shadow:0 0 0 2px var(--acc),0 0 20px rgba(var(--h-glow),.55)}
 .themes button.on i{animation-duration:2.5s}
 @keyframes thspin{to{transform:rotate(360deg)}}
-.themes [data-v=notte] i,.themes [data-v=reattore] i{background:conic-gradient(#3b7dff,#9a3cff,#ff3f8e,#3b7dff);box-shadow:0 0 12px rgba(120,120,255,.7),inset 0 0 0 2px rgba(255,255,255,.25)}
-.themes [data-v=faraone] i{background:radial-gradient(circle,#0b1a4a 36%,transparent 38%),conic-gradient(#e8b93a,#fff0b0,#a86d00,#ffd36b,#e8b93a);box-shadow:0 0 12px rgba(255,190,60,.7),inset 0 0 0 2px rgba(255,255,255,.2)}
-.themes [data-v=eroi] i{background:conic-gradient(#ff7a1a,#ffd23f,#3fb8ff,#1f5fd1,#ff7a1a)}
-.themes [data-v=signer] i,.themes [data-v=forgia] i{background:radial-gradient(circle,#000 38%,transparent 40%),conic-gradient(#b0001e,#ff4655,#ff8a3c,#2a0008,#b0001e);box-shadow:0 0 12px rgba(255,40,60,.8),inset 0 0 0 2px rgba(255,255,255,.18)}
-.themes [data-v=stanza] i{background:radial-gradient(ellipse 60% 22% at 50% 78%,#2bd99f 0 40%,transparent 44%),linear-gradient(#ff3f8e,#ff3f8e) 50% 30%/12% 44% no-repeat,radial-gradient(circle,#1a1d3a,#05060f);box-shadow:0 0 14px rgba(255,63,142,.7),inset 0 0 0 2px rgba(255,255,255,.2)}
-.themes [data-v=barian] i{background:conic-gradient(#7b1fa2,#ff5ad1,#e91e63,#2a0640,#7b1fa2);border-radius:30%;box-shadow:0 0 12px rgba(230,40,150,.75),inset 0 0 0 2px rgba(255,255,255,.2)}
-.themes [data-v=pendulum] i{background:conic-gradient(#ff5f6d,#ffc371,#47e891,#4fc3ff,#a64dff,#ff5f6d)}
-.themes [data-v=cyber] i,.themes [data-v=tesseract] i{background:radial-gradient(circle,#01070c 36%,transparent 38%),conic-gradient(#00a8e8,#3df2ff,#00e0a4,#3d5afe,#00a8e8);box-shadow:0 0 12px rgba(40,220,255,.75),inset 0 0 0 2px rgba(255,255,255,.2)}
-.themes [data-v=reattore] i{background:radial-gradient(circle at 40% 35%,#fff 0 8%,#ff8fd6 18%,#9a3cff 38%,transparent 40%),radial-gradient(circle,transparent 52%,#cfd8ff 54% 58%,transparent 60%),#0a0c22;box-shadow:0 0 14px rgba(154,60,255,.8),inset 0 0 0 2px rgba(255,255,255,.25)}
-.themes [data-v=tesseract] i{background:linear-gradient(#3df2ff,#3df2ff) 50%/44% 44% no-repeat,linear-gradient(#01070c,#01070c) 50%/58% 58% no-repeat,linear-gradient(135deg,#00e0a4,#3df2ff 50%,#3d5afe);border-radius:22%;box-shadow:0 0 14px rgba(61,242,255,.8),inset 0 0 0 2px rgba(255,255,255,.2)}
-.themes [data-v=forgia] i{background:radial-gradient(circle at 45% 40%,#ffe28a 0 10%,#ff7a2a 26%,#b0001e 48%,#1a0306 70%);box-shadow:0 0 14px rgba(255,90,31,.85),inset 0 0 0 2px rgba(255,255,255,.18)}
-.themes [data-v=torneo] i{background:conic-gradient(#7b2bff,#c6ff3d,#ff2bd6,#5b1fd1,#7b2bff);box-shadow:0 0 12px rgba(198,255,61,.6),inset 0 0 0 2px rgba(255,255,255,.2)}
 @media (prefers-reduced-motion:reduce){.themes button i{animation:none}}
 /* ---- temi statici scuri (Ossidiana, Grafite, Nero OLED): stessi colori del resto, ma lo sfondo del menu è fermo ----
    html[data-static]: niente scena 3D, aurore, griglia e particelle (home3d.js e home.js non disegnano); solo una luce morbida ferma */
@@ -1120,23 +1018,12 @@ html:not([data-light]) .dk3 b,html:not([data-light]) .dk3 small,html:not([data-l
 html[data-light] .dk.dk3{color:var(--ink)}html[data-light] .dk.dk3 small{color:var(--dim)}
 html[data-light] .dk.dk3 .dk-ch{color:var(--acc);text-shadow:none}
 html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light] .dk.dk3.opp .dk-who{color:#8a1032}
-/* tema Piedistalli: colori della stanza (Impostazioni), anche i menu prendono le tinte della palette */
+/* colori del Tempio (Impostazioni): pallini */
 .stcol{margin:8px 0 2px}.stcol>small{display:block;margin-bottom:6px}
 .stcol>div{display:flex;flex-wrap:wrap;gap:6px}
 .stcol button{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--h-glass2,#0b1026);color:var(--ink);font:600 12px Inter,sans-serif;cursor:pointer}
 .stcol button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .stcol i{width:20px;height:20px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.18)}
-.stcol [data-v=notte] i{background:radial-gradient(circle at 35% 35%,#ff3f8e,#2a6bff 55%,#04050d)}
-.stcol [data-v=abisso] i{background:radial-gradient(circle at 35% 35%,#1ec8d8,#0a2f5c 55%,#010409)}
-.stcol [data-v=brace] i{background:radial-gradient(circle at 35% 35%,#ff5a2a,#4a0a10 55%,#060102)}
-.stcol [data-v=smeraldo] i{background:radial-gradient(circle at 35% 35%,#34d58a,#073a24 55%,#010604)}
-.stcol [data-v=ametista] i{background:radial-gradient(circle at 35% 35%,#c04dff,#2a0b4f 55%,#040108)}
-.stcol [data-v=carbone] i{background:radial-gradient(circle at 35% 35%,#8a93a8,#1c1e24 55%,#030304)}
-[data-theme=stanza][data-stanza=abisso]{--h-bg:#010409;--h-a1:#0a2f5c;--h-a2:#0b4f63;--h-a3:#1ec8d8;--h-grid:58,166,200;--h-glow:30,150,190;--h-label:#8fb8c8;--h-glass:rgba(2,10,18,.6);--h-glass2:rgba(3,12,22,.76)}
-[data-theme=stanza][data-stanza=brace]{--h-bg:#060102;--h-a1:#4a0a10;--h-a2:#6e1f06;--h-a3:#ff5a2a;--h-grid:192,80,58;--h-glow:200,70,40;--h-label:#d0a090;--h-glass:rgba(16,4,4,.62);--h-glass2:rgba(20,5,5,.78)}
-[data-theme=stanza][data-stanza=smeraldo]{--h-bg:#010604;--h-a1:#073a24;--h-a2:#0f4f3a;--h-a3:#34d58a;--h-grid:63,174,122;--h-glow:40,170,110;--h-label:#90c8a8;--h-glass:rgba(2,14,8,.6);--h-glass2:rgba(3,16,10,.76)}
-[data-theme=stanza][data-stanza=ametista]{--h-bg:#040108;--h-a1:#2a0b4f;--h-a2:#4a0f6b;--h-a3:#c04dff;--h-grid:138,90,208;--h-glow:140,70,220;--h-label:#b8a0d8;--h-glass:rgba(10,4,20,.62);--h-glass2:rgba(12,5,24,.78)}
-[data-theme=stanza][data-stanza=carbone]{--h-bg:#030304;--h-a1:#1c1e24;--h-a2:#2a2d35;--h-a3:#8a93a8;--h-grid:90,96,112;--h-glow:110,116,130;--h-label:#a0a6b4;--h-glass:rgba(8,8,10,.62);--h-glass2:rgba(10,10,12,.78)}
 /* tema Tempio (tempio3d.js): 5 combinazioni di oro, nero e verde; anche i menu prendono le tinte */
 [data-theme=tempio]{--bg:#070503;--acc:#ffcb52;--line:rgba(255,203,82,.3);--panel:rgba(16,12,6,.93);--h-bg:#070503;--h-a1:#8a5a08;--h-a2:#c98a12;--h-a3:#ffcb52;--h-grid:255,203,82;--h-p1:#8a5a08;--h-p2:#c98a12;--h-p3:#ffd36b;--h-glow:255,180,50;--h-label:#dcc48a;--h-glass:rgba(16,12,6,.6);--h-glass2:rgba(16,12,6,.76);--h-logo:linear-gradient(90deg,#fff3c4,#ffd36b 25%,#c98a12 50%,#ffe08a 75%,#fff3c4);--h-duel:linear-gradient(120deg,#5a3a04,#a86d00 25%,#e8b93a 50%,#fff0b0 62%,#a86d00 85%);--h-duelglow:255,180,50;--h-mode:dust;--h-fx:255 214 120,255 240 180,230 170 60}
 [data-theme=tempio][data-tempio=smeraldo]{--bg:#020805;--acc:#ffcb52;--line:rgba(255,203,82,.3);--panel:rgba(5,14,9,.93);--h-bg:#020805;--h-a1:#0b5a36;--h-a2:#c98a12;--h-a3:#24e884;--h-grid:255,203,82;--h-p1:#0b5a36;--h-p2:#12804c;--h-p3:#c98a12;--h-glow:60,200,120;--h-label:#c8d8a0;--h-glass:rgba(5,14,9,.6);--h-glass2:rgba(5,14,9,.76);--h-logo:linear-gradient(90deg,#fff3c4,#ffd36b 30%,#24e884 65%,#fff3c4);--h-duel:linear-gradient(120deg,#06351f,#0f7a48 30%,#e8b93a 55%,#fff0b0 65%,#a86d00 88%);--h-duelglow:80,210,120;--h-mode:dust;--h-fx:255 214 120,60 230 140,230 170 60}
@@ -1317,31 +1204,33 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .hpage .btn.primary:not(.duel-btn){background:var(--acc);border-color:transparent;color:#140d05;box-shadow:none}
 [data-theme=tempio] #menu.home .accbtn{background:color-mix(in srgb,var(--h-bg) 80%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
 [data-theme=tempio] body:has(#menu:not([hidden])) .sheet{background:color-mix(in srgb,var(--h-bg) 94%,#fff);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
-/* ---- Tempio · Deck (muro) e Replay (scrigno): pagina intera e trasparente; il pannello c'è solo dentro un deck, nelle Carte, in Ordina e coi replay aperti ---- */
+/* ---- Tempio · Deck (scrigno) e Replay (bacheca): pagina intera e trasparente; il pannello c'è solo con lo scrigno aperto ---- */
 [data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay],[data-page=opts]){inset:0;translate:none;width:auto;max-height:none;padding:0 12px 8px;background:none;border:0;border-radius:0;box-shadow:none;perspective:none}
 [data-theme=tempio] #menu.home .hpage:is([data-page=deck],[data-page=replay],[data-page=opts])>*{max-width:1100px}
 [data-theme=tempio] #menu.home:has(.on3d) .hpage:is([data-page=deck],[data-page=replay],[data-page=opts]).enter{animation:tpfade .35s ease-out .8s both}
 @keyframes tpfade{from{opacity:0}to{opacity:1}}
-[data-theme=tempio] #menu.home #dbx:not(:has(.db-wall)),[data-theme=tempio] #menu.home #rplist:not(.rp-chiuso){box-sizing:border-box;min-height:100%;padding:10px 10px 18px;border-radius:18px;background:color-mix(in srgb,var(--h-bg) 90%,transparent);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent)}
+[data-theme=tempio] #menu.home #dbx:not(:has(.db-wall)),[data-theme=tempio] #menu.home #rplist:not(.db-wall){box-sizing:border-box;min-height:100%;padding:10px 10px 18px;border-radius:18px;background:color-mix(in srgb,var(--h-bg) 90%,transparent);border:1px solid color-mix(in srgb,var(--acc) 50%,transparent)}
 [data-theme=tempio] #menu.home:is([data-tab=deck],[data-tab=replay],[data-tab=opts]) .home-top{background:linear-gradient(color-mix(in srgb,var(--h-bg) 92%,transparent) 60%,transparent)}
 [data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-wall) .db-head{top:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 [data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-wall) .db-tabs{background:color-mix(in srgb,var(--h-bg) 86%,transparent)}
 [data-theme=tempio] #menu.home .db-wall .btn:not(.primary){background:color-mix(in srgb,var(--h-bg) 80%,transparent)}
 [data-theme=tempio] #menu.home .db-wall :is(.db-sec-h,.db-fmt-h){text-shadow:0 1px 4px #000,0 0 12px #000}
 [data-theme=tempio] #menu.home .db-wall .db-new .btn{font-size:12.5px;min-height:40px;padding:6px 4px;white-space:nowrap}
-[data-theme=tempio] #menu.home .db-wall .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:12px 11px;margin:0}
+[data-theme=tempio] #menu.home :is(.db-wall,.db-casse) .db-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:12px 11px;margin:0}
 /* aspect-ratio e non un padding in %: dentro una griglia Safari lo conta zero e i deck si sovrappongono. Le proporzioni (chiodo, carta e nome) sono quelle di piastra() in tempio3d.js */
-[data-theme=tempio] #menu.home .db-wall .db-list{align-items:start}
-[data-theme=tempio] #menu.home .db-wall .db-deck{position:relative;display:block;width:100%;height:auto;aspect-ratio:100/190;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none}
+[data-theme=tempio] #menu.home :is(.db-wall,.db-casse) .db-list{align-items:start}
+[data-theme=tempio] #menu.home :is(.db-wall,.db-casse) .db-deck{position:relative;display:block;width:100%;height:auto;aspect-ratio:100/190;min-width:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none}
 [data-theme=tempio] #menu.home:has(.on3d) .db-wall .db-deck>*{opacity:0;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 /* senza 3D: stesse carte, disegnate dalla pagina */
-[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck>.db-thumb{position:absolute;left:4%;top:6%;width:92%;height:76%;border:2px solid var(--acc);border-radius:6px}
-[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck>.db-dtext{position:absolute;left:0;right:0;top:84%;text-align:center}[data-theme=tempio] #menu.home:not(:has(.on3d)) .db-wall .db-deck small{display:none}
-[data-theme=tempio] #menu.home .hpage:has(.rp-chiuso){overflow:hidden}[data-theme=tempio] #menu.home .rp-chiuso{height:100%}
+[data-theme=tempio] #menu.home .db-casse .db-deck>.db-thumb{position:absolute;left:4%;top:6%;width:92%;height:76%;border:2px solid var(--acc);border-radius:6px}
+[data-theme=tempio] #menu.home .db-casse .db-deck>.db-dtext{position:absolute;left:0;right:0;top:84%;text-align:center}[data-theme=tempio] #menu.home .db-casse .db-deck small{display:none}
+[data-theme=tempio] #menu.home .db-casse .db-deck .db-dtext b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;font-size:12px;line-height:1.2}@media (min-width:900px){[data-theme=tempio] #menu.home .db-casse .db-deck .db-dtext b{font-size:15px}}
+[data-theme=tempio] #menu.home .hpage:has(.db-chiuso){overflow:hidden}[data-theme=tempio] #menu.home #dbx:has(.db-chiuso){height:100%;box-sizing:border-box}[data-theme=tempio] #menu.home #dbx:has(.db-chiuso) .db-box{height:100%;display:flex;flex-direction:column}[data-theme=tempio] #menu.home .db-chiuso{flex:1;min-height:0}
+[data-theme=tempio] #menu.home #rplist .db-sec-h{padding-bottom:14px}[data-theme=tempio] #menu.home #rplist .db-papiro>p{padding:0 22px;text-align:center;color:#2a1a08;font-weight:600}[data-theme=tempio] #menu.home .db-wall .rp-muro{padding:0 10px}@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .rp-muro{padding:0 46px}[data-theme=tempio] #menu.home #rplist .db-sec-h{padding-bottom:34px}}
+[data-theme=tempio] #menu.home .db-wall .rp-muro{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .rp-muro{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
 [data-theme=tempio] #menu.home .scrigno{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:100%;height:100%;padding:0 0 14px;border:0;background:radial-gradient(ellipse 55% 11% at 50% 95%,color-mix(in srgb,var(--h-bg) 85%,transparent) 35%,transparent);color:#f4f0ea;cursor:pointer;text-shadow:0 1px 4px #000,0 0 14px #000;-webkit-tap-highlight-color:transparent}
 [data-theme=tempio] #menu.home .scrigno b{font:700 24px "Chakra Petch",sans-serif}[data-theme=tempio] #menu.home .scrigno small{font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba}
-[data-theme=tempio] #menu.home .rp-chiudi{width:auto;margin:0 0 8px}
-@media (min-width:900px){[data-theme=tempio] #menu.home .db-wall .db-list{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:24px 22px}}
+@media (min-width:900px){[data-theme=tempio] #menu.home :is(.db-wall,.db-casse) .db-list{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:24px 22px}}
 [data-theme=tempio] #menu.home #dbx .db-tools .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
 @media (orientation:landscape) and (max-height:520px){[data-theme=tempio] #menu.home .scrigno b{display:none}[data-theme=tempio] #menu.home .scrigno{padding-bottom:4px}}
 [data-theme=tempio] #menu.home .db-bach{display:flex;gap:4px;padding:4px;margin:10px 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--h-bg) 86%,transparent)}

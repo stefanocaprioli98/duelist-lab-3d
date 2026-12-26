@@ -1,15 +1,16 @@
 /* ============================================================
    Duelist Lab 3D · TEMA «TEMPIO» (sfondo 3D della home, usato da home3d.js)
-   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Deck (due bacheche coi deck appesi),
-     Replay (scrigno d'oro), Impostazioni (macchina di ingranaggi; ossa, vasi e lanterne in tempio-arredi.js)
+   - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Replay (bacheca di papiro con le partite appese),
+     Deck (scrigno d'oro), Impostazioni (macchina di ingranaggi; ossa, vasi e lanterne in tempio-arredi.js)
    - cambiando scheda si esce dalla stanza, ci si gira nella sala, la porta di pietra si alza e si entra nell'altra
    - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
    - luce «RTX» (Grafica Alta, o Auto finché il telefono regge): pavimento a specchio, bagliore, ombre; altrimenti resa semplice
    - colori: TEMPIO_COL (5 palette oro, nero e verde), scelti con data-tempio su <html>
    - sul tavolo ci sono i due deck scelti, con copertina e nome: decks({ mine, opp }); toccandone uno pick dà 'mine' o 'opp'
-   - Deck: ogni deck è una carta appesa al muro; il posto lo decide la pagina (bottoni trasparenti veri): bacheca(lista, corpo), zoom(id | null)
-   - Replay: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude
-   makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }   (come stanza3d.js)
+   - stanza 1 = bacheca (scheda Replay), stanza 2 = scrigno (scheda Deck): lo scambio con le schede è in home3d.js
+   - Replay: ogni partita è una carta appesa al muro; il posto lo decide la pagina (bottoni trasparenti veri): bacheca(lista, corpo), zoom(id | null)
+   - Deck: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude
+   makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }
    ============================================================ */
 import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
 import { gatto } from './tempio-gatto.js';
@@ -504,9 +505,10 @@ function dipingiCarta(P, tex, img) {
 function dipingiNome(P, tex, nome) {
   const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, max = w - 8;
   g.clearRect(0, 0, w, h); g.font = '700 53px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#241204';
-  const parole = String(nome).replace('⚠ ', '⚠\u00a0').split(/ +/);
+  const parole = String(nome).includes('\n') ? [] : String(nome).replace('⚠ ', '⚠\u00a0').split(/ +/);
   for (let f = 52; f > 38 && parole.some(p => g.measureText(p).width > max); f--) g.font = `700 ${f}px "Chakra Petch",sans-serif`;   // una parola lunga: si scrive più piccolo invece di tagliarla
-  const L = ['']; for (const p of parole) { const n = L.length - 1, t = (L[n] + ' ' + p).trim(); if (!L[n] || g.measureText(t).width <= max || n) L[n] = t; else L.push(p); }
+  const L = String(nome).includes('\n') ? String(nome).split('\n').slice(0, 2) : [''];   // con un a capo le due righe sono già decise
+  if (L.length < 2) for (const p of parole) { const n = L.length - 1, t = (L[n] + ' ' + p).trim(); if (!L[n] || g.measureText(t).width <= max || n) L[n] = t; else L.push(p); }
   L.forEach((t, i) => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); g.fillText(x === t ? t : x.trim() + '…', w / 2, 38 + i * 58); });
   tex.needsUpdate = true;
 }
