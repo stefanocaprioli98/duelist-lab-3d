@@ -3569,6 +3569,12 @@ export function searchCards(q) {
   }
   return [...out].sort((a, b) => nameOf(a).length - nameOf(b).length).slice(0, 80);
 }
+/* tutti i nomi delle carte del database: [[codice, nome]…], prima le carte vere e poi le illustrazioni alternative (scheda Combo) */
+export function allNames() {
+  const out = [];
+  for (const x of E ? E.dbs || [] : []) for (const r of x.db.exec("SELECT d.id, t.name FROM datas d JOIN texts t ON t.id = d.id WHERE t.name NOT LIKE '%(Pre-Errata)%' ORDER BY d.alias <> 0, d.id")) for (const v of r.values) if (v[1]) out.push(v);
+  return out;
+}
 /* carica motore, database e script e converte i deck: la parte di start() di Duelist Lab senza grafica */
 export async function prepareDuel(cfg, progress = noop) {
   await loadData(progress);

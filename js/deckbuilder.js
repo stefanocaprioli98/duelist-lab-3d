@@ -14,6 +14,7 @@ import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { home3dTempio, home3dBacheca, home3dZoom } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
+import * as Combo from './combo.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
 import { eaAvail, eaUrlOf, eaCover, artUrlOf, cardUrlOf, ready as imagesReady } from './carte.js';
 
@@ -248,13 +249,13 @@ export function openBuilder(play) {
   const el = $('dbx');
   if (el.firstChild) return render();
   el.innerHTML = `<div class="db-box">
-    <header class="db-head"><div class="seg db-tabs"><button data-tab="decks">🃏 I deck</button><button data-tab="cards">🔎 Carte</button></div></header>
+    <header class="db-head"><div class="seg db-tabs"><button data-tab="decks">🃏 I deck</button><button data-tab="cards">🔎 Carte</button><button data-tab="combo">🧩 Combo</button></div></header>
     <div id="dbbody"></div></div>`;
   el.querySelector('.db-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; cur = null; render(); } };
   edgeBack(el);
   // clic fuori dal riquadro: da un deck, dalle Carte e da «Ordina» si torna all'elenco dei deck
-  clicFuori({ attivo: () => !pagina().hidden && !jig && !inVolo && (tab === 'decks' && cur || home3dTempio() && (tab === 'cards' || ordering)), riquadro: () => el,
-    torna() { if (tab === 'decks' && cur) return chiudiDeck(); tab = 'decks'; cur = null; ordering = false; render(); } });
+  clicFuori({ attivo: () => !pagina().hidden && !jig && !inVolo && (tab === 'decks' && cur || home3dTempio() && (tab === 'cards' || tab === 'combo' || ordering)), riquadro: () => el,
+    torna() { if (tab === 'combo' && Combo.aperta()) return Combo.chiudi(); if (tab === 'decks' && cur) return chiudiDeck(); tab = 'decks'; cur = null; ordering = false; render(); } });
   render();
   refreshBan().then(ch => { if (ch) render(); });
 }
@@ -264,11 +265,12 @@ function edgeBack(el) {
   const body = () => $('dbbody'), muro = () => home3dTempio();
   const reset = b => { b.style.transition = 'transform .25s ease-out, opacity .25s'; b.style.transform = ''; b.style.opacity = ''; };
   gestoIndietro(el.closest('.hpage') || el, {   // tutta la pagina: il dito parte dal bordo dello schermo
-    attivo: () => cur && tab === 'decks' && !jig, ferma: () => !!(jig || inMano),
+    attivo: () => (cur && tab === 'decks' || tab === 'combo' && Combo.aperta()) && !jig, ferma: () => !!(jig || inMano),
     inizia() { const b = muro() ? el : body(); b.style.transition = 'none'; if (muro()) centra(); },
     segui(dx) { const q = dx / innerWidth, b = muro() ? el : body(); b.style.transform = muro() ? `scale(${1 - q * 0.45})` : `translateX(${dx}px)`; b.style.opacity = String(1 - Math.min(0.5, q)); },
     annulla() { reset(muro() ? el : body()); },
     torna() {
+      if (tab === 'combo') { Combo.chiudi(); return reset(muro() ? el : body()); }
       if (muro()) return chiudiDeck();
       const b = body();
       b.style.transition = 'transform .18s ease-in, opacity .18s'; b.style.transform = `translateX(${innerWidth}px)`; b.style.opacity = '0';
@@ -316,6 +318,8 @@ function chiudiDeck() {
     inVolo = false; via(); a.cancel(); $('dbbody').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
   });
 }
+/* apre la scheda Combo con lo schema di un testo (dal log di un replay) */
+export async function apriCombo(testo, nome) { tab = 'combo'; cur = null; openBuilder(); return Combo.aggiungi(testo, nome); }
 export function closeBuilder() { closePeek(); closeSheet(); }
 
 /* ---------- PC: passando il mouse su una carta compare la carta grande accanto (solo mouse, non sul telefono) ---------- */
@@ -349,6 +353,8 @@ function render() {
   const el = $('dbx'); if (!el.firstChild) return;
   el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('dbbody').classList.toggle('db-wall', tab === 'decks' && !cur && !ordering);
+  if (tab !== 'combo') Combo.lascia();
+  if (tab === 'combo') { $('dbbody').onclick = null; return Combo.mostraCombo($('dbbody')); }
   if (tab === 'cards') return renderCardsTab();
   if (cur) return renderDeck();
   renderDeckList();

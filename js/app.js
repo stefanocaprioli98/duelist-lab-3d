@@ -13,7 +13,7 @@ import { ready as imagesReady, artUrlOf, cardUrlOf, artCheck } from './carte.js'
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
 import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
-import { openBuilder } from './deckbuilder.js';
+import { openBuilder, apriCombo } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
 import { initHome3d, home3dTheme, home3dDive, home3dQuality, home3dTab, home3dOnPick, home3dStanza, home3dTempio, home3dScrigno, home3dIngranaggi, DIVE_MS } from './home3d.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
@@ -628,9 +628,10 @@ async function replayLogSheet(r) {
     const name = `log-${new Date(r.at).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`;
     s.querySelector('.sheet-body').innerHTML = `<h3>📝 Log completo</h3>
       <p class="muted small">${escH(r.mine)} contro ${escH(r.opp)} · ${text.split('\n').length} righe. Si vedono anche le carte segrete dell'avversario.</p>
-      <div class="rplog-btns"><button class="btn" data-lg="copy">📋 Copia</button><button class="btn" data-lg="dl">⬇ Scarica .txt</button></div>
+      <div class="rplog-btns"><button class="btn" data-lg="copy">📋 Copia</button><button class="btn" data-lg="dl">⬇ Scarica .txt</button><button class="btn primary" data-lg="combo">🧩 Schema della combo</button></div>
       <textarea class="rplog" readonly spellcheck="false"></textarea>`;
     const ta = s.querySelector('.rplog'); ta.value = text;
+    s.querySelector('[data-lg=combo]').onclick = () => { UIx.closeSheet(); showTab('deck'); apriCombo(text, `${r.mine} contro ${r.opp}`); };
     s.querySelector('[data-lg=copy]').onclick = async () => {
       try { await navigator.clipboard.writeText(text); UIx.toast('Log copiato'); }
       catch { ta.focus(); ta.select(); document.execCommand('copy'); UIx.toast('Log copiato'); }

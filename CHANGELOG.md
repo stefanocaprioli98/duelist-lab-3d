@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.76.0 · 2026-12-26
+- Nuova sezione Deck › «🧩 Combo»: da un file .txt (il log di un duello, o appunti con un passo per riga) nasce uno schema a blocchi: mano di partenza, ogni passo con costi, materiali e risultati, campo finale
+- In fondo allo schema le interruzioni: quante sono e di che tipo (omni-negate, negate di mostro, negate Magia/Trappola, bandisce, distrugge, blocco…), lette dal testo delle carte in campo, coperte, in mano e nel Cimitero. Con «conta / non conta» si correggono
+- Replay › 📝: tasto «🧩 Schema della combo», senza passare dal file
+- Se il log ha più turni si sceglie quale mostrare; le combo si rinominano, si modificano e si eliminano (massimo 30, salvate solo su questo dispositivo)
+- Temi chiari: fuori dal duello ora si leggono il testo delle carte, i riquadri di testo, gli avvisi e i tasti blu
+
 ## 0.75.0 · 2026-12-25
 - Modalità Sperimentale: interruttore «🎲 Completa la mano a caso», separato per te e per l'avversario. Acceso (di base): le carte scelte + altre a caso dal Deck fino a 5; spento: in mano solo quelle scelte
 - Sotto l'interruttore c'è scritto quante carte avrai in mano; la scelta si salva con la situazione e nei replay
