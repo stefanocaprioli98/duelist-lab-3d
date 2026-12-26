@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.81.0 · 2026-12-26
+- Tema Tempio, Deck: aprendo lo scrigno si vedono subito i deck dentro, mentre il coperchio si alza la telecamera sale e guarda la cassa dall'alto
+- I deck sono mazzetti di carte in 3D con in cima la carta di copertina, ognuno in uno scomparto d'oro con la targhetta del nome; toccandone uno la telecamera ci scende sopra
+- Interno dello scrigno rifatto: fondo di smalto a stelle d'oro, geroglifici sulle pareti, pietre e scarabei sul bordo, scarabeo alato dentro il coperchio, monete d'oro nello spazio libero
+- Tema Tempio, Gioca: il tasto per invertire i deck è un cartiglio d'oro con la scritta «Inverti»
+
 ## 0.80.1 · 2026-12-26
 - Tema Tempio, Replay: le partite sono un elenco a righe scritto sul papiro (deck, data, turno, esito, LP) invece che carte appese; toccando una riga si rivede, con 📝 si apre il log
 

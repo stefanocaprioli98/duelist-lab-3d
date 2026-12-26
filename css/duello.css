@@ -232,6 +232,7 @@ h1{margin:2px 0 8px;font:700 30px/1.1 "Chakra Petch",sans-serif}
 .dk b{font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dk small{font-size:11px;color:var(--dim)}
 .dk-ch{font-size:11px;color:var(--acc);margin-top:2px}
+.decks .vs i{font-style:normal}.decks .vs span{display:none}
 .decks .vs{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
 .small-btn{width:100%;min-height:38px;font-size:13px;margin-top:6px}
 .dk-grp{margin:14px 0 6px;font:600 12px "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
@@ -1132,7 +1133,11 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 /* scheda Gioca: titolo, righe «nome · valore», pulsante pieno */
 [data-theme=tempio] #menu.home .decks{display:grid;grid-template-columns:1fr auto;gap:0;margin:0 auto;perspective:none}
 [data-theme=tempio] #menu.home .decks::before{content:"Duella";font:700 24px/1.1 "Chakra Petch",sans-serif;color:#f4f0ea;align-self:center;padding-bottom:8px}
-[data-theme=tempio] #menu.home .decks .vs{grid-area:1/2;width:40px;height:40px;margin:-6px -6px 4px 0;font-size:19px;background:none;border:0;box-shadow:none;animation:none;color:var(--acc)}
+/* tasto per invertire i deck: cartiglio d'oro con due serpenti che si rincorrono */
+[data-theme=tempio] #menu.home .decks .vs{grid-area:1/2;display:flex;align-items:center;justify-content:center;gap:8px;width:auto;height:38px;margin:-4px 0 8px;padding:0 16px 0 12px;border:2px solid var(--acc);border-radius:19px;color:var(--acc);background:linear-gradient(color-mix(in srgb,var(--acc) 26%,var(--h-bg)),var(--h-bg));box-shadow:inset 0 0 0 2px var(--h-bg),inset 0 0 0 3px color-mix(in srgb,var(--acc) 50%,transparent),0 2px 10px rgba(0,0,0,.5);animation:none}
+[data-theme=tempio] #menu.home .decks .vs span{display:block;font:700 14px/1 Cinzel,serif;letter-spacing:.06em;color:#fbe9bd}
+[data-theme=tempio] #menu.home .decks .vs i{width:28px;height:21px;font-size:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9c3-5 7-5 10-2s7 3 11-1M29 15c-3 5-7 5-10 2s-7-3-11 1'/%3E%3Cpath d='M23 2.5 27.5 4 25.5 8.5M9 21.5 4.500 20 6.500 15.500'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9c3-5 7-5 10-2s7 3 11-1M29 15c-3 5-7 5-10 2s-7-3-11 1'/%3E%3Cpath d='M23 2.5 27.5 4 25.5 8.5M9 21.5 4.500 20 6.500 15.500'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-theme=tempio] #menu.home .decks .vs:active{transform:scale(.94)}
 [data-theme=tempio] #menu.home .decks .dk{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:14px;min-height:42px;padding:8px 0;border:0;border-top:1px solid rgba(255,255,255,.12);border-radius:0;background:none;box-shadow:none;transform:none;animation:none;overflow:hidden}
 [data-theme=tempio] #menu.home .decks .dk::before,[data-theme=tempio] #menu.home .decks .dk>:is(.dk-art,.dk-rim,.dk-box,small,.dk-ch){display:none}
 [data-theme=tempio] #menu.home .decks .dk>.dk-who{flex:none;margin:0;padding:0;border:0;background:none;font:500 15px "Chakra Petch",sans-serif;letter-spacing:0;text-transform:none;color:#f4f0ea}
@@ -1180,7 +1185,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
   [data-theme=tempio] #menu.home [data-page=play] .decks{display:contents}
   [data-theme=tempio] #menu.home [data-page=play] .decks::before{display:none}
   [data-theme=tempio] #menu.home [data-page=play] :is(.dk,.dk.opp,.mopt,.vs){grid-area:auto;grid-row:1;width:auto;max-width:none;min-width:0;margin:0}
-  [data-theme=tempio] #menu.home [data-page=play] .dk.mine{grid-column:1}[data-theme=tempio] #menu.home [data-page=play] .vs{grid-column:2;align-self:center}[data-theme=tempio] #menu.home [data-page=play] .dk.opp{grid-column:3}
+  [data-theme=tempio] #menu.home [data-page=play] .dk.mine{grid-column:1}[data-theme=tempio] #menu.home [data-page=play] .vs{grid-column:2;align-self:center;margin:0 10px;height:42px}[data-theme=tempio] #menu.home [data-page=play] .dk.opp{grid-column:3}
   [data-theme=tempio] #menu.home [data-page=play] :is(.dk,.mopt){display:flex;flex-flow:column nowrap;justify-content:center;align-items:center;gap:3px;min-height:52px;padding:2px 12px;border:0;text-align:center}
   [data-theme=tempio] #menu.home [data-page=play] .mopt{border-left:1px solid rgba(255,255,255,.14)}
   [data-theme=tempio] #menu.home [data-page=play] .dk>.dk-who,[data-theme=tempio] #menu.home [data-page=play] .mopt>span{flex:none;font-size:13px;color:#bdb5ab}
@@ -1238,10 +1243,20 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home #rplist :is(.rp-item,.rp-log):active{background:rgba(90,50,10,.18)}@media (hover:hover){[data-theme=tempio] #menu.home #rplist :is(.rp-item,.rp-log):hover{background:rgba(90,50,10,.14)}}
 @media (min-width:900px){[data-theme=tempio] #menu.home #rplist .rp-list{padding:0 84px}[data-theme=tempio] #menu.home #rplist .rp-item span{font-size:13px}}
 [data-theme=tempio] #menu.home .scrigno{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:100%;height:100%;padding:0 0 14px;border:0;background:radial-gradient(ellipse 55% 11% at 50% 95%,color-mix(in srgb,var(--h-bg) 85%,transparent) 35%,transparent);color:#f4f0ea;cursor:pointer;text-shadow:0 1px 4px #000,0 0 14px #000;-webkit-tap-highlight-color:transparent}
-[data-theme=tempio] #menu.home .scrigno b{font:700 24px "Chakra Petch",sans-serif}[data-theme=tempio] #menu.home .scrigno small{font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba}
+[data-theme=tempio] #menu.home .scrigno b{font:700 25px Cinzel,serif;letter-spacing:.05em;color:#fbe9bd}[data-theme=tempio] #menu.home .scrigno small{font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba}
 @media (min-width:900px){[data-theme=tempio] #menu.home :is(.db-wall,.db-casse) .db-list{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:24px 22px}}
 [data-theme=tempio] #menu.home #dbx .db-tools .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
 @media (orientation:landscape) and (max-height:520px){[data-theme=tempio] #menu.home .scrigno b{display:none}[data-theme=tempio] #menu.home .scrigno{padding-bottom:4px}}
+/* scrigno aperto visto dall'alto (tempio-scrigno.js): niente pannello; .db-cassa è il fondo della cassa, i bottoni sono trasparenti e sotto ci sono i mazzetti 3D */
+[data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-casse){background:none;border-color:transparent;padding:10px 0 18px}
+[data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-casse) .db-head{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-casse) .db-tabs{background:color-mix(in srgb,var(--h-bg) 88%,transparent)}
+[data-theme=tempio] #menu.home:has(.on3d) .db-casse .btn:not(.primary){background:color-mix(in srgb,var(--h-bg) 84%,transparent)}
+[data-theme=tempio] #menu.home:has(.on3d) .db-casse .db-sec-h{text-shadow:0 1px 4px #000,0 0 12px #000}[data-theme=tempio] #menu.home:has(.on3d) .db-casse h2{font-family:Cinzel,serif;color:#fbe9bd}
+[data-theme=tempio] #menu.home:has(.on3d) .db-casse .db-deck>*{opacity:0!important}
+[data-theme=tempio] #menu.home:has(.on3d) .db-cassa{box-sizing:border-box;margin:30px 22px 40px;padding:12px 11px 14px;aspect-ratio:99/184}
+[data-theme=tempio] #menu.home:has(.on3d) .db-cassa p{color:#fbe9bd;text-shadow:0 1px 3px #000}
+@media (min-aspect-ratio:1/1){[data-theme=tempio] #menu.home:has(.on3d) .db-cassa{aspect-ratio:184/99;margin:70px 34px 90px;padding:22px 24px}}
 [data-theme=tempio] #menu.home .db-bach{display:flex;gap:4px;padding:4px;margin:10px 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--h-bg) 86%,transparent)}
 [data-theme=tempio] #menu.home .db-bach button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:#d2c9ba;font:600 15px "Chakra Petch",sans-serif;cursor:pointer}
 [data-theme=tempio] #menu.home .db-bach button small{opacity:.7;font-size:12px}

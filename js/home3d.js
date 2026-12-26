@@ -12,6 +12,7 @@ import { makeTempio } from './tempio3d.js';
 const THREE = window.THREE;
 
 let appesi = null;   // i replay da appendere alla bacheca del Tempio: [lista, contenitore, lato]
+let cassa = null;    // i deck da mettere nello scrigno: [lista, contenitore]
 let sfida = null;    // i due deck scelti, da mostrare sul tavolo
 let R = null;        // { stanza, colore, tab, onPick, quality, rtxSlow, recolor(), fermo() }
 
@@ -42,6 +43,7 @@ export function initHome3d(menu, quality) {
       if (R.stanza) {
         if (sfida) R.stanza.decks(sfida);
         if (appesi) R.stanza.bacheca(...appesi);
+        if (cassa) R.stanza.deck(...cassa);
         R.stanza.go(stanzaDi(R.tab));
       }
     }
@@ -81,7 +83,7 @@ export function initHome3d(menu, quality) {
   });
   new ResizeObserver(size).observe(host); size();
   recolor();
-  if (still) { R.fermo = () => draw(0); draw(0); return true; }
+  if (still) { R.fermo = () => draw(0); menu.addEventListener('scroll', R.fermo, true); draw(0); return true; }
   // animazione: solo se la home si vede e l'app è davanti
   let last = 0;
   const loop = t => {
@@ -110,6 +112,9 @@ export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(s
 export const home3dTempio = () => !!(R && R.stanza);
 export function home3dBacheca(...a) { appesi = a; if (home3dTempio()) R.stanza.bacheca(...a); }
 export function home3dIngranaggi(on) { if (home3dTempio()) R.stanza.ingranaggi(on); }
+/* deck nello scrigno (stessi bottoni della pagina) e telecamera che scende su un mazzetto (null = torna su) */
+export function home3dDeck(...a) { cassa = a; if (home3dTempio()) R.stanza.deck(...a); }
+export function home3dTuffo(id) { if (home3dTempio()) R.stanza.tuffo(id); }
 export function home3dScrigno(on) { if (home3dTempio()) R.stanza.scrigno(on); }
 /* i due deck scelti ({ mine, opp } con id, name, art): si vedono sul tavolo */
 export function home3dDecks(d) { sfida = d; if (home3dTempio()) R.stanza.decks(d); }

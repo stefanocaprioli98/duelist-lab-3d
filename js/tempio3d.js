@@ -1,7 +1,7 @@
 /* ============================================================
    Duelist Lab 3D · TEMA «TEMPIO» (sfondo 3D della home, usato da home3d.js)
    - una sala centrale con 4 porte di pietra e, dietro, 4 stanze: Gioca (tavolo del duello), Replay (bacheca di papiro con l'elenco delle partite),
-     Deck (scrigno d'oro), Impostazioni (macchina di ingranaggi; ossa, vasi e lanterne in tempio-arredi.js)
+     Deck (scrigno d'oro coi deck dentro, tempio-scrigno.js), Impostazioni (macchina di ingranaggi; ossa, vasi e lanterne in tempio-arredi.js)
    - cambiando scheda si esce dalla stanza, ci si gira nella sala, la porta di pietra si alza e si entra nell'altra
    - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
    - luce «RTX» (Grafica Alta, o Auto finché il telefono regge): pavimento a specchio, bagliore, ombre; altrimenti resa semplice
@@ -9,13 +9,14 @@
    - sul tavolo ci sono i due deck scelti, con copertina e nome: decks({ mine, opp }); toccandone uno pick dà 'mine' o 'opp'
    - stanza 1 = bacheca (scheda Replay), stanza 2 = scrigno (scheda Deck): lo scambio con le schede è in home3d.js
    - Replay: elenco scritto dalla pagina sopra al papiro (lista vuota = solo papiro, lungo quanto l'elenco); con una lista appende carte, e il posto lo decide la pagina (bottoni trasparenti veri): bacheca(lista, corpo), zoom(id | null)
-   - Deck: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude
+   - Deck: scrigno con l'occhio del Millennio; scrigno(true | false) lo apre e lo chiude: mentre il coperchio si alza la telecamera sale sopra la cassa
    makeTempio(renderer, retro, ridisegna) → { decks(d), go(i), pick(ndc, cam), render(cam, rtx, t, dt, _, still), dispose() }
    ============================================================ */
 import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
 import { gatto } from './tempio-gatto.js';
 import { egizio } from './tempio-egizio.js';
 import { quandoPronto, svuota } from './tempio-glifi.js';
+import { vasca } from './tempio-scrigno.js';
 const T = window.THREE;
 /* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
    lam = luce sui muri delle stanze (se manca è quella della scheda) */
@@ -304,28 +305,29 @@ gl_FragColor=vec4(c,1.);
     p.userData = { tc, tn }; return p;
   }
   /* Replay: scrigno d'oro con l'occhio del Millennio sul coperchio inclinato; il coperchio gira sul bordo di dietro */
-  const scr = { posa() {} };
+  const scr = { posa() {}, vasca: null, soffitto: null };
   function scrigno(a) {
     const g = new T.Group(), scuro = std(P.tappeto, { roughness: 0.6 });
     box(g, M2, 3.3, 0.22, 2.2, 0, 0.11, 0); box(g, M, 2.7, 0.22, 1.75, 0, 0.33, 0);
     const y0 = 0.44, L = 2, H = 0.72, D = 1.15, KO = E.oro, coppie = [-1, 1];
     /* cornice egizia attorno a una scatola: profilo [quanto sporge, y] che gira sui 4 lati */
     const giroCorn = (p, prof, x, y, z, l = L, d = D) => { const v = new T.LatheGeometry(prof.map(([e, h]) => new T.Vector2(Math.SQRT2 * (0.5 + e), h)), 4).rotateY(Math.PI / 4).toNonIndexed(), q = v.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Z = q.getZ(i), e = Math.max(Math.abs(X), Math.abs(Z)) - 0.5; q.setX(i, Math.sign(X) * (Math.min(Math.abs(X), 0.5) * l + (Math.abs(X) > 0.5 - 1e-4 ? e : 0))); q.setZ(i, Math.sign(Z) * (Math.min(Math.abs(Z), 0.5) * d + (Math.abs(Z) > 0.5 - 1e-4 ? e : 0))); } v.computeVertexNormals(); return add(p, v, KO, x, y, z); };
+    const ca = new T.Group(); g.add(ca);   // la cassa sta a parte: con tanti deck si allunga (tempio-scrigno.js)
     // cassa: fondo e 4 sponde (dentro è vuota)
-    box(g, scuro, L, 0.06, D, 0, y0 + 0.03, 0);
-    for (const v of coppie) { box(g, KO, 0.08, H, D, v * (L / 2 - 0.04), y0 + H / 2, 0); box(g, KO, L, H, 0.08, 0, y0 + H / 2, v * (D / 2 - 0.04)); }
+    box(ca, scuro, L, 0.06, D, 0, y0 + 0.03, 0);
+    for (const v of coppie) { box(ca, KO, 0.08, H, D, v * (L / 2 - 0.04), y0 + H / 2, 0); box(ca, KO, L, H, 0.08, 0, y0 + H / 2, v * (D / 2 - 0.04)); }
     // zoccolo a gradini, gola che si allarga in cima, cordone
-    giroCorn(g, [[0.1, 0], [0.1, 0.05], [0.075, 0.06], [0.075, 0.1], [0.04, 0.115], [0.04, 0.13], [0, 0.14]], 0, y0 - 0.02, 0);
-    giroCorn(g, [[0, 0], [0.022, 0.01], [0.022, 0.028], [0.002, 0.038], [0.006, 0.07], [0.03, 0.105], [0.065, 0.122], [0.065, 0.142], [0, 0.142]], 0, y0 + H - 0.145, 0);
+    giroCorn(ca, [[0.1, 0], [0.1, 0.05], [0.075, 0.06], [0.075, 0.1], [0.04, 0.115], [0.04, 0.13], [0, 0.14]], 0, y0 - 0.02, 0);
+    giroCorn(ca, [[0, 0], [0.022, 0.01], [0.022, 0.028], [0.002, 0.038], [0.006, 0.07], [0.03, 0.105], [0.065, 0.122], [0.065, 0.142], [0, 0.142]], 0, y0 + H - 0.145, 0);
     // targhe: scarabeo alato davanti, falchi e sciacalli ai lati
     const fronte1 = E.targa('targaF', 1600, 400, f => { f.ali(800, 118, 400, 170); f.glifo('scarabeo', 800, 206, 236); f.glifo('sole', 800, 72, 54); for (const v of [-1, 1]) { f.glifo('falco', 800 + v * 640, 210, 236, { sp: v }); f.glifo('ankh', 800 + v * 500, 238, 150); f.glifo('cobra2', 800 + v * 736, 214, 150, { sp: v, largo: 70 }); f.glifo('was', 800 + v * 432, 268, 118); } });
     const lato1 = E.targa('targaL', 860, 400, f => { f.glifo('sciacallo', 430, 226, 170, { largo: 330 }); f.glifo('occhio', 430, 86, 84); for (const v of [-1, 1]) { f.glifo('djed', 430 + v * 250, 206, 220); f.glifo('nodo', 430 + v * 335, 206, 180); } f.riga(180, 318, 500, 10); });
-    add(g, new T.PlaneGeometry(L - 0.24, 0.44), fronte1, 0, y0 + 0.345, D / 2 + 0.004); for (const v of coppie) add(g, new T.PlaneGeometry(D - 0.22, 0.44), lato1, v * (L / 2 + 0.004), y0 + 0.345, 0, [0, v * Math.PI / 2, 0]);
+    add(ca, new T.PlaneGeometry(L - 0.24, 0.44), fronte1, 0, y0 + 0.345, D / 2 + 0.004); for (const v of coppie) add(ca, new T.PlaneGeometry(D - 0.22, 0.44), lato1, v * (L / 2 + 0.004), y0 + 0.345, 0, [0, v * Math.PI / 2, 0]);
     // colonnine agli angoli: fasci di papiro legati da anelli
     const gCol = tornio([[0.062, 0], [0.082, 0.05], [0.078, 0.2], [0.066, 0.62], [0.062, 0.76], [0.07, 0.8], [0.1, 0.93], [0.104, 1], [0.0001, 1]], 32, 8, 0.2), an = []; for (const v of coppie) for (const w of coppie) an.push([v * (L / 2 + 0.012), 0, w * (D / 2 + 0.012)]);
-    schiera(g, gCol, KO, an.map(([x, , z]) => [x, y0 + 0.06, z, 1, 0, H - 0.15])); schiera(g, new T.TorusGeometry(0.071, 0.009, 8, 28).rotateX(Math.PI / 2), KO, an.flatMap(([x, , z]) => [0.1, 0.125, 0.42, 0.445, 0.47].map(y => [x, y0 + 0.06 + y, z])));
+    schiera(ca, gCol, KO, an.map(([x, , z]) => [x, y0 + 0.06, z, 1, 0, H - 0.15])); schiera(ca, new T.TorusGeometry(0.071, 0.009, 8, 28).rotateX(Math.PI / 2), KO, an.flatMap(([x, , z]) => [0.1, 0.125, 0.42, 0.445, 0.47].map(y => [x, y0 + 0.06 + y, z])));
     // bordo di perle sotto la gola
-    const gPerla = new T.SphereGeometry(0.0125, 10, 8), pl0 = []; for (let i = 0; i < 48; i++) pl0.push([-0.86 + i * 1.72 / 47, y0 + 0.578, D / 2 + 0.008]); for (const v of coppie) for (let i = 0; i < 25; i++) pl0.push([v * (L / 2 + 0.008), y0 + 0.578, -0.44 + i * 0.88 / 24]); schiera(g, gPerla, KO, pl0);
+    const gPerla = new T.SphereGeometry(0.0125, 10, 8), pl0 = []; for (let i = 0; i < 48; i++) pl0.push([-0.86 + i * 1.72 / 47, y0 + 0.578, D / 2 + 0.008]); for (const v of coppie) for (let i = 0; i < 25; i++) pl0.push([v * (L / 2 + 0.008), y0 + 0.578, -0.44 + i * 0.88 / 24]); schiera(ca, gPerla, KO, pl0);
     // coperchio
     const lid = new T.Group(); lid.position.set(0, y0 + H, -D / 2 - 0.03); g.add(lid);
     const DD = D + 0.12, s = new T.Shape([[0, 0], [DD, 0], [DD, 0.16], [0.3, 0.6], [0, 0.6]].map(([x, y]) => new T.Vector2(x, y)));
@@ -341,12 +343,14 @@ gl_FragColor=vec4(c,1.);
     const fascia1 = E.targa('targaB', 1600, 116, f => { 'ankh was djed ankh occhio nodo scarabeo ankh was djed sole djed was ankh scarabeo nodo occhio ankh djed was ankh'.split(' ').forEach((n, i) => f.glifo(n, 76 + i * 72.4, 58, 66, { largo: 58 })); }, { cornice: 12 });
     add(lid, new T.PlaneGeometry(L + 0.04, 0.148), fascia1, 0, 0.082, DD + 0.0225);
     const mCob = std('#1d5a44', { roughness: 0.3, metalness: 0.3, envMap: env, emissive: '#0c3a2a', emissiveIntensity: 0.5 }); for (const v of coppie) { const c = E.gioiello(g, 'cobra2', 0.62, mCob, KO, 0.05, 0.02); c.position.set(v * 1.36, 0.22 + 0.31, 0.5); c.rotation.y = -v * 0.35; if (v > 0) { c.scale.x = -1; } }
-    // quello che c'è dentro: la luce
-    const dentro = new T.Group(); g.add(dentro); const oro = add(dentro, new T.PlaneGeometry(L - 0.2, D - 0.2), luceM(P.f2, 0.75), 0, y0 + 0.5, 0, [-Math.PI / 2, 0, 0]);
-    const l1 = alone(dentro, P.luce, 3.2, 0, y0 + 0.9, 0.1, 1), l2 = alone(dentro, P.f2, 1.5, 0, y0 + 0.75, 0.2, 1);
-    scr.posa = (ap, t) => {
-      const e = smooth(ap); lid.rotation.x = -e * 1.85; dentro.visible = ap > 0.01; if (!dentro.visible) return;
-      oro.material.opacity = 1; l1.material.opacity = 0.5 * e; l2.material.opacity = 0.45 * e; l1.scale.setScalar(1.2 + e * 2.4);
+    // dentro: interno decorato e deck (tempio-scrigno.js), più il bagliore che esce mentre si apre
+    scr.vasca = vasca({ P, E, std, add, schiera, tela, TX, g, ca, lid, bordo: y0 + H, L, D, DD, carta: dipingiCarta, nome: dipingiNome, R: R, ridisegna });
+    const dentro = new T.Group(); g.add(dentro); const l1 = alone(dentro, P.luce, 3.2, 0, y0 + 0.9, 0.1, 1), l2 = alone(dentro, P.f2, 1.5, 0, y0 + 0.75, 0.2, 1);
+    /* ap = coperchio aperto (0…1), su = telecamera sopra la cassa (0…1) */
+    scr.posa = (ap, su, t, dt, still) => {
+      const e = smooth(ap), k = 1 - su; lid.rotation.x = -e * 1.85; dentro.visible = ap > 0.01 && k > 0.02;
+      l1.material.opacity = 0.42 * e * k; l2.material.opacity = 0.3 * e * k; l1.scale.setScalar(1.2 + e * 2.4);
+      return scr.vasca.passo(ap, su, t, dt, still);
     };
     candele(g, [[-1.22, 0.22, 0.86, 0.4], [-1.08, 0.22, 0.98, 0.24], [-1.3, 0.22, 1, 0.15], [1.22, 0.22, 0.86, 0.36], [1.08, 0.22, 0.98, 0.2], [1.3, 0.22, 1, 0.27]]); teschi(g, [[-0.84, 0.22, 0.98, 0.8, 0.35], [0.84, 0.22, 0.98, 0.8, -0.35]]);
     // sole d'oro sul muro dietro
@@ -444,7 +448,7 @@ gl_FragColor=vec4(c,1.);
     const p = new T.Group(); g.add(p); porte.push(p);
     box(p, pietra(0.85), 3.1, 3.55, 0.3, 0, 1.78, -R0); box(p, K, 0.06, 3.5, 0.33, 0, 1.78, -R0); add(p, new T.TorusGeometry(0.6, 0.05, 8, 40), luceM(a, 0.8), 0, 1.9, -R0 + 0.17);
     const q = new T.Group(); q.position.z = -R0 - 3.9; g.add(q); stanze.push(q);   // la stanza dietro la porta
-    box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); box(q, M2, 7, 0.4, 7, 0, ALT, 0);
+    box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); const so = box(q, M2, 7, 0.4, 7, 0, ALT, 0); if (i === 2) scr.soffitto = so;
     for (const s of [-1, 1]) {
       const fi = box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
       if (i === 1) { muro.fianchi.push(fi); continue; }   // muro dei deck: niente statue davanti
@@ -502,14 +506,17 @@ function dipingiCarta(P, tex, img) {
   tex.needsUpdate = true;
 }
 /* nome scritto a inchiostro sul papiro, una o due righe */
-function dipingiNome(P, tex, nome) {
-  const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, max = w - 8;
-  g.clearRect(0, 0, w, h); g.font = '700 53px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#241204';
+function dipingiNome(P, tex, nome, targa) {   // targa = su una targhetta di papiro chiaro (deck nello scrigno)
+  const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, max = w - (targa ? 30 : 8);
+  g.clearRect(0, 0, w, h); const car = targa ? 'Cinzel,serif' : '"Chakra Petch",sans-serif'; g.font = `700 ${targa ? 56 : 53}px ${car}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#241204';
   const parole = String(nome).includes('\n') ? [] : String(nome).replace('⚠ ', '⚠\u00a0').split(/ +/);
-  for (let f = 52; f > 38 && parole.some(p => g.measureText(p).width > max); f--) g.font = `700 ${f}px "Chakra Petch",sans-serif`;   // una parola lunga: si scrive più piccolo invece di tagliarla
+  for (let f = targa ? 55 : 52; f > (targa ? 30 : 38) && parole.some(p => g.measureText(p).width > max); f--) g.font = `700 ${f}px ${car}`;   // una parola lunga: si scrive più piccolo invece di tagliarla
   const L = String(nome).includes('\n') ? String(nome).split('\n').slice(0, 2) : [''];   // con un a capo le due righe sono già decise
   if (L.length < 2) for (const p of parole) { const n = L.length - 1, t = (L[n] + ' ' + p).trim(); if (!L[n] || g.measureText(t).width <= max || n) L[n] = t; else L.push(p); }
-  L.forEach((t, i) => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); g.fillText(x === t ? t : x.trim() + '…', w / 2, 38 + i * 58); });
+  const uno = targa && L.length < 2; if (uno) for (let f = 80; f > 30; f--) { g.font = `700 ${f}px ${car}`; if (g.measureText(L[0]).width <= max) break; }   // un nome corto riempie la targhetta
+  const alto = uno ? h / 2 + 3 : 40;
+  L.forEach((t, i) => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); g.fillText(x === t ? t : x.trim() + '…', w / 2, alto + i * (targa ? 60 : 58)); });
+  if (targa) { g.globalCompositeOperation = 'destination-over'; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ecd6a2'); q.addColorStop(1, '#cfae6c'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
   tex.needsUpdate = true;
 }
 
@@ -579,7 +586,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     } else if (cur === 3 && ai > 0) { const q = smooth(ai); occhio.copy(B).multiplyScalar(dist(3) + q * 1.7).setY(mix(alt(3), 1.8, q)); look.copy(occhio).addScaledVector(B, 4);
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }
-  let zUlt = null;
+  let ultimi = null, zUlt = null, su = 0;   // su = quanto la telecamera è salita sopra lo scrigno aperto
   /* dove sta e dove guarda la telecamera: da = stanza lasciata, cur = stanza scelta, k = quanto cammino è fatto (0-1) */
   /* Gioca: si misura il pannello vero e la scena si mette al centro dello spazio libero.
      Pannello sotto (telefono in piedi, PC, tablet): occhio, deck e tavolo stanno tutti tra il titolo e il pannello; se serve si inquadra
@@ -641,6 +648,10 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     /* id = ci si tuffa in quella carta; null = si torna davanti al muro */
     zoom(id) { zId = id; if (id !== null && carte.has(id)) zUlt = id; ridisegna(); },
     scrigno(on) { apri = !!on; ridisegna(); },
+    /* deck nello scrigno: lista = [{ id, name, card, art }], body = contenitore con .db-cassa e i bottoni .db-deck[data-id] (null = solo preparati) */
+    deck(...a) { ultimi = a; document.fonts.load('700 40px Cinzel').catch(() => {}).then(() => { if (ultimi === a) giusti(() => scr.vasca.lista(...a)); }); },   // prima si aspetta il carattere delle targhette
+    /* id = la telecamera scende su quel mazzetto; null = torna sopra la cassa */
+    tuffo(id) { scr.vasca.tuffo(id); },
     ingranaggi(on) { apriI = !!on; ridisegna(); },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
     pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];
@@ -660,21 +671,23 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       if (fuori > 0) { inquadra(asp, cam.fov); if (wide ? quadro.chiave : quadro.z > 1) { const z = mix(1, quadro.z, fuori); cam.setViewOffset(pw, ph, pw * ((1 - z) / 2 + quadro.x * z * fuori), ph * mix(0, quadro.y, fuori), pw * z, ph * z); } }
       cam.updateProjectionMatrix();
       uPx = 2 * 2.3 * Math.tan(cam.fov * Math.PI / 360) / (R.domElement.clientHeight || 1);   // quanto è grande un pixel della pagina sul muro
-      const zv = zId !== null && carte.has(zId) && cur === 1 && k >= 1 ? 1 : 0, av = apri && cur === 2 ? 1 : 0, passo = (v, a, ms) => still ? a : v < a ? Math.min(a, v + dt * 1000 / ms) : Math.max(a, v - dt * 1000 / ms);
+      const zv = zId !== null && carte.has(zId) && cur === 1 && k >= 1 ? 1 : 0, av = apri && cur === 2 || su > 0.45 ? 1 : 0, passo = (v, a, ms) => still ? a : v < a ? Math.min(a, v + dt * 1000 / ms) : Math.max(a, v - dt * 1000 / ms);
       zk = passo(zk, zv, 560); if (lk !== lato) lk = zk > 0 ? lato : passo(lk, lato, 1150); if (ap !== av) { ap = passo(ap, av, av ? 950 : 650); R.shadowMap.needsUpdate = true; }
+      su = passo(su, apri && cur === 2 && k >= 1 && ap > 0.42 ? 1 : 0, apri ? 1150 : 700); scr.soffitto.visible = su < 0.2;
       if (stanze[1].visible || cur === 1) {
         appendi(t, dt, still);
         const x = lk > 0 ? spost() : 0; muro.fianchi.forEach(f => { f.visible = x < 0.3; });
         if (cur === 1) luciLato(coppia, x); else if (da === 1 && k < 1) luciLato(1 - coppia, x);
       }
       const vi = apriI && cur === 3 ? 1 : 0; if (ai !== vi) { ai = passo(ai, vi, vi ? 900 : 650); R.shadowMap.needsUpdate = true; }
-      scr.posa(ap, t); ingr.posa(ai, still ? 0 : dt);
+      if (scr.posa(ap, su, t, still ? 0 : dt, still)) R.shadowMap.needsUpdate = true; ingr.posa(ai, still ? 0 : dt);
       cammina();
       const L = 4, lx = -(look.z - occhio.z) / L, lz = (look.x - occhio.x) / L;
       // la visuale ondeggia piano da sola (non segue dito o mouse): tutto resta centrato. Davanti ai deck sta ferma, i bottoni veri devono restare sopra le carte
       const on = still ? 0 : cur === 1 ? 1 - smooth(k) : da === 1 ? smooth(k) : 1, ox = Math.sin(t * 0.42) * 0.07 * on, oy = Math.sin(t * 0.31 + 1) * 0.035 * on;
       cam.position.set(occhio.x + lx * ox, occhio.y + oy, occhio.z + lz * ox);
       cam.lookAt(look.x - lx * ox * 0.5, look.y, look.z - lz * ox * 0.5);
+      if (su > 0) scr.vasca.posa(cam, smooth(su));   // dall'alto, agganciata all'elenco della pagina
       porte.forEach((p, i) => {   // si alza la porta davanti; quella dietro si richiude quando sei uscito
         const v = (i === cur && (k > 0.25 || k >= 1)) || (i === da && k < 0.55) ? 1 : 0;
         aperta[i] += (v - aperta[i]) * (still ? 1 : 1 - Math.exp(-dt * 11)); p.position.y = 3.5 * aperta[i]; stanze[i].visible = aperta[i] > 0.01;
@@ -686,7 +699,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       fx.disegna(sc, cam, rtx);
     },
     dispose() {
-      svuota(); occhi.disconnect(); fx.dispose();
+      svuota(); ultimi = null; occhi.disconnect(); scr.vasca.via(); fx.dispose();
       for (const m of carte.values()) m.p.userData.tn.dispose();
       sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } if (o.shadow && o.shadow.map) o.shadow.map.dispose(); });
       Object.values(TX).flat().forEach(x => x.dispose());

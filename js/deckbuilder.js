@@ -12,7 +12,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
-import { home3dTempio, home3dScrigno } from './home3d.js';
+import { home3dTempio, home3dScrigno, home3dDeck, home3dTuffo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
@@ -267,7 +267,7 @@ function edgeBack(el) {
   gestoIndietro(el.closest('.hpage') || el, {   // tutta la pagina: il dito parte dal bordo dello schermo
     attivo: () => (tab === 'decks' && (cur || muro() && !ordering && !chiuso()) || tab === 'combo' && Combo.aperta()) && !jig, ferma: () => !!(jig || inMano),
     inizia() { const b = muro() ? el : body(); b.style.transition = 'none'; if (muro()) centra(); },
-    segui(dx) { const q = dx / innerWidth, b = muro() ? el : body(); b.style.transform = muro() ? `scale(${1 - q * 0.45})` : `translateX(${dx}px)`; b.style.opacity = String(1 - Math.min(0.5, q)); },
+    segui(dx) { const q = dx / innerWidth, b = muro() ? el : body(); b.style.transform = muro() ? `scale(${1 - q * (cur ? 0.45 : 0.18)})` : `translateX(${dx}px)`; b.style.opacity = String(1 - Math.min(0.5, q)); },
     annulla() { reset(muro() ? el : body()); },
     torna() {
       if (tab === 'combo') { Combo.chiudi(); return reset(muro() ? el : body()); }
@@ -293,33 +293,35 @@ function tuffati(btn, id, done) {
   const r = btn.getBoundingClientRect(), pg = pagina(), body = $('dbbody'), b0 = body.getBoundingClientRect();
   meta = { x: r.left + r.width / 2, y: r.top + r.height * 0.45 }; elencoY = pg.scrollTop;
   if (FERMO.matches) return done();
+  home3dTuffo(id);   // la telecamera scende sul mazzetto toccato
   inVolo = true; body.style.transformOrigin = `${meta.x - b0.left}px ${meta.y - b0.top}px`;
-  body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(2.6)' }], { duration: 360, easing: 'ease-in' });
+  body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-in' });
   setTimeout(() => {
     inVolo = false; done(); centra();
     $('dbx').animate([{ opacity: 0, transform: 'scale(.35)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' });
   }, 350);
 }
-/* scrigno chiuso: si vede solo lui; toccandolo il coperchio si alza e l'elenco dei deck esce a tutto schermo */
+/* scrigno chiuso: si vede solo lui; toccandolo si apre e lo si guarda dall'alto, coi deck dentro */
 const chiuso = () => home3dTempio() && !aperto && tab === 'decks' && !cur && !ordering;
 function apriScrigno() {
   if (inVolo) return;
-  home3dScrigno(true);
-  const via = () => { inVolo = false; if (pagina().hidden) return; aperto = true; render(); pagina().scrollTop = 0; };
-  if (FERMO.matches) return via();
-  inVolo = true; $('dbbody').firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
-  setTimeout(() => { via(); if (aperto && !pagina().hidden) $('dbx').animate([{ opacity: 0, transform: 'translateY(12vh) scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); }, 1000);
+  home3dScrigno(true); aperto = true; render(); pagina().scrollTop = 0;   // la pagina c'è subito ma trasparente: la telecamera deve sapere dove arrivare
+  if (FERMO.matches) return;
+  // coperchio che si alza coi deck già dentro, telecamera che sale sopra la cassa; i tasti compaiono quando è arrivata
+  inVolo = true; pagina().style.pointerEvents = 'none';
+  const via = () => { inVolo = false; pagina().style.pointerEvents = ''; };
+  $('dbx').animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: 1650 }).finished.then(via, via);
 }
 function chiudiScrigno() {
   if (inVolo) return;
   const el = $('dbx'), via = () => { inVolo = false; aperto = false; el.style.transition = el.style.transform = el.style.opacity = el.style.transformOrigin = ''; render(); pagina().scrollTop = 0; };
-  home3dScrigno(false); el.style.transformOrigin = '';
+  home3dScrigno(false);
   if (FERMO.matches) return via();
   inVolo = true;
-  el.animate([{ opacity: el.style.opacity || 1, transform: el.style.transform || 'none' }, { opacity: 0, transform: 'translateY(12vh) scale(.3)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { via(); a.cancel(); });
+  el.animate([{ opacity: el.style.opacity || 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(a => { via(); a.cancel(); $('dbx').animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 1000 }); });
 }
 /* cambiando scheda lo scrigno si ritrova chiuso */
-export function scrignoChiuso() { aperto = false; home3dScrigno(false); }
+export function scrignoChiuso() { aperto = false; home3dScrigno(false); home3dTuffo(null); }
 /* da un formato all'altro */
 function cambiaBacheca(r) {
   if (r === bacheca || inVolo) return;
@@ -328,7 +330,7 @@ function cambiaBacheca(r) {
   if (!FERMO.matches) document.querySelectorAll('#dbbody .db-bach ~ *').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }));
 }
 function chiudiDeck() {
-  const el = $('dbx'), via = () => { cur = null; jig = null; renderDeckList(); el.style.transition = el.style.transform = el.style.opacity = ''; pagina().scrollTop = elencoY; };
+  const el = $('dbx'), via = () => { cur = null; jig = null; home3dTuffo(null); renderDeckList(); el.style.transition = el.style.transform = el.style.opacity = ''; pagina().scrollTop = elencoY; };
   if (!home3dTempio() || FERMO.matches) return via();
   if (inVolo) return; inVolo = true; centra();
   el.animate([{ opacity: el.style.opacity || 1, transform: el.style.transform || 'none' }, { opacity: 0, transform: 'scale(.3)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.then(a => {
@@ -373,8 +375,8 @@ function render() {
   const bd = $('dbbody'), ch = chiuso();
   bd.classList.toggle('db-wall', tab === 'decks' && !cur && !ordering && (ch || !home3dTempio())); bd.classList.toggle('db-chiuso', ch); if (ch || tab !== 'decks' || cur) bd.classList.remove('db-casse');
   if (tab !== 'combo') Combo.lascia();
-  if (tab === 'combo') { $('dbbody').onclick = null; return Combo.mostraCombo($('dbbody')); }
-  if (tab === 'cards') return renderCardsTab();
+  if (tab === 'combo') { home3dTuffo(null); $('dbbody').onclick = null; return Combo.mostraCombo($('dbbody')); }
+  if (tab === 'cards') { home3dTuffo(null); return renderCardsTab(); }
   if (cur) return renderDeck();
   renderDeckList();
 }
@@ -429,24 +431,34 @@ function openBox(btn, d, done) {
   const t = setTimeout(end, 760 + n * 70 + 620);
   ov.addEventListener('pointerdown', () => { clearTimeout(t); end(); });
 }
+/* i deck del formato scelto, nell'ordine dell'elenco */
+const ordinati = () => [sortByOrder(K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))), sortByOrder(K.labDecks())];
+const deProva = () => K.sampleHidden() ? [] : [K.SAMPLE];
+/* tema Tempio: gli stessi deck come mazzetti 3D dentro lo scrigno, con la carta di copertina in cima */
+function nelloScrigno(body) {
+  if (!home3dTempio()) return;
+  const l = [...ordinati().flat(), ...deProva()].filter(d => d.rules === bacheca);
+  imagesReady.then(() => home3dDeck(l.map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? eaCover(d.cover) || cardUrlOf(d.cover) || '' : '', art: d.cover ? artUrlOf(d.cover) || '' : '' })), body));
+}
 function renderDeckList() {
+  if (!cur) home3dTuffo(null);   // nessun deck aperto: la telecamera torna sopra tutta la cassa
   const body = $('dbbody');
   if (chiuso()) {
     const n = K.myDecks().length + K.labDecks().length;
     body.className = 'db-wall db-chiuso';
     body.innerHTML = `<button class="scrigno" aria-label="Apri lo scrigno dei deck"><b>Deck</b><small>${n} deck · tocca lo scrigno</small></button>`;
     body.onclick = null; body.firstChild.onclick = apriScrigno;
+    nelloScrigno(null);   // già pronti dentro: si vedono appena il coperchio si alza
     return;
   }
-  const mine = sortByOrder(K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)));
-  const lab = sortByOrder(K.labDecks());
+  const [mine, lab] = ordinati();
   // porta-deck 3D (fuori da ⇅ Ordina): scatola con la copertina sul fronte, bordi del colore del tema; nome e conteggi sotto
   const box = d => `<button class="db-deck dbox" data-id="${esc(d.id)}"><span class="bx3" aria-hidden="true"><span class="bx">
       <i class="bf fr">${d.cover ? coverImg(d.cover) : ''}</i>
       <i class="bf bk"></i><i class="bf lf"></i><i class="bf rt"></i><i class="bf st"></i><i class="bf tp"></i><i class="bf bt"></i></span><span class="bx-sh"></span></span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0}</small>
       <small><span class="fmt f-${d.rules}">${RULES[d.rules]}</span>${issues(d).length ? ' <span class="warn" title="Non valido per il formato">⚠</span>' : ''}</small></span></button>`;
-  const boxes = !ordering && M.getSettings().deckBox === true;   // Impostazioni: porta-deck 3D (predefinito: elenco)
+  const boxes = !ordering && !home3dTempio() && M.getSettings().deckBox === true;   // Impostazioni: porta-deck 3D (predefinito: elenco)
   const intera = d => { const u = d.cover && (eaCover(d.cover) || cardUrlOf(d.cover)); return u ? `<img src="${u}" alt="" loading="lazy">` : d.cover ? coverImg(d.cover) : ''; };   // tema Tempio: la carta intera, non solo il disegno
   const row = d => boxes ? box(d) : `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
       <span class="db-thumb">${bach ? intera(d) : d.cover ? coverImg(d.cover) : ''}</span>
@@ -454,7 +466,7 @@ function renderDeckList() {
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
   // tema Tempio: un formato alla volta, si cambia coi due tasti (Ordina resta un elenco unico)
   const bach = !ordering && document.documentElement.dataset.theme === 'tempio', diFmt = list => bach ? list.filter(d => d.rules === bacheca) : list;
-  const mieiB = diFmt(mine), labB = diFmt(lab), provaB = diFmt(K.sampleHidden() ? [] : [K.SAMPLE]), quanti = r => [...mine, ...lab].filter(d => d.rules === r).length;
+  const mieiB = diFmt(mine), labB = diFmt(lab), provaB = diFmt(deProva()), quanti = r => [...mine, ...lab].filter(d => d.rules === r).length;
   const griglia = l => `<div class="db-list">${l.map(row).join('')}</div>`;
   // divisi per formato: prima Modern, poi Edison (un gruppo vuoto non si mostra)
   const byFmt = list => ['modern', 'edison'].map(r => [r, list.filter(d => d.rules === r)]).filter(([, l]) => l.length)
@@ -465,13 +477,14 @@ function renderDeckList() {
       : '<button class="btn primary" data-a="new">＋ Nuovo deck</button><button class="btn" data-a="ydk">📄 Importa .ydk</button><button class="btn" data-a="order">⇅ Ordina</button>'}</div>
     ${ordering ? '<p class="muted small db-ordhint">Trascina i deck dove vuoi (anche con il dito). Si spostano dentro lo stesso gruppo.</p>' : ''}
     ${bach ? `<div class="db-bach" role="tablist" aria-label="Formato">${['modern', 'edison'].map(r => `<button role="tab" data-fmt="${r}" aria-selected="${r === bacheca}">${RULES[r]} <small>${quanti(r)}</small></button>`).join('')}</div>` : ''}
-    ${bach && mine.length ? (mieiB.length ? griglia(mieiB) : `<p class="muted small">Nessun deck tuo in ${RULES[bacheca]}.</p>`) : mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
+    ${bach ? '<div class="db-cassa">' : ''}${bach && mine.length ? (mieiB.length ? griglia(mieiB) : `<p class="muted small">Nessun deck tuo in ${RULES[bacheca]}.</p>`) : mine.length ? byFmt(mine) : '<p class="muted small">Nessun deck tuo: creane uno, importa un .ydk o copia un deck di Duelist Lab.</p>'}
     ${labB.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${labB.length}</span></div>${bach ? griglia(labB) : byFmt(lab)}` : ''}
-    ${!provaB.length ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}`;
+    ${!provaB.length ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}${bach ? '</div>' : ''}`;
   body.classList.toggle('db-ordering', ordering);
   body.classList.toggle('db-boxes', boxes);
   body.classList.toggle('db-wall', !ordering && !home3dTempio()); body.classList.toggle('db-casse', bach && !boxes);   // db-casse: carte in griglia, dentro lo scrigno
   if (bach) imagesReady.then(() => { if (!deckIntere && body.classList.contains('db-casse')) { deckIntere = true; renderDeckList(); } });
+  if (bach) nelloScrigno(body);
   body.onclick = e => {
     const r = e.target.closest('[data-id]'), a = e.target.closest('[data-a]');
     if (a && a.dataset.a === 'order') { ordering = true; return renderDeckList(); }

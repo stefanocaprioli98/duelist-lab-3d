@@ -114,7 +114,7 @@ function tile(side) {
 }
 addEventListener('dl3d-artwork', () => { if (pick.mine) draw(); });   // artwork cambiato nella scheda Deck
 function draw() {
-  const riquadri = () => `${tile('mine')}<button id="swap" class="vs" title="Scambia i deck" aria-label="Scambia i deck">⇄</button>${tile('opp')}`, h = $('decks').innerHTML = riquadri();
+  const riquadri = () => `${tile('mine')}<button id="swap" class="vs" title="Scambia i deck" aria-label="Scambia i deck"><i aria-hidden="true">⇄</i><span aria-hidden="true">Inverti</span></button>${tile('opp')}`, h = $('decks').innerHTML = riquadri();
   imagesReady.then(() => { const n = riquadri(); if (n !== h) $('decks').innerHTML = n; });   // appena si sa quali extended art ci sono
   // gli stessi due deck sul tavolo 3D del tema Tempio (immagini del nostro sito: quelle di YGOPRODeck non si possono usare in 3D)
   imagesReady.then(() => { const v = d => ({ id: d.id, name: d.name, art: d.cover ? eaCover(d.cover) || artUrlOf(d.cover) : '', ea: !!eaCover(d.cover) }); home3dDecks({ mine: v(pick.mine), opp: v(pick.opp) }); });
