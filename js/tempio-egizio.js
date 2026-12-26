@@ -15,6 +15,12 @@ export function egizio({ P, env, std, add, box, cil, tornio, schiera, luceM, TX,
   let sd = 19; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const tieni = (n, r) => { for (const k in r) TX[n + k] = r[k]; return r; };   // le trame si buttano via insieme alla stanza
   const oro = new T.MeshStandardMaterial({ color: P.met, metalness: 0.88, roughness: 0.34, envMap: env, envMapIntensity: 0.9, emissive: P.met, emissiveIntensity: 0.03 });
+  /* ebano: legno quasi nero, venature per il lungo, pori e qualche graffio; lucidato a cera */
+  const vene = (g, w, h, col, n) => { sd = 61; for (let i = 0; i < n; i++) { const y = rnd() * h, a = 2 + rnd() * 9, f = 1 + (rnd() * 3 | 0), p = rnd() * 6.3; g.strokeStyle = col(i); g.lineWidth = 0.6 + rnd() * 2.6; for (const d of [-h, 0, h]) { g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + d + Math.sin(x / w * 6.2832 * f + p) * a + Math.sin(x / w * 12.566 + p * 2) * a * 0.3); g.stroke(); } } };
+  const rE = tieni('eba', scolpisci(1024, 512, { ripeti: true, forza: 1.5, ombra: 0.6, grana: 0.02,
+    colore(g, w, h) { g.fillStyle = '#33200f'; g.fillRect(0, 0, w, h); vene(g, w, h, i => i % 4 ? `rgba(8,4,2,${0.18 + rnd() * 0.4})` : `rgba(122,74,34,${0.12 + rnd() * 0.3})`, 260); },
+    alto(g, w, h) { g.fillStyle = gr(140); g.fillRect(0, 0, w, h); vene(g, w, h, i => `rgba(${i % 3 ? '40,40,40' : '210,210,210'},.3)`, 170); for (let i = 0; i < 500; i++) { g.fillStyle = 'rgba(20,20,20,.45)'; g.fillRect(rnd() * w, rnd() * h, 6 + rnd() * 22, 1.2); } } }));
+  const ebano = std('#c9b7a6', { ...rE, roughness: 0.46, metalness: 0.04, envMap: env, envMapIntensity: 0.3 });
   const linea = new T.Color(P.luce).lerp(new T.Color(P.met), 0.32), css = c => '#' + c.getHexString();
   /* pietra chiara con macchie, graffi e granelli: si tinge col materiale */
   const base = (g, w, h, c = '#b9b3a8') => { sd = 19; g.fillStyle = c; g.fillRect(0, 0, w, h);
@@ -98,5 +104,5 @@ export function egizio({ P, env, std, add, box, cil, tornio, schiera, luceM, TX,
   /* pomello d'oro in fondo alle aste del papiro: girato al tornio, coi solchi */
   const gPomo = tornio([[0.0001, 0], [0.075, 0.005], [0.085, 0.03], [0.06, 0.045], [0.04, 0.06], [0.036, 0.09], [0.062, 0.105], [0.082, 0.14], [0.078, 0.18], [0.045, 0.215], [0.0001, 0.225]], 32, 8, 0.1);
 
-  return { oro, colonna, fregio, striscia, pannello, targa, gioiello, papiro, gPomo, solido };
+  return { oro, ebano, colonna, fregio, striscia, pannello, targa, gioiello, papiro, gPomo, solido };
 }

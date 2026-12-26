@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.82.0 · 2026-12-26
+- Tema Tempio, scrigno rifatto: cofano d'ebano con oro solo su spigoli, filetti e segni, bordo con tasselli di lapislazzuli e angolari d'oro; dentro velluto imbottito blu notte (verde nei colori verdi), tolte le monete
+- Scrigno aperto in penombra: luce di candela che segue quello che si guarda, niente più riflessi abbaglianti
+- Deck nello scrigno più grandi e distanziati: 3 per riga sul telefono, 5 sul PC; targhetta d'ebano con le lettere d'oro
+- Tema Tempio, Replay: prima la telecamera arriva davanti al papiro, poco dopo compare l'elenco
+
 ## 0.81.0 · 2026-12-26
 - Tema Tempio, Deck: aprendo lo scrigno si vedono subito i deck dentro, mentre il coperchio si alza la telecamera sale e guarda la cassa dall'alto
 - I deck sono mazzetti di carte in 3D con in cima la carta di copertina, ognuno in uno scomparto d'oro con la targhetta del nome; toccandone uno la telecamera ci scende sopra

@@ -1254,14 +1254,17 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home:has(.on3d) .db-casse .btn:not(.primary){background:color-mix(in srgb,var(--h-bg) 84%,transparent)}
 [data-theme=tempio] #menu.home:has(.on3d) .db-casse .db-sec-h{text-shadow:0 1px 4px #000,0 0 12px #000}[data-theme=tempio] #menu.home:has(.on3d) .db-casse h2{font-family:Cinzel,serif;color:#fbe9bd}
 [data-theme=tempio] #menu.home:has(.on3d) .db-casse .db-deck>*{opacity:0!important}
-[data-theme=tempio] #menu.home:has(.on3d) .db-cassa{box-sizing:border-box;margin:30px 22px 40px;padding:12px 11px 14px;aspect-ratio:99/184}
+[data-theme=tempio] #menu.home:has(.on3d) .db-cassa{box-sizing:border-box;margin:30px 24px 44px;padding:18px 16px 20px;aspect-ratio:99/184}
+[data-theme=tempio] #menu.home:has(.on3d) .db-cassa .db-list{grid-template-columns:repeat(3,1fr);gap:22px 18px}
 [data-theme=tempio] #menu.home:has(.on3d) .db-cassa p{color:#fbe9bd;text-shadow:0 1px 3px #000}
-@media (min-aspect-ratio:1/1){[data-theme=tempio] #menu.home:has(.on3d) .db-cassa{aspect-ratio:184/99;margin:70px 34px 90px;padding:22px 24px}}
+@media (min-aspect-ratio:1/1){[data-theme=tempio] #menu.home:has(.on3d) .db-cassa{aspect-ratio:184/99;margin:64px 40px 90px;padding:36px 44px}[data-theme=tempio] #menu.home:has(.on3d) .db-cassa .db-list{grid-template-columns:repeat(auto-fill,minmax(min(17%,165px),1fr));gap:30px 36px}}
 [data-theme=tempio] #menu.home .db-bach{display:flex;gap:4px;padding:4px;margin:10px 0 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:color-mix(in srgb,var(--h-bg) 86%,transparent)}
 [data-theme=tempio] #menu.home .db-bach button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:#d2c9ba;font:600 15px "Chakra Petch",sans-serif;cursor:pointer}
 [data-theme=tempio] #menu.home .db-bach button small{opacity:.7;font-size:12px}
 [data-theme=tempio] #menu.home .db-bach button[aria-selected=true]{background:var(--acc);color:#14100a}
 /* foglio di papiro dietro ai deck: lo disegna tempio3d.js; senza 3D resta un fondo color papiro */
+/* prima la telecamera arriva davanti al papiro, poco dopo compaiono i replay */
+[data-theme=tempio] #menu.home #rplist{transition:opacity .6s ease .3s}[data-theme=tempio] #menu.home.cammina #rplist{opacity:0;pointer-events:none;transition:none}[data-theme=tempio] #menu.home.cammina #rplist .rp-row{animation:none}
 [data-theme=tempio] #menu.home .db-papiro{box-sizing:border-box;min-height:44vh;margin:22px 4px 20px;padding:22px 18px}
 [data-theme=tempio] #menu.home:not(:has(.on3d)) .db-papiro{background:#a88650;border-radius:4px}
 [data-theme=tempio] #menu.home .db-papiro :is(h2,p,span,b){color:#2a1606;text-shadow:none}

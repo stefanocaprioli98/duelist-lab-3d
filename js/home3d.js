@@ -47,6 +47,7 @@ export function initHome3d(menu, quality) {
         R.stanza.go(stanzaDi(R.tab));
       }
     }
+    arrivo();
     if (still) draw(0);
   }
 
@@ -61,16 +62,19 @@ export function initHome3d(menu, quality) {
   const aim = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
   addEventListener('pointermove', e => { aim.x = e.clientX / innerWidth - 0.5; aim.y = e.clientY / innerHeight - 0.5; }, { passive: true });
 
+  // mentre la telecamera cammina #menu ha la classe «cammina»: l'elenco dei replay compare solo dopo l'arrivo
+  const arrivo = () => menu.classList.toggle('cammina', !still && !!R.stanza && !R.stanza.arrivata());
   let st = 0, lastT = 0;
   function draw(t) {
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
     if (!R.stanza) return;
+    arrivo();
     cur.x += (aim.x - cur.x) * 0.04; cur.y += (aim.y - cur.y) * 0.04;
     st += dt;
     R.stanza.render(cam, rtxOn(), st + 3, dt, cur, still);   // la stanza muove da sé la telecamera
   }
 
-  R = { stanza: null, colore: null, tab: 0, onPick: null, quality, rtxSlow: false, recolor, fermo: null };
+  R = { stanza: null, colore: null, tab: 0, onPick: null, quality, rtxSlow: false, recolor, arrivo, fermo: null };
   // luce RTX: Alta sempre, Auto finché il telefono regge, Media mai
   const rtxOn = () => R.quality === 'alta' || (R.quality === 'auto' && !R.rtxSlow);
   const perf = { t: 0, n: 0, slow: 0 };
@@ -107,7 +111,7 @@ export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } 
 /* i deck stanno nella stanza dello scrigno (2) e i replay in quella della bacheca (1): schede e stanze sono scambiate, vale nei due sensi */
 const stanzaDi = i => i === 1 || i === 2 ? 3 - i : i;
 /* la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) */
-export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(stanzaDi(i)); if (R.fermo) R.fermo(); } } }
+export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(stanzaDi(i)); R.arrivo(); if (R.fermo) R.fermo(); } } }
 /* il Tempio è acceso? · replay appesi alla bacheca · macchina di ingranaggi e scrigno dei deck aperti o chiusi */
 export const home3dTempio = () => !!(R && R.stanza);
 export function home3dBacheca(...a) { appesi = a; if (home3dTempio()) R.stanza.bacheca(...a); }

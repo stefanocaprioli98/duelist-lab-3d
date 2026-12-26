@@ -309,38 +309,40 @@ gl_FragColor=vec4(c,1.);
   function scrigno(a) {
     const g = new T.Group(), scuro = std(P.tappeto, { roughness: 0.6 });
     box(g, M2, 3.3, 0.22, 2.2, 0, 0.11, 0); box(g, M, 2.7, 0.22, 1.75, 0, 0.33, 0);
-    const y0 = 0.44, L = 2, H = 0.72, D = 1.15, KO = E.oro, coppie = [-1, 1];
+    const y0 = 0.44, L = 2, H = 0.72, D = 1.15, KO = E.oro, EB = E.ebano, coppie = [-1, 1], ebN = '#120c08';   // cofano d'ebano: oro solo su spigoli, cordoni e segni
     /* cornice egizia attorno a una scatola: profilo [quanto sporge, y] che gira sui 4 lati */
-    const giroCorn = (p, prof, x, y, z, l = L, d = D) => { const v = new T.LatheGeometry(prof.map(([e, h]) => new T.Vector2(Math.SQRT2 * (0.5 + e), h)), 4).rotateY(Math.PI / 4).toNonIndexed(), q = v.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Z = q.getZ(i), e = Math.max(Math.abs(X), Math.abs(Z)) - 0.5; q.setX(i, Math.sign(X) * (Math.min(Math.abs(X), 0.5) * l + (Math.abs(X) > 0.5 - 1e-4 ? e : 0))); q.setZ(i, Math.sign(Z) * (Math.min(Math.abs(Z), 0.5) * d + (Math.abs(Z) > 0.5 - 1e-4 ? e : 0))); } v.computeVertexNormals(); return add(p, v, KO, x, y, z); };
+    const giroCorn = (p, prof, x, y, z, m = EB, l = L, d = D) => { const v = new T.LatheGeometry(prof.map(([e, h]) => new T.Vector2(Math.SQRT2 * (0.5 + e), h)), 4).rotateY(Math.PI / 4).toNonIndexed(), q = v.attributes.position; for (let i = 0; i < q.count; i++) { const X = q.getX(i), Z = q.getZ(i), e = Math.max(Math.abs(X), Math.abs(Z)) - 0.5; q.setX(i, Math.sign(X) * (Math.min(Math.abs(X), 0.5) * l + (Math.abs(X) > 0.5 - 1e-4 ? e : 0))); q.setZ(i, Math.sign(Z) * (Math.min(Math.abs(Z), 0.5) * d + (Math.abs(Z) > 0.5 - 1e-4 ? e : 0))); } v.computeVertexNormals(); return add(p, v, m, x, y, z); };
     const ca = new T.Group(); g.add(ca);   // la cassa sta a parte: con tanti deck si allunga (tempio-scrigno.js)
     // cassa: fondo e 4 sponde (dentro è vuota)
     box(ca, scuro, L, 0.06, D, 0, y0 + 0.03, 0);
-    for (const v of coppie) { box(ca, KO, 0.08, H, D, v * (L / 2 - 0.04), y0 + H / 2, 0); box(ca, KO, L, H, 0.08, 0, y0 + H / 2, v * (D / 2 - 0.04)); }
+    for (const v of coppie) { box(ca, EB, 0.08, H, D, v * (L / 2 - 0.04), y0 + H / 2, 0); box(ca, EB, L, H, 0.08, 0, y0 + H / 2, v * (D / 2 - 0.04)); }
     // zoccolo a gradini, gola che si allarga in cima, cordone
     giroCorn(ca, [[0.1, 0], [0.1, 0.05], [0.075, 0.06], [0.075, 0.1], [0.04, 0.115], [0.04, 0.13], [0, 0.14]], 0, y0 - 0.02, 0);
     giroCorn(ca, [[0, 0], [0.022, 0.01], [0.022, 0.028], [0.002, 0.038], [0.006, 0.07], [0.03, 0.105], [0.065, 0.122], [0.065, 0.142], [0, 0.142]], 0, y0 + H - 0.145, 0);
+    giroCorn(ca, [[0.074, 0], [0.082, 0.004], [0.082, 0.014], [0.074, 0.018]], 0, y0 + 0.018, 0, KO); giroCorn(ca, [[0.064, 0], [0.071, 0.004], [0.071, 0.02], [0.06, 0.026]], 0, y0 + H - 0.026, 0, KO);   // filetti d'oro
     // targhe: scarabeo alato davanti, falchi e sciacalli ai lati
-    const fronte1 = E.targa('targaF', 1600, 400, f => { f.ali(800, 118, 400, 170); f.glifo('scarabeo', 800, 206, 236); f.glifo('sole', 800, 72, 54); for (const v of [-1, 1]) { f.glifo('falco', 800 + v * 640, 210, 236, { sp: v }); f.glifo('ankh', 800 + v * 500, 238, 150); f.glifo('cobra2', 800 + v * 736, 214, 150, { sp: v, largo: 70 }); f.glifo('was', 800 + v * 432, 268, 118); } });
-    const lato1 = E.targa('targaL', 860, 400, f => { f.glifo('sciacallo', 430, 226, 170, { largo: 330 }); f.glifo('occhio', 430, 86, 84); for (const v of [-1, 1]) { f.glifo('djed', 430 + v * 250, 206, 220); f.glifo('nodo', 430 + v * 335, 206, 180); } f.riga(180, 318, 500, 10); });
+    const fronte1 = E.targa('targaF', 1600, 400, f => { f.ali(800, 118, 400, 170); f.glifo('scarabeo', 800, 206, 236); f.glifo('sole', 800, 72, 54); for (const v of [-1, 1]) { f.glifo('falco', 800 + v * 640, 210, 236, { sp: v }); f.glifo('ankh', 800 + v * 500, 238, 150); f.glifo('cobra2', 800 + v * 736, 214, 150, { sp: v, largo: 70 }); f.glifo('was', 800 + v * 432, 268, 118); } }, { cornice: 20, fondo: ebN, scuro: 0.8 });
+    const lato1 = E.targa('targaL', 860, 400, f => { f.glifo('sciacallo', 430, 226, 170, { largo: 330 }); f.glifo('occhio', 430, 86, 84); for (const v of [-1, 1]) { f.glifo('djed', 430 + v * 250, 206, 220); f.glifo('nodo', 430 + v * 335, 206, 180); } f.riga(180, 318, 500, 10); }, { cornice: 20, fondo: ebN, scuro: 0.8 });
     add(ca, new T.PlaneGeometry(L - 0.24, 0.44), fronte1, 0, y0 + 0.345, D / 2 + 0.004); for (const v of coppie) add(ca, new T.PlaneGeometry(D - 0.22, 0.44), lato1, v * (L / 2 + 0.004), y0 + 0.345, 0, [0, v * Math.PI / 2, 0]);
     // colonnine agli angoli: fasci di papiro legati da anelli
     const gCol = tornio([[0.062, 0], [0.082, 0.05], [0.078, 0.2], [0.066, 0.62], [0.062, 0.76], [0.07, 0.8], [0.1, 0.93], [0.104, 1], [0.0001, 1]], 32, 8, 0.2), an = []; for (const v of coppie) for (const w of coppie) an.push([v * (L / 2 + 0.012), 0, w * (D / 2 + 0.012)]);
-    schiera(ca, gCol, KO, an.map(([x, , z]) => [x, y0 + 0.06, z, 1, 0, H - 0.15])); schiera(ca, new T.TorusGeometry(0.071, 0.009, 8, 28).rotateX(Math.PI / 2), KO, an.flatMap(([x, , z]) => [0.1, 0.125, 0.42, 0.445, 0.47].map(y => [x, y0 + 0.06 + y, z])));
+    schiera(ca, gCol, EB, an.map(([x, , z]) => [x, y0 + 0.06, z, 1, 0, H - 0.15])); schiera(ca, new T.TorusGeometry(0.071, 0.009, 8, 28).rotateX(Math.PI / 2), KO, an.flatMap(([x, , z]) => [0.1, 0.125, 0.42, 0.445, 0.47].map(y => [x, y0 + 0.06 + y, z])));
     // bordo di perle sotto la gola
     const gPerla = new T.SphereGeometry(0.0125, 10, 8), pl0 = []; for (let i = 0; i < 48; i++) pl0.push([-0.86 + i * 1.72 / 47, y0 + 0.578, D / 2 + 0.008]); for (const v of coppie) for (let i = 0; i < 25; i++) pl0.push([v * (L / 2 + 0.008), y0 + 0.578, -0.44 + i * 0.88 / 24]); schiera(ca, gPerla, KO, pl0);
     // coperchio
     const lid = new T.Group(); lid.position.set(0, y0 + H, -D / 2 - 0.03); g.add(lid);
     const DD = D + 0.12, s = new T.Shape([[0, 0], [DD, 0], [DD, 0.16], [0.3, 0.6], [0, 0.6]].map(([x, y]) => new T.Vector2(x, y)));
-    const lg = new T.ExtrudeGeometry(s, { depth: L + 0.12, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 }); lg.rotateY(-Math.PI / 2); lg.translate((L + 0.12) / 2, 0, 0);
-    add(lid, lg, KO);
+    const lg = new T.ExtrudeGeometry(s, { depth: L + 0.12, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 }); { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * 0.5, u.getX(i)); }   // venature per il lungo
+    lg.rotateY(-Math.PI / 2); lg.translate((L + 0.12) / 2, 0, 0);
+    add(lid, lg, EB); for (const [y, z] of [[0.004, DD + 0.018], [0.162, DD + 0.016], [0.604, 0.3]]) add(lid, new T.CylinderGeometry(0.013, 0.013, L + 0.15, 10), KO, 0, y, z, [0, 0, Math.PI / 2]);
     const inc = Math.atan2(0.44, DD - 0.3), lung = Math.hypot(0.44, DD - 0.3), pl = new T.Group(); pl.position.set(0, 0.407, (DD + 0.3) / 2 + 0.013); pl.rotation.x = inc - Math.PI / 2; lid.add(pl);   // piano inclinato: x a lato, y verso l'alto del coperchio, z in fuori
-    const sopra = E.targa('targaC', 1300, 720, f => { for (let r = 0; r < 5; r++) for (let c = 0; c < 12; c++) f.glifo('stella', 100 + c * 100 + (r % 2) * 50, 110 + r * 125, 26); for (const v of [-1, 1]) { f.glifo('soleali', 650 + v * 500, 130, 110, { sp: v }); f.glifo('loto', 650 + v * 520, 590, 100, { sp: v, largo: 130 }); } }, { cornice: 46 });
+    const sopra = E.targa('targaC', 1300, 720, f => { for (let r = 0; r < 5; r++) for (let c = 0; c < 12; c++) f.glifo('stella', 100 + c * 100 + (r % 2) * 50, 110 + r * 125, 26); for (const v of [-1, 1]) { f.glifo('soleali', 650 + v * 500, 130, 110, { sp: v }); f.glifo('loto', 650 + v * 520, 590, 100, { sp: v, largo: 130 }); } }, { cornice: 26, fondo: ebN, scuro: 0.8 });
     add(pl, new T.PlaneGeometry(1.86, lung * 0.95), sopra, 0, 0, 0.004);
     const oc = std(P.acc[2], { roughness: 0.3, metalness: 0.1, emissive: P.acc[2], emissiveIntensity: 0.5 }); E.gioiello(pl, 'occhio', 0.66, oc, KO, 0.035, 0.03);
     for (const [w, h, x, y] of [[1.98, 0.03, 0, lung / 2 - 0.02], [1.98, 0.03, 0, -lung / 2 + 0.02], [0.03, lung, -0.975, 0], [0.03, lung, 0.975, 0]]) { const m = add(pl, new T.CylinderGeometry(0.018, 0.018, Math.max(w, h), 12), KO, x, y, 0.012); if (w > h) m.rotation.z = Math.PI / 2; }
     const pp = []; for (let i = 0; i < 52; i++) for (const v of coppie) pp.push([-0.94 + i * 1.88 / 51, v * (lung / 2 - 0.05), 0.012]); schiera(pl, gPerla, KO, pp);
     // frontale del coperchio e fianchi: fascia di segni in rilievo, due cobra ritti a guardia
-    const fascia1 = E.targa('targaB', 1600, 116, f => { 'ankh was djed ankh occhio nodo scarabeo ankh was djed sole djed was ankh scarabeo nodo occhio ankh djed was ankh'.split(' ').forEach((n, i) => f.glifo(n, 76 + i * 72.4, 58, 66, { largo: 58 })); }, { cornice: 12 });
+    const fascia1 = E.targa('targaB', 1600, 116, f => { 'ankh was djed ankh occhio nodo scarabeo ankh was djed sole djed was ankh scarabeo nodo occhio ankh djed was ankh'.split(' ').forEach((n, i) => f.glifo(n, 76 + i * 72.4, 58, 66, { largo: 58 })); }, { cornice: 8, fondo: ebN, scuro: 0.8 });
     add(lid, new T.PlaneGeometry(L + 0.04, 0.148), fascia1, 0, 0.082, DD + 0.0225);
     const mCob = std('#1d5a44', { roughness: 0.3, metalness: 0.3, envMap: env, emissive: '#0c3a2a', emissiveIntensity: 0.5 }); for (const v of coppie) { const c = E.gioiello(g, 'cobra2', 0.62, mCob, KO, 0.05, 0.02); c.position.set(v * 1.36, 0.22 + 0.31, 0.5); c.rotation.y = -v * 0.35; if (v > 0) { c.scale.x = -1; } }
     // dentro: interno decorato e deck (tempio-scrigno.js), più il bagliore che esce mentre si apre
@@ -349,7 +351,7 @@ gl_FragColor=vec4(c,1.);
     /* ap = coperchio aperto (0…1), su = telecamera sopra la cassa (0…1) */
     scr.posa = (ap, su, t, dt, still) => {
       const e = smooth(ap), k = 1 - su; lid.rotation.x = -e * 1.85; dentro.visible = ap > 0.01 && k > 0.02;
-      l1.material.opacity = 0.42 * e * k; l2.material.opacity = 0.3 * e * k; l1.scale.setScalar(1.2 + e * 2.4);
+      l1.material.opacity = 0.13 * e * k; l2.material.opacity = 0.08 * e * k; l1.scale.setScalar(1.2 + e * 2.4);
       return scr.vasca.passo(ap, su, t, dt, still);
     };
     candele(g, [[-1.22, 0.22, 0.86, 0.4], [-1.08, 0.22, 0.98, 0.24], [-1.3, 0.22, 1, 0.15], [1.22, 0.22, 0.86, 0.36], [1.08, 0.22, 0.98, 0.2], [1.3, 0.22, 1, 0.27]]); teschi(g, [[-0.84, 0.22, 0.98, 0.8, 0.35], [0.84, 0.22, 0.98, 0.8, -0.35]]);
@@ -473,7 +475,9 @@ gl_FragColor=vec4(c,1.);
   anim.push(t => coppie.forEach(([a], n) => { a.intensity = (a.userData.k || 0) * (0.93 + Math.sin(t * 7 + n) * 0.04 + Math.sin(t * 12.7 + n * 2) * 0.03); }));
   /* le luci della stanza dei deck seguono chi guarda, di x a lato */
   const luciLato = (n, x) => { const d = dirDi(1); coppie[n].forEach((l, j) => l.position.copy(d).multiplyScalar(R0 + (j ? 1.6 : 2.6)).setY(j ? 3 : 3.4).addScaledVector(V(-d.z, 0, d.x), x)); };
-  return { ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
+  /* penombra sopra lo scrigno aperto: si abbassa tutto e resta una candela sopra a quello che si guarda. e = 0…1 */
+  const penombra = (n, e, x, y, z) => { const [a, b] = coppie[n]; a.position.lerp(V(x, y, z), e); a.intensity = mix(a.intensity, 0.62 * a.intensity / (a.userData.k || 1), e); b.intensity *= 1 - 0.9 * e; sole.intensity = 1.25 * P.forza * (1 - 0.88 * e); };
+  return { penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
 }
 
 /* fronte del porta-deck: copertina a tutta altezza, chi lo usa in alto, nome del deck in basso */
@@ -506,9 +510,9 @@ function dipingiCarta(P, tex, img) {
   tex.needsUpdate = true;
 }
 /* nome scritto a inchiostro sul papiro, una o due righe */
-function dipingiNome(P, tex, nome, targa) {   // targa = su una targhetta di papiro chiaro (deck nello scrigno)
+function dipingiNome(P, tex, nome, targa) {   // targa = lettere d'oro su una targhetta d'ebano (deck nello scrigno)
   const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, max = w - (targa ? 30 : 8);
-  g.clearRect(0, 0, w, h); const car = targa ? 'Cinzel,serif' : '"Chakra Petch",sans-serif'; g.font = `700 ${targa ? 56 : 53}px ${car}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#241204';
+  g.clearRect(0, 0, w, h); const car = targa ? 'Cinzel,serif' : '"Chakra Petch",sans-serif'; g.font = `700 ${targa ? 56 : 53}px ${car}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = targa ? '#f6d998' : '#241204';
   const parole = String(nome).includes('\n') ? [] : String(nome).replace('⚠ ', '⚠\u00a0').split(/ +/);
   for (let f = targa ? 55 : 52; f > (targa ? 30 : 38) && parole.some(p => g.measureText(p).width > max); f--) g.font = `700 ${f}px ${car}`;   // una parola lunga: si scrive più piccolo invece di tagliarla
   const L = String(nome).includes('\n') ? String(nome).split('\n').slice(0, 2) : [''];   // con un a capo le due righe sono già decise
@@ -516,7 +520,7 @@ function dipingiNome(P, tex, nome, targa) {   // targa = su una targhetta di pap
   const uno = targa && L.length < 2; if (uno) for (let f = 80; f > 30; f--) { g.font = `700 ${f}px ${car}`; if (g.measureText(L[0]).width <= max) break; }   // un nome corto riempie la targhetta
   const alto = uno ? h / 2 + 3 : 40;
   L.forEach((t, i) => { let x = t; while (x.length > 1 && g.measureText(x + (x === t ? '' : '…')).width > max) x = x.slice(0, -1); g.fillText(x === t ? t : x.trim() + '…', w / 2, alto + i * (targa ? 60 : 58)); });
-  if (targa) { g.globalCompositeOperation = 'destination-over'; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ecd6a2'); q.addColorStop(1, '#cfae6c'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+  if (targa) { g.globalCompositeOperation = 'destination-over'; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#1d130c'); q.addColorStop(1, '#0d0805'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
   tex.needsUpdate = true;
 }
 
@@ -526,7 +530,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
   let X; try { X = costruisci(P, back, fx.lucido, R, ridisegna); } finally { CM.legacyMode = prima; }
-  const { ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
+  const { penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
@@ -586,7 +590,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     } else if (cur === 3 && ai > 0) { const q = smooth(ai); occhio.copy(B).multiplyScalar(dist(3) + q * 1.7).setY(mix(alt(3), 1.8, q)); look.copy(occhio).addScaledVector(B, 4);
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }
-  let ultimi = null, zUlt = null, su = 0;   // su = quanto la telecamera è salita sopra lo scrigno aperto
+  let buio = false, ultimi = null, zUlt = null, su = 0;   // su = quanto la telecamera è salita sopra lo scrigno aperto
   /* dove sta e dove guarda la telecamera: da = stanza lasciata, cur = stanza scelta, k = quanto cammino è fatto (0-1) */
   /* Gioca: si misura il pannello vero e la scena si mette al centro dello spazio libero.
      Pannello sotto (telefono in piedi, PC, tablet): occhio, deck e tavolo stanno tutti tra il titolo e il pannello; se serve si inquadra
@@ -654,6 +658,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     tuffo(id) { scr.vasca.tuffo(id); },
     ingranaggi(on) { apriI = !!on; ridisegna(); },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
+    arrivata: () => k >= 1 && vuole === cur,   // la telecamera è ferma davanti alla stanza scelta
     pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];
       if (h && cur === 0 && k >= 1 && h.object.parent.userData.lato) return h.object.parent.userData.lato;   // toccato un deck: 'mine' o 'opp'
       return h && h.object.userData.i !== undefined ? h.object.userData.i : -1; },
@@ -694,6 +699,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       });
       if (k < 1) R.shadowMap.needsUpdate = true;
       for (const f of anim) f(t);
+      if (su > 0 || buio) { luci(coppia, cur); penombra(coppia, smooth(su), cam.position.x, scr.vasca.alto() + 0.62, cam.position.z); buio = su > 0; }   // dopo il tremolio delle luci
       if (mode !== rtx) { mode = rtx; R.toneMapping = rtx ? T.NoToneMapping : T.ACESFilmicToneMapping; R.toneMappingExposure = rtx ? 1 : 1.3; R.shadowMap.needsUpdate = true; }
       R.outputEncoding = T.sRGBEncoding;
       fx.disegna(sc, cam, rtx);
