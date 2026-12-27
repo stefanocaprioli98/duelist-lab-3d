@@ -7,7 +7,7 @@
    - telecamera: di fronte, un po' dall'alto (PHI), perpendicolare alla pendenza della gradinata e agganciata al riquadro .db-cassa della
      pagina: ogni deck sta sotto al suo bottone trasparente e scorrendo la pagina è la telecamera che si sposta.
      Con tanti deck la gradinata ha più gradini; un gradino per ogni riga della pagina
-   vasca({ … }) → { lista(l, corpo), misura(), passo(ap, su, t, dt, still), posa(cam, e), tuffo(id), via() }
+   vasca({ … }) → { lista(l, corpo), misura(), passo(ap, su, t, dt, still), posa(cam, e), via() }
    ============================================================ */
 import { scolpisci } from './tempio-glifi.js';
 const T = window.THREE, mix = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k);
@@ -96,7 +96,7 @@ export function vasca({ P, E, std, add, schiera, tela, TX, g, ca, lid, bordo, L,
     const ar = new T.Group(); ar.position.y = Hc; mo.add(ar); add(ar, legno(W + 0.16, 0.07, pr + 0.1), E.ebano, 0, 0.035, 0.075 - (pr + 0.1) / 2); for (const y of [0.004, 0.066]) filo(ar, 0.006, W + 0.165, 0, y, 0.075, [0, 0, Math.PI / 2]); for (let i = -3; i <= 3; i++) gemma(ar, i * W / 7, 0.035, 0.078, Math.PI / 2);
   }
   /* ---- elenco e misure prese dalla pagina ---- */
-  const mazzi = new Map(), rq = { x: 0, y: 0, w: 0, h: 0 }; let corpo = null, inPiedi = innerHeight > innerWidth, u = 0, giri = 0, sopra = null, tuf = null, tufUlt = null, tk = 0, k1 = 1, ora = 0;
+  const mazzi = new Map(), rq = { x: 0, y: 0, w: 0, h: 0 }; let corpo = null, inPiedi = innerHeight > innerWidth, u = 0, giri = 0, sopra = null, k1 = 1, ora = 0;
   const occhi = new ResizeObserver(() => { misura(); ridisegna(); });
   const suBottone = e => { const b = e.type === 'pointerleave' ? null : e.target.closest('.db-deck[data-id]'); sopra = b && b.dataset.id; };
   const butta = m => { piano.remove(m.p); m.p.userData.tc.dispose(); m.p.userData.tn.dispose(); m.p.userData.m.children[1].material.dispose(); m.p.children.at(-1).material.dispose(); };
@@ -138,16 +138,15 @@ export function vasca({ P, E, std, add, schiera, tela, TX, g, ca, lid, bordo, L,
       const r = righe.find(r => Math.abs(r.y - m.y) < 0.3 * m.s); if (r) m.p.userData.om.position.z = -r.run / m.s + 0.012;
       M.position.y = H / 2 + 0.008 + cade * 0.9 + m.al * 0.1; M.position.z = -0.08 - SP + m.al * 0.22; M.rotation.x = -m.al * 0.06;   // sotto il dito il mazzo si sfila un po'
     }
-    const v = tuf && mazzi.has(tuf) ? 1 : 0; tk = still ? v : v > tk ? Math.min(1, tk + dt / 0.36) : Math.max(0, tk - dt / 0.3);
     return cambia;
   }
   const vista = new T.Vector2(), po = new T.Vector3(), qu = new T.Quaternion();
   /* mette la telecamera davanti alla gradinata: e = quanto (0 vista di prima … 1 arrivata) */
   function posa(cam, e) {
     const w = innerWidth, h = R.domElement.clientHeight || innerHeight, U = u || W / (w * 0.83), x0 = rq.w ? (w / 2 - rq.x - rq.w / 2) * U : 0, y0 = rq.w ? -(h / 2 - rq.y - rq.h / 2) * U : 0;
-    let d = h * U / 2 / Math.tan(FOV * Math.PI / 360), x = x0, y = y0; const m = tk > 0 && mazzi.get(tufUlt); if (m && m.s) { const k = smooth(tk); x = mix(x, m.x, k); y = mix(y, m.y + 0.72 * m.s, k); d = mix(d, m.s * 1.5 + 0.1, k); }
-    piano.updateWorldMatrix(true, false); piano.getWorldQuaternion(qu); piano.localToWorld(po.set(x, y, d)); vista.set(x, y);
+    const d = h * U / 2 / Math.tan(FOV * Math.PI / 360);
+    piano.updateWorldMatrix(true, false); piano.getWorldQuaternion(qu); piano.localToWorld(po.set(x0, y0, d)); vista.set(x0, y0);
     cam.position.lerp(po, e); cam.quaternion.slerp(qu, e); cam.fov = mix(cam.fov, FOV, e); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
-  return { fondo: () => Math.max(0, Hc * SI - ZB + 0.5 - 1.7), lume: () => piano.localToWorld(po.set(vista.x + 0.12, vista.y + 0.42, 1)), lista, misura, passo, posa, tuffo(id) { tuf = id; if (id) tufUlt = id; ridisegna(); }, via() { occhi.disconnect(); for (const m of mazzi.values()) m.p.userData.tn.dispose(); } };
+  return { fondo: () => Math.max(0, Hc * SI - ZB + 0.5 - 1.7), lume: () => piano.localToWorld(po.set(vista.x + 0.12, vista.y + 0.42, 1)), lista, misura, passo, posa, via() { occhi.disconnect(); for (const m of mazzi.values()) m.p.userData.tn.dispose(); } };
 }

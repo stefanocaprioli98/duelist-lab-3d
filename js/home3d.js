@@ -14,6 +14,7 @@ const THREE = window.THREE;
 let appesi = null;   // i replay da appendere alla bacheca del Tempio: [lista, contenitore, lato]
 let cassa = null;    // i deck da mettere nello scrigno: [lista, contenitore]
 let sfida = null;    // i due deck scelti, da mostrare sul tavolo
+let velo = false;   // la scheda Deck chiede il velo
 let R = null;        // { stanza, colore, tab, onPick, quality, rtxSlow, recolor(), fermo() }
 
 export function initHome3d(menu, quality) {
@@ -28,6 +29,7 @@ export function initHome3d(menu, quality) {
   catch { return false; }
   host.prepend(cv);
   host.classList.add('on3d');
+  const tenda = document.createElement('div'); tenda.className = 'velo3d'; cv.after(tenda);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -47,7 +49,7 @@ export function initHome3d(menu, quality) {
         R.stanza.go(stanzaDi(R.tab));
       }
     }
-    arrivo();
+    arrivo(); velare();
     if (still) draw(0);
   }
 
@@ -64,6 +66,9 @@ export function initHome3d(menu, quality) {
 
   // mentre la telecamera cammina #menu ha la classe «cammina»: l'elenco dei replay compare solo dopo l'arrivo
   const arrivo = () => menu.classList.toggle('cammina', !still && !!R.stanza && !R.stanza.arrivata());
+  // velo sopra la stanza quando nella scheda Deck non si guarda lo scrigno; da coperta la stanza dopo un attimo smette di disegnarsi
+  let velata = 0;
+  const velare = () => { const on = velo && R.tab === 1 && !!R.stanza; if (on !== !!velata) { velata = on ? performance.now() : 0; host.classList.toggle('velata', on); } };
   let st = 0, lastT = 0;
   function draw(t) {
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
@@ -74,7 +79,7 @@ export function initHome3d(menu, quality) {
     R.stanza.render(cam, rtxOn(), st + 3, dt, cur, still);   // la stanza muove da sé la telecamera
   }
 
-  R = { stanza: null, colore: null, tab: 0, onPick: null, quality, rtxSlow: false, recolor, arrivo, fermo: null };
+  R = { stanza: null, colore: null, tab: 0, onPick: null, quality, rtxSlow: false, recolor, arrivo, velo: velare, fermo: null };
   // luce RTX: Alta sempre, Auto finché il telefono regge, Media mai
   const rtxOn = () => R.quality === 'alta' || (R.quality === 'auto' && !R.rtxSlow);
   const perf = { t: 0, n: 0, slow: 0 };
@@ -93,6 +98,7 @@ export function initHome3d(menu, quality) {
   const loop = t => {
     requestAnimationFrame(loop);
     if (!R.stanza || document.hidden || menu.hidden || menu.offsetParent === null) return;
+    if (velata && performance.now() - velata > 2500 && R.stanza.arrivata()) return;   // coperta dal velo: inutile disegnarla
     // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz (con fps su Auto; altrimenti vale la scelta delle Impostazioni)
     if (FPS.auto() ? t - last < 15 : !FPS.tocca(t, 'menu')) return;
     // Auto: con la luce RTX accesa si misurano i fotogrammi; sotto ~40 al secondo per due volte di fila si spegne
@@ -111,14 +117,15 @@ export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } 
 /* i deck stanno nella stanza dello scrigno (2) e i replay in quella della bacheca (1): schede e stanze sono scambiate, vale nei due sensi */
 const stanzaDi = i => i === 1 || i === 2 ? 3 - i : i;
 /* la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) */
-export function home3dTab(i) { if (R) { R.tab = i; if (R.stanza) { R.stanza.go(stanzaDi(i)); R.arrivo(); if (R.fermo) R.fermo(); } } }
+export function home3dTab(i) { if (R) { R.tab = i; R.velo(); if (R.stanza) { R.stanza.go(stanzaDi(i)); R.arrivo(); if (R.fermo) R.fermo(); } } }
 /* il Tempio è acceso? · replay appesi alla bacheca · macchina di ingranaggi e scrigno dei deck aperti o chiusi */
 export const home3dTempio = () => !!(R && R.stanza);
 export function home3dBacheca(...a) { appesi = a; if (home3dTempio()) R.stanza.bacheca(...a); }
 export function home3dIngranaggi(on) { if (home3dTempio()) R.stanza.ingranaggi(on); }
-/* deck nello scrigno (stessi bottoni della pagina) e telecamera che scende su un mazzetto (null = torna su) */
+/* deck nello scrigno (stessi bottoni della pagina) */
 export function home3dDeck(...a) { cassa = a; if (home3dTempio()) R.stanza.deck(...a); }
-export function home3dTuffo(id) { if (home3dTempio()) R.stanza.tuffo(id); }
+/* deck aperto, Carte, Combo e Ordina: dietro al pannello niente stanza, solo un velo sfumato di un colore (.velo3d) */
+export function home3dVelo(on) { velo = on; if (R) R.velo(); }
 export function home3dScrigno(on) { if (home3dTempio()) R.stanza.scrigno(on); }
 /* i due deck scelti ({ mine, opp } con id, name, art): si vedono sul tavolo */
 export function home3dDecks(d) { sfida = d; if (home3dTempio()) R.stanza.decks(d); }

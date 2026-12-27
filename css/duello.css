@@ -1247,6 +1247,9 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 @media (min-width:900px){[data-theme=tempio] #menu.home :is(.db-wall,.db-casse) .db-list{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:24px 22px}}
 [data-theme=tempio] #menu.home #dbx .db-tools .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
 @media (orientation:landscape) and (max-height:520px){[data-theme=tempio] #menu.home .scrigno b{display:none}[data-theme=tempio] #menu.home .scrigno{padding-bottom:4px}}
+/* velo dietro a un deck aperto, Carte, Combo e Ordina: un colore solo, sfumato (js/home3d.js) */
+.velo3d{position:absolute;inset:0;opacity:0;transition:opacity .35s ease;background:radial-gradient(95% 80% at 50% 38%,color-mix(in srgb,var(--h-bg) 80%,rgb(var(--h-glow))),color-mix(in srgb,var(--h-bg) 95%,rgb(var(--h-glow))))}
+.velata .velo3d{opacity:1}@media (prefers-reduced-motion:reduce){.velo3d{transition:none}}
 /* scrigno aperto (tempio-scrigno.js): niente pannello; .db-cassa è la gradinata, i bottoni sono trasparenti e sotto ci sono i deck 3D in piedi */
 [data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-casse){background:none;border-color:transparent;padding:10px 0 18px}
 [data-theme=tempio] #menu.home:has(.on3d) #dbx:has(.db-casse) .db-head{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}

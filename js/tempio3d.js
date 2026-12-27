@@ -656,8 +656,6 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     scrigno(on) { apri = !!on; ridisegna(); },
     /* deck nello scrigno: lista = [{ id, name, card, art }], body = contenitore con .db-cassa e i bottoni .db-deck[data-id] (null = solo preparati) */
     deck(...a) { ultimi = a; document.fonts.load('700 40px Cinzel').catch(() => {}).then(() => { if (ultimi === a) giusti(() => scr.vasca.lista(...a)); }); },   // prima si aspetta il carattere delle targhette
-    /* id = la telecamera scende su quel mazzetto; null = torna sopra la cassa */
-    tuffo(id) { scr.vasca.tuffo(id); },
     ingranaggi(on) { apriI = !!on; ridisegna(); },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
     arrivata: () => k >= 1 && vuole === cur,   // la telecamera è ferma davanti alla stanza scelta

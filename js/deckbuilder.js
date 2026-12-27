@@ -12,7 +12,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
-import { home3dTempio, home3dScrigno, home3dDeck, home3dTuffo } from './home3d.js';
+import { home3dTempio, home3dScrigno, home3dDeck, home3dVelo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
@@ -285,15 +285,16 @@ function edgeBack(el) {
 /* ---------- tema Tempio: i deck stanno nello scrigno; da lì si apre un deck e si torna indietro ---------- */
 const FERMO = matchMedia('(prefers-reduced-motion: reduce)');
 let elencoY = 0, meta = null, inVolo = false, bacheca = 'modern', aperto = false;   // aperto = scrigno aperto (si vede l'elenco) · bacheca = formato che si vede (all'avvio Modern) · elencoY = scorrimento dell'elenco da ritrovare; meta = punto dello schermo dov'è la carta
+const velo = () => home3dVelo(tab !== 'decks' || !!cur || ordering);   // la stanza dietro si vede solo quando si guarda lo scrigno
 const pagina = () => $('dbx').closest('.hpage');
 /* il pannello del deck nasce e sparisce nel punto della carta toccata */
 function centra() { const el = $('dbx'), r = el.getBoundingClientRect(), m = meta || { x: innerWidth / 2, y: innerHeight / 2 }; el.style.transformOrigin = `${m.x - r.left}px ${m.y - r.top}px`; }
-function tuffati(btn, id, done) {
+function apriDa(btn, done) {
   if (inVolo) return;
   const r = btn.getBoundingClientRect(), pg = pagina(), body = $('dbbody'), b0 = body.getBoundingClientRect();
   meta = { x: r.left + r.width / 2, y: r.top + r.height * 0.45 }; elencoY = pg.scrollTop;
   if (FERMO.matches) return done();
-  home3dTuffo(id);   // la telecamera scende sul mazzetto toccato
+  home3dVelo(true);
   inVolo = true; body.style.transformOrigin = `${meta.x - b0.left}px ${meta.y - b0.top}px`;
   body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-in' });
   setTimeout(() => {
@@ -321,7 +322,7 @@ function chiudiScrigno() {
   el.animate([{ opacity: el.style.opacity || 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.then(a => { via(); a.cancel(); $('dbx').animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 1000 }); });
 }
 /* cambiando scheda lo scrigno si ritrova chiuso */
-export function scrignoChiuso() { aperto = false; home3dScrigno(false); home3dTuffo(null); }
+export function scrignoChiuso() { aperto = false; home3dScrigno(false); home3dVelo(false); }
 /* da un formato all'altro */
 function cambiaBacheca(r) {
   if (r === bacheca || inVolo) return;
@@ -330,8 +331,8 @@ function cambiaBacheca(r) {
   if (!FERMO.matches) document.querySelectorAll('#dbbody .db-bach ~ *').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }));
 }
 function chiudiDeck() {
-  const el = $('dbx'), via = () => { cur = null; jig = null; home3dTuffo(null); renderDeckList(); el.style.transition = el.style.transform = el.style.opacity = ''; pagina().scrollTop = elencoY; };
-  if (!home3dTempio() || FERMO.matches) return via();
+  const el = $('dbx'), via = () => { cur = null; jig = null; renderDeckList(); el.style.transition = el.style.transform = el.style.opacity = ''; pagina().scrollTop = elencoY; };
+  home3dVelo(false); if (!home3dTempio() || FERMO.matches) return via();
   if (inVolo) return; inVolo = true; centra();
   el.animate([{ opacity: el.style.opacity || 1, transform: el.style.transform || 'none' }, { opacity: 0, transform: 'scale(.3)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.then(a => {
     inVolo = false; via(); a.cancel(); $('dbbody').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
@@ -372,11 +373,11 @@ function render() {
   const el = $('dbx'); if (!el.firstChild) return;
   el.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (home3dTempio() && !chiuso()) { aperto = true; home3dScrigno(true); }   // un deck, le Carte o le Combo: lo scrigno è aperto
-  const bd = $('dbbody'), ch = chiuso();
+  velo(); const bd = $('dbbody'), ch = chiuso();
   bd.classList.toggle('db-wall', tab === 'decks' && !cur && !ordering && (ch || !home3dTempio())); bd.classList.toggle('db-chiuso', ch); if (ch || tab !== 'decks' || cur) bd.classList.remove('db-casse');
   if (tab !== 'combo') Combo.lascia();
-  if (tab === 'combo') { home3dTuffo(null); $('dbbody').onclick = null; return Combo.mostraCombo($('dbbody')); }
-  if (tab === 'cards') { home3dTuffo(null); return renderCardsTab(); }
+  if (tab === 'combo') { $('dbbody').onclick = null; return Combo.mostraCombo($('dbbody')); }
+  if (tab === 'cards') return renderCardsTab();
   if (cur) return renderDeck();
   renderDeckList();
 }
@@ -441,7 +442,7 @@ function nelloScrigno(body) {
   imagesReady.then(() => home3dDeck(l.map(d => ({ id: d.id, name: (issues(d).length ? '⚠ ' : '') + d.name, card: d.cover ? eaCover(d.cover) || cardUrlOf(d.cover) || '' : '' })), body));
 }
 function renderDeckList() {
-  if (!cur) home3dTuffo(null);   // nessun deck aperto: la telecamera torna sopra tutta la cassa
+  velo();
   const body = $('dbbody');
   if (chiuso()) {
     const n = K.myDecks().length + K.labDecks().length;
@@ -493,7 +494,7 @@ function renderDeckList() {
     const f = e.target.closest('[data-fmt]');
     if (f) return cambiaBacheca(f.dataset.fmt);
     if (ordering) return;   // mentre ordini, toccare un deck non lo apre
-    if (r) { const id = r.dataset.id; (home3dTempio() ? (b, d, f) => tuffati(b, id, f) : boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
+    if (r) { const id = r.dataset.id; (home3dTempio() ? (b, d, f) => apriDa(b, f) : boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
     else if (a && a.dataset.a === 'new') newDeck();
     else if (a && a.dataset.a === 'ydk') importYdk();
   };
@@ -582,6 +583,7 @@ function importYdk() {
 /* ---------- un deck ---------- */
 const deckById = id => K.findDeck(id);
 function renderDeck() {
+  velo();
   if (inMano) return;   // una carta è in mano: si ridisegna quando la posi
   const d = deckById(cur), body = $('dbbody');
   if (!d) { cur = null; return renderDeckList(); }

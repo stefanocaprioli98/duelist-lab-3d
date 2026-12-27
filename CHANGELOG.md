@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.86.0 · 2026-12-27
+- Tema Tempio, deck aperto: dietro al pannello uno sfondo sfumato di un solo colore al posto della carta ingrandita che tremava; lo stesso in Carte, Combo e Ordina
+- La telecamera non si tuffa più nel mazzo; con lo sfondo sfumato la stanza 3D si ferma e la scheda video riposa
+
 ## 0.85.0 · 2026-12-27
 - Mind Scan e le altre carte che chiedono un nome: trovano anche le carte appena uscite (prima si cercava solo nel database principale)
 - Il nome si può scrivere in italiano o in inglese, con le parole anche staccate; i risultati passano da 30 a 100
