@@ -182,7 +182,7 @@ function filterParams(f) {
   }
   return '&' + P.join('&');
 }
-async function search(q, f, rules, offset = 0) {
+export async function search(q, f, rules, offset = 0) {
   // spazi e simboli diventano un jolly: "occhi blu" trova "Drago Bianco Occhi Blu", "ash blossom" trova "Ash Blossom & Joyous Spring"
   const pattern = q.trim().split(/[\s\-_'’.,:;&!?"()/]+/).filter(Boolean).join('%');
   if (!pattern && !active(f)) return [];

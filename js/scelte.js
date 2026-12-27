@@ -481,28 +481,32 @@ function askBits(req, onClose) {
   });
   s.querySelector('[data-ok]').onclick = () => M.answer(isRace ? { type: 16, races: [...chosen].map(b => 1n << BigInt(b)) } : { type: 17, attributes: [...chosen].map(b => 1 << b) });
 }
+/* nome da dichiarare (Mind Scan…): cerca in tutti i database del motore, comprese le carte appena uscite; con la rete anche per nome italiano,
+   con la stessa ricerca della scheda «Carte» */
 function askAnnounce(req, onClose) {
-  const D = M.getDuel(), E = M.getEngine();
+  const D = M.getDuel();
   const s = openSheet(`<h2>${esc(D.hint || 'Dichiara il nome di una carta')}</h2>
-    <input class="field" id="annQ" placeholder="Nome in inglese…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input class="field" id="annQ" placeholder="Nome in italiano o inglese…" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="list" id="annRes"></div>`, { tall: true, onClose });
-  const inp = s.querySelector('#annQ');
+  const inp = s.querySelector('#annQ'), res = s.querySelector('#annRes'), MAX = 100, ita = new Map(); let timer = 0;
+  const vale = id => { const ci = M.info(id); if (!ci) return false; try { return !req.opcodes || !req.opcodes.length || M.cardMatches(ci.data, req.opcodes); } catch { return true; } };
+  const mostra = (ids, coda) => {
+    res.innerHTML = ids.map(id => { const n = M.nameOf(id), i = ita.get(id); return `<button class="opt" data-id="${id}"><img src="${M.imgS(id)}" alt="" loading="lazy"><span><b>${esc(n)}</b>${i && i !== n ? `<small>${esc(i)}</small>` : ''}</span></button>`; }).join('') + (coda ? `<p class="small muted">${coda}</p>` : '');
+    res.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => M.answer({ type: 18, card: +b.dataset.id }); });
+  };
   inp.oninput = () => {
-    const v = inp.value.trim(), out = [];
-    if (v.length >= 2) {
-      const st = E.stSearch;
-      st.bind(['%' + v.split(/\s+/).join('%') + '%']);
-      while (st.step()) {
-        const ci = M.info(st.get()[0]);
-        let ok = true;
-        try { ok = !req.opcodes || !req.opcodes.length || M.cardMatches(ci.data, req.opcodes); } catch { ok = true; }
-        if (ok) out.push(ci);
-        if (out.length >= 30) break;
-      }
-      st.reset();
-    }
-    s.querySelector('#annRes').innerHTML = out.map(ci => `<button class="opt" data-id="${ci.data.code}"><img src="${M.imgS(ci.data.code)}" alt=""><span><b>${esc(ci.name)}</b></span></button>`).join('');
-    s.querySelectorAll('#annRes [data-id]').forEach(b => { b.onclick = () => M.answer({ type: 18, card: +b.dataset.id }); });
+    const v = inp.value.trim(); clearTimeout(timer); if (v.length < 2) return mostra([]);
+    const qui = M.searchCards(v, 300).filter(vale).slice(0, MAX); mostra(qui, 'Cerco anche in italiano…');
+    timer = setTimeout(async () => {
+      let rete = [], no = false;
+      try {
+        const B = await import('./deckbuilder.js');
+        for (const id of await B.search(v, {}, 'modern')) { const c = B.card(id), k = c && M.codiceDi(id, c.n); if (k) { rete.push(k); if (c.ni) ita.set(k, c.ni); } }
+      } catch { no = true; }
+      if (!inp.isConnected || inp.value.trim() !== v) return;   // nel frattempo hai scritto altro
+      const ids = [...new Set([...qui, ...rete.filter(vale)])].slice(0, MAX);
+      mostra(ids, no ? 'Senza internet si cerca solo per nome inglese.' : ids.length ? '' : 'Nessuna carta trovata.');
+    }, 350);
   };
   setTimeout(() => inp.focus(), 260);
 }

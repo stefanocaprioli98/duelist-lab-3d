@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.84.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.85.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -104,7 +104,7 @@ Tenendo premuta una carta senza spostarla compare il − per toglierla.
 
 **Duello: grafica.** Sul tavolo ci sono solo le carte, che negli attacchi si muovono.
 Turno e fasi sotto il campo, con fasce grandi all'inizio di ogni fase. Carte con effetto attivabile: contorno oro fermo che brilla appena
-(anche Magie/Trappole). Carte **negate**: grigie finché restano negate. **Mind Scan**: la carta dichiarata si congela e resta grigia
+(anche Magie/Trappole). Carte **negate**: grigie finché restano negate. **Nome da dichiarare** (Mind Scan…): si cerca in italiano (serve la rete) o in inglese, comprese le carte appena uscite. **Mind Scan**: la carta dichiarata si congela e resta grigia
 a lato (`#nomineg`) e su Mind Scan finché dura (`nomiNegati()` in `core/motore.js`, `doNomeNeg` in `js/vista.js`). Mano della CPU: dorsi piccoli, carte grandi quando sono visibili
 (Mind Scan, rivelate, 👁). Musica (`music/`) ed effetti sonori, tasto 🔊: ogni duello parte con un brano a caso tra tutti, senza ripetizioni finché non sono passati tutti; genere per quel duello (Tutte, Metal, Classical, Electronic), ⏮ ⏭ e titolo. Nel menu: musica propria (`music/menu.mp3`).
 

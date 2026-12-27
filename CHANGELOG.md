@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.85.0 · 2026-12-27
+- Mind Scan e le altre carte che chiedono un nome: trovano anche le carte appena uscite (prima si cercava solo nel database principale)
+- Il nome si può scrivere in italiano o in inglese, con le parole anche staccate; i risultati passano da 30 a 100
+- Modalità Sperimentale: stessa ricerca a parole staccate e coi nomi ufficiali
+
 ## 0.84.0 · 2026-12-26
 - Tema Tempio, scrigno: i deck stanno in piedi, con la carta di copertina rivolta verso di te, tra due fermalibri d'oro
 - Aprendo il coperchio sale dalla cassa una gradinata d'ebano e velluto: un gradino per ogni riga di deck, col nome sull'alzata

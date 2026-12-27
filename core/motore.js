@@ -101,7 +101,7 @@ const imgL = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/i
 const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${artPick(code)}.jpg`;
 
 /* ---------- dati (caricati una volta) ---------- */
-let E = null;            // { core, db, stCard, stSearch, sys }
+let E = null;            // { core, db, stCard, sys, dbs… }
 const cardCache = new Map();
 const scripts = new Map();
 
@@ -136,8 +136,6 @@ async function loadData(progress) {
   const stCard = db.prepare(`SELECT d.id, d.alias, d.type, d.atk, d.def, d.level, d.race, d.attribute,
     d.setcode & 65535 AS s0, (d.setcode >> 16) & 65535 AS s1, (d.setcode >> 32) & 65535 AS s2, (d.setcode >> 48) & 65535 AS s3,
     t.name, t.desc, ${strCols} FROM datas d JOIN texts t ON t.id = d.id WHERE d.id = ?`);
-  const stSearch = db.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id
-    WHERE t.name LIKE ? AND d.alias = 0 AND (d.type & ${T.TOKEN}) = 0 ORDER BY length(t.name) LIMIT 80`);
   const sys = new Map();
   for (const line of strText.split('\n')) {
     const m = line.match(/^!system (\d+) (.*)$/);
@@ -157,7 +155,7 @@ async function loadData(progress) {
   for (const b of await Promise.all(extras.map(n => fetchOk(`${RAW}/BabelCDB/master/${n}`, 'buf').catch(() => null)))) {
     if (b) { try { dbs.push(prep(new SQL.Database(new Uint8Array(b)))); bufs.push(b); } catch {} }
   }
-  E = { core: edisonCore(core), db, stCard, stSearch, sys, dbs, SQL, prep, bufs };
+  E = { core: edisonCore(core), db, stCard, sys, dbs, SQL, prep, bufs };
   return E;
 }
 /* carte non ufficiali (versioni pre-errata): il loro database si scarica solo se un deck le usa */
@@ -3133,7 +3131,7 @@ export async function workerBoot(m) {
     stName: d.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id WHERE lower(t.name) = lower(?) ORDER BY d.alias = 0 DESC LIMIT 1`)
   });
   const dbs = m.dbs.map(b => prep(new SQL.Database(new Uint8Array(b))));
-  E = { core: edisonCore(core), db: dbs[0].db, stCard: dbs[0].stCard, stSearch: null, sys: new Map(m.sys), dbs, SQL, prep, bufs: null };
+  E = { core: edisonCore(core), db: dbs[0].db, stCard: dbs[0].stCard, sys: new Map(m.sys), dbs, SQL, prep, bufs: null };
   for (const [n, t] of m.scripts) scripts.set(n, t);
 }
 export function workerSim(job) {
@@ -3593,19 +3591,30 @@ export const getEngine = () => E;
 export const loadEngine = (progress = noop) => loadData(progress);
 /* carte per nome (in inglese, come nel database del motore): anche fuori dal deck */
 // si cerca in tutti i database: quello principale e quelli delle carte appena uscite (release-*.cdb)
-export function searchCards(q) {
-  if (!E || !q || q.trim().length < 2) return [];
-  const out = new Set();
+// le parole possono essere staccate («destiny doom» trova «Destiny HERO - Doom Overlord»); vale anche il nome ufficiale delle carte che nel database hanno quello provvisorio
+export function searchCards(q, max = 80) {
+  const parole = String(q || '').toLowerCase().split(/[\s\-_'’.,:;&!?"()/]+/).filter(Boolean);
+  if (!E || parole.join('').length < 2) return [];
+  const out = new Set(), come = '%' + parole.join('%') + '%', trova = new RegExp(parole.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*'), 'i');
   for (const x of E.dbs || []) {
     if (!x.stFind) {
       try { x.stFind = x.db.prepare(`SELECT d.id FROM datas d JOIN texts t ON t.id = d.id
-        WHERE t.name LIKE ? AND d.alias = 0 AND (d.type & ${T.TOKEN}) = 0 AND t.name NOT LIKE '%(Pre-Errata)%' ORDER BY length(t.name) LIMIT 80`); } catch { continue; }
+        WHERE t.name LIKE ? AND d.alias = 0 AND (d.type & ${T.TOKEN}) = 0 AND t.name NOT LIKE '%(Pre-Errata)%' ORDER BY length(t.name) LIMIT 300`); } catch { continue; }
     }
-    x.stFind.bind(['%' + q.trim() + '%']);
+    x.stFind.bind([come]);
     while (x.stFind.step()) out.add(x.stFind.getAsObject().id);
     x.stFind.reset();
   }
-  return [...out].sort((a, b) => nameOf(a).length - nameOf(b).length).slice(0, 80);
+  for (const [id, n] of UFFICIALI) if (trova.test(n) && info(id)) out.add(id);
+  return [...out].sort((a, b) => nameOf(a).length - nameOf(b).length).slice(0, max);
+}
+/* codice del motore per una carta di YGOPRODeck (numero ufficiale + nome inglese): le carte nuove possono avere un numero provvisorio,
+   le illustrazioni alternative diventano la carta base. 0 = il motore non la conosce */
+export function codiceDi(id, nome) {
+  let c = info(id) ? +id : idByName(nome) || (NOMI_UFFICIALI.find(x => x[2] === +id || x[1] === nome) || [0])[0];
+  const ci = c && info(c); if (!ci) return 0;
+  if (ci.data.alias && info(ci.data.alias)) c = ci.data.alias; else if (c !== +id) setImg(c, id);
+  return c;
 }
 /* tutti i nomi delle carte del database: [[codice, nome]…], prima le carte vere e poi le illustrazioni alternative (scheda Combo) */
 export function allNames() {
