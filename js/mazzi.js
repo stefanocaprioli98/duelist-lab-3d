@@ -111,13 +111,12 @@ const AUTH_ERR = {
   'auth/network-request-failed': 'Serve la connessione a internet'
 };
 const authMsg = (e, what) => new Error(AUTH_ERR[e.code] || what + ': ' + (e.code || e.message));
-/* accesso (o nuovo account con create = true), poi lettura dei deck di Duelist Lab */
-export async function loadAccount(email, pass, create = false) {
+/* accesso, poi lettura dei deck di Duelist Lab */
+export async function loadAccount(email, pass) {
   const { A, auth } = await firebase();
   try {
-    if (create) await A.createUserWithEmailAndPassword(auth, email.trim(), pass);
-    else await A.signInWithEmailAndPassword(auth, email.trim(), pass);
-  } catch (e) { throw authMsg(e, create ? 'Creazione non riuscita' : 'Accesso non riuscito'); }
+    await A.signInWithEmailAndPassword(auth, email.trim(), pass);
+  } catch (e) { throw authMsg(e, 'Accesso non riuscito'); }
   return refreshAccountDecks();
 }
 /* rilegge i deck di Duelist Lab con l'accesso già fatto */

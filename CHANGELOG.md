@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.89.0 · 2026-12-28
+- Finestra «Accedi» più semplice: solo email e password, senza il testo di spiegazione
+- Tolta la creazione di un account dall'app
+
 ## 0.88.0 · 2026-12-28
 - Primo avvio su un dispositivo nuovo: tema Tempio, terreno sperimentale acceso (Ghiacciaio) con ambiente animato; immagine delle Magie Terreno e scene dei colpi finali spente. Chi usava già l'app tiene le sue impostazioni
 - Senza un account collegato, all'apertura compare subito la finestra «Accedi»; «Continua senza account» la chiude. Offline non compare

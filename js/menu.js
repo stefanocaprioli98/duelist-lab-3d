@@ -247,34 +247,28 @@ function accountPanel() {
   };
 }
 
-/* ---------- accesso o nuovo account ----------
-   Stesso account di Duelist Lab: con un account creato qui si entra anche lì (e viceversa). */
+/* ---------- accesso ----------
+   Stesso account di Duelist Lab. Dall'app non si creano account nuovi: li aggiunge solo il proprietario. */
 /* all'apertura dell'app, se nessun account è collegato: subito la finestra «Accedi».
    Si può chiudere e giocare senza account; offline non si apre (l'accesso non riuscirebbe) */
 export function chiediAccesso() {
   if (C.info().user || !navigator.onLine || $('menu').hidden || !$('sheet').hidden) return;
-  accountForm(null, 'login', true);
+  accountForm(null, true);
 }
-function accountForm(side, mode = 'login', avvio = false) {
-  const acc = K.accountInfo(), create = mode === 'create';
-  const s = openSheet(`<h2 class="q">${create ? 'Crea un account' : 'Accedi'}</h2>
-    <p class="small muted">${create
-      ? 'Scegli email e password: ti servono per ritrovare deck .ydk, replay, combo e impostazioni su ogni dispositivo. Lo stesso account vale anche per Duelist Lab.'
-      : 'Stessa email e password di Duelist Lab. Deck .ydk, replay, combo e impostazioni si salvano nell\'account; i deck di Duelist Lab vengono solo letti. La password non viene salvata.'}</p>
+function accountForm(side, avvio = false) {
+  const acc = K.accountInfo();
+  const s = openSheet(`<h2 class="q">Accedi</h2>
     <form id="accf" class="accf">
-      <input class="field" type="email" name="email" autocomplete="${create ? 'email' : 'username'}" autocapitalize="off" spellcheck="false" placeholder="Email" value="${esc(acc ? acc.email : '')}" required>
-      <input class="field" type="password" name="pass" autocomplete="${create ? 'new-password' : 'current-password'}" placeholder="Password${create ? ' (almeno 6 caratteri)' : ''}" required>
-      ${create ? '<input class="field" type="password" name="pass2" autocomplete="new-password" placeholder="Ripeti la password" required>' : ''}
+      <input class="field" type="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Email" value="${esc(acc ? acc.email : '')}" required>
+      <input class="field" type="password" name="pass" autocomplete="current-password" placeholder="Password" required>
       <p id="accmsg" class="small" role="status"></p>
-      <div class="row"><button type="button" class="btn ghost" data-a="back">${avvio ? 'Continua senza account' : 'Indietro'}</button><button class="btn primary">${create ? 'Crea account' : 'Accedi'}</button></div>
-      <p class="small muted acc-switch">${create ? 'Hai già un account?' : 'Non hai un account?'} <button type="button" class="linkbtn inline" data-a="switch">${create ? 'Accedi' : 'Creane uno'}</button></p>
-      ${create ? '' : '<button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>'}
+      <div class="row"><button type="button" class="btn ghost" data-a="back">${avvio ? 'Continua senza account' : 'Indietro'}</button><button class="btn primary">Accedi</button></div>
+      <button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>
     </form>`);
   const f = s.querySelector('#accf'), msg = s.querySelector('#accmsg');
   const say = (t, err) => { msg.className = 'small ' + (err ? 'err' : 'muted'); msg.innerHTML = (!err && /…$/.test(t) ? LOADING : '') + esc(t); };   // «Accedo…», «Salvo…»: con l'animazione
-  s.querySelector('[data-a=switch]').onclick = () => accountForm(side, create ? 'login' : 'create', avvio);
   const reset = s.querySelector('[data-a=reset]');
-  if (reset) reset.onclick = async () => {
+  reset.onclick = async () => {
     const email = f.email.value.trim();
     if (!email) { say('Scrivi prima la tua email qui sopra', true); f.email.focus(); return; }
     say('Invio l\'email…');
@@ -284,17 +278,14 @@ function accountForm(side, mode = 'login', avvio = false) {
   s.querySelector('[data-a=back]').onclick = () => avvio ? closeSheet() : side ? chooser(side) : K.accountInfo() || C.info().user ? accountPanel() : closeSheet();
   f.addEventListener('submit', async e => {
     e.preventDefault();
-    if (create && f.pass.value.length < 6) return say('La password deve avere almeno 6 caratteri', true);
-    if (create && f.pass.value !== f.pass2.value) { f.pass2.focus(); return say('Le due password non coincidono', true); }
     const btn = f.querySelector('.primary');
-    btn.disabled = true; say(create ? 'Creo l\'account…' : 'Accedo…');
+    btn.disabled = true; say('Accedo…');
     try {
-      const decks = await K.loadAccount(f.email.value, f.pass.value, create);
+      const decks = await K.loadAccount(f.email.value, f.pass.value);
       fixPicks();
       say('Salvo i dati nell\'account…');
       await C.loggedIn();
-      toast(create ? 'Account creato: i tuoi dati ora si salvano anche lì'
-        : decks.length ? `Accesso fatto · ${decks.length} deck letti da Duelist Lab` : 'Accesso fatto');
+      toast(decks.length ? `Accesso fatto · ${decks.length} deck letti da Duelist Lab` : 'Accesso fatto');
       accBtn();
       if (avvio) closeSheet(); else if (side) chooser(side); else accountPanel();
     } catch (err) {

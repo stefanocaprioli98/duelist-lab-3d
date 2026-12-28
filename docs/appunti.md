@@ -3,6 +3,13 @@
 Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, limiti noti.
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 
+## 28/12/2026 · 0.89.0 · finestra «Accedi» semplificata
+- **Cosa:** via il testo sopra i campi e «Non hai un account? Creane uno» (`accountForm` in `js/menu.js`), con tutto il codice della
+  creazione (`loadAccount` in `js/mazzi.js` fa solo l'accesso). Resta «Password dimenticata?».
+- **Provato:** browser automatico, formato telefono: aspetto, password sbagliata, chiusura, apertura dal pulsante «Accedi» in alto.
+- **Non provato:** telefono vero; accesso riuscito con un account vero.
+- **Limite noto:** è tolto solo il pulsante di questa app; per impedire davvero nuovi account va disattivata la registrazione in Firebase.
+
 ## 28/12/2026 · 0.88.0 · impostazioni del primo avvio e accesso all'apertura
 - **Cosa:** impostazioni di partenza in `js/app.js` (scritte solo se manca `manualDraw`, cioè al primo avvio); `chiediAccesso()` in
   `js/menu.js`, chiamata quando `C.init` ha finito di cercare l'accesso salvato.
