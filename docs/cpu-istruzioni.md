@@ -4,7 +4,8 @@ Indicazioni date dall'utente per "addestrare" la CPU (documento «Prompt», 21/1
 La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/motore.js`) e combo nel libro
 (`core/combo-libro.js`), solo per la CPU Difficile salvo indicazione diversa.
 **Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2); l'aggiornamento del 22/12/2026 (sezione
-«Aggiornamento») è applicato dalla 0.54.0, le correzioni sul duello commentato (ultima sezione) dalla 0.56.0.
+«Aggiornamento») è applicato dalla 0.54.0, le correzioni sul duello commentato dalla 0.56.0, quelle sulle tre partite
+del 23 e 26/12/2026 (ultima sezione) dalla 0.87.0.
 
 ## Nomi usati → carte
 
@@ -282,3 +283,39 @@ Con Perfectron già pronto **non si usa l'effetto di Raviel**: i Sacred Beast di
 - **Partenze aggiunte (non nel documento):** Released senza Raviel né Hamon nel primo turno; Tract senza Engraver.
 - **Limite noto:** con Engraver e una mano di soli pezzi unici (es. Combined Assault già pescata) la parte Fiendsmith può
   saltare; il campo Sacred Beast resta.
+
+## Correzioni sulle partite del 23 e 26/12/2026 (applicate dalla 0.87.0)
+
+L'utente ha commentato altre tre partite contro la CPU (App 0.62.0 e 0.75.0). Il resto del documento era già applicato.
+
+| # | Errore | Correzione |
+|---|---|---|
+| 1 | Prima Fallen Paradise distrutta da Ghost Ogre; la CPU gioca la seconda e si ferma con 3 Thunderclap in campo | Paradise si paga di nuovo (fino a 3 volte per turno): 3 Thunderclap → Raviel o Uria, poi pesca 2 carte |
+| 2 | Released attivata prima di Tract: l'avversario le ha fatto Ash | Prima **Tract** (o Engraver), così Ash esce lì; Released dopo. È più importante che si risolva Released |
+| 3 | Infinite Impermanence rimasta in mano a fine turno | A fine turno si posizionano tutte le Trappole e le Magie Rapide rimaste in mano |
+| 4 | L'utente ha ribaltato il campo della CPU e ha vinto al turno 2 | La CPU impara la stessa linea quando va per seconda (sotto) |
+
+### Ribaltare il campo dell'avversario (la linea dell'utente)
+1. Prima le carte che si possono perdere, per far uscire le interruzioni: Engraver, Raviel, Hamon (che scarta), Tract → Lurrie →
+   Requiem → Lacrima → Engraver.
+2. Solo dopo **Released**.
+3. Martyr → Thunderclap → Paradise; Uria → Combined Assault; Evocatore → Raviel; Paradise pesca 2.
+4. Martyr evoca le altre due copie, **Raviel** le offre e distrugge tutti i mostri.
+5. Evocatore dal Cimitero → Hamon; Paradise manda 3 Thunderclap → Raviel in Attacco.
+6. Se i danni non bastano, Paradise manda altre 3 carte dello stesso tipo che non attaccano → un altro attaccante da 4000.
+
+### Come è stato fatto
+- **Combo «ribalta»** (`core/combo-libro.js`): solo se l'avversario ha un mostro che si può distruggere. Quasi ogni passo è opzionale:
+  se uno viene negato si va avanti col resto. Se l'avversario ha attivato Fuwalos si salta la parte Fiendsmith.
+- **In più della linea dell'utente:** se la parte Fiendsmith si risolve, Desirae nega due carte dell'avversario prima di Released.
+- **Raviel senza posto per i tre Martyr** (es. Phara e un mostro rubato in campo): offre Martyr e il Sacred Beast appena tornato.
+- **Paradise a fine combo senza attacchi e senza Sacred Beast piccoli da offrire:** evoca Uria, che da sola spacca una Magia/Trappola nel
+  turno dell'avversario. Uria piccola sta in Difesa.
+- **Combo interrotta:** da Requiem rimasto in campo, o con Engraver nel Cimitero e Lacrima in mano, si arriva comunque a Desirae.
+- **Scarti:** Impermanence, Ash e le altre interruzioni dopo le copie di troppo; un secondo Paradise si tiene finché il primo non è in campo.
+- **Visti negli stessi log:** Desirae non si attiva più nel proprio turno senza motivo né contro effetti dalla mano o dal Cimitero;
+  Raviel offre un Sacred Beast grande solo contro un mostro grosso o almeno 3 mostri.
+- **Illustrazioni alternative:** nel deck della CPU valgono come la carta base (hanno un codice diverso e le regole non le riconoscevano).
+- **Prove:** 60 mani a caso, stesse carte per le due versioni. Andando per seconda contro un campo già pronto, senza risposte: duelli
+  chiusi al turno 2 da 12 a 44; con 2–3 interruzioni dell'avversario da 2 a 10. Andando per prima il campo finale non peggiora.
+- **Limite noto:** contro Droll & Lock Bird cominciare da Tract o Engraver costa di più che cominciare da Released.

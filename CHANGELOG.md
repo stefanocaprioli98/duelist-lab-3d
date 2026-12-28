@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.87.0 · 2026-12-28
+- CPU Difficile, quando va per seconda: ribalta il campo. Prima fa uscire le interruzioni, poi Raviel distrugge i mostri e Fallen Paradise evoca gli attaccanti per chiudere il duello
+- CPU Difficile: Tract ed Engraver prima di Released; se Fallen Paradise viene distrutta usa la seconda copia, evoca e pesca 2 carte
+- CPU Difficile: a fine turno posiziona le Trappole e le Magie Rapide rimaste in mano, e scarta le interruzioni solo se non ha altro
+- CPU Difficile: Desirae e Raviel non si sprecano più; combo interrotta da Ash o Droll: arriva comunque a Desirae
+- CPU Difficile: riconosce i pezzi delle combo anche con l'illustrazione alternativa
+
 ## 0.86.0 · 2026-12-27
 - Tema Tempio, deck aperto: dietro al pannello uno sfondo sfumato di un solo colore al posto della carta ingrandita che tremava; lo stesso in Carte, Combo e Ordina
 - La telecamera non si tuffa più nel mazzo; con lo sfondo sfumato la stanza 3D si ferma e la scheda video riposa

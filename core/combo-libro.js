@@ -21,6 +21,10 @@
      senzaCampo: codice: il passo si salta se quella carta è già scoperta sul terreno (es. Paradiso giocato dalla mano)
      scelte può contenere { tra: [codici] }: la prima di queste carte che c'è
      prefBandite: true se, a parità di carta, si sceglie la copia bandita (Evocatore nella combo contro Fuwalos)
+     seOppo: true: il passo si salta se l'avversario non ha mostri (Raviel che distrugge)
+     fermi: true: tra le copie uguali si manda via quella che non attacca (in Difesa o in mano)
+     fs:    true: passo della parte Fiendsmith, che si salta se l'avversario ha attivato Fuwalos (combo «ribalta»)
+     negaOppo: true: le carte da negare sono quelle dell'avversario, prima le più importanti (Desirae nel proprio turno)
      scelte può contenere { opzione: n }: la risposta n a «quale effetto?» (es. Fiendsmith's Lacrima: 1 = Evoca)
    ============================================================ */
 const C = {
@@ -164,10 +168,49 @@ const RILASCIO_PHARA = [
   { fa: 'posiziona', carta: C.assalto, da: 'M', opzionale: true }
 ];
 
-/* primi: true = solo nel primo turno del duello.
+// Released senza Hamon né Raviel in mano, nel primo turno della CPU: Released prende Raviel, Hamon arriva con Paradiso.
+// Con Tract o Engraver in mano si comincia da loro (correzione del 23/12/2026): se l'avversario ha Ash la usa lì, e Released si risolve
+const RIL_INIZIO = scarti => [
+  { fa: 'attiva', carta: C.rilascio, da: 'M', scelte: [[C.raviel, C.martire, C.evocatore], scarti] },
+  { fa: 'attiva', carta: C.raviel, da: 'M', scelte: [C.uria, 'scarto'] }];
+const RIL_MEZZO = [
+  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, opzionale: true, scelte: [[C.rombo, C.rombo, C.rombo], C.hamon] },
+  ...MEZZO_BASE.slice(PRIMA_DI_PARADISO + 1), EVO_DOPO, ROCKET];
+const DUE = ['scarto', 'scarto'];
+
+// RIBALTA: la CPU va per seconda (o ha davanti dei mostri) e deve pulire il campo e chiudere, non costruire una difesa.
+// È la partita con cui l'utente ha battuto la CPU (26/12/2026): prima le carte che si possono perdere (Engraver, Raviel, Hamon, Tract),
+// per far uscire le interruzioni; Released solo dopo; Raviel offre due Martire e distrugge tutto; Paradiso evoca gli attaccanti.
+// Quasi ogni passo è opzionale: se l'avversario ne nega uno si va avanti con il resto
+const opz = l => l.map(p => Object.assign({}, p, { opzionale: true }));
+const RIB_ESCA = opz([
+  ...ENGRAVER_FINE.slice(0, -2),
+  { fa: 'attiva', carta: C.sequence, da: 'T', eff: 0, scelte: [C.desirae, [C.incisore, C.requiem, C.lacrima]] },
+  { fa: 'attiva', carta: C.sequence, da: 'T', eff: 1, scelte: [C.desirae] },
+  { fa: 'attiva', carta: C.desirae, da: 'T', eff: 0, seOppo: true, negaOppo: true }        // nega fino a 2 carte dell'avversario; nel suo turno si può rifare
+]).map(p => Object.assign(p, { fs: true }));
+const OFFERTA = { tra: [C.martire, C.evocatore, C.hamon, C.uria] };
+const RIB_FINE = opz([
+  ...MEZZO_BASE.slice(0, 5),                                                                // Martire → Rombo di Tuono → Paradiso
+  { fa: 'attiva', carta: C.uria, da: 'M', scelte: [C.assalto, C.uria], saltaSe: C.assalto },
+  { fa: 'attiva', carta: C.evocatore, da: 'M', eff: 0, scelte: [C.evocatore, C.raviel] },
+  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 1 },
+  { fa: 'attiva', carta: C.martire, da: 'T', scelte: [[C.martire, C.martire]] },
+  { fa: 'attiva', carta: C.raviel, da: 'T', eff: 1, seOppo: true, scelte: [[C.martire, C.martire]] },
+  { fa: 'attiva', carta: C.evocatore, da: 'C', scelte: [{ tra: [C.hamon, C.raviel, C.uria] }] },
+  // senza posto per gli altri due Martire (es. Phara e il mostro rubato in campo): Raviel offre Martire e il Sacred Beast appena tornato
+  { fa: 'attiva', carta: C.raviel, da: 'T', eff: 1, seOppo: true, scelte: [[OFFERTA, OFFERTA]] },
+  { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, scelte: [[C.rombo, C.rombo, C.rombo], { tra: [C.raviel, C.hamon] }] },
+  { fa: 'posiziona', carta: C.assalto, da: 'M' }
+]);
+const RIB_ENGRAVER = Object.assign({}, ENGRAVER_INIZIO, { opzionale: true, fs: true });
+
+/* primi: true = solo nel primo turno della CPU.
    fuwalos: true = solo se l'avversario ha attivato Fuwalos in questo turno (le altre allora non si usano).
    contro / prima / comuni: se Fuwalos arriva a combo iniziata, si passa alla combo «contro» (prima = passi davanti alla partenza,
    comuni = passi uguali nelle due). fs: true = usa la parte Fiendsmith. sb: true = serve il campo quasi vuoto
+   campo / cimitero / deck: carte che devono essere scoperte sul terreno, nel Cimitero o nel Deck.
+   ribalta: true = solo se l'avversario ha mostri che si possono distruggere (quindi mai nel primo turno del duello).
    L'ordine conta: la CPU usa la prima combo di cui ha in mano tutte le carte di «serve».
    Con Engraver e Tract tutti e due in mano si segue il ramo Tract. */
 const CH = 'Sacred Beast contro Fuwalos: Hamon', CR = 'Sacred Beast contro Fuwalos: Raviel';
@@ -189,7 +232,15 @@ const SOLO_FS = [
   { fa: 'attiva', carta: C.agnumday, da: 'T', scelte: [C.desirae] },                       // (non si attiva l'effetto di Desirae)
   { fa: 'attiva', carta: C.sequence, da: 'C', scelte: [C.desirae] }                        // Sequence dal GY equipaggiata a Desirae
 ];
+const RF = 'Sacred Beast contro Fuwalos: Released';
+const ril = prima => ({ contro: RF, prima, comuni: RIL_INIZIO(DUE).length + LAC_MEZZO.length, sb: true, fs: prima > 0 });
 export const COMBOS = [
+  { nome: 'Sacred Beast, ribalta il campo: Raviel', ribalta: true, sb: true, serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
+    passi: [RIB_ENGRAVER, INIZIO_RAVIEL[0], ...opz([HAMON]), ...RIB_ESCA, ...opz([INIZIO_RAVIEL[2]]), ...RIB_FINE] },
+  { nome: 'Sacred Beast, ribalta il campo: Hamon', ribalta: true, sb: true, serve: [C.hamon], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
+    passi: [RIB_ENGRAVER, HAMON, ...RIB_ESCA, ...opz(INIZIO_HAMON.slice(1, 3)), ...RIB_FINE] },
+  { nome: 'Sacred Beast, ribalta il campo: Released', ribalta: true, sb: true, serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio],
+    passi: [RIB_ENGRAVER, ...RIB_ESCA, ...RIL_INIZIO(DUE).slice(0, 1), ...opz(RIL_INIZIO(DUE).slice(1)), ...RIB_FINE] },
   { nome: CH, fuwalos: true, sb: true, serve: [C.hamon], scartaPrima: [C.rilascio, C.paradiso, C.hamon], passi: [...INIZIO_HAMON, ...FUWALOS_FINE] },
   { nome: CR, fuwalos: true, sb: true, serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel], passi: [...INIZIO_RAVIEL, ...FUWALOS_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Hamon + Tract', ...vs(CH, TRACT_INIZIO.length), serve: [C.hamon, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
@@ -218,12 +269,28 @@ export const COMBOS = [
     passi: [...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...MARTIRI_IP] },
   { nome: 'Sacred Beast: Phara + Released', secondi: true, sb: true, serve: [C.rilascio, C.phara], scartaPrima: [C.paradiso, C.rilascio],
     passi: RILASCIO_PHARA },
-  // Released senza Hamon né Raviel in mano, nel primo turno: Released prende Raviel, Hamon arriva con Paradiso
-  { nome: 'Sacred Beast: Released da sola', primi: true, sb: true, serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio],
-    passi: [{ fa: 'attiva', carta: C.rilascio, da: 'M', scelte: [[C.raviel, C.martire, C.evocatore], ['scarto', 'scarto']] },
-      { fa: 'attiva', carta: C.raviel, da: 'M', scelte: [C.uria, 'scarto'] }, ...LAC_MEZZO,
-      { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, opzionale: true, scelte: [[C.rombo, C.rombo, C.rombo], C.hamon] },
-      ...MEZZO_BASE.slice(PRIMA_DI_PARADISO + 1), EVO_DOPO, ROCKET, ...MARTIRI_IP] },
+  // Released senza Hamon né Raviel in mano
+  { nome: RF, fuwalos: true, primi: true, sb: true, serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio], passi: [...RIL_INIZIO(DUE), ...LAC_FUW] },
+  { nome: 'Sacred Beast + Fiendsmith: Released + Tract', primi: true, ...ril(TRACT_INIZIO.length), serve: [C.rilascio, C.tract], scartaPrima: [C.paradiso, C.rilascio],
+    passi: [...TRACT_INIZIO, ...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...TRACT_FINE] },
+  { nome: 'Sacred Beast + Fiendsmith: Released + Engraver + Lacrima', primi: true, sottoIP: true, ...ril(1), serve: [C.rilascio, C.incisore, C.lacrima], scartaPrima: [C.paradiso, C.rilascio],
+    passi: [ENGRAVER_INIZIO, ...RIL_INIZIO(SCARTO_LAC), ...LAC_MEZZO, ...LAC_FINE] },
+  { nome: 'Sacred Beast + Fiendsmith: Released + Engraver', primi: true, sottoIP: true, ...ril(1), serve: [C.rilascio, C.incisore], scartaPrima: [C.paradiso, C.rilascio],
+    passi: [ENGRAVER_INIZIO, ...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...MARTIRI_IP, ...ENGRAVER_FINE] },
+  { nome: 'Sacred Beast: Released da sola', primi: true, ...ril(0), serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio],
+    passi: [...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...MARTIRI_IP] },
   { nome: 'Fiendsmith: Tract da solo', fs: true, serve: [C.tract], passi: SOLO_FS },
-  { nome: 'Fiendsmith: Engraver da solo', fs: true, serve: [C.incisore], passi: [ENGRAVER_INIZIO, ...SOLO_FS] }
+  { nome: 'Fiendsmith: Engraver da solo', fs: true, serve: [C.incisore], passi: [ENGRAVER_INIZIO, ...SOLO_FS] },
+  // seguiti di una combo interrotta: Requiem è rimasto in campo (es. Ash su Released dopo Tract), oppure Engraver è già nel Cimitero
+  // e Lacrima è in mano (es. Droll dopo Engraver: non si aggiungono più carte, ma da qui si arriva lo stesso a Desirae)
+  { nome: 'Fiendsmith: da Requiem in campo', fs: true, campo: [C.requiem], cimitero: [C.lurrie], serve: [], passi: SOLO_FS.slice(3) },
+  { nome: 'Fiendsmith: Lacrima dalla mano', fs: true, cimitero: [C.incisore], deck: [C.incisore], serve: [C.lacrima], passi: [
+    { fa: 'normale', carta: C.lacrima, da: 'M' },
+    { fa: 'catena', carta: C.lacrima, scelte: [C.incisore] },                               // manda al Cimitero il secondo Engraver
+    { fa: 'attiva', carta: C.incisore, da: 'C', scelte: [C.incisore] },                     // uno torna nel Deck, l'altro si evoca
+    { fa: 'evoca', carta: C.requiem, da: 'X', scelte: [[C.incisore]] },
+    { fa: 'attiva', carta: C.requiem, da: 'T', eff: 0, scelte: [C.incisore] },                      // Requiem evoca quello tornato nel Deck
+    { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[C.lacrima, C.incisore]] },
+    { fa: 'attiva', carta: C.sequence, da: 'T', eff: 0, scelte: [C.desirae, [C.incisore, C.requiem, C.lacrima]] },
+    { fa: 'attiva', carta: C.sequence, da: 'T', eff: 1, scelte: [C.desirae] }] }
 ];
