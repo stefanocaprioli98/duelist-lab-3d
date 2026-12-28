@@ -319,3 +319,135 @@ L'utente ha commentato altre tre partite contro la CPU (App 0.62.0 e 0.75.0). Il
 - **Prove:** 60 mani a caso, stesse carte per le due versioni. Andando per seconda contro un campo già pronto, senza risposte: duelli
   chiusi al turno 2 da 12 a 44; con 2–3 interruzioni dell'avversario da 2 a 10. Andando per prima il campo finale non peggiora.
 - **Limite noto:** contro Droll & Lock Bird cominciare da Tract o Engraver costa di più che cominciare da Released.
+
+## Deck Destiny HERO (documento «Combo Destiny Hero», 28/12/2026)
+
+Sei duelli giocati dall'utente col deck Destiny HERO contro il deck Sacred Beast + Fiendsmith della CPU, tutti vinti.
+**Stato:** studiato e annotato, **non ancora applicato** al codice (`core/combo-libro.js` e `core/motore.js` non sono cambiati).
+Le frasi «dall'utente» sono sue indicazioni; il resto è ricavato dai log e dai testi delle carte (YGOPRODeck).
+
+### Nomi usati → carte
+
+| Nome breve | Carta | Codice |
+|---|---|---|
+| Overlord | Destiny HERO - Doom Overlord | 62542673 |
+| Dark City | Dark City at Midnight | 4663194 |
+| Malicious | Destiny HERO - Malicious | 9411399 |
+| Servant | Destiny HERO - Dreadnought Servant | 98931282 |
+| Dreadmaster | Destiny HERO - Dreadmaster | 40591390 |
+| Dreadnought | Destiny HERO - Dreadnought Master (Fusione) | 54641720 |
+| DPE | Destiny HERO - Destroyer Phoenix Enforcer (Fusione) | 60461804 |
+| Dogma | Destiny HERO - Destro-Dogma | 25158975 |
+| Dark Angel | Destiny HERO - Dark Angel | 26964762 |
+| Denier | Destiny HERO - Denier | 16605586 |
+| Crow / Furnace | Masked HERO Dusk Crow / Masked HERO Furnace | 10808715 / 58288218 |
+| Dark Law | Masked HERO Dark Law (Fusione) | 58481572 |
+| Chaos | Contrast HERO Chaos (Fusione) | 23204029 |
+| Crusader | Xtra HERO Cross Crusader (Link-2) | 58004362 |
+| Wonder Driver / Decimator | Xtra HERO Wonder Driver (Link-2) / Xtra HERO Dread Decimator (Link-3) | 1948619 / 63813056 |
+| Poly / Mask Change / Fusion Destiny | Polymerization / Mask Change / Fusion Destiny | 27847700 / 21143940 / 52947044 |
+| ROTA / Terraforming | Reinforcement of the Army / Terraforming | 32807846 / 73628505 |
+| Sabatiel | Winged Kuriboh Sabatiel LV10 | 40237839 |
+
+### Il motore del deck
+1. Si arriva a **Dark City** (Overlord la cerca; oppure è già in mano) e la si attiva: cerca **Servant**.
+2. Si fa **distruggere la propria Dark City** (Servant, che intanto cerca Poly; oppure DPE). Distrutta, evoca **Dreadmaster** dal Deck.
+3. Dreadmaster riporta fino a 2 Destiny HERO dal Cimitero, poi si offre come Tributo per **Dreadnought**, che cerca 2 carte.
+4. Coi pezzi trovati: Crusader → Crow → Furnace → **Mask Change** o Poly → **Dark Law**, **Chaos**, **DPE**, **Dogma**.
+
+### Combo 1 · solo Overlord
+1. Evocazione Normale di Overlord; effetto: mando Malicious al Cimitero, prendo Dark City.
+2. Malicious dal Cimitero: evoco l'altro Malicious in Difesa.
+3. Attivo Dark City; effetto: prendo Servant.
+4. Servant dalla mano: si evoca, distrugge **Overlord**, prende Poly.
+5. Poly: Servant + Malicious → DPE.
+6. DPE distrugge sé stesso e Dark City. Catena: 1 Dark City, 2 DPE.
+7. Dark City evoca Dreadmaster; Dreadmaster riporta DPE e Overlord in Difesa.
+8. Tributo di Dreadmaster → Dreadnought; prendo Dogma e Dark Angel.
+9. Overlord + Dreadnought → Crusader; effetto: riporto Overlord. Tributo di Overlord: prendo Crow.
+10. Crow dalla mano, bandendo Overlord dal Cimitero; effetto: prendo Furnace.
+11. Furnace: prendo Mask Change, scarto Dogma.
+12. Dark Angel: lo scarto e lo metto **sul campo avversario** (servono 3 Destiny HERO nel Cimitero, quindi **prima** di Dogma).
+13. Dogma dal Cimitero, bandendo Dreadnought, Malicious e Servant; effetto: 2000 danni nella prossima Standby Phase.
+14. End Phase: Mask Change su Crusader → Dark Law.
+- **Campo finale:** DPE, Dogma, Dark Law, Crow in Difesa, Dark Angel dall'avversario. In mano resta Furnace.
+- Nella Standby Phase dell'avversario DPE riporta un Destiny HERO: **Dreadmaster** (dall'utente: importante, protegge i
+  mostri per quel turno).
+
+### Combo 2 · Dark City + 1 carta da scartare
+1. Attivo Dark City: prendo Servant. Servant si evoca, distrugge Dark City, prende Poly.
+2. Dark City evoca Dreadmaster; Tributo → Dreadnought; prendo Malicious e Overlord.
+3. Poly: Malicious (mano) + Dreadnought → DPE in Difesa. Malicious dal Cimitero: evoco l'altro.
+4. Malicious + Servant → Wonder Driver.
+5. Evocazione Normale di Overlord **nella zona indicata da Wonder Driver**: Wonder Driver riposiziona Poly dal Cimitero.
+6. Overlord: mando Dogma al Cimitero, riprendo Dark City dal Cimitero e la riattivo (la ricerca è già stata usata).
+7. Overlord + Wonder Driver → Crusader; riporto Servant, poi lo offro: prendo Crow.
+8. Crow, bandendo Wonder Driver: prendo Furnace. Furnace: prendo Mask Change, scarto la carta che non serve.
+9. Poly: Furnace + Crow → Chaos. Posiziono Mask Change.
+10. Dogma dal Cimitero, bandendo Crow, Furnace e Overlord; effetto dei 2000 danni. Dark City: +300 ATK ai Guerrieri.
+11. Turno avversario, prima della Standby Phase: Mask Change su Crusader → Dark Law.
+- **Campo finale:** DPE, Dogma, Chaos, Dark Law e Dark City. Qui Dark Angel non c'è.
+
+### Combo 3 · solo Fusion Destiny
+1. Fusion Destiny: Overlord + Malicious dal Deck → DPE. Malicious dal Cimitero: evoco l'altro.
+2. DPE + Malicious → Crusader; riporto Overlord.
+3. Overlord: mando Denier al Cimitero, prendo Dark City. Crusader: Tributo di Overlord, prendo Crow.
+4. Attivo Dark City: prendo Servant. Servant si evoca, distrugge Dark City, prende Poly.
+5. Dark City evoca Dreadmaster, che distrugge Crusader (non è un Destiny HERO) e riporta Denier e DPE.
+6. Denier: rimetto Malicious in cima al Deck. Tributo di Dreadmaster → Dreadnought; prendo Dogma e Dark Angel.
+7. Evocazione Normale di Crow: prendo Furnace. Furnace: prendo Mask Change, scarto Dogma.
+8. Poly: Furnace + Crow → Chaos.
+9. Dark Angel sul campo avversario, poi Dogma bandendo Crow, Furnace e Crusader; effetto dei 2000 danni.
+10. End Phase: Mask Change su **Servant** → Dark Law (Servant nel Cimitero serve al turno dopo).
+- **Campo finale:** DPE, Dogma, Dreadnought, Denier, Chaos, Dark Law in Difesa, Dark Angel dall'avversario.
+- DPE rifatto da Dreadmaster non è più quello di Fusion Destiny: non si distrugge nella End Phase del turno dopo.
+
+### Combo 4 · l'avversario ha attivato Purulia (ROTA + Overlord)
+Purulia fa pescare solo per le evocazioni **dalla mano**: qui è una sola, quella di Overlord. Il resto viene da Deck, Extra e Cimitero.
+1. ROTA: prendo Servant (non per evocarlo: sarà lo scarto di Furnace).
+2. Overlord: mando Malicious, prendo Dark City. Dark City: prendo **Dark Angel** al posto di Servant.
+3. Malicious: evoco l'altro. Overlord + Malicious → Crusader; riporto Overlord, lo offro: prendo **Furnace** (salto Crow).
+4. Furnace: prendo Mask Change, scarto Servant. Ora i Destiny HERO nel Cimitero sono 3.
+5. Dark Angel sul campo avversario. Posiziono le due Infinite Impermanence. End Phase: Mask Change su Crusader → Dark Law.
+- **Campo finale:** Dark Law, 2 Impermanence coperte, Dark City, Dark Angel dall'avversario. L'avversario ha pescato 1 carta.
+- Turno dopo, chiusura: Dark City nuova → Overlord (bandisce Hamon) → Poly per DPE → DPE su sé stesso e Dark City →
+  Dreadmaster → Dreadnought → Crusader → Crow → Decimator, e si attacca con Dreadnought (9200) e Decimator (3400).
+
+### Interruzioni nel turno dell'avversario
+- **Dark Angel sul campo avversario:** nega ogni Magia che l'avversario attiva e la distrugge. **Dall'utente:** i miei mostri devono essere tutti in
+  **Difesa**, così se l'avversario attacca con Dark Angel per liberarsene, Dark Angel non muore. Farà di tutto per toglierlo
+  (nei log lo usa come materiale Link per Relinquished Anima).
+- **Dark Law:** alla prima ricerca dal Deck, bandisce 1 carta a caso dalla mano. Tutto ciò che va nel Cimitero avversario viene bandito.
+- **Chaos:** sull'effetto che fa partire la combo (nel log, Martyr appena evocato).
+- **DPE:** distrugge un mostro avversario insieme a sé stesso, a combo avversaria già ferma (Main o End Phase); nella Standby
+  Phase dopo riporta Dreadmaster o sé stesso. Evocando un Livello 8, **Servant** dal Cimitero rimette nel Deck una carta avversaria.
+- **Impermanence:** tenuta per S:P Little Knight, in risposta al suo effetto che bandirebbe Dark Law.
+
+### Partendo per seconda: evitare le interruzioni
+**Dall'utente:** guardare sempre il campo avversario prima di muoversi. Il campo di fronte era Raviel/Hamon/Uria o Gustav Max, più Assalto combinato coperto.
+- **Assalto combinato:** farlo uscire quando non c'è niente da distruggere: **ROTA prima di evocare** (duello delle 11:45). Se
+  risponde a Overlord, in catena **Mask Change su Overlord** (11:26): la distruzione prende Dark Law, Overlord risolve lo
+  stesso la ricerca e resta nel Cimitero, pronto per Dreadmaster.
+- **Uria su Dark City:** va bene così. Distrutta, Dark City evoca comunque Dreadmaster.
+- **Raviel che distrugge tutto:** in risposta a Dreadmaster non fa niente, perché dopo la sua evocazione i Destiny HERO non
+  possono essere distrutti per quel turno. L'avversario ha solo sprecato due Tributi.
+- **Ghost Ogre su Crusader:** Crusader viene distrutto ma il suo effetto si risolve lo stesso.
+- **Mostri grossi:** Overlord bandisce Hamon o Raviel quando viene evocato (una volta per turno, spesso conviene tenerlo per la
+  seconda evocazione); Servant dal Cimitero rimette Raviel nel Deck quando evoco un Livello 8.
+- **Chiusura:** Dreadnought ha come ATK la somma degli ATK originali degli altri Destiny HERO su campo e Cimitero (7700-9200
+  nei log): scartare Dogma (3400) con Furnace lo alza. DPE toglie ai mostri avversari 200 ATK per ogni carta HERO nel
+  Cimitero (Gustav Max da 3000 a 1800). Si attacca prima il mostro debole in Attacco, o si libera il campo coi piccoli.
+
+### Vincoli da rispettare nel codice (dal testo delle carte)
+- Dopo l'effetto di ricerca di Overlord o dopo Fusion Destiny si evocano solo **HERO OSCURITÀ**: niente Furnace (FUOCO) sul campo.
+- Dreadmaster evocato da Dark City **distrugge i miei mostri che non sono Destiny HERO** (Crusader, Dark Law): farlo prima di Dark Law.
+- Dark City cerca solo nel turno in cui è stata attivata, e ogni suo effetto è una volta per turno.
+- Mask Change vuole un HERO dello stesso Attributo: per Dark Law serve un HERO OSCURITÀ.
+- Dogma bandisce 3 mostri Guerriero e/o OSCURITÀ dal Cimitero: non togliere Dreadmaster o DPE se servono alla Standby Phase.
+
+### Dubbi da chiarire con l'utente
+1. **Chi usa questo deck:** la CPU deve giocarlo, oppure deve anche imparare a difendersi quando lo usa l'avversario?
+2. **Fuwalos:** le combo evocano molto da Deck ed Extra. Se l'avversario la attiva, ci si ferma prima? Dove?
+3. **Mask Change:** End Phase del proprio turno (combo 1, 3, 4) o inizio del turno avversario (combo 2)? Qual è la regola?
+4. **Ash Blossom, Droll e Impermanence:** nei log non colpiscono mai la combo. Da dove si riparte se bloccano Overlord, Dark City o Dreadnought?
+5. **«Carta coperta» nell'Extra Deck:** l'elenco ne conta 15, ma il duello comincia con 14. Una carta non viene riconosciuta: quale?

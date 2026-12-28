@@ -3,6 +3,11 @@
 Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, limiti noti.
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 
+## 28/12/2026 · studio del deck Destiny HERO (nessuna modifica all'app)
+- **Cosa:** documento «Combo Destiny Hero» dell'utente letto e riassunto in `cpu-istruzioni.md`, ultima sezione: 4 combo, interruzioni,
+  gioco da seconda, vincoli e dubbi aperti. Testi delle carte controllati su YGOPRODeck.
+- **Non fatto:** la CPU non sa ancora giocarle; le combo non sono state rigiocate nel motore.
+
 ## 28/12/2026 · 0.89.0 · finestra «Accedi» semplificata
 - **Cosa:** via il testo sopra i campi e «Non hai un account? Creane uno» (`accountForm` in `js/menu.js`), con tutto il codice della
   creazione (`loadAccount` in `js/mazzi.js` fa solo l'accesso). Resta «Password dimenticata?».
