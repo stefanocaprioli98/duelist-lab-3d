@@ -12,7 +12,7 @@ import * as VR from './video.js';
 import { ready as imagesReady, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
-import { initDecks, picked, reloadPicks, setPick, chooser } from './menu.js';
+import { initDecks, picked, reloadPicks, setPick, chooser, chiediAccesso } from './menu.js';
 import { openBuilder, apriCombo, scrignoChiuso } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
 import { initHome3d, home3dTheme, home3dQuality, home3dTab, home3dOnPick, home3dTempio, home3dBacheca, home3dIngranaggi } from './home3d.js';
@@ -31,7 +31,10 @@ const PREF = KEY.settings;
 const prefs = M.getSettings();
 // si chiede al browser di non cancellare mai da solo impostazioni, deck e replay (Safari e Chrome possono farlo se l'app non si usa per un po')
 if (navigator.storage?.persist) addEventListener('pointerup', () => navigator.storage.persist().catch(() => {}), { once: true });
-if (prefs.manualDraw === undefined) M.setSettings({ manualDraw: false });   // pescata automatica (quella a tocco arriverà dopo)
+/* primo avvio su questo dispositivo (manualDraw si scrive a ogni primo avvio, quindi manca solo lì): impostazioni di partenza.
+   Chi usava già l'app tiene le sue; con l'accesso fatto valgono quelle dell'account (cloud.js) */
+if (prefs.manualDraw === undefined) M.setSettings({ manualDraw: false,   // pescata automatica
+  theme: 'tempio', terrExp: true, terreno: 'ghiaccio', terrFx: true, terrMagia: false, terrFinale: false, ...prefs });
 const opt = (name, def) => prefs['start_' + name] || def;
 function setOpt(name, v) { M.setSettings({ ['start_' + name]: v }); }
 
@@ -184,7 +187,7 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
 syncPrefs();
 const applyFps = () => { FPS.setLimite(choices.fps); FPS.mostra(M.getSettings().fpsShow === true); };
 applyFps();
-/* terreni sperimentali: interruttore spento di base; acceso, si sceglie il campo e se tenere l'ambiente animato */
+/* terreni sperimentali: al primo avvio acceso col Ghiacciaio (vedi in alto); acceso, si sceglie il campo e se tenere l'ambiente animato */
 const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'foresta', 'vetta'];
 function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false, fine: s.terrFinale !== false }; }
 function applyTerr() {
@@ -228,7 +231,7 @@ C.init(changed => {
   reloadPicks();
   if (homeTab === 'replay') renderReplays();
   if (homeTab === 'deck' && changed.some(c => c !== 'sandbox')) openBuilder();
-});
+}).then(chiediAccesso);   // nessun account collegato: si apre subito «Accedi»
 // qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
 S.setQuality(choices.quality);
 const qInfo = () => { const q = S.qualityInfo(); $('qinfo').textContent = q.mode === 'auto' ? `· ora ${q.level}` : ''; };

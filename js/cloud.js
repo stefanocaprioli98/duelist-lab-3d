@@ -21,6 +21,9 @@ import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 
 const REPLAY_MAX = 20;
+/* impostazioni salvate prima della 0.88: se nell'account queste voci mancano, chi lo usa aveva i valori di allora
+   (non quelli di partenza di un dispositivo nuovo) */
+const PRIMA_088 = { terrExp: false, terreno: 'acciaio', terrFx: true, terrMagia: true, terrFinale: true };
 const readJSON = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
 const writeRaw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -138,7 +141,7 @@ async function doSync() {
       // 1) impostazioni e deck scelti: vince la modifica più recente
       const rs = remote.settings, la = meta.at.settings || 0;
       if (rs && rs.at > la) {
-        if (rs.v.settings) M.setSettings(rs.v.settings);
+        if (rs.v.settings) M.setSettings({ ...PRIMA_088, ...rs.v.settings });
         if (rs.v.pick) writeRaw(KEY.deckPick, rs.v.pick);
         meta.at.settings = rs.at; changed.push('settings');
       } else if (!rs || la > rs.at) {

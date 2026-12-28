@@ -249,7 +249,13 @@ function accountPanel() {
 
 /* ---------- accesso o nuovo account ----------
    Stesso account di Duelist Lab: con un account creato qui si entra anche lì (e viceversa). */
-function accountForm(side, mode = 'login') {
+/* all'apertura dell'app, se nessun account è collegato: subito la finestra «Accedi».
+   Si può chiudere e giocare senza account; offline non si apre (l'accesso non riuscirebbe) */
+export function chiediAccesso() {
+  if (C.info().user || !navigator.onLine || $('menu').hidden || !$('sheet').hidden) return;
+  accountForm(null, 'login', true);
+}
+function accountForm(side, mode = 'login', avvio = false) {
   const acc = K.accountInfo(), create = mode === 'create';
   const s = openSheet(`<h2 class="q">${create ? 'Crea un account' : 'Accedi'}</h2>
     <p class="small muted">${create
@@ -260,13 +266,13 @@ function accountForm(side, mode = 'login') {
       <input class="field" type="password" name="pass" autocomplete="${create ? 'new-password' : 'current-password'}" placeholder="Password${create ? ' (almeno 6 caratteri)' : ''}" required>
       ${create ? '<input class="field" type="password" name="pass2" autocomplete="new-password" placeholder="Ripeti la password" required>' : ''}
       <p id="accmsg" class="small" role="status"></p>
-      <div class="row"><button type="button" class="btn ghost" data-a="back">Indietro</button><button class="btn primary">${create ? 'Crea account' : 'Accedi'}</button></div>
+      <div class="row"><button type="button" class="btn ghost" data-a="back">${avvio ? 'Continua senza account' : 'Indietro'}</button><button class="btn primary">${create ? 'Crea account' : 'Accedi'}</button></div>
       <p class="small muted acc-switch">${create ? 'Hai già un account?' : 'Non hai un account?'} <button type="button" class="linkbtn inline" data-a="switch">${create ? 'Accedi' : 'Creane uno'}</button></p>
       ${create ? '' : '<button type="button" class="linkbtn" data-a="reset">Password dimenticata?</button>'}
     </form>`);
   const f = s.querySelector('#accf'), msg = s.querySelector('#accmsg');
   const say = (t, err) => { msg.className = 'small ' + (err ? 'err' : 'muted'); msg.innerHTML = (!err && /…$/.test(t) ? LOADING : '') + esc(t); };   // «Accedo…», «Salvo…»: con l'animazione
-  s.querySelector('[data-a=switch]').onclick = () => accountForm(side, create ? 'login' : 'create');
+  s.querySelector('[data-a=switch]').onclick = () => accountForm(side, create ? 'login' : 'create', avvio);
   const reset = s.querySelector('[data-a=reset]');
   if (reset) reset.onclick = async () => {
     const email = f.email.value.trim();
@@ -275,7 +281,7 @@ function accountForm(side, mode = 'login') {
     try { await K.resetPassword(email); say('Ti ho mandato un\'email per scegliere una password nuova (controlla anche lo spam)'); }
     catch (err) { say(err.message, true); }
   };
-  s.querySelector('[data-a=back]').onclick = () => side ? chooser(side) : K.accountInfo() || C.info().user ? accountPanel() : closeSheet();
+  s.querySelector('[data-a=back]').onclick = () => avvio ? closeSheet() : side ? chooser(side) : K.accountInfo() || C.info().user ? accountPanel() : closeSheet();
   f.addEventListener('submit', async e => {
     e.preventDefault();
     if (create && f.pass.value.length < 6) return say('La password deve avere almeno 6 caratteri', true);
@@ -290,7 +296,7 @@ function accountForm(side, mode = 'login') {
       toast(create ? 'Account creato: i tuoi dati ora si salvano anche lì'
         : decks.length ? `Accesso fatto · ${decks.length} deck letti da Duelist Lab` : 'Accesso fatto');
       accBtn();
-      if (side) chooser(side); else accountPanel();
+      if (avvio) closeSheet(); else if (side) chooser(side); else accountPanel();
     } catch (err) {
       say(err.message, true); btn.disabled = false;
     }

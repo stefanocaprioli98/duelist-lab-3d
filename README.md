@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.87.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.88.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -81,7 +81,7 @@ La vecchia demo grafica è in `demo.html`.
 c'è una stanza 3D per ogni scheda; coi temi semplici lo sfondo è fermo.
 «Chi inizia?» dopo DUELLA: Io, Oppo o 🎲 Roll The Dice (due dadi 3D, chi vince sceglie).
 
-**Terreni sperimentali** (Impostazioni, spenti di base): 7 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro, **Foresta oscura**: alberi neri, lucciole, funghi luminosi) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate solo dove c'è acqua, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
+**Terreni sperimentali** (Impostazioni; al primo avvio accesi col Ghiacciaio): 7 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro, **Foresta oscura**: alberi neri, lucciole, funghi luminosi) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate solo dove c'è acqua, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
 
 **Temi** (Impostazioni, in un menu a comparsa): il predefinito è **Tempio**, 4 stanze di pietra dietro 4 porte, una per scheda, e si cammina da una all'altra. In Gioca c'è il tavolo coi due deck scelti (toccandoli si cambiano); in Deck uno scrigno con l'occhio del Millennio: è un cofano d'ebano, oro e lapislazzuli foderato di velluto; toccandolo si alza il coperchio, dalla cassa sale una gradinata coi deck in piedi, mazzi 3D con davanti la carta scelta, divisi tra Modern ed Edison; in Replay una bacheca di papiro con l'elenco delle partite (deck, data, turno, esito e LP: toccando una riga si rivede, con 📝 si apre il log); in Impostazioni una macchina di ingranaggi che si tocca per aprirle a tutto schermo. 5 combinazioni di colori: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde. Luce «RTX» (riflessi sul pavimento, bagliore) con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo. In più 6 temi **semplici** e fermi, senza 3D né particelle: scuri (Ossidiana, Grafite, Nero OLED) e chiari (Perla, Sabbia, Menta). Chi usava uno dei temi tolti passa a Tempio.
 
@@ -94,6 +94,7 @@ Il campo del duello resta sempre scuro.
 
 **Account** (email e password, Firebase): deck `.ydk`, replay, combo, situazioni della Sperimentale e impostazioni salvati nell'account e uguali su ogni dispositivo
 (`js/cloud.js`, Firestore `users/<uid>/dl3d`). Tutto automatico: 3 secondi dopo ogni modifica, subito se chiudi o cambi app, all'avvio, al ritorno della rete. I dati di Duelist Lab si leggono e basta.
+Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertura dell'app (non offline); si può continuare senza account.
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo ed extended art per ogni carta (anche sulla copertina del deck); i deck di Duelist Lab si modificano come «versione tua».

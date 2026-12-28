@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.88.0 · 2026-12-28
+- Primo avvio su un dispositivo nuovo: tema Tempio, terreno sperimentale acceso (Ghiacciaio) con ambiente animato; immagine delle Magie Terreno e scene dei colpi finali spente. Chi usava già l'app tiene le sue impostazioni
+- Senza un account collegato, all'apertura compare subito la finestra «Accedi»; «Continua senza account» la chiude. Offline non compare
+
 ## 0.87.0 · 2026-12-28
 - CPU Difficile, quando va per seconda: ribalta il campo. Prima fa uscire le interruzioni, poi Raviel distrugge i mostri e Fallen Paradise evoca gli attaccanti per chiudere il duello
 - CPU Difficile: Tract ed Engraver prima di Released; se Fallen Paradise viene distrutta usa la seconda copia, evoca e pesca 2 carte

@@ -38,6 +38,10 @@ const DL = { combos: [], decks: [
   const toasts = () => p.$$eval('#toasts .toast', l => l.map(x => x.textContent));
   await p.goto(URL0);
   await p.waitForSelector('#decks .dk');
+  // senza account si apre da sola la finestra «Accedi»: si chiude e si va avanti
+  await p.waitForSelector('#sheet.open #accf');
+  await p.click('#accf [data-a=back]');
+  await p.waitForSelector('#sheet', { state: 'hidden' });
   await shot('0-menu');
   // 1) deck di Duelist Lab sul dispositivo
   await p.click('#decks .dk.mine');
