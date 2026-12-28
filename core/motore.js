@@ -18,6 +18,7 @@ import { NOMI_UFFICIALI } from '../js/nomi-carte.js';
 import createCore, { OcgDuelMode, OcgProcessResult, cardMatchesOpcode } from '../engine/index.js';
 import { KEY } from '../config.js';
 import { COMBOS, NON_SCARTARE, COMBO_CARDS as CC } from './combo-libro.js';
+import { H } from './combo-destiny.js';
 
 /* ---------- ganci dell'interfaccia (li imposta la vista con setUI) ---------- */
 const noop = () => {};
@@ -211,6 +212,7 @@ function resolveDeck(deck, rules, rv) {
     if (!info(code)) {
       const names = [].concat((deck.names && deck.names[code]) || []);
       out = 0;
+      if (!names.length) { const u = NOMI_UFFICIALI.find(x => x[2] === +code); if (u) names.push(u[1]); }   // file .ydk: solo numeri
       for (const n of names) { const id = idByName(n); if (id) { imgId.set(+id, +code); out = id; break; } }
       // illustrazione alternativa che il database non conosce (codice della carta +1, +2…): si usa la carta base
       if (!out) out = [1, 2, 3, 4, 5].map(k => code - k).find(c => { const ci = info(c); return ci && !ci.data.alias; }) || 0;
@@ -1077,6 +1079,8 @@ function onMsgCore(m) {
     case 60: case 62: case 64:
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
       if (m.controller === D.me && D.tp === D.me) D.ignPrio = D.sumPrio = true;   // dopo una mia evocazione ho io la priorità (in Edison anche con un effetto Ignizione)
+      if (m.type === 60) D.normTurn = D.turn;                                                     // Evocazione Normale già usata
+      if (m.controller === D.me && m.code === H.dreadmaster) D.dreadTurn = D.turn;               // i Destiny HERO avversari non si possono distruggere per questo turno
       log(`${who(m.controller)}: ${{ 60: 'Evocazione Normale', 62: 'Evocazione Speciale', 64: 'Evocazione di Scoperta' }[m.type]} di ${nameOf(m.code)}`);
       if (m.type === 64) pushFlip(keyOf(m.controller, m.location, m.sequence), m.code);
       // evocazioni Normali e Speciali dell'avversario in questo turno (contatore su Nibiru in mano)
@@ -1114,13 +1118,16 @@ function onMsgCore(m) {
       D.chainMax = Math.max(D.chainMax || 0, m.chain_size);
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
       if (m.controller === D.me && m.code === CC.fuwalos) D.fuwTurn = D.turn;   // Fuwalos attivata dall'avversario: combo senza Deck ed Extra Deck
+      if (m.controller === D.me && m.code === CC.purulia) D.purTurn = D.turn;
+      if (m.controller === D.me && m.code === H.droll) D.drollTurn = D.turn;
       if (m.controller === D.me && m.code === RC.e4) D.e4Turn = D.turn;   // regole CPU: Angelechy Opening to e4 attivata dall'avversario della CPU
       log(`Catena ${m.chain_size}: ${nameOf(m.code)} (${who(m.controller)})`, 'chain');
       D.fx.push({ kind: 'chain', key: keyOf(m.controller, m.location, m.sequence), code: m.code, n: m.chain_size, mine: m.controller === D.me, desc: `${m.description ?? ''}@${m.location}` });
       break;
     case 75: case 76: {
       const link = D.chainLinks[m.chain_size];
-      if (link && link.mine && link.code === CC.fuwalos) D.fuwTurn = 0;   // negata: si torna alla combo normale
+      if (link && link.mine && link.code === CC.fuwalos) D.fuwTurn = 0;
+      if (link && link.mine && link.code === CC.purulia) D.purTurn = 0;   // negata: si torna alla combo normale
       log(`  …${link ? nameOf(link.code) + ': ' : ''}${m.type === 75 ? 'attivazione annullata' : 'effetto annullato'}`, 'chain');
       // l'animazione va sulla carta negata; il raggio parte dalla carta che nega (l'anello che si sta risolvendo)
       if (link) {
@@ -1809,7 +1816,8 @@ function lastingST(c) {
 }
 /* le carte di quel tipo dell'avversario della CPU (con la zona), la Magia Terreno per prima */
 function oppLasting() {
-  return q(D.me, L.SZONE).map((c, seq) => ({ c, seq })).filter(({ c }) => lastingST(c)).sort((a, b) => (b.seq === 5) - (a.seq === 5));
+  return q(D.me, L.SZONE).map((c, seq) => ({ c, seq })).filter(({ c }) => lastingST(c) && c.code !== H.city)   // Dark City distrutta evoca Dreadmaster: meglio lasciarla stare
+    .sort((a, b) => (b.seq === 5) - (a.seq === 5));
 }
 function linkInfo(link) {
   if (!link) return null;
@@ -1841,6 +1849,7 @@ function ruleBlocks(c, kind) {
   if (c && c.code === CC.desirae && (c.location & 0x3ff) === L.GRAVE && !fieldCount(D.me).all) return 'Desirae: nessuna carta avversaria, colpirebbe le proprie';
   if (c && c.code === CC.raviel && (c.location & 0x3ff) === L.MZONE && !D.combo && !(D.rq && D.rq.kind === 'raviel') && !ravielCost()) return 'Raviel offre solo Martyr ed Evocatore';
   if (!c) return null;
+  { const no = vietatoDH(c, kind); if (no) return no; }
   // Desirae (partita del 26/12/2026): non si spreca nel proprio turno, né contro effetti dalla mano o dal Cimitero, che non può fermare
   if (c.code === CC.desirae && (c.location & 0x3ff) === L.MZONE && effIdx(c) === 0 && !D.rq && !(D.combo && (comboStep() || {}).negaOppo)) {
     const li = D.chainBy === D.me && D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
@@ -1862,7 +1871,7 @@ function ruleBlocks(c, kind) {
   return null;
 }
 /* fuori dalle combo i mostri migliori non diventano materiali Link: devono bastare gli altri */
-const TESORI = [CC.chaotic, CC.gustavRocket, CC.raviel, CC.hamon, CC.uria, CC.desirae, CC.wp, CC.ip];   // W:P e I:P servono nel turno dell'avversario
+const TESORI = [CC.chaotic, CC.gustavRocket, CC.raviel, CC.hamon, CC.uria, CC.desirae, CC.wp, CC.ip, H.dpe, H.chaos, H.darkLaw, H.dogma, H.dreadnought];   // W:P e I:P servono nel turno dell'avversario
 function sprecoLink(c) {
   if (!c || D.combo || D.sim || (c.location & 0x3ff) !== L.EXTRA || !(cardType(c.code) & 0x4000000)) return false;
   const l = monsters(aiCpu()), altri = l.filter(m => !TESORI.includes(m.code));
@@ -2039,7 +2048,7 @@ function interRules(req) {
   const chaoticOk = inLoc(L.EXTRA, CC.chaotic) > 0;
   // (non mentre Combined Assault sta usando i tre Sacred Beast come materiali)
   const fusione = Array.from({ length: D.chainMax || 0 }, (_, n) => D.chainLinks[n + 1]).some(l => l && !l.mine && l.code === IC.assalto);
-  if ((mp || D.atkBy === D.me) && !fusione && !risparmia) {   // con Perfectron pronto i Sacred Beast si tengono per The Chaotic Phantasmal
+  if ((mp || D.atkBy === D.me) && !fusione && !risparmia && !protettiDH()) {   // con Perfectron pronto i Sacred Beast si tengono per The Chaotic Phantasmal
     const i = find(IC.raviel);
     // un Sacred Beast da 4000 si offre solo contro un mostro grosso o almeno 3 mostri (26/12/2026: sprecato contro Lacrima ed Engraver)
     const grosso = monsters(D.me).some(m => !(m.position & 0xA) && ((m.attack || 0) >= 2500 || isExtraType(cardType(m.code))));
@@ -2075,7 +2084,9 @@ function interPick(req) {
   const cards = req.type === 26 ? req.select_cards : req.selects;
   if (!cards || !cards.length || ![15, 20, 26].includes(req.type)) return null;
   const pickCodes = codes => { for (const code of codes) { const i = cards.findIndex(c => c.code === code); if (i >= 0) return i; } return -1; };
-  const isOpp = c => c.controller === D.me && ((c.location & 0x3ff) === L.MZONE || (c.location & 0x3ff) === L.SZONE);
+  // DPE: prima la propria carta da distruggere, poi quella dell'avversario
+  if (z.kind === 'dpe' && !z.fatto) { const i = cards.findIndex(c => c.controller === cpu && c.code === z.mio); if (i >= 0) { z.fatto = true; if (req.type === 26) return { type: 7, index: i }; } }
+  const isOpp = c => c.controller === D.me && !(c.code === H.angel && cards.some(x => x.controller === D.me && x.code !== H.angel)) && ((c.location & 0x3ff) === L.MZONE || (c.location & 0x3ff) === L.SZONE);
   const n = req.type === 26 ? 1 : Math.max(req.min || 1, 1);
   const out = [];
   // Link da evocare (S:P o Perfectron) dall'Extra Deck
@@ -2130,7 +2141,8 @@ function interPick(req) {
    (Infinite Impermanence…). A campo vuoto restano in mano quelle che si attivano da lì solo se non si controllano carte */
 function trappolaDaPosare(req) {
   const vuoto = !fieldCount(aiCpu()).all;
-  const i = (req.spell_sets || []).findIndex(c => cardType(c.code) & (T.TRAP | 0x10000)
+  const maschera = maskChangePronta();   // Mask Change resta in mano: si usa nella End Phase
+  const i = (req.spell_sets || []).findIndex(c => cardType(c.code) & (T.TRAP | 0x10000) && !(maschera && c.code === H.maskChange)
     && !(vuoto && /control no cards, you can activate this card from your hand|activate this card from your hand by/i.test((info(c.code) || {}).desc || '')));
   if (i < 0) return null;
   ruleLog(`${nameOf(req.spell_sets[i].code)} posizionata prima di chiudere il turno`);
@@ -2171,6 +2183,134 @@ function nuoveRegole(req) {
   }
   return null;
 }
+
+/* ---------- DESTINY HERO (docs/cpu-istruzioni.md, «Deck Destiny HERO») ----------
+   regoleDH: la CPU gioca il deck. controDH: la CPU ce l'ha contro. */
+const mazzoDH = () => (D.dh == null ? (D.dh = [H.overlord, H.dpe].some(c => (D.cfg.opp.cards || []).includes(c))) : D.dh);
+const DH_MASCHERA = [H.crusader, H.decimator, H.servant, H.crow, H.overlord, H.malicious, H.denier];   // chi si offre a Mask Change, in ordine
+/* Mask Change → Masked HERO Dark Law si può fare nella End Phase */
+const maskChangePronta = () => inLoc(L.HAND, H.maskChange) > 0 && inLoc(L.EXTRA, H.darkLaw) > 0 && faceUpMine(DH_MASCHERA).length > 0;
+const interruzioneDH = () => faceUpMine([H.dpe, H.chaos, H.darkLaw]).length > 0 || maskChangePronta();
+const effDi = li => { const d = D.chainLinks[D.chainMax] && String(D.chainLinks[D.chainMax].desc || '').split('@')[0]; return d ? Number(d) - li.code * 1048576 : -1; };
+function regoleDH(req) {
+  if (!mazzoDH()) return null;
+  const cpu = aiCpu(), mio = D.tp === cpu;
+  const list = req.type === 16 ? req.selects : req.type === 12 ? [{ code: req.code, location: req.location, description: req.description, controller: req.controller }] : [];
+  const cerca = (code, loc, eff) => list.findIndex(c => c.code === code && (c.location & 0x3ff) === loc && (eff == null || effIdx(c) === eff));
+  const si = i => { aiMark(list[i]); return req.type === 16 ? { type: 8, index: i } : { type: 2, yes: true }; };
+  const nemici = monsters(D.me).filter(m => m.code !== H.angel);
+  // posizioni: nel primo turno e nel turno dell'avversario tutti in Difesa (dall'utente); quando si può attaccare, in Difesa solo i piccoli
+  if (req.type === 19 && Object.values(H).includes(req.code)) {
+    const attacca = mio && D.turn > 1 && ((info(req.code) || { data: {} }).data.attack >= 1500 || [H.dreadnought, H.dreadmaster].includes(req.code));
+    const p = (attacca ? [1, 4] : [4, 1]).find(x => req.positions & x);
+    if (p) return { type: 11, position: p };
+  }
+  // Main Phase 2: Dark Angel sul campo avversario, poi i mostri tornano in Difesa
+  if (req.type === 11 && mio && D.phase === 256 && !D.combo) {
+    const a = (req.activates || []).findIndex(c => c.code === H.angel && aiCanUse(c, 1));
+    if (a >= 0 && monsters(D.me).filter(m => m.seq < 5).length < 5) { ruleLog('Dark Angel sul campo dell\'avversario: nega le sue Magie'); aiMark(req.activates[a]); D.angTurn = D.turn; return { type: 1, action: 5, index: a }; }
+    const i = (req.pos_changes || []).findIndex(c => { const m = fieldMon(cpu, c.sequence); return m && (m.position & 1) && Object.values(H).includes(m.code); });
+    if (i >= 0) return { type: 1, action: 2, index: i };
+  }
+  if (req.type === 15 && D.angTurn === D.turn && D.phase === 256 && req.selects.every(c => c.controller === cpu && (c.location & 0x3ff) === L.GRAVE)) {
+    const i = req.selects.findIndex(c => c.code === H.angel);
+    if (i >= 0) return { type: 5, indicies: [i] };
+  }
+  // DPE nella Standby Phase: riporta Dreadmaster (protegge i Destiny HERO per tutto il turno), altrimenti DPE stesso
+  if (req.type === 15 && D.phase === 2 && req.selects.every(c => c.controller === cpu && (c.location & 0x3ff) === L.GRAVE)) {
+    const altri = monsters(cpu).some(m => [H.dogma, H.dreadnought, H.dpe, H.denier, H.overlord].includes(m.code));
+    const code = (altri ? [H.dreadmaster, H.dpe] : [H.dpe, H.dogma, H.dreadmaster]).find(x => req.selects.some(c => c.code === x));
+    if (code) return { type: 5, indicies: [req.selects.findIndex(c => c.code === code)] };
+  }
+  // Mask Change nella propria End Phase (o in risposta a chi distrugge Overlord mentre cerca Dark City) → Dark Law
+  if (D.maskTurn === D.turn && req.type === 15) {
+    if (req.selects.some(c => c.code === H.darkLaw && (c.location & 0x3ff) === L.EXTRA)) return { type: 5, indicies: [req.selects.findIndex(c => c.code === H.darkLaw)] };
+    if (D.maskSu && req.selects.every(c => c.controller === cpu && (c.location & 0x3ff) === L.MZONE)) {
+      const l = D.maskSu; D.maskSu = null;
+      for (const code of l) { const i = req.selects.findIndex(c => c.code === code); if (i >= 0) return { type: 5, indicies: [i] }; }
+    }
+  }
+  if (!list.length || req.forced) return null;
+  const li = D.chainBy === D.me && D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+  if (mio) {
+    const m = list.findIndex(c => c.code === H.maskChange);
+    if (m >= 0 && inLoc(L.EXTRA, H.darkLaw)) {
+      const salva = li && li.p === D.me && effTags(li.code).destroy && faceUpMine([H.overlord]).length
+        && Array.from({ length: D.chainMax }, (_, n) => D.chainLinks[n + 1]).some(l => l && !l.mine && l.code === H.overlord);
+      if (salva || (D.phase === 512 && faceUpMine(DH_MASCHERA).length)) {
+        D.maskTurn = D.turn; D.maskSu = salva ? [H.overlord] : DH_MASCHERA;
+        ruleLog(salva ? 'Mask Change su Overlord: la distruzione va a vuoto' : 'Mask Change nella End Phase → Dark Law');
+        return si(m);
+      }
+    }
+  }
+  // effetti che si innescano da soli
+  let i = cerca(H.overlord, L.MZONE, 0);
+  if (i >= 0 && nemici.length) { interStart('Overlord bandisce un mostro dell\'avversario', { kind: 'dh' }); return si(i); }
+  i = cerca(H.servant, L.GRAVE);
+  if (i >= 0 && fieldCount(D.me).all) { interStart('Dreadnought Servant rimette nel Deck una carta dell\'avversario', { kind: 'dh' }); return si(i); }
+  i = cerca(H.darkLaw, L.MZONE);
+  if (i >= 0) { ruleLog('Dark Law bandisce una carta dalla mano dell\'avversario'); return si(i); }
+  if (!D.combo) { i = cerca(H.dpe, L.GRAVE); if (i >= 0) return si(i); }
+  if (mio || req.type !== 16) return null;
+  // ---- turno dell'avversario: una interruzione per anello ----
+  const key = D.chainMax ? `dh|${D.chainMax}|${D.chainLinks[D.chainMax] && D.chainLinks[D.chainMax].key}|${D.turn}|${li ? li.code : ''}` : null;
+  if (key && D.dhDone === key) return null;
+  const fatto = () => { if (key) D.dhDone = key; };
+  const inCampo = li && li.p === D.me && !li.fromHand && (li.loc === L.MZONE || li.loc === L.SZONE) && li.code !== H.angel && (li.loc === L.MZONE || li.t & LASTING);
+  // Ash sui pezzi che danno il via al deck Sacred Beast (non sulla prima ricerca di Hamon o Raviel, fatta apposta per farla uscire)
+  if (li && [CC.rilascio, CC.martire, CC.tract].includes(li.code)) { i = cerca(H.ash, L.HAND); if (i >= 0) { fatto(); ruleLog(`Ash Blossom su ${nameOf(li.code)}`); return si(i); } }
+  // Impermanence si tiene per S:P Little Knight (bandirebbe Dark Law o un altro mostro importante); se il campo è povero va sul mostro che fa partire la combo
+  if (li && li.loc === L.MZONE && inCampo && (li.code === IC.sp || (!faceUpMine([H.darkLaw, H.chaos]).length && (li.code === CC.martire || (fieldMon(D.me, li.seq) || {}).attack >= 2500)))) {
+    i = list.findIndex(c => c.code === H.impermanence);
+    if (i >= 0) { fatto(); interStart(`Infinite Impermanence su ${nameOf(li.code)}`, { kind: 'dh', link: li }); return si(i); }
+  }
+  // Ghost Ogre: una Continua o un Terreno distrutto mentre attiva il suo effetto non lo risolve
+  if (inCampo && li.loc === L.SZONE) { i = list.findIndex(c => c.code === H.ogre); if (i >= 0) { fatto(); ruleLog(`Ghost Ogre su ${nameOf(li.code)}`); return si(i); } }
+  // Chaos: sull'effetto che fa partire la combo
+  if (inCampo) { i = cerca(H.chaos, L.MZONE); if (i >= 0) { fatto(); interStart(`Contrast HERO Chaos nega ${nameOf(li.code)}`, { kind: 'dh', link: li }); return si(i); } }
+  // DPE: distrugge un mostro avversario quando è arrivato quello importante, o a fine turno; nella Standby Phase dopo riporta Dreadmaster o sé stesso
+  i = cerca(H.dpe, L.MZONE);
+  if (i >= 0) {
+    const grosso = nemici.some(m => !(m.position & 0xA) && ((m.attack || 0) >= 2500 || (isExtraType(cardType(m.code)) && (m.attack || 0) >= 1600)) && !indistruttibile(m.code));
+    const spezza = inCampo && li.loc === L.SZONE;   // una Continua o un Terreno distrutto non risolve il suo effetto
+    if ((grosso && (D.phase === 4 || D.phase === 8 || D.phase === 256)) || spezza || (D.phase === 512 && (nemici.length || fieldCount(D.me).s))) {
+      const city = q(cpu, L.SZONE).some(c => c && c.code === H.city && !(c.position & 0xA)) && inLoc(L.DECK, H.dreadmaster) > 0;
+      const estranei = monsters(cpu).some(m => [H.darkLaw, H.chaos, H.crusader, H.decimator].includes(m.code));   // Dreadmaster di Dark City distrugge chi non è un Destiny HERO
+      fatto();
+      interStart('DPE distrugge una carta dell\'avversario', { kind: 'dpe', mio: city && !estranei ? H.city : H.dpe, link: spezza ? li : null });
+      return si(i);
+    }
+  }
+  return null;
+}
+/* la CPU ha contro il deck Destiny HERO: dove usare le interruzioni */
+function controDH(req) {
+  if (req.type !== 16 || req.forced || D.chainBy !== D.me || !D.chainMax) return null;
+  const link = D.chainLinks[D.chainMax], li = linkInfo(link);
+  if (!li || li.p !== D.me) return null;
+  // Ash Blossom: sul primo effetto che dà il via alla combo (Overlord che cerca Dark City, Fusion Destiny), poi sulla ricerca di Dreadnought
+  const colpo = (li.code === H.overlord && effDi(li) === 1) || li.code === H.fusionDestiny || (li.code === H.dreadnought && li.loc === L.MZONE);
+  if (!colpo) return null;
+  const i = req.selects.findIndex(c => c.code === IC.ash && (c.location & 0x3ff) === L.HAND && aiCanUse(c, 1));
+  if (i < 0) return null;
+  ruleLog(`Ash Blossom su ${nameOf(li.code)}: ferma la combo Destiny HERO`);
+  aiMark(req.selects[i]);
+  return { type: 8, index: i };
+}
+/* mosse da non fare contro il deck Destiny HERO */
+function vietatoDH(c, kind) {
+  const li = kind === 'chain' && D.chainBy === D.me && D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+  if (li && c.code === RC.ogre && [H.overlord, H.crusader, H.city, H.servant, H.dreadmaster, H.dreadnought, H.dpe].includes(li.code)) return `Ghost Ogre non ferma l'effetto di ${nameOf(li.code)}`;
+  if (li && c.code === IC.ash && [H.rota, H.terra, H.crow].includes(li.code)) return 'Ash si tiene per Overlord, Dark City o Fusion Destiny';
+  if (li && c.code === IC.assalto && [H.rota, H.terra, H.sabatiel].includes(li.code)) return 'Combined Assault si tiene per un mostro sul campo';
+  if (c.code === H.maskChange && kind === 'idle' && D.turn === 1 && mazzoDH()) return 'nel primo turno Mask Change si usa nella End Phase';
+  if (c.code === IC.raviel && (c.location & 0x3ff) === L.MZONE && protettiDH()) return 'dopo Dreadmaster i Destiny HERO non si possono distruggere in questo turno';
+  if (kind === 'idle' && cardType(c.code) & T.SPELL && onMyField(H.angel) && c.controller !== D.me) return 'Dark Angel sul proprio campo nega ogni Magia';
+  return null;
+}
+/* Dreadmaster è arrivato in questo turno e l'avversario ha solo Destiny HERO: niente si può distruggere */
+const protettiDH = () => D.dreadTurn === D.turn && monsters(D.me).length > 0 && monsters(D.me).every(m => /^Destiny HERO/.test(nameOf(m.code)));
 
 /* ---------- TATTICHE: mini-combo costruite sul momento ----------
    Dal secondo turno della CPU in poi, in quest'ordine; ognuna al massimo una volta per turno. Usano gli stessi passi del libro (D.combo, mini: true). */
@@ -2381,6 +2521,7 @@ function hardRules(req) {
   // interruzioni nel turno dell'avversario e le scelte dentro i loro effetti
   if (D.rq && (req.type === 11 || req.type === 10 || D.rq.turn !== D.turn)) D.rq = null;
   if (D.rq) { const r = interPick(req); if (r) return r; }
+  { const r = regoleDH(req) || controDH(req); if (r) return r; }
   { const r = interRules(req); if (r) return r; }
   { const r = nuoveRegole(req); if (r) return r; }
   // Uria ha 1000 ATK per ogni Trappola nei Cimiteri: se è piccola sta in Difesa (nel database il suo ATK è 0)
@@ -2663,10 +2804,24 @@ function comboTrova(hand) {
   // se in questo turno una carta di partenza è già stata usata (o negata), la combo non può ripartire da lì
   const idle = D.req && D.req.type === 11 && D.tp === cpu ? D.req.activates || [] : null;
   const pronto = x => !idle || ![CC.hamon, CC.raviel, CC.rilascio, CC.tract, CC.incisore].some(c => x.serve.includes(c) && !idle.some(a => a.code === c && (a.location & 0x3ff) === L.HAND));
-  return COMBOS.find(x => !x.seguito && pronto(x) && !done.includes(x.nome) && !!x.fuwalos === fuw && (!x.sb || posto) && pezzi(x) && !(x.fs && requiem)
+  const angelo = onMyField(H.angel);   // nega ogni Magia: le combo che ne attivano una non partono
+  return COMBOS.find(x => !x.seguito && pronto(x) && !(angelo && x.passi.some(p => p.fa === 'attiva' && cardType(p.carta) & T.SPELL)) && !done.includes(x.nome) && !!x.fuwalos === fuw && (!x.dh || comboParte(x, hand)) && (!x.sb || posto) && pezzi(x) && !(x.fs && requiem)
     && (!x.secondi || pharaRuba()) && (!x.primi || D.turn <= 2) && (!x.ribalta || ravielPulisce())
     && (x.campo || []).every(c => faceUpMine([c]).length) && (x.cimitero || []).every(c => inLoc(L.GRAVE, c)) && (x.deck || []).every(deck)
     && !(x.serve.includes(CC.lacrima) && x.deck && idle && !(D.req.summons || []).some(a => a.code === CC.lacrima)) && x.serve.every(code => hand.includes(code))) || null;
+}
+/* combo Destiny HERO: si fa solo se il primo passo è possibile adesso (carta non ancora usata, Evocazione Normale disponibile…) */
+function comboParte(x, hand) {
+  if (x.dopo && D.turn < 2) return false;
+  if (D.drollTurn === D.turn && !x.droll) return false;                      // Droll & Lock Bird: non si aggiungono più carte dal Deck
+  if (x.purulia && D.purTurn !== D.turn) return false;
+  if (x.fuwalos && interruzioneDH()) return false;   // contro Fuwalos basta una interruzione
+  if (x.carte && hand.length < x.carte) return false;
+  if (x.due && (!inLoc(L.DECK, x.due) || inLoc(L.DECK, x.due) + inLoc(L.HAND, x.due) < 2)) return false;
+  if (!D.req || D.req.type !== 11) return true;
+  if (x.normale && D.normTurn === D.turn) return false;
+  const p = x.passi.find(p => p.fa !== 'catena' && !p.opzionale);
+  return !p || !!comboIdle(D.req, p) || (p.fa === 'normale' && x.passi[0] !== p && D.normTurn !== D.turn);
 }
 function comboStart(req) {
   if (req.type !== 11 || D.tp !== aiCpu() || (D.phase !== 4 && !(D.phase === 256 && D.evenlyTurn === D.turn))) return null;
@@ -2676,6 +2831,7 @@ function comboStart(req) {
   D.comboDoneTurn = D.turn;
   const hand = q(aiCpu(), L.HAND).map(c => c && c.code);
   const c = comboTrova(hand);
+  if (!c && D.fuwTurn === D.turn && mazzoDH()) { ruleLog('contro Fuwalos non ci sono altre mosse che valgano le carte fatte pescare'); D.comboKept = D.turn; return null; }
   if (!c) return null;
   D.comboDone.push(c.nome);
   comboLog(`la CPU parte con la combo «${c.nome}»`);
@@ -2775,6 +2931,7 @@ function comboPick(cards, want, n) {
     } else if (typeof w === 'number') {
       if ((comboStep() || {}).fermi) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && nonAttacca(c));
       if ((comboStep() || {}).prefBandite) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && (c.location & 0x3ff) === L.REMOVED);
+      if (i < 0 && (comboStep() || {}).prefMano) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && (c.location & 0x3ff) === L.HAND);
       // sottoIP: come materiali prima le copie nelle zone sotto la Zona Mostri Extra di I:P
       if (i < 0 && D.combo.c.sottoIP) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && (c.location & 0x3ff) === L.MZONE && (c.sequence === 0 || c.sequence === 2));
       if (i < 0) i = cards.findIndex((c, j) => !used.has(j) && c.code === w);
@@ -2788,7 +2945,11 @@ const COMBO_DBG = typeof process !== 'undefined' && !!(process.env && process.en
 function comboAnswer(req) {
   // combo finita: il campo finale si tiene così com'è; nel resto del turno la CPU non fa altre mosse nella Main Phase
   // (va in Battle Phase se può attaccare, altrimenti chiude il turno)
+  // Destiny HERO: contro Fuwalos, o nel primo turno senza altre combo, un campo con una interruzione non si smonta
+  if (!D.combo && D.comboKept !== D.turn && req.type === 11 && D.tp === aiCpu() && mazzoDH() && interruzioneDH()
+    && (D.fuwTurn === D.turn || (D.turn === 1 && !comboTrova(handCodes(aiCpu()))))) D.comboKept = D.turn;
   if (!D.combo && D.comboKept === D.turn && req.type === 11 && D.tp === aiCpu()) {
+    if (mazzoDH() && D.phase === 256 && req.to_ep) { const t = trappolaDaPosare(req); if (t) return t; }
     // …tranne ciò che aggiunge soltanto: Uria → Combined Assault, e dopo una combo solo Fiendsmith anche i pezzi Sacred Beast rimasti
     const t = tattiche(req, D.comboOltre !== D.turn);
     if (t) { miniStart(t); return comboAnswer(req); }
@@ -2797,7 +2958,7 @@ function comboAnswer(req) {
   }
   if (!D.combo) {
     if (req.type === 11 && D.tp === aiCpu() && evenlyPiano(req) === 'battaglia') return { type: 1, action: 6, index: null };
-    if (req.type !== 11 || !comboStart(req)) return null;
+    if (req.type !== 11 || !comboStart(req)) return D.comboKept === D.turn && req.type === 11 && D.tp === aiCpu() ? comboAnswer(req) : null;
   }
   // S:P con Phara e il mostro rubato (non se l'avversario ha attivato Fuwalos: viene dall'Extra Deck)
   if (req.type === 11 && !D.combo.c.mini && D.furtoTurn === D.turn && D.furtoSP !== D.turn && D.fuwTurn !== D.turn && (req.special_summons || []).some(c => c.code === IC.sp)) {
@@ -2810,6 +2971,17 @@ function comboAnswer(req) {
     if (z.k > 0 || z.started) { z.i++; z.k = 0; z.sel = []; z.started = false; z.alt = null; }
     // effetti innescati che non sono stati chiesti (già risolti da soli) e passi inutili (la carta da cercare è già in mano)
     while (comboStep() && (comboStep().fa === 'catena' || (comboStep().seOppo && !monsters(D.me).length) || (comboStep().fs && z.c.ribalta && D.fuwTurn === D.turn) || (comboStep().senzaCampo && q(aiCpu(), L.SZONE).some(c => c && c.code === comboStep().senzaCampo && !(c.position & 0xA))) || (comboStep().saltaSe && q(aiCpu(), L.HAND).some(c => c && c.code === comboStep().saltaSe)) || (comboStep().opzionale && (!materialiOk(comboStep()) || !comboIdle(req, comboStep()))))) z.i++;
+    // Destiny HERO: con Fuwalos o Purulia arrivate a combo iniziata si riparte dalla versione giusta, se da qui è ancora possibile;
+    // altrimenti si va avanti, ma con Fuwalos solo finché in campo non c'è una interruzione
+    if (z.c.dh && ((D.fuwTurn === D.turn && !z.c.fuwalos) || (D.purTurn === D.turn && !z.c.purulia))) {
+      if (D.fuwTurn === D.turn && interruzioneDH()) { comboStop('fermata: contro Fuwalos basta una interruzione'); D.comboKept = D.turn; return comboAnswer(req); }
+      const nuova = comboTrova(handCodes(aiCpu()));
+      if (nuova && (D.fuwTurn === D.turn ? nuova.fuwalos : nuova.purulia)) {
+        comboLog(`l'avversario ha attivato Mulcharmy: la CPU passa a «${nuova.nome}»`);
+        D.comboDone.push(nuova.nome); D.combo = { c: nuova, i: 0, k: 0, sel: [] };
+        return comboAnswer(req);
+      }
+    }
     // Fuwalos arrivata a combo iniziata: si passa alla versione senza Deck ed Extra Deck, dallo stesso punto
     if (D.fuwTurn === D.turn && z.c.contro && z.i - z.c.prima <= z.c.comuni) {
       const nuova = COMBOS.find(x => x.nome === z.c.contro);
@@ -2867,7 +3039,10 @@ function comboAnswer(req) {
   }
   // emz: il mostro del passo va nella Zona Mostri Extra, se è libera
   if (req.type === 18 && p.emz) {
-    const zz = zoneList(req).find(x => x.player === req.player && x.location === L.MZONE && x.sequence >= 5);
+    // (se dopo serve la zona sotto di lui, si sceglie la Zona Mostri Extra che ne ha una libera)
+    const occupate = monsters(aiCpu()).map(m => m.seq), dopo = z.c.passi.slice(z.i + 1).some(x => x.sotto === p.carta);
+    const zz = zoneList(req).filter(x => x.player === req.player && x.location === L.MZONE && x.sequence >= 5)
+      .sort((x, y) => (dopo ? occupate.includes(x.sequence === 5 ? 1 : 3) - occupate.includes(y.sequence === 5 ? 1 : 3) : 0))[0];
     if (zz) return { type: 10, places: [zz] };
   }
   // sottoIP: le zone 1 e 3 (sotto le frecce di I:P nella Zona Mostri Extra) si riempiono per ultime
@@ -2875,6 +3050,13 @@ function comboAnswer(req) {
     const l = zoneList(req).filter(x => x.player === req.player && x.location === L.MZONE);
     const zz = [1, 3, 4, 0, 2, 5, 6].map(n => l.find(x => x.sequence === n)).find(Boolean);
     if (zz && req.count === 1) return { type: 10, places: [zz] };
+  }
+  // sotto: il mostro va nella zona indicata da quel Link (Overlord sotto Wonder Driver)
+  if (req.type === 18 && p.sotto) {
+    const lk = monsters(aiCpu()).find(m => m.code === p.sotto), fr = lk ? info(p.sotto).data.link_marker : 0;
+    const zone = !lk ? [] : lk.seq >= 5 ? [[1, -1], [2, 0], [4, 1]].filter(([b]) => fr & b).map(([, d]) => (lk.seq === 5 ? 1 : 3) + d) : [[8, -1], [32, 1]].filter(([b]) => fr & b).map(([, d]) => lk.seq + d);
+    const zz = zoneList(req).find(x => x.player === req.player && x.location === L.MZONE && zone.includes(x.sequence));
+    if (zz) return { type: 10, places: [zz] };
   }
   if (req.type !== 26) z.fin = false;
   // seInMano: se quella carta è già in mano, le scelte sono altre (es. Hamon con Released in mano cerca Thunderclap)
@@ -2889,6 +3071,23 @@ function comboAnswer(req) {
     if (want.opzione >= req.options.length) return null;
     z.k++;
     return { type: 4, index: want.opzione };
+  }
+  // { ordine, n }: le prime n carte della lista che ci sono
+  if (want && want.ordine && [15, 20, 26].includes(req.type)) {
+    const l = req.type === 26 ? req.select_cards : req.selects, mano = want.nuove ? handCodes(aiCpu()) : [];
+    const voto = c => (want.ordine.indexOf(c.code) + 99) % 99 + (mano.includes(c.code) ? 50 : 0);
+    const ids = l.map((c, i) => i).sort((a, b) => voto(l[a]) - voto(l[b]));
+    // carte diverse prima delle doppie (es. Dreadnought cerca Malicious e Overlord, non due Malicious)
+    if (want.nuove) { const visti = new Set(z.sel); const doppia = ids.map(i => { const d = visti.has(l[i].code); visti.add(l[i].code); return d; }); const ord = ids.map((i, k) => [i, k]).sort((x, y) => doppia[x[1]] - doppia[y[1]] || x[1] - y[1]).map(x => x[0]); ids.splice(0, ids.length, ...ord); }
+    if (req.type === 26) {
+      if (z.sel.length >= want.n || !ids.length) { z.k++; z.sel = []; return req.can_finish || !ids.length ? { type: 7, index: null } : { type: 7, index: ids[0] }; }
+      z.sel.push(l[ids[0]].code);
+      if (z.sel.length >= want.n) { z.k++; z.sel = []; z.fin = true; }
+      return { type: 7, index: ids[0] };
+    }
+    z.k++;
+    const pr = ids.slice(0, Math.min(want.n, req.max)).filter((i, j) => j < Math.max(req.min, 1) || want.ordine.includes(l[i].code));
+    return { type: req.type === 15 ? 5 : 12, indicies: pr };
   }
   if (req.type === 15 || req.type === 20) {
     const n = Math.max(req.min, 1), idx = comboPick(req.selects, want, n);
@@ -2907,6 +3106,7 @@ function comboAnswer(req) {
     const left = list.slice();
     for (const code of z.sel) { const j = left.indexOf(code); if (j >= 0) left.splice(j, 1); }
     let j = z.c.sottoIP ? req.select_cards.findIndex(c => left.includes(c.code) && (c.location & 0x3ff) === L.MZONE && (c.sequence === 0 || c.sequence === 2)) : -1;
+    if (j < 0 && p.prefMano) j = req.select_cards.findIndex(c => left.includes(c.code) && (c.location & 0x3ff) === L.HAND);
     if (j < 0 && p.fermi) j = req.select_cards.findIndex(c => left.includes(c.code) && nonAttacca(c));
     if (j < 0) j = req.select_cards.findIndex(c => left.includes(c.code) || (left.includes('scarto') && !comboNeeds().has(c.code) && !NON_SCARTARE.includes(c.code)));
     if (j < 0 && left.includes('scarto')) j = comboScarto(req.select_cards, comboNeeds(), new Set());
@@ -3957,5 +4157,6 @@ export const _test = {
   createDuel, onMsg, send, bot, proxyAnswer, aiAnswer, resolveDeck, prepareScripts, loadData,
   vantaggioSeDistrutto, planSearch, hardCandidates, simulate, evaluateBoard, cpuAnswer, idleFind, aiMark, branchSel, selFind,
   get D() { return D; }, set D(v) { D = v; }, get E() { return E; },
+  hardRules, comboAnswer,
   setOpp(f) { oppHook = f || null; }
 };

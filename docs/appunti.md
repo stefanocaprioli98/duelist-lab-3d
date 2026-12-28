@@ -3,6 +3,20 @@
 Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, limiti noti.
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 
+## 28/12/2026 · 0.90.0 · la CPU gioca il deck Destiny HERO e si difende
+- **Dove:** combo in `core/combo-destiny.js` (nuovo, aggiunte in coda a `COMBOS`); `comboParte`, `regoleDH`, `controDH`, `vietatoDH` in
+  `core/motore.js`. Nuove opzioni dei passi: `{ ordine, n, nuove }`, `sotto`, `prefMano`; delle combo: `dh`, `due`, `normale`, `droll`, `dopo`, `purulia`.
+  Scelte e priorità in `cpu-istruzioni.md`, «Deck Destiny HERO».
+- **Skyborne Blue Cularsaw:** i deck .ydk hanno solo numeri; ora `resolveDeck` cerca il numero ufficiale anche in `NOMI_UFFICIALI`.
+- **Provato (motore vero, senza grafica):** `tests/destiny.mjs`, 15 mani con e senza Ash, Fuwalos, Purulia; mani a caso, primo turno, avversario
+  fermo: 122 su 132 finiscono con almeno una interruzione, 150 su 168 contro Fuwalos (132 volte 1 carta pescata, 18 volte 2);
+  le mani senza interruzione non hanno una carta di partenza. Duelli interi contro il deck Sacred Beast guidato dalle stesse regole; `confronto.mjs` e
+  `api.mjs`; apertura dell'app nel browser automatico, senza errori di codice.
+- **Limite noto:** in quei duelli la CPU Destiny HERO, andando per prima, perde più spesso di quanto vince: il deck Sacred Beast ribalta il campo
+  al turno 2. Campione piccolo.
+- **Non provato:** telefono vero; duello intero nel browser; contro altri deck. Mancano la combo contro Fuwalos e gli esempi di
+  combo bloccata che l'utente porterà.
+
 ## 28/12/2026 · studio del deck Destiny HERO (nessuna modifica all'app)
 - **Cosa:** documento «Combo Destiny Hero» dell'utente letto e riassunto in `cpu-istruzioni.md`, ultima sezione: 4 combo, interruzioni,
   gioco da seconda, vincoli e dubbi aperti. Testi delle carte controllati su YGOPRODeck.

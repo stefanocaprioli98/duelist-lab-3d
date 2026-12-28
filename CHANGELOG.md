@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.90.0 · 2026-12-28
+- CPU Difficile: sa giocare il deck Destiny HERO. Combo da Doom Overlord, Dark City at Midnight, Fusion Destiny, Reinforcement of the Army, Terraforming e Sabatiel, prese dalle mosse dell'utente
+- CPU Difficile con Destiny HERO: se va per prima Mask Change si usa nella End Phase (Dark Law), i mostri stanno in Difesa e Dark Angel va sul campo avversario; dal secondo turno la combo punta ad attaccare
+- CPU Difficile con Destiny HERO: contro Fuwalos fa pescare 1 o 2 carte e lascia almeno una interruzione; contro Purulia evoca dalla mano una volta sola; se Overlord viene fermata continua con quello che ha
+- CPU Difficile contro Destiny HERO: Ash Blossom su Overlord, Fusion Destiny e Dreadnought; non spreca Ghost Ogre, Raviel, Uria e Combined Assault dove non servono; niente Magie con Dark Angel sul proprio campo
+- Skyborne Blue Cularsaw è riconosciuta anche nei deck importati da file .ydk (prima era una «Carta coperta»)
+
 ## 0.89.0 · 2026-12-28
 - Finestra «Accedi» più semplice: solo email e password, senza il testo di spiegazione
 - Tolta la creazione di un account dall'app

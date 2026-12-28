@@ -27,6 +27,7 @@
      negaOppo: true: le carte da negare sono quelle dell'avversario, prima le più importanti (Desirae nel proprio turno)
      scelte può contenere { opzione: n }: la risposta n a «quale effetto?» (es. Fiendsmith's Lacrima: 1 = Evoca)
    ============================================================ */
+import { COMBO_DH } from './combo-destiny.js';
 const C = {
   // Sacred Beast
   hamon: 50251045, raviel: 96345184, uria: 23856331, rilascio: 38776201, evocatore: 22734799, martire: 59138498,
@@ -292,5 +293,7 @@ export const COMBOS = [
     { fa: 'attiva', carta: C.requiem, da: 'T', eff: 0, scelte: [C.incisore] },                      // Requiem evoca quello tornato nel Deck
     { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[C.lacrima, C.incisore]] },
     { fa: 'attiva', carta: C.sequence, da: 'T', eff: 0, scelte: [C.desirae, [C.incisore, C.requiem, C.lacrima]] },
-    { fa: 'attiva', carta: C.sequence, da: 'T', eff: 1, scelte: [C.desirae] }] }
+    { fa: 'attiva', carta: C.sequence, da: 'T', eff: 1, scelte: [C.desirae] }] },
+  // deck Destiny HERO (core/combo-destiny.js)
+  ...COMBO_DH
 ];

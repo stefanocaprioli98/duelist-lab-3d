@@ -114,6 +114,7 @@ export const NOMI_UFFICIALI = [
   [31531914, "Unchained Oni of Shyma"],
   [21419436, "Unchained Soul of Abominable Rage"],
   [68625623, "Unchained Zealot - Kamra"],
+  [101402087, "Skyborne Blue Cularsaw", 51307986],
   [101403004, "Viser Des Shock, Tormentor of the Sun God", 81839663],
   [90098000, "Warchief of Atlantis"],
   [1710647, "Yoa the Plague Ashtra"],

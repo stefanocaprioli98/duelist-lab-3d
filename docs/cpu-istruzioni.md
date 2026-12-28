@@ -323,7 +323,9 @@ L'utente ha commentato altre tre partite contro la CPU (App 0.62.0 e 0.75.0). Il
 ## Deck Destiny HERO (documento «Combo Destiny Hero», 28/12/2026)
 
 Sei duelli giocati dall'utente col deck Destiny HERO contro il deck Sacred Beast + Fiendsmith della CPU, tutti vinti.
-**Stato:** studiato e annotato, **non ancora applicato** al codice (`core/combo-libro.js` e `core/motore.js` non sono cambiati).
+**Stato:** applicato nella 0.90.0. Combo in `core/combo-destiny.js`; regole in `core/motore.js`: `regoleDH` (la CPU gioca il deck),
+`controDH` e `vietatoDH` (la CPU ce l'ha contro). Prova: `node tests/destiny.mjs`.
+**Dall'utente:** si impara dalle sue mosse, non da quelle della CPU nei log, che spesso sono sbagliate.
 Le frasi «dall'utente» sono sue indicazioni; il resto è ricavato dai log e dai testi delle carte (YGOPRODeck).
 
 ### Nomi usati → carte
@@ -345,9 +347,10 @@ Le frasi «dall'utente» sono sue indicazioni; il resto è ricavato dai log e da
 | Chaos | Contrast HERO Chaos (Fusione) | 23204029 |
 | Crusader | Xtra HERO Cross Crusader (Link-2) | 58004362 |
 | Wonder Driver / Decimator | Xtra HERO Wonder Driver (Link-2) / Xtra HERO Dread Decimator (Link-3) | 1948619 / 63813056 |
-| Poly / Mask Change / Fusion Destiny | Polymerization / Mask Change / Fusion Destiny | 27847700 / 21143940 / 52947044 |
+| Poly / Mask Change / Fusion Destiny | Polymerization / Mask Change / Fusion Destiny | 24094653 / 21143940 / 52947044 |
 | ROTA / Terraforming | Reinforcement of the Army / Terraforming | 32807846 / 73628505 |
 | Sabatiel | Winged Kuriboh Sabatiel LV10 | 40237839 |
+| Cularsaw | Skyborne Blue Cularsaw (Fusione; nel motore 101402087) | 51307986 |
 
 ### Il motore del deck
 1. Si arriva a **Dark City** (Overlord la cerca; oppure è già in mano) e la si attiva: cerca **Servant**.
@@ -445,9 +448,30 @@ Purulia fa pescare solo per le evocazioni **dalla mano**: qui è una sola, quell
 - Mask Change vuole un HERO dello stesso Attributo: per Dark Law serve un HERO OSCURITÀ.
 - Dogma bandisce 3 mostri Guerriero e/o OSCURITÀ dal Cimitero: non togliere Dreadmaster o DPE se servono alla Standby Phase.
 
-### Dubbi da chiarire con l'utente
-1. **Chi usa questo deck:** la CPU deve giocarlo, oppure deve anche imparare a difendersi quando lo usa l'avversario?
-2. **Fuwalos:** le combo evocano molto da Deck ed Extra. Se l'avversario la attiva, ci si ferma prima? Dove?
-3. **Mask Change:** End Phase del proprio turno (combo 1, 3, 4) o inizio del turno avversario (combo 2)? Qual è la regola?
-4. **Ash Blossom, Droll e Impermanence:** nei log non colpiscono mai la combo. Da dove si riparte se bloccano Overlord, Dark City o Dreadnought?
-5. **«Carta coperta» nell'Extra Deck:** l'elenco ne conta 15, ma il duello comincia con 14. Una carta non viene riconosciuta: quale?
+### Risposte dell'utente (28/12/2026)
+1. **Chi usa il deck:** entrambe le cose, la CPU lo gioca e impara a difendersi.
+2. **Fuwalos:** far pescare il minor numero di carte, ma lasciare in campo almeno una interruzione. *L'utente spiegherà una combo apposta.*
+3. **Mask Change:** se si parte per primi, nella propria End Phase.
+4. **Combo bloccata:** servono in mano carte che consentano di continuare. *L'utente porterà degli esempi.*
+5. **«Carta coperta»:** era Skyborne Blue Cularsaw; ora il motore la riconosce.
+
+### Come l'ha imparato la CPU (scelte fatte nel codice)
+- **Contro Fuwalos** (in attesa della combo dell'utente), in ordine:
+  - 1 carta pescata: Fusion Destiny → DPE; Overlord o Crow con Mask Change o Furnace → Dark Law; ROTA → Crow → Dark Law;
+    Dark City o Overlord con Malicious o Dreadmaster in mano → Servant distrugge Dark City senza evocare dal Deck, Poly → DPE.
+  - 2 carte pescate: solo Overlord o solo Dark City → Dreadmaster, poi Poly → DPE.
+  - Fuwalos a combo iniziata: si passa a una di queste, se si può; altrimenti ci si ferma alla prima interruzione in campo.
+- **Overlord fermata** (Ash, Impermanence): Malicious è già nel Cimitero ed evoca l'altra copia; Overlord + Malicious → Crusader →
+  Crow → Furnace → Mask Change → Dark Law. Con Fusion Destiny in mano si aggiunge DPE.
+- **Dreadmaster pescata:** Dark City non può evocarla, quindi con Poly fa da materiale per DPE insieme a Servant.
+- **Dal secondo turno di gioco**, con Overlord: Crusader si fa con Overlord e DPE, così Dreadnought resta in campo e attacca.
+  Dark Angel va sul campo avversario nella Main Phase 2, dopo gli attacchi.
+- **Turno dell'avversario:** Chaos sul primo effetto dal campo; DPE su un mostro da 2500 o più, su una Continua che attiva il suo effetto,
+  o in End Phase; Ash su Released, Martyr e Tract; Ghost Ogre sulle Continue e sui Terreni; Impermanence per S:P Little Knight
+  (senza Dark Law né Chaos in campo, anche su Martyr o su un mostro da 2500 o più).
+- **Contro il deck:** Ash su Overlord che cerca Dark City, su Fusion Destiny e su Dreadnought (non su ROTA, Terraforming, Crow). Ghost Ogre non si
+  usa su Overlord, Crusader, Dark City, Servant, Dreadmaster, Dreadnought, DPE. Uria non spacca Dark City. Raviel non attiva nel turno di
+  Dreadmaster se ci sono solo Destiny HERO. Con Dark Angel sul proprio campo la CPU non attiva Magie.
+- **Ancora lasciato al calcolo generale:** l'effetto rapido di Dogma (Fusione nel turno avversario), Pot of Prosperity, Dusktopia, Dominance,
+  Dystopia, Dragostapelia, Cularsaw.
+
