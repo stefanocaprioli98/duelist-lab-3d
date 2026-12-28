@@ -14,3 +14,6 @@
 - A ogni commit che cambia l'app: aggiungi in cima a `CHANGELOG.md` la versione nuova con data e cosa cambia (anche più righe),
   e aggiorna il `README.md` se la modifica cambia cosa fa l'app (funzioni, schermate, impostazioni, file nuovi) e la riga «Versione attuale».
   Commit che non cambiano l'app (solo test o documenti): niente versione nuova, ma una riga sotto la versione in corso se serve.
+- Alla fine di ogni lavoro (richiesta dell'utente, 28/12/2026) salvare tutti gli appunti in un `.md`: cosa è cambiato, scelte fatte e perché,
+  prove (cosa è stato provato e cosa no), limiti noti. Quelli sulla CPU vanno in `docs/cpu-istruzioni.md`, tutti gli altri in cima a
+  `docs/appunti.md`. La repo è pubblica: niente dati personali né riservati.
