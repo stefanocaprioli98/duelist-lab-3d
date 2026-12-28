@@ -8,6 +8,7 @@ Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni
   creazione (`loadAccount` in `js/mazzi.js` fa solo l'accesso). Resta «Password dimenticata?».
 - **Provato:** browser automatico, formato telefono: aspetto, password sbagliata, chiusura, apertura dal pulsante «Accedi» in alto.
 - **Non provato:** telefono vero; accesso riuscito con un account vero.
+- **Regola nuova:** i lavori finiti e provati vanno direttamente su `main`, senza chiedere (scritta in `CLAUDE.md`).
 - **Limite noto:** è tolto solo il pulsante di questa app; per impedire davvero nuovi account va disattivata la registrazione in Firebase.
 
 ## 28/12/2026 · 0.88.0 · impostazioni del primo avvio e accesso all'apertura

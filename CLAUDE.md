@@ -17,3 +17,5 @@
 - Alla fine di ogni lavoro (richiesta dell'utente, 28/12/2026) salvare tutti gli appunti in un `.md`: cosa è cambiato, scelte fatte e perché,
   prove (cosa è stato provato e cosa no), limiti noti. Quelli sulla CPU vanno in `docs/cpu-istruzioni.md`, tutti gli altri in cima a
   `docs/appunti.md`. La repo è pubblica: niente dati personali né riservati.
+- Pubblicazione (richiesta dell'utente, 28/12/2026): finito e provato un lavoro, portarlo direttamente su `main` senza chiedere conferma
+  (il push su `main` pubblica il sito). Mai push forzati; se una prova fallisce per colpa della modifica, prima si corregge.
