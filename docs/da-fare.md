@@ -11,14 +11,15 @@ Aggiornato al 29/12/2026, versione 0.91.0.
 - [ ] CPU con il deck Destiny HERO (0.90.0): duello intero nel browser, telefono vero, altri deck avversari
 
 ## Da decidere
-- [ ] Scheda Amici in Duelist Lab (`combo-lab`, v143), aggiunta per errore al posto della 3D: tenerla o toglierla
-- [ ] Inviti: dalla 0.89.0 l'app non crea account, quindi chi è invitato deve averne già uno
+- [ ] Inviti: dalla 0.89.0 l'app non crea account, quindi chi è invitato deve averne già uno.
+  Oggi si crea solo da Duelist Lab, che l'utente non usa più (29/12/2026): decidere se rimettere «Crea account» nella 3D
 
 ## Da completare
 - [ ] CPU Destiny HERO: combo contro Fuwalos ed esempi di combo bloccata (li porta l'utente)
 - [ ] CPU Destiny HERO: andando per prima perde più spesso di quanto vince contro il deck Sacred Beast (campione piccolo)
 
 ## Da sistemare
+- [ ] Regole Firebase: il file `firestore.rules` sta solo nella repo `combo-lab`, ormai non più usata: portarlo qui
 - [ ] `tests/mazzi-3d.cjs` e `tests/partita-3d.cjs` si fermano: cercano `data-opt=first`, che nel menu non c'è più
 
 ## Non c'è ancora
