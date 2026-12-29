@@ -6,6 +6,7 @@
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import * as C from './cloud.js';
+import { esci as amiciEsci } from './amici.js';
 import { ready as imagesReady, artUrlOf, eaCover } from './carte.js';
 import { home3dDecks } from './home3d.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
@@ -243,6 +244,7 @@ function accountPanel() {
   };
   s.querySelector('[data-a=out]').onclick = async () => {
     if (!confirm('Uscire dall\'account? Deck .ydk, replay, combo e impostazioni restano anche su questo dispositivo; si toglie solo la copia dei deck di Duelist Lab.')) return;
+    await amiciEsci();   // gli amici ti vedono subito offline
     await C.logout(); fixPicks(); accBtn(); closeSheet(); toast('Uscito dall\'account');
   };
 }

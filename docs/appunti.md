@@ -3,6 +3,15 @@
 Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, limiti noti.
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 
+## 29/12/2026 · 0.91.0 · amici
+- **Dove:** `js/amici.js` (nuovo), pulsante e pannello in `index.html`, stile in `css/duello.css` dopo `.home-top`; `menu.js` avvisa gli amici prima dell'uscita dall'account.
+- **Scelte:** raccolte e regole Firestore sono quelle di Duelist Lab (v143), quindi amicizie, nome, codice e stato nascosto valgono in tutte e due le app.
+  Firestore «lite» non ha aggiornamenti in tempo reale: si rilegge ogni 20 s a pannello aperto, ogni 2 min chiuso, mai in duello. Conferma «online» ogni 60 s,
+  scade dopo 3 minuti e mezzo; chiudendo o mettendo da parte l'app si scrive OFF subito.
+- **Provato:** browser automatico (telefono 390 e 320 px, PC) con emulatori Firebase e due utenti: invito, richiesta, ON/OFF, nascosto, uscita, chiusura, rimozione, letture vietate.
+- **Non provato:** Firebase vero, telefono vero, menu di condivisione dell'iPhone.
+- **Limiti:** l'app non crea account: chi riceve un invito deve averne già uno. Si vede chi è online, ma non si può ancora duellare insieme.
+
 ## 28/12/2026 · 0.90.0 · la CPU gioca il deck Destiny HERO e si difende
 - **Dove:** combo in `core/combo-destiny.js` (nuovo, aggiunte in coda a `COMBOS`); `comboParte`, `regoleDH`, `controDH`, `vietatoDH` in
   `core/motore.js`. Nuove opzioni dei passi: `{ ordine, n, nuove }`, `sotto`, `prefMano`; delle combo: `dh`, `due`, `normale`, `droll`, `dopo`, `purulia`.

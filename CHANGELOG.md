@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.91.0 · 2026-12-29
+- Amici: il pulsante 👥 accanto all'account apre un pannellino con chi è ON e chi è OFF, più le richieste da accettare (numero rosso sul pulsante)
+- Tutto il resto è nell'ingranaggio del pannello: stato Visibile o Nascosto, il tuo codice, «Invita un amico» con un link, aggiungi con il codice, nome, togli un amico
+- Da nascosto gli amici ti vedono sempre OFF, su tutti i tuoi dispositivi; durante un duello risulti ON
+- Stesse amicizie di Duelist Lab, con lo stesso account. L'email non viene mai mostrata
+
 ## 0.90.0 · 2026-12-28
 - CPU Difficile: sa giocare il deck Destiny HERO. Combo da Doom Overlord, Dark City at Midnight, Fusion Destiny, Reinforcement of the Army, Terraforming e Sabatiel, prese dalle mosse dell'utente
 - CPU Difficile con Destiny HERO: se va per prima Mask Change si usa nella End Phase (Dark Law), i mostri stanno in Difesa e Dark Angel va sul campo avversario; dal secondo turno la combo punta ad attaccare

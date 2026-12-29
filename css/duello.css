@@ -600,6 +600,37 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 
 .home-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}
 .home-top .accbtn{position:static;max-width:52vw}
+/* amici: pulsante accanto all'account e pannellino (js/amici.js) */
+.home-top{z-index:4}
+.home-acts{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.home-top .amicibtn{flex:none}
+.amicibtn em{min-width:18px;padding:0 5px;border-radius:9px;background:#d8394f;color:#fff;font:700 12px/18px Inter,sans-serif;text-align:center}
+@media (max-width:480px){.home-top .accbtn{padding:7px 10px}.amicibtn .am-t{display:none}.home-acts #accbtn{max-width:38vw}}
+#amici{position:absolute;z-index:6;top:calc(100% + 2px);right:14px;width:min(290px,calc(100vw - 28px));max-height:calc(100dvh - 170px - var(--safe-t) - var(--safe-b));overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 12px;border-radius:14px;border:1px solid var(--line);background:var(--sheet-bg,#0b1026);box-shadow:0 14px 40px rgba(0,0,0,.55);font-size:15px}
+.am-testa{display:flex;align-items:center;gap:4px}
+.am-testa h2{flex:1;margin:0;font:600 17px/1.25 "Chakra Petch",sans-serif}
+.am-testa small{font:500 12px Inter,sans-serif;color:var(--dim)}
+#amici .ico{position:static;flex:none;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:none;color:var(--ink);font-size:17px;cursor:pointer}
+#amingr[aria-expanded=true]{color:var(--acc)!important}
+#amici h3{margin:14px 0 5px;font:600 13px Inter,sans-serif;color:var(--dim)}
+#amlista>h3:first-child,#amopz>h3:first-child{margin-top:4px}
+#amici p{margin:6px 0}
+.am-riga{display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--line)}
+.am-riga:last-child{border-bottom:0}
+.am-riga b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.am-riga i{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--dim)}
+.am-riga span{font:700 12px Inter,sans-serif;color:var(--dim)}
+.am-on i{background:#3fbf73;border-color:#3fbf73}.am-on span{color:#3fbf73}
+html[data-light] .am-on span{color:#1b7f45}
+#amici .btn{min-height:38px;padding:4px 11px;font-size:14px}
+.am-riga .btn{flex:none;margin:4px 0}
+.am-riga:has(.btn) b{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+@media (max-width:350px){.logo{font-size:18px;white-space:nowrap}}
+#amlista>.btn,#amopz>.btn{width:100%;margin-top:6px}
+.am-cod{display:flex;align-items:center;gap:8px}
+.am-cod b{flex:1;font:700 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;-webkit-user-select:text;user-select:text}
+#amici form{display:flex;gap:6px}
+#amici input{flex:1;width:100%;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(127,140,180,.12);color:var(--ink)}
 .brand{display:flex;flex-direction:column;line-height:1}
 .logo{font:800 22px "Chakra Petch",sans-serif;letter-spacing:.06em;background:var(--h-logo);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 0 12px rgba(var(--h-glow),.45))}
 .logo em{font-style:normal}
@@ -989,7 +1020,8 @@ html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--a
   #menu.home .home-top{max-width:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:24px;padding-right:24px}
   #menu.home .home-top::before{content:""}
   #menu.home .home-top .brand{zoom:var(--hz,1);align-items:center;text-align:center}
-  #menu.home .home-top .accbtn{zoom:var(--hz,1);justify-self:end}
+  #menu.home .home-acts{zoom:var(--hz,1);justify-self:end}
+  #menu.home #amici{zoom:var(--hz,1);max-height:60vh}
   #menu.home .logo{font-size:30px}
   #menu.home .tabbar{zoom:var(--hz,1)}
   #menu.home .hpage[data-page=play],#menu.home .hpage[data-page=opts],#menu.home .hpage[data-page=replay]{display:flex;flex-direction:column}

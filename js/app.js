@@ -18,6 +18,7 @@ import { initHome, themeFx } from './home.js';
 import { initHome3d, home3dTheme, home3dQuality, home3dTab, home3dOnPick, home3dTempio, home3dBacheca, home3dIngranaggi } from './home3d.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
 import * as C from './cloud.js';
+import { initAmici } from './amici.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
 import * as FPS from './fps.js';
@@ -213,6 +214,7 @@ applyBlur();
 // il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
 initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
+initAmici();
 /* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
 C.init(changed => {
   if (changed.includes('settings')) {

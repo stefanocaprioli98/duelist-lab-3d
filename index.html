@@ -22,8 +22,16 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.90.0</small></div>
-      <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.91.0</small></div>
+      <div class="home-acts">
+        <button id="amicibtn" class="accbtn amicibtn" aria-expanded="false" aria-controls="amici" hidden></button>
+        <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
+      </div>
+      <!-- amici (amici.js): chi è online; tutto il resto nell'ingranaggio -->
+      <section id="amici" role="dialog" aria-label="Amici" hidden>
+        <div class="am-testa"><h2>Amici <small id="amnasc" hidden>nascosto</small></h2><button id="amingr" class="ico" aria-label="Impostazioni degli amici" title="Impostazioni degli amici" aria-expanded="false" aria-controls="amopz">⚙</button><button id="amx" class="ico" aria-label="Chiudi">✕</button></div>
+        <div id="amlista"></div><div id="amopz" hidden></div>
+      </section>
     </header>
     <main class="home-pages">
       <!-- ⚔ Gioca: solo quello che serve per partire -->
