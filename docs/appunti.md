@@ -2,6 +2,7 @@
 
 Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, limiti noti.
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
+Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
 ## 29/12/2026 · 0.91.0 · amici
 - **Dove:** `js/amici.js` (nuovo), pulsante e pannello in `index.html`, stile in `css/duello.css` dopo `.home-top`; `menu.js` avvisa gli amici prima dell'uscita dall'account.
