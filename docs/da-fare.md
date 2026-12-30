@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 30/12/2026, versione 0.92.0.
+Aggiornato al 30/12/2026, versione 0.93.0.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
@@ -10,6 +10,7 @@ Aggiornato al 30/12/2026, versione 0.92.0.
 - [ ] Amici: stato ON mentre si gioca un duello
 - [ ] CPU con il deck Destiny HERO (0.90.0): duello intero nel browser, telefono vero, altri deck avversari
 - [ ] CPU Sacred Beast dopo le correzioni della 0.92.0: duello intero nel browser, telefono vero, altri deck avversari
+- [ ] Sleeve e holo (0.93.0): telefono vero, account vero, senza rete, replay intero, registrazione video
 
 ## Da decidere
 - [ ] Inviti: dalla 0.89.0 l'app non crea account, quindi chi è invitato deve averne già uno.

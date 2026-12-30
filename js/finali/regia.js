@@ -3,7 +3,7 @@
    - Tutto dipende solo dal tempo t: telecamera, blocchi, particelle, luci. Le scene si provano a un istante preciso
    - Il campo vero (terreni.js) tagliato in blocchi, con le carte vere del duello appoggiate sopra
    - Passata finale: alone, messa a fuoco, foschia, riflessi della lente, bianco e nero fotografico
-   dati = { faccia, dorso, mostro, campo: [{ x, z, ry, img }], modern, buio() }: immagini e carte del duello in corso
+   dati = { faccia, dorso, mostro, campo: [{ x, z, ry, img, dorso }], modern, buio() }: immagini e carte del duello in corso
    ============================================================ */
 import * as Terreni from '../terreni.js';
 const THREE = window.THREE;
@@ -185,8 +185,8 @@ export const creaRegia = (cv, ov, dati) => {
   function carte(ter) {
     const G = new THREE.Group(), pronte = new Map(), foto = im => { if (!pronte.has(im)) { const t = new THREE.Texture(im); t.anisotropy = 4; t.needsUpdate = true; pronte.set(im, t); } return pronte.get(im); };
     const lato = (im, k) => new THREE.MeshStandardMaterial({ map: foto(im), roughness: 0.45, emissive: '#fff', emissiveMap: foto(im), emissiveIntensity: k });
-    const b = new THREE.MeshStandardMaterial({ color: '#15131c' }), fa = lato(dati.faccia, 0.35), re = lato(dati.dorso, 0.15), l = [];
-    for (const q of dati.campo) { const f = q.img ? lato(q.img, 0.35) : re, m = new THREE.Mesh(cGeo, [b, b, f, re, b, b]); m.matrixAutoUpdate = false; m.frustumCulled = false; l.push({ m, L: new THREE.Matrix4().makeRotationY(q.ry).setPosition(q.x, 0.02, q.z), c: ter.celle[ter.vicina(q.x, q.z)] }); G.add(m); }
+    const b = new THREE.MeshStandardMaterial({ color: '#15131c' }), fa = lato(dati.faccia, 0.35), retri = new Map(), retro = im => { if (!retri.has(im)) retri.set(im, lato(im, 0.15)); return retri.get(im); }, re = retro(dati.dorso), l = [];
+    for (const q of dati.campo) { const r = q.dorso ? retro(q.dorso) : re, f = q.img ? lato(q.img, 0.35) : r, m = new THREE.Mesh(cGeo, [b, b, f, r, b, b]); m.matrixAutoUpdate = false; m.frustumCulled = false; l.push({ m, L: new THREE.Matrix4().makeRotationY(q.ry).setPosition(q.x, 0.02, q.z), c: ter.celle[ter.vicina(q.x, q.z)] }); G.add(m); }
     const att = new THREE.Mesh(cGeo, [b, b, fa, re, b, b]); att.frustumCulled = false; G.add(att);
     return { G, att, l, segui() { for (const q of l) q.m.matrix.multiplyMatrices(q.c.m, q.L); }, posa: (p, rx = 0, ry = 0, rz = 0, s = 1) => { att.visible = s > 0; att.position.set(...p); att.rotation.set(rx, ry, rz, 'YXZ'); att.scale.setScalar(s || 1); } };
   }

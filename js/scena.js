@@ -251,15 +251,59 @@ function makeTextures() {
     const c = T.back.image, g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height); g.drawImage(orig, 0, 0, c.width, c.height);
     T.back.needsUpdate = true;
+    for (const s of [1, -1]) if (!retri[s].url) disegnaRetro(s, c);
     dispatchEvent(new Event('dl3d-back'));   // anche le carte coperte nelle finestre (variabile CSS --back)
   };
   orig.src = 'assets/dorso-konami.webp';
+  for (const s of [1, -1]) { retri[s].tex = canvasTex(512, 744, g => g.drawImage(T.back.image, 0, 0)); }
   T.edge = canvasTex(64, 64, (g, w, h) => {
     g.fillStyle = '#d9d0b8'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(90,70,40,.35)';
     for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
   });
   T.edge.wrapS = T.edge.wrapT = THREE.RepeatWrapping;
+}
+
+/* ---------- sleeve: un retro per giocatore (1 = tu, -1 = avversario) ----------
+   Ogni lato ha la sua tela: cambiando sleeve si ridisegna quella, e le carte già in campo si aggiornano da sole.
+   Senza sleeve (o finché l'immagine non arriva) c'è il retro normale */
+const retri = { 1: { tex: null, url: '', holo: { value: 0 } }, '-1': { tex: null, url: '', holo: { value: 0 } } };
+const holoTempo = { value: 0 };
+function disegnaRetro(s, img) {
+  const t = retri[s].tex, c = t.image, g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  t.needsUpdate = true;
+}
+export function setRetro(s, url, holo) {
+  const r = retri[s];
+  r.holo.value = url && holo ? 1 : 0;
+  if (r.url === url) return;
+  r.url = url;
+  disegnaRetro(s, T.back.image);
+  if (!url) return;
+  const im = new Image();
+  im.onload = () => { if (r.url === url) disegnaRetro(s, im); };
+  im.onerror = () => { if (r.url === url) { r.url = ''; r.holo.value = 0; } };   // senza rete: resta il retro normale
+  im.src = url;
+}
+/* holo: bande arcobaleno e brillantini che scorrono quando la carta si inclina rispetto a chi guarda
+   (e pianissimo da sole). Si somma alla luce del materiale; k = quanto (0 = spento) */
+function conHolo(mat, k) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uHolo = k; sh.uniforms.uHoloT = holoTempo;
+    sh.fragmentShader = `uniform float uHolo; uniform float uHoloT;
+vec3 holoTinta(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1., 0., 1.); }
+` + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  if (uHolo > 0.) {
+    vec3 hr = reflect(-normalize(vViewPosition), normal);
+    float hp = vUv.x*.9 + vUv.y*.7 + hr.x*1.5 + hr.y*1.2 + uHoloT*.07;
+    float hb = .35 + .65*pow(.5 + .5*sin(hp*6.2832*1.2), 3.);
+    float hl = pow(.5 + .5*sin(hp*6.2832*.6 + 1.), 24.);
+    float hs = step(.988, fract(sin(dot(floor(vUv*vec2(70., 102.)), vec2(12.9898, 78.233)))*43758.5453 + hp*.8));
+    totalEmissiveRadiance += uHolo * (holoTinta(fract(hp*1.1))*hb*.34 + vec3(hl*.22 + hs*.4)) * (1. - .45*diffuseColor.rgb);
+  }`);
+  };
+  return mat;
 }
 
 /* ---------- tavolo (le Zone Mostri Extra solo con le regole moderne) ---------- */
@@ -281,8 +325,8 @@ export async function preparaTerreno(nome, modern, effetti = true) {
 }
 /* terreno sperimentale in uso adesso: { nome, modern } oppure null */
 export const terrenoInUso = () => terr && terr.group.parent ? { nome: terr.key.split('|')[0], modern: terr.modern } : null;
-/* retro delle carte come immagine (tela) */
-export const retroImg = () => T.back.image;
+/* retro delle carte di un giocatore (1 = tu, -1 = avversario) come immagine (tela), sleeve compresa */
+export const retroImg = s => retri[s].tex.image;
 export function buildTable(modern) {
   const nuovo = !!terr && terr.modern === !!modern;
   passo = nuovo ? terr.passo : 1.3;
@@ -508,10 +552,12 @@ const cardGeo = roundedCardGeo();
 /* ombra morbida sul tavolo sotto ogni carta (segue la carta, sbiadisce quando si alza) */
 const shadowGeo = new THREE.PlaneGeometry(CW * 1.45, CH * 1.35);
 const shadows = new Set();
-export function makeCard(face) {
+/* lato: di chi è la carta (1 = tu, -1 = avversario), cioè quale sleeve ha sul retro */
+export function makeCard(face, lato = 1) {
+  const dorso = retri[lato].tex;
   const edge = new THREE.MeshStandardMaterial({ color: 0xd8cfb8, roughness: 0.5, transparent: true });
-  const back = new THREE.MeshStandardMaterial({ map: T.back, roughness: 0.4, metalness: 0.2, transparent: true });
-  const f = new THREE.MeshStandardMaterial({ map: face || T.back, roughness: 0.32, metalness: 0.15, transparent: true });
+  const back = conHolo(new THREE.MeshStandardMaterial({ map: dorso, roughness: 0.4, metalness: 0.2, transparent: true }), retri[lato].holo);
+  const f = new THREE.MeshStandardMaterial({ map: face || dorso, roughness: 0.32, metalness: 0.15, transparent: true });
   // carta negata: la faccia diventa grigia (uGray 0 → 1)
   f.userData.gray = { value: 0 };
   f.onBeforeCompile = sh => {
@@ -520,7 +566,7 @@ export function makeCard(face) {
       '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))) * .7, uGray);');
   };
   const m = new THREE.Mesh(cardGeo, [edge, edge, f, back, edge, edge]);
-  m.rotation.order = 'YXZ';
+  m.rotation.order = 'YXZ'; Object.assign(m.userData, { dorso, lato });
   const sh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: T.shadow, color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
   sh.rotation.order = 'YXZ'; sh.renderOrder = -1;
   sh.userData.card = m; m.userData.shadow = sh;
@@ -566,7 +612,7 @@ export function setFoil(card, on) {
 /* retro come immagine, per le carte coperte nell'interfaccia */
 export function backURL() { return T.back.image.toDataURL('image/jpeg', 0.85); }
 export function setGray(card, k) { const g = card.material[2].userData.gray; if (g) g.value = k; }
-export function setFace(card, tex) { card.material[2].map = tex || T.back; card.material[2].needsUpdate = true; }
+export function setFace(card, tex) { card.material[2].map = tex || card.userData.dorso; card.material[2].needsUpdate = true; }
 export function disposeCard(card) {
   if (card.parent) card.parent.remove(card);
   const sh = card.userData.shadow;
@@ -581,7 +627,8 @@ export function setOpacity(card, o) { card.material.forEach(m => { m.opacity = o
 export function makePile(x, z, side) {
   const edge = new THREE.MeshStandardMaterial({ map: T.edge.clone(), roughness: 0.6 });
   edge.map.needsUpdate = true;
-  const face = new THREE.MeshStandardMaterial({ map: T.back, roughness: 0.35, metalness: 0.15 });
+  const dorso = retri[side].tex, holo = { value: retri[side].holo.value };   // in cima alla pila: il retro (con l'holo) o la faccia dell'ultima carta
+  const face = conHolo(new THREE.MeshStandardMaterial({ map: dorso, roughness: 0.35, metalness: 0.15 }), holo);
   const m = new THREE.Mesh(new THREE.BoxGeometry(CW, 1, CH), [edge, edge, face, edge, edge, edge]);
   m.position.set(x, 0, z);
   m.rotation.y = side < 0 ? Math.PI : 0;
@@ -593,7 +640,7 @@ export function makePile(x, z, side) {
       const h = Math.max(0.004, n * 0.0075); m.scale.y = h; m.position.y = h / 2; edge.map.repeat.set(1, Math.max(1, n) / 6);
     },
     top() { return Math.max(0, this.count) * 0.0075; },
-    setTop(tex) { if (tex === this.faceTex) return; this.faceTex = tex; face.map = tex || T.back; face.needsUpdate = true; },
+    setTop(tex) { if (tex === this.faceTex) return; this.faceTex = tex; face.map = tex || dorso; holo.value = tex ? 0 : retri[side].holo.value; face.needsUpdate = true; },
     dispose() { scene.remove(m); m.geometry.dispose(); edge.map.dispose(); edge.dispose(); face.dispose(); } };
   return p;
 }
@@ -1595,6 +1642,7 @@ function disegna(t) {
   if (terr && terr.group.parent) terr.anim(reduce ? 3 : now, cv.height, qLevel === 'bassa' ? 0 : partsK());
   stepShadows();
   for (const m of foilMats) m.uniforms.uTime.value = now;
+  holoTempo.value = reduce ? 0 : now;
   stepParts(dt);
   if (post && QUALITY[qLevel].post) post.render(); else R.render(scene, cam);
   FPS.conta();

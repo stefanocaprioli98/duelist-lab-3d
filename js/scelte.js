@@ -193,7 +193,7 @@ export function openPile(pk) {
   const s = openSheet(`<h2>${esc(title)} · ${list.length}</h2><div class="grid">${items.map(({ c, k }) => {
     const hidden = !c.code || (p !== D.me && (c.position & 0xA) && !c.isPublic);
     const a = acts.get(k);
-    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}${!hidden && M.nomeNegato(c.code) ? ' negnome' : ''}" data-k="${k}">${hidden ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code) + (loc === L.REMOVED && (c.position & 0xA) ? ' (coperta)' : ''))}</span></button>`;
+    return `<button class="tile${a ? ' ' + (M.glowOf(a) || 'g-any') : ''}${!hidden && M.nomeNegato(c.code) ? ' negnome' : ''}" data-k="${k}">${hidden ? `<span class="back ${p === D.me ? 'mia' : 'opp'}"></span>` : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}<span>${esc(hidden ? 'Carta coperta' : M.nameOf(c.code) + (loc === L.REMOVED && (c.position & 0xA) ? ' (coperta)' : ''))}</span></button>`;
   }).join('')}</div>`, { tall: true });
   s.querySelectorAll('[data-k]').forEach(b => {
     b.onclick = () => {
@@ -385,7 +385,7 @@ function tileHTML(c, i, on) {
   const facedown = !D.askOpp && c.controller !== D.me && ((c.position & 0xA) || [L.DECK, L.HAND, L.EXTRA].includes(c.location));
   const where = (M.LOC_NAME[c.location] || '') + (c.controller !== D.me ? ' · avv.' : '');
   const extra = c.amount !== undefined && c.amount > 0 ? ` · ${c.amount & 0xffff}${c.amount >>> 16 ? '/' + (c.amount >>> 16) : ''}` : '';
-  return `<button class="tile${on ? ' on' : ''}" data-i="${i}">${facedown || !c.code ? '<span class="back"></span>' : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}
+  return `<button class="tile${on ? ' on' : ''}" data-i="${i}">${facedown || !c.code ? `<span class="back ${c.controller === D.me ? 'mia' : 'opp'}"></span>` : `<img src="${M.imgS(c.code)}" alt="" loading="lazy">`}
     <span>${esc(facedown || !c.code ? 'Carta coperta' : M.nameOf(c.code))}</span><small>${esc(where + extra)}</small></button>`;
 }
 /* carte da scegliere: se ci sono carte tue e dell'avversario (es. «da qualsiasi Cimitero») prima le tue, poi le sue,

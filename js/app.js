@@ -12,6 +12,7 @@ import * as VR from './video.js';
 import { ready as imagesReady, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
+import { sleeveDi, sleeveUrl } from './sleeve.js';
 import { initDecks, picked, reloadPicks, setPick, chooser, chiediAccesso } from './menu.js';
 import { openBuilder, apriCombo, scrignoChiuso } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
@@ -375,6 +376,7 @@ async function play() {
     await imagesReady;
     const p = picked(), mode = choices.mode;
     const mine = K.forEngine(p.mine, 'Tu'), opp = K.forEngine(p.opp, 'CPU');
+    Object.assign(mine, sleeveDi(p.mine)); Object.assign(opp, sleeveDi(p.opp));
     let lab = null;
     if (mode === 'test' || mode === 'sandbox') {
       // prima servono motore e database: per sapere tipi e nomi delle carte da mettere sul campo
@@ -425,6 +427,7 @@ async function prepareOffline() {
       progress(`Immagini per il tavolo… ${Math.min(i + 8, arts.length)}/${arts.length}`);
       await Promise.all(arts.slice(i, i + 8).map(u => fetch(u).catch(() => {})));
     }
+    await Promise.all([p.mine, p.opp].map(d => sleeveUrl(sleeveDi(d).sleeve)).filter(Boolean).map(u => fetch(u).catch(() => {})));   // sleeve dei due deck
     log.innerHTML = `<div>Pronto: ${r.cards} carte salvate su questo dispositivo.</div>` +
       (r.missingScripts ? `<div class="small muted">${r.missingScripts} carte senza file di effetto (normale per i Mostri Normali).</div>` : '') +
       (r.failedImages ? `<div class="small muted">${r.failedImages} immagini non scaricate.</div>` : '') +

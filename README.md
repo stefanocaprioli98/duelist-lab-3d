@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.92.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.93.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -100,7 +100,7 @@ nell'ingranaggio: stato Visibile o Nascosto, il tuo codice, link d'invito, aggiu
 Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertura dell'app (non offline); si può continuare senza account.
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
-copertina del deck; artwork alternativo ed extended art per ogni carta (anche sulla copertina del deck); i deck di Duelist Lab si modificano come «versione tua».
+copertina del deck; artwork alternativo ed extended art per ogni carta (anche sulla copertina del deck); sleeve per ogni deck, con effetto holo; i deck di Duelist Lab si modificano come «versione tua».
 Elenco dei deck (o porta-deck 3D, dalle Impostazioni), ordinabile trascinando (⇅ Ordina). Sul telefono, con un deck aperto, si torna all'elenco trascinando il dito dal bordo sinistro verso destra.
 In un deck aperto le carte si spostano trascinandole (telefono: tieni premuto e trascina; PC: clicca e trascina, Esc annulla),
 anche tra Main, Extra e Side: mentre trascini, in basso compare una barra con le sezioni dove lasciarla. L'ordine scelto resta.
@@ -187,6 +187,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/combo.js`: «🧩 Combo» nella scheda Deck: schermata, schema a blocchi, salvataggio in `dl3d-combo` (solo sul dispositivo)
 - `js/combo-lettura.js`: legge il log dell'app o gli appunti a mano e ricava passi, campo finale e interruzioni (dal testo inglese delle carte)
 - `js/nomi-carte.js`: nomi ufficiali delle carte che nel motore hanno ancora quello provvisorio (per la scheda Combo)
+- `js/sleeve.js`: sleeve dei deck (elenco, scelta, holo); immagini in `assets/sleeve/`, disegno sulle carte 3D in `js/scena.js`
 - `js/analisi.js`: «📊 Analisi» di un deck: probabilità della mano iniziale, ruolo delle carte (correggibile), composizione
 - `js/esito.js`: conto dei Life Points che va a zero e scritta VITTORIA / SCONFITTA / PAREGGIO, in un'unica sequenza (finale normale e scene dei colpi finali)
 - `js/finali.js`: scene dei colpi finali su Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola (un tocco le salta, interruttore `terrFinale`); le scene stanno in `js/finali/` e si caricano solo quando servono

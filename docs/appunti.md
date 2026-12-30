@@ -4,6 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.93.0 · sleeve e holo
+- **Dove:** `js/sleeve.js` (nuovo: elenco, scelta, salvataggio), `setRetro` e `conHolo` in `js/scena.js`, aggancio in `begin` di `js/vista.js`, immagini in `assets/sleeve/` (512x768).
+- **Scelte:** la scelta sta nelle impostazioni (`settings.sleeve[deck]`), come i ruoli di Analisi: vale anche per il deck di prova e quelli di Duelist Lab senza crearne una versione modificata.
+  Ogni lato ha una tela sola per il retro: cambiando sleeve si aggiornano tutte le carte. L'holo è nel materiale (dipende dall'angolo di vista); nell'interfaccia HTML è un gradiente fermo.
+- **Motore:** `QF` chiede anche `owner` (di chi è la carta): serve solo alla grafica, `confronto.mjs` lo ignora come `status`. I replay salvano `sleeve` e `holo`.
+- **Provato (browser automatico, 390 px):** scelta e holo, duello avviato dal menu, campo preparato con coperte di tutti e due, Cambiare Idea su una coperta, colpo finale sul terreno Acciaio, dati nel replay; `api.mjs`, `confronto.mjs` (12 su 12).
+- **Non provato:** telefono vero (fluidità dell'holo), account vero, sleeve senza rete, replay riguardato per intero, registrazione video.
+- **Limiti:** i replay vecchi hanno il retro classico; nelle scene del colpo finale la sleeve c'è ma senza holo.
+  Per cambiare un'immagine serve un nome nuovo: il service worker le tiene per sempre.
+
 ## 30/12/2026 · 0.92.0 · la CPU impara dalle quattro partite del 29/12
 - **Dove:** `core/combo-libro.js`, `core/motore.js`; correzioni, scelte e limiti in `cpu-istruzioni.md`, «Correzioni sulle partite del 29/12/2026».
 - **Prova nuova:** `tests/partite.mjs`, le situazioni delle partite nel motore vero. Con il codice di prima le quattro mani iniziali ripetono gli errori segnalati.

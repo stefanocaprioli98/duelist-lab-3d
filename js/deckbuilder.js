@@ -15,6 +15,7 @@ import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { home3dTempio, home3dScrigno, home3dDeck, home3dVelo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
+import { sleeveDi, salvaSleeve, sleeveUrl, nomeSleeve, scegliSleeve } from './sleeve.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
 import { eaAvail, eaUrlOf, eaCover, cardUrlOf, ready as imagesReady } from './carte.js';
 
@@ -603,6 +604,7 @@ function renderDeck() {
       ${mine ? `<button class="fmtbtn" data-a="fmt" title="Cambia formato"><span class="fmt f-${d.rules}">${RULES[d.rules]}</span></button>` : `<span class="fmt f-${d.rules}">${RULES[d.rules]}</span>`}
       <button class="btn primary" data-a="play">▶ Gioca con questo deck</button>
       ${S.main.length ? '<button class="btn" data-a="analisi">📊 Analisi</button>' : ''}
+      ${tastoSleeve(d)}
       <button class="btn" data-a="more" aria-label="Altre azioni">⋯</button>
     </div>
     ${mine && all.length ? `<div class="db-editbar"><span>${HOVER_OK.matches ? 'Trascina una carta per spostarla, anche tra Main, Extra e Side.' : 'Tieni premuta una carta e trascinala per spostarla, anche tra Main, Extra e Side.'}</span>${d.ordered ? '<button class="btn" data-a="autosort">↺ Ordine automatico</button>' : ''}</div>` : ''}
@@ -638,6 +640,7 @@ function renderDeck() {
     else if (a.dataset.a === 'del') deleteDeck(x);
     else if (a.dataset.a === 'fmt') { const x = own(); x.rules = x.rules === 'edison' ? 'modern' : 'edison'; K.saveMyDeck(x); toast(`Formato: ${RULES[x.rules]}`); renderDeck(); }
     else if (a.dataset.a === 'analisi') analisi(x);
+    else if (a.dataset.a === 'sleeve') sleeve(x);
     else if (a.dataset.a === 'more') moreMenu(x);
     else if (a.dataset.a === 'cover') coverPicker();
   };
@@ -812,7 +815,7 @@ function own() {
 function deleteDeck(d) {
   const lab = K.isLab(d) || !!d.of;
   if (!confirm(`Eliminare "${d.name}"?` + (d.src === 'sample' ? '\nSparisce dagli elenchi: se era scelto, al suo posto va il primo dei tuoi deck.' : lab ? '\nSparisce da Duelist Lab 3D (anche dagli altri dispositivi collegati all\'account). Nel sito di Duelist Lab il deck resta.' : '\nSparisce anche dagli altri dispositivi collegati all\'account.'))) return;
-  if (!lab) salvaRuoli(d, {});
+  if (!lab) { salvaRuoli(d, {}); salvaSleeve(d, {}); }
   K.deleteDeck(d); cur = null; jig = null; renderDeckList(); toast('Deck eliminato');
 }
 function restoreOriginal(d) {
@@ -827,6 +830,7 @@ function copyDeck(d) {
   const S = K.sections(d);
   const x = K.saveMyDeck({ id: K.newDeckId(), name: d.name + ' (copia)', rules: d.rules, main: S.main, extra: S.extra, side: S.side, cover: d.cover, names: d.names, versions: d.versions });
   const r = ruoliDi(d); if (Object.keys(r).length) salvaRuoli(x, r);   // i ruoli corretti in Analisi restano
+  salvaSleeve(x, sleeveDi(d));
   cur = x.id; renderDeck(); toast('Copia creata: ora puoi modificarla');
 }
 /* ---------- 📊 Analisi (analisi.js): i ruoli corretti a mano stanno nelle impostazioni, uno per deck ----------
@@ -843,6 +847,11 @@ function analisi(d) {
   pannello = apriAnalisi({ deck: d, sez: K.sections(d), card, nome: nameOf, thumb, kind: kindOf, esc, miei: ruoliDi(d),
     nomi: { attr: a => it(ATTR_IT, a) || a, race: r => it(RACE_IT, r) || r },
     salva: m => salvaRuoli(d, m), apri: html => openSheet(html, { tall: true }), guarda: id => peek(id, d.rules, []) });
+}
+/* ---------- sleeve (sleeve.js): il retro delle carte di questo deck, anche per il deck di prova ---------- */
+const tastoSleeve = d => { const v = sleeveDi(d); return `<button class="btn db-sl" data-a="sleeve" title="Sleeve: ${esc(nomeSleeve(d))}"><i class="sl-c${v.sleeve && v.holo ? ' holo' : ''}"${v.sleeve ? ` style="--sl:url('${sleeveUrl(v.sleeve)}')"` : ''}></i>Sleeve</button>`; };
+function sleeve(d) {
+  scegliSleeve(d, { apri: openSheet, chiudi: closeSheet, esc, fatto: () => { const b = document.querySelector('#dbbody [data-a=sleeve]'); if (b) b.outerHTML = tastoSleeve(d); } });
 }
 /* ---------- copertina: la carta che fa da immagine del deck (menu, elenco dei deck) ---------- */
 function setCover(id) {

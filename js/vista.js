@@ -8,6 +8,7 @@
    - tocchi sul tavolo: carte, pile, zone da scegliere, bersagli.
    ============================================================ */
 import * as S from './scena.js';
+import { sleeveUrl } from './sleeve.js';
 import * as M from '../core/motore.js';
 import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
 import * as UIx from './scelte.js';
@@ -68,6 +69,13 @@ export function begin(duel) {
   D = duel; me = D.me; begunFor = duel; handCodes = '';
   shownPhase = { turn: D.turn, phase: D.phase, mine: D.tp === D.me };   // (replay: dopo un salto si riparte dal turno giusto)
   S.buildTable(D.cfg.rules !== 'edison');
+  // sleeve dei due deck: sul tavolo (scena.js) e sulle carte coperte dell'interfaccia (mano avversaria, finestre di scelta)
+  for (const [s, x, n] of [[1, D.cfg.mine, 'mia'], [-1, D.cfg.opp, 'opp']]) {
+    const u = sleeveUrl(x && x.sleeve), h = !!(u && x.holo), st = document.documentElement;
+    S.setRetro(s, u, h);
+    if (u) st.style.setProperty('--back-' + n, `url("${u}")`); else st.style.removeProperty('--back-' + n);
+    st.classList.toggle('holo-' + n, h);
+  }
   lpShown = D.lp.slice();
   for (const p of [0, 1]) for (const loc of [L.DECK, L.EXTRA, L.GRAVE, L.REMOVED]) {
     const [x, z] = spot(side(p), loc, 0);
@@ -205,7 +213,7 @@ const peekSide = p => oppReveal && p !== me && canPeek();
 function makeSlot(key, c) {
   const [p, loc] = parseKey(key);
   const [x, z] = posOf(key);
-  const card = S.makeCard(c.code ? faceTex(c.code) : null);
+  const card = S.makeCard(c.code ? faceTex(c.code) : null, side(c.owner ?? p));   // la sleeve è del proprietario, non di chi la controlla
   card.position.set(x, CT / 2, z);
   const r = rotFor(p, c.position, loc);
   card.rotation.set(0, r.y, r.z);
@@ -349,7 +357,7 @@ async function doMove(f) {
     if (fl !== L.MZONE) return;
     const [x, z] = spot(side(fp), L.MZONE, f.from.sequence);
     from = new THREE.Vector3(x, CT / 2 - 0.004, z);
-    card = S.makeCard(f.code ? faceTex(f.code) : null);
+    card = S.makeCard(f.code ? faceTex(f.code) : null, side(fp));
     card.position.copy(from); card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, 0);
     S.get().scene.add(card);
   } else if (fromField) {
@@ -389,7 +397,7 @@ async function doMove(f) {
     else return;
     // carta che l'avversario mette coperta (dalla mano, dal Deck...): niente faccia e già girata, così non si vede mai cos'è
     const secret = !!(f.to.position & 0xA) && tp !== me && !peekSide(tp);   // con "👁 Carte CPU" acceso si vede
-    card = S.makeCard(f.code && !secret ? faceTex(f.code) : null);
+    card = S.makeCard(f.code && !secret ? faceTex(f.code) : null, side(fp));
     card.position.copy(from);
     card.rotation.set(0, side(fp) < 0 ? Math.PI : 0, secret || fl === L.DECK || (fl === L.EXTRA && !f.code) ? Math.PI : 0);
     S.get().scene.add(card);
@@ -908,19 +916,19 @@ function ancoraLetale(f) {
 }
 /* le carte sul campo, viste da chi attacca (se vince la CPU il campo si gira): { x, z, ry, img } senza la carta che attacca */
 function carteInCampo(att) {
-  const v = side(att), l = [], metti = (x, z, ry, img) => l.push({ x: x * v, z: z * v, ry: ry + (v < 0 ? Math.PI : 0), img });
+  const v = side(att), l = [], metti = (x, z, ry, img, s) => l.push({ x: x * v, z: z * v, ry: ry + (v < 0 ? Math.PI : 0), img, dorso: S.retroImg(s) });
   for (const o of shown.values()) {
     if (o.key === fin.f.key) continue;
     const [x, z] = posOf(o.key), su = o.pos & 0x5, def = o.loc === L.MZONE && (o.pos & 0xC), t = su && o.code ? faceTex(o.code) : null;
-    metti(x, z, (side(o.p) < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), t && t.image);
+    metti(x, z, (side(o.p) < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), t && t.image, o.card.userData.lato);
   }
-  for (const [k, q] of piles) { const [p, loc] = parseKey(k); if (q.count > 0 && (loc === L.DECK || loc === L.EXTRA)) metti(...spot(side(p), loc, 0), side(p) < 0 ? Math.PI : 0, null); }
+  for (const [k, q] of piles) { const [p, loc] = parseKey(k); if (q.count > 0 && (loc === L.DECK || loc === L.EXTRA)) metti(...spot(side(p), loc, 0), side(p) < 0 ? Math.PI : 0, null, side(p)); }
   return l;
 }
 async function scenaFinale() {
   const t = conScena(), f = fin.f, d0 = D;
   if (!t) return false;
-  const ok = await Finali.gioca({ campo: t.nome, modern: t.modern, lp: lpShown[1 - f.attacker], faccia: faceTex(fin.code).image, dorso: S.retroImg(), tipo: fin.mine ? 'won' : 'lost', certo: () => d0.over || d0.lp[1 - f.attacker] <= 0, art: artUrlOf(fin.code), riserva: artTex(fin.code).image,
+  const ok = await Finali.gioca({ campo: t.nome, modern: t.modern, lp: lpShown[1 - f.attacker], faccia: faceTex(fin.code).image, dorso: S.retroImg(side(f.attacker)), tipo: fin.mine ? 'won' : 'lost', certo: () => d0.over || d0.lp[1 - f.attacker] <= 0, art: artUrlOf(fin.code), riserva: artTex(fin.code).image,
     carte: carteInCampo(f.attacker), bassa: S.qualityInfo().level === 'bassa', suono: n => { if (rpSpeed <= 2) A.play(n, { big: 1 }); }, copri: S.copri });
   if (D !== d0 || !fin) return true;   // duello chiuso nel frattempo
   if (!ok) return false;
@@ -1264,7 +1272,7 @@ function loadReal(code, ms) {
   });
 }
 async function flyToHand(p, code, quick) {
-  const card = S.makeCard(code ? faceTex(code) : null);
+  const card = S.makeCard(code ? faceTex(code) : null, side(p));
   const real = code ? loadReal(code, 1500) : Promise.resolve(null);
   const p0 = pileTop(p, L.DECK);
   card.position.copy(p0); card.rotation.set(0, side(p) < 0 ? Math.PI : 0, Math.PI);   // coperta sul Deck
@@ -1296,7 +1304,7 @@ async function showReal(card, im, p1, q1, quick) {
   el.remove();
 }
 async function flyToOpp(p, quick) {
-  const card = S.makeCard(null);
+  const card = S.makeCard(null, side(p));
   const p0 = pileTop(p, L.DECK);
   card.position.copy(p0); card.rotation.set(0, Math.PI, Math.PI);
   S.get().scene.add(card);

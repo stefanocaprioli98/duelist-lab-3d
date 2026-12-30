@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.93.0 · 2026-12-30
+- Sleeve: ogni deck può avere il suo retro, 16 disegni più il classico. Si sceglie in Deck, aprendo il deck, col tasto «Sleeve» (anche per il deck di prova e quelli di Duelist Lab)
+- Tasto «✨ Holo»: riflesso arcobaleno e brillantini che cambiano con l'inclinazione della carta. Si accende deck per deck
+- In duello: Deck, Extra Deck, carte coperte, pescate, mano dell'avversario, finestre di scelta e scene del colpo finale; tu e la CPU avete ognuno la sleeve del proprio deck
+- Una carta coperta che cambia controllo tiene la sleeve del proprietario
+- La scelta segue l'account e resta nei replay nuovi; «Prepara offline» scarica anche le sleeve dei due deck
+
 ## 0.92.0 · 2026-12-30
 - CPU Difficile con Sacred Beast: Gustav Max si evoca solo se restano Sacred Beast di Livello 10 per Combined Assault; altrimenti continua fino a Desirae con I:P
 - CPU Difficile: Martyr, Uria piccola e gli altri mostri deboli restano in Difesa; con Raviel tiene due Martyr da offrire; Fallen Paradise è l'ultima carta da scartare
