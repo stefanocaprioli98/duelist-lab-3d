@@ -6,7 +6,7 @@ Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `
 ## 0.99.5 · 2026-12-30
 - Duelli Edison, Necrovalley: annulla solo gli effetti che bersagliano carte nel Cimitero; Goyo Guardian e Red-Eyes Darkness Metal Dragon funzionano (prima venivano annullati)
 - Necrovalley annulla anche Fiber Jar, Penguin Knight, Question e Agido, che sono eccezioni
-- Prove dei ruling Edison: da 27 a 76 situazioni (Magie Terreno, tempismo, Flip, Damage Step, replay degli attacchi, mostri dei deck più giocati)
+- Prove dei ruling Edison: da 27 a 102 situazioni (Magie Terreno, tempismo, Flip, Damage Step, replay degli attacchi, mostri dei deck più giocati)
 
 ## 0.99.4 · 2026-12-30
 - Duelli Edison: cinque carte usano l'effetto originale del 2010 invece di quello di oggi
