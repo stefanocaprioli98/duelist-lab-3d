@@ -1,5 +1,5 @@
 /* ============================================================
-   Duelist Lab 3D · TERRENO MARMO E ORO (terreno sperimentale, lo chiama terreni.js)
+   Duelist Lab 3D · TERRENO MARMO E ORO (terreno epico, lo chiama terreni.js)
    - Marmi veri: avorio e nero con le venature (disegnati dal codice, ripetibili ai bordi), ogni lastra presa da un punto diverso
    - Oro che riflette: un'immagine di luci di sala fa da riflesso su oro e marmo lucido (niente file da scaricare)
    - Campo: file dei Mostri in marmo avorio col sole, file delle Magie in marmo nero col rosone, tutto profilato d'oro
@@ -18,8 +18,8 @@ const ss = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
 const S = 768;
 let MARMI = null;
 /* rumore morbido che si ripete ogni S pixel: n = quante celle per lato */
-function reticolo(n) {
-  const g = Float32Array.from({ length: n * n }, () => rnd() * 2 - 1);
+export function reticolo(n, r = rnd) {
+  const g = Float32Array.from({ length: n * n }, () => r() * 2 - 1);
   return (x, y) => { const u = (x % 1 + 1) % 1 * n, v = (y % 1 + 1) % 1 * n, i = u | 0, j = v | 0; let f = u - i, h = v - j; f = f * f * (3 - 2 * f); h = h * h * (3 - 2 * h); const a = i % n, b = (i + 1) % n, c = j % n * n, d = (j + 1) % n * n; return (g[c + a] * (1 - f) + g[c + b] * f) * (1 - h) + (g[d + a] * (1 - f) + g[d + b] * f) * h; };
 }
 function marmi() {
@@ -129,22 +129,22 @@ export function campoMarmo(t, U, modern, { Lastra, rett, cerchio, otto, poli, cu
 
 /* ---------- colonne, piedistalli e arredi ---------- */
 /* fusto alto 1 con n scanalature; pieno = terzo basso a bastoncini d'oro (geometria a parte) */
-function fusto(n, y0, y1, r0, r1, dentro = 0.085, righe = 6) {
+export function fusto(n, y0, y1, r0, r1, dentro = 0.085, righe = 6) {
   const N = n * 6, P = [], T = [], I = [];
   for (let j = 0; j <= righe; j++) { const k = j / righe, y = y0 + (y1 - y0) * k, R = r0 + (r1 - r0) * k ** 1.6; for (let i = 0; i <= N; i++) { const a = i / N * TAU, f = i % 6 / 6, c = f < 0.12 || f > 0.88 ? 0 : Math.sin((f - 0.12) / 0.76 * PI) ** 0.75, r = R * (1 - dentro * c); P.push(Math.cos(a) * r, y, Math.sin(a) * r); T.push(i / N * 2, y * 1.6); } }
   for (let j = 0; j < righe; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 /* foglia d'acanto: striscia che sale e si piega in fuori */
-function foglia(h, l, piega) {
-  const g = new THREE.PlaneGeometry(1, 1, 4, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getY(i) + 0.5, w = l * (1 - v ** 3 * 0.75) * (1 + 0.18 * Math.sin(v * 17)); p.setXYZ(i, u * w / 2, v * h - Math.max(0, v - 0.7) * h * 0.9, piega * v ** 2.6 + 0.02 * (1 - u * u) - Math.abs(u) * 0.012); } g.computeVertexNormals(); return g;
+export function foglia(h, l, piega, nx = 4, ny = 7) {
+  const g = new THREE.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getY(i) + 0.5, w = l * (1 - v ** 3 * 0.75) * (1 + 0.18 * Math.sin(v * 17)); p.setXYZ(i, u * w / 2, v * h - Math.max(0, v - 0.7) * h * 0.9, piega * v ** 2.6 + 0.02 * (1 - u * u) - Math.abs(u) * 0.012); } g.computeVertexNormals(); return g;
 }
 /* unisce pezzi in una geometria sola: [geo, matrice] */
-function unisci(l) {
+export function unisci(l) {
   const gg = l.map(([g, m]) => { const q = g.index ? g.toNonIndexed() : g.clone(); if (m) q.applyMatrix4(m); g.dispose(); return q; }), out = new THREE.BufferGeometry();
   for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(gg.reduce((s, g) => s + g.attributes.position.count * n, 0)); let i = 0; for (const g of gg) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, n)); } gg.forEach(g => g.dispose()); return out;
 }
-const O = new THREE.Object3D(), mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); O.scale.setScalar(s); O.updateMatrix(); return O.matrix.clone(); };
+const O = new THREE.Object3D(); export const mat = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); O.scale.setScalar(s); O.updateMatrix(); return O.matrix.clone(); };
 
 const materiali = t => {
   const e = { envMap: riflessi() }; return {
@@ -153,7 +153,7 @@ const materiali = t => {
     oro: new THREE.MeshStandardMaterial({ ...e, color: ORO, roughness: 0.28, metalness: 0.85, envMapIntensity: 1.25, emissive: '#3a2405', emissiveIntensity: 0.5, side: THREE.DoubleSide }),
     brace: new THREE.MeshBasicMaterial({ color: '#ffb347' }) };
 };
-const spargi = (G, geo, m, l) => { const q = new THREE.InstancedMesh(geo, m, l.length); l.forEach((v, i) => q.setMatrixAt(i, v)); q.frustumCulled = false; G.add(q); return q; };
+export const spargi = (G, geo, m, l) => { const q = new THREE.InstancedMesh(geo, m, l.length); l.forEach((v, i) => q.setMatrixAt(i, v)); q.frustumCulled = false; G.add(q); return q; };
 
 /* colonne: [x, z, altezza del fusto, scala, braciere in cima] */
 const COLONNE = [[-7.5, -3.5, 2.5, 1, 1], [7.5, -3.5, 2.5, 1, 1], [-7.9, 3.5, 2, 1, 1], [7.9, 3.5, 2, 1, 1],
@@ -230,7 +230,7 @@ export function piedistallo(g, { add, t, mPietra, mMet, mLuce, mNero, anim, alon
 
 /* ---------- ambiente vivo ---------- */
 /* pavimento: scacchi in diagonale di marmo nero e avorio, giunti d'oro, cornice attorno all'arena; sabbia con le increspature sopra */
-const PAV_F = `uniform sampler2D n, av, ne; uniform vec3 cielo; uniform float T; uniform vec4 fuochi[8]; varying vec2 p;
+const PAV_F = `uniform sampler2D n, av, ne; uniform vec3 cielo; uniform float T; uniform vec4 fuochi[8]; uniform sampler2D spec; uniform mat4 mS; uniform float kS; varying vec2 p;
 float R(vec2 q){ return texture2D(n, q).r; } float S(vec2 q){ return texture2DLodEXT(n, q, 3.6).r; }   // S = versione liscia
 void main(){
   vec2 q = abs(p) - vec2(5.25 + .42 * (1. - min(1., p.y * p.y / 11.5)), 3.95); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.), px = length(fwidth(p)) * .8;
@@ -244,6 +244,8 @@ void main(){
   float fa = smoothstep(1.02 + px, 1.02, d); col = mix(col, texture2D(ne, p * .42).rgb * 1.1, fa); float la = q.x > q.y ? p.y : p.x, m = abs(fract(la / .42) - .5) * .42, lo = abs(m - .0) + abs(d - .72) * .9;
   float lz = max((1. - smoothstep(.13, .13 + px, lo)) * smoothstep(.085, .085 + px, lo), 1. - smoothstep(.035, .035 + px, lo)); lz *= step(abs((floor(la / .42) + .5) * .42), q.x > q.y ? 3.75 : 5.1);   // agli angoli niente losanga tagliata
   float fi = 1. - smoothstep(.014, .014 + px, min(abs(d - 1.02), min(abs(d - .96), abs(d - .48)))); col = mix(col, oro, fa * lz); col = mix(col, oro, fi);
+  // marmo lucidato: colonne, fuochi e ori si riflettono (più di striscio che dall'alto); la sabbia sopra copre
+  if (kS > .01) { vec4 s = mS * vec4(p.x, -.95, p.y, 1.); vec2 sq = s.xy / s.w + (R(p * .5) - .5) * .006; vec3 V = normalize(cameraPosition - vec3(p.x, -.95, p.y)); vec3 r = texture2D(spec, sq).rgb * .5 + (texture2D(spec, sq + vec2(.004, .003)).rgb + texture2D(spec, sq - vec2(.004, .003)).rgb) * .25; col = col * .92 + r * kS * (.16 + .6 * pow(1. - V.y, 2.)); }
   // sabbia a chiazze, sempre più fitta lontano
   float far = length(p * vec2(.86, 1.)), b = S(p * .038 + .21) * .75 + S(p * .11) * .35 + R(p * .5) * .05 + R(p * 1.9) * .03; float co = smoothstep(.0, .028, b - .715 + smoothstep(6.5, 13., far) * .5 - smoothstep(1.3, .2, d) * .3);
   // increspature: onde lunghe e morbide, piegate dal vento, più dolci dove la sabbia è alta
@@ -256,17 +258,18 @@ void main(){
   col *= mix(.38, 1., smoothstep(-.1, .9, d)) * .8; vec3 lf = vec3(0.); for (int i = 0; i < 8; i++) { vec2 v = p - fuochi[i].xz; lf += vec3(1., .58, .2) * fuochi[i].w * (.88 + .12 * sin(T * 7. + float(i) * 2.4) * sin(T * 4.3 + float(i))) / (1. + dot(v, v) * 1.1); } col += col * lf * 1.7 + lf * .035;
   gl_FragColor = vec4(mix(col, cielo, smoothstep(7.5, 17., length(p))), 1.);
 }`;
-const FUOCO_V = 'attribute vec4 posto; varying vec2 u; varying float f; void main(){ u = uv; f = fract(posto.x * 3.7 + posto.z * 1.3); vec3 d = cameraPosition - posto.xyz; vec3 dx = normalize(vec3(d.z, 0., -d.x)), su = normalize(mix(vec3(0., 1., 0.), cross(normalize(d), dx), .55)); vec3 p = posto.xyz + (dx * position.x * .85 + su * (position.y + .42) * 1.15) * posto.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }';
-const FUOCO_F = `uniform sampler2D n; uniform float T; varying vec2 u; varying float f;
+export const FUOCO_V = 'attribute vec4 posto; varying vec2 u; varying float f; void main(){ u = uv; f = fract(posto.x * 3.7 + posto.z * 1.3); vec3 d = cameraPosition - posto.xyz; vec3 dx = normalize(vec3(d.z, 0., -d.x)), su = normalize(mix(vec3(0., 1., 0.), cross(normalize(d), dx), .55)); vec3 p = posto.xyz + (dx * position.x * .85 + su * (position.y + .42) * 1.15) * posto.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }';
+export const FUOCO_F = `uniform sampler2D n; uniform float T; varying vec2 u; varying float f;
 void main(){ vec2 q = vec2((u.x - .5) * 2., u.y); float a = texture2D(n, vec2(q.x * .09 + f, q.y * .13 - T * .17 + f)).r, b = texture2D(n, vec2(q.x * .2 - f, q.y * .25 - T * .31)).r; float r = (a * .65 + b * .45 - .5);
   q.x += r * 1.1 * q.y; float w = .62 * pow(max(0., 1. - q.y), .75) * smoothstep(-.12, .16, q.y); float k = 1. - smoothstep(w * .25, w + .001, abs(q.x) + max(0., r) * q.y * .9); k *= smoothstep(1., .55, q.y + r * .5);
   vec3 c = mix(vec3(1., .28, .03), vec3(1., .66, .16), k); c = mix(c, vec3(1., .95, .72), smoothstep(.55, 1., k) * (1. - q.y * .7)); gl_FragColor = vec4(c * k * 1.15, 1.); }`;
 
-export function ambienteMarmo(t, P, { LAGO_V, PART_V, PART_F, rumoreTex, morbido, leggero }) {
+export function ambienteMarmo(t, P, { LAGO_V, PART_V, PART_F, rumoreTex, morbido, leggero, specchi, SPECCHIO_U, specchio }) {
   const G = new THREE.Group(), T0 = { value: 0 }, H0 = { value: 800 }, butta = [], q = leggero ? 0.55 : 1, C = h => new THREE.Color(h);
   const uni = o => ({ n: { value: rumoreTex() }, T: T0, H: H0, b: { value: C(P.b) }, c: { value: C(P.c) }, cielo: { value: C(t.cielo) }, ...o });
   const add = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); G.add(o); return o; };
-  marmi(); add(new THREE.PlaneGeometry(44, 44).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: uni({ av: { value: MARMI.avorioT }, ne: { value: MARMI.neroT }, fuochi: { value: FUOCHI.map(([x, y, z, s]) => new THREE.Vector4(x, y, z, s * 0.8)) } }), vertexShader: LAGO_V, fragmentShader: PAV_F, extensions: { derivatives: true, shaderTextureLOD: true } }), 0, LIV, 0);
+  marmi(); const pav = add(new THREE.PlaneGeometry(44, 44).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: uni({ ...SPECCHIO_U(), av: { value: MARMI.avorioT }, ne: { value: MARMI.neroT }, fuochi: { value: FUOCHI.map(([x, y, z, s]) => new THREE.Vector4(x, y, z, s * 0.8)) } }), vertexShader: LAGO_V, fragmentShader: PAV_F, extensions: { derivatives: true, shaderTextureLOD: true } }), 0, LIV, 0);
+  const sp = specchi ? specchio(pav, LIV, leggero) : null;
   // ombre morbide sotto le cose
   const [cv, g2] = tela(64, 64), gr = g2.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(4,3,2,.8)'); gr.addColorStop(0.6, 'rgba(4,3,2,.45)'); gr.addColorStop(1, 'rgba(4,3,2,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); const ot = new THREE.CanvasTexture(cv); butta.push(ot);
   spargi(G, new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: ot, transparent: true, depthWrite: false }), [...COLONNE.map(([x, z, , s]) => [x, z, 2.5 * s]), ...BRACIERI.map(([x, z, s]) => [x, z, 1.35 * s])].map(([x, z, s], i) => mat(x - 0.12, LIV + 0.006 + i * 0.0004, z - 0.2, 0, 0, 0, s))).renderOrder = 1;
@@ -281,6 +284,6 @@ export function ambienteMarmo(t, P, { LAGO_V, PART_V, PART_F, rumoreTex, morbido
   const punti = (l, tipo, taglia, forza, grav = 0, u = {}) => { const N = l.length, a = new Float32Array(N * 4), b = new Float32Array(N * 4); l.forEach((v, i) => { a.set(v.slice(0, 4), i * 4); b.set(v.slice(4), i * 4); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('seme', new THREE.BufferAttribute(a, 4)); g.setAttribute('moto', new THREE.BufferAttribute(b, 4)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uni({ taglia: { value: taglia }, TIPO: { value: tipo }, forza: { value: forza }, grav: { value: grav }, ...u }), vertexShader: PART_V, fragmentShader: PART_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 5; G.add(m); parti.push([g, N]); };
   punti(Array.from({ length: P.parti * q | 0 }, () => [(rnd() - 0.5) * 17, LIV, (rnd() - 0.5) * 14, rnd(), (rnd() - 0.5) * 1.5, 0, 0, 6 + rnd() * 7]), P.aria, P.taglia, 0.9);
   punti(Array.from({ length: 96 * q | 0 }, (_, i) => { const [x, y, z, s] = FUOCHI[i % FUOCHI.length], a = rnd() * TAU; return [x + Math.cos(a) * 0.2 * s, y, z + Math.sin(a) * 0.2 * s, rnd(), Math.cos(a) * 0.25, 0.7 + rnd() * 0.8, Math.sin(a) * 0.25, 1 + rnd()]; }), 3, 0.04, 1, 0.2, { b: { value: C('#ff7a1e') }, c: { value: C('#ffd27a') } });
-  return { group: G, parti, anim(T, H) { T0.value = T; H0.value = H; aloni.forEach((o, i) => { o.material.opacity = 0.27 + 0.05 * Math.sin(T * 7 + i * 2.4) * Math.sin(T * 4.3 + i); }); },
-    dispose() { G.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); butta.forEach(x => x.dispose()); } };
+  return { group: G, parti, specchio: sp, anim(T, H) { T0.value = T; H0.value = H; aloni.forEach((o, i) => { o.material.opacity = 0.27 + 0.05 * Math.sin(T * 7 + i * 2.4) * Math.sin(T * 4.3 + i); }); },
+    dispose() { G.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); butta.forEach(x => x.dispose()); if (sp) sp.dispose(); } };
 }

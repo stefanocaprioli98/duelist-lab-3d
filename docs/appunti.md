@@ -4,6 +4,23 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.101.0 · Terreni epici
+- **Richiesto dall'utente:** nome nuovo, sette terreni rifatti (Marmo e oro lo era già), più particelle, luce «stile RTX», cristalli e colonne meno semplici, scelta casuale.
+- **Come è fatto:** `js/terreni-kit.js` ha le parti in comune (pietre, cristalli, rocce, metalli, particelle, specchio); `js/terreni-scenari.js` gli scenari; foresta e vetta hanno il loro file.
+- **«Stile RTX» non è ray tracing:** il browser non lo offre. È una scena specchiata su acqua, lava e marmo, un cielo riflesso da metalli e cristalli, ombre calcolate una volta sola all'apertura del campo, luci colorate.
+- **Grafica:** lo specchio c'è solo con Alta e si aggiorna un fotogramma sì e uno no. Con Media si spegne lo specchio, con Bassa tutto l'ambiente. L'automatico scende da solo se il telefono rallenta.
+- **Carte leggibili:** le particelle si attenuano in base a dove cadono sullo schermo, non a dove sono nello spazio. Le carte non ricevono ombre.
+- **Restano come chiesto in passato:** Forgia, Foresta e Vetta con le caselle lisce; cascate solo in Acciaio e Giada.
+- **Colpi finali:** usano gli stessi campi con luci più forti, quindi in `finali/regia.js` pietra e riflessi si abbassano.
+- **Casuale:** valore `caso` in `terreno`; la scelta è in `terrACaso()` di `app.js`. Il replay non ricorda il terreno del duello: ne esce un altro.
+- **Anteprime:** in `index.html` hanno `?v=2`, perché il service worker tiene per sempre le immagini già viste. Se si rifanno, aumentare il numero.
+- **Infinite Impermanence con i kanji:** YGOPRODeck ha una sola illustrazione per questa carta (10045474), quindi l'app non può mostrarne altre. Su 14.764 carte solo 125 ne hanno più di una.
+- **Telefoni (lato corto sotto 700 px):** versione più leggera: meno particelle e foglie, pietra letta da un lato solo, onde più semplici, due luci invece di tre, niente ombre portate.
+- **Rilievo delle rocce:** calcolato con tre letture lungo la faccia; col metodo più breve (dFdx sull'altezza) la pietra veniva a quadretti di 2×2 pixel.
+- **Provato (browser automatico, disegno fatto dal processore):** gli 8 terreni a 1280×720 con Grafica Alta; sei su telefono emulato 390×760 (non Forgia e Marmo); alcuni con Grafica Media, Bassa, regole Edison e ambiente spento. Colpi finali su Forgia, Ghiacciaio, Marmo e Ossidiana in alcuni istanti. Un duello intero di 24 turni con «Casuale» e quattro duelli di fila con terreni diversi, senza errori. Scelta «Casuale» salvata dopo la ricarica.
+- **Peso:** nella stessa prova i terreni nuovi costano da 2,5 a 4 volte i vecchi. È una misura del processore, non di una scheda grafica: dice che pesano di più, non quanto.
+- **Non provato:** telefono vero, fluidità e batteria; replay e registrazione video coi terreni nuovi.
+
 ## 30/12/2026 · 0.100.4 · evocazioni di un effetto non annullabili in Edison
 - **Richiesto dall'utente:** Solemn Judgment non deve annullare le evocazioni di Mausoleum of the Emperor, Urgent Tuning e Ultimate Offering.
 - **Fonte:** aggiornamento delle regole di edisonformat.com del 17/02/2022, letto dai risultati di ricerca. Un ruling più vecchio (2004) le lasciava annullare se l'effetto era all'anello 1.

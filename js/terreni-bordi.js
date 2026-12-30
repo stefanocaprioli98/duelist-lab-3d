@@ -1,5 +1,5 @@
 /* ============================================================
-   Duelist Lab 3D · BORDI DEI TERRENI SPERIMENTALI (li chiama terreni.js)
+   Duelist Lab 3D · BORDI DEI TERRENI EPICI (li chiama terreni.js)
    - FREGI: un motivo scolpito per ogni tema (piastre, rombi, greca, zanne, cristalli di neve, palmette, treccia, onde)
    - cornice continua attorno al campo: cordone, fregio inclinato verso chi gioca, secondo cordone con le perle, fianco a pannelli, piede
    - staffe con la gemma, basi agli angoli con un oggetto diverso per tema, punte, ghiaccioli o rampicanti
@@ -12,7 +12,7 @@ const rombo = (x, y, a, b) => (g, i) => { const p = Math.max(0.5, a - i), q = Ma
 const tondo = (x, y, r) => (g, i) => { g.beginPath(); g.arc(x, y, Math.max(0.5, r - i), 0, 7); };
 const barra = (x, y, w, h, r = 2) => (g, i) => { g.beginPath(); g.roundRect(x - w / 2 + i, y - h / 2 + i, Math.max(1, w - 2 * i), Math.max(1, h - 2 * i), Math.max(0, r - i * 0.5)); };
 /* linea in rilievo: tonda, con le ombre ai lati */
-const cordone = (L, p, w, col, h1 = 215) => { for (const [k, v] of [[1.35, 25], [1, h1 * 0.55], [0.72, h1 * 0.8], [0.4, h1]]) L.incidi(p, w * k, v | 0); const g = L.a; g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; p(g, 0); g.stroke(); };
+const cordone = (L, p, w, col, h1 = 215) => { for (const [k, v] of [[1.35, 25], [1, h1 * 0.55], [0.72, h1 * 0.8], [0.4, h1]]) L.incidi(p, w * k, v | 0); for (const [g, c] of [[L.a, L.tinta(col)], ...(L.m ? [[L.m, L.metallo(col)]] : [])]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; p(g, 0); g.stroke(); } };
 
 /* f(L, x, y, s, i): una cella larga 2·s e alta 2·s col centro in x, y; i = numero della cella */
 export const FREGI = {
@@ -59,14 +59,14 @@ export const FREGI = {
 export function fascia(L, tema, x0, x1, y, h) {
   const s0 = h * 0.4, n = Math.max(1, Math.round((x1 - x0) / (2 * s0))), s = (x1 - x0) / (2 * n);
   L.smusso(barra((x0 + x1) / 2, y, x1 - x0 + h * 0.16, h, 3), 60, 40, 3, L.t.fondo);
-  for (const g of [L.h, L.a, L.e]) { g.save(); g.beginPath(); g.rect(x0, y - h / 2, x1 - x0, h); g.clip(); } for (let i = 0; i < n; i++) FREGI[tema](L, x0 + (i * 2 + 1) * s, y, Math.min(s, s0 * 1.04), i); for (const g of [L.h, L.a, L.e]) g.restore();
+  for (const g of L.tele) { g.save(); g.beginPath(); g.rect(x0, y - h / 2, x1 - x0, h); g.clip(); } for (let i = 0; i < n; i++) FREGI[tema](L, x0 + (i * 2 + 1) * s, y, Math.min(s, s0 * 1.04), i); for (const g of L.tele) g.restore();
   for (const v of [-1, 1]) L.smusso(barra((x0 + x1) / 2, y + v * h * 0.5, x1 - x0 + h * 0.16, h * 0.13, 2), 40, 190, 3, L.t.cornice);
 }
 
 /* disegna f girata di a radianti attorno a x, y */
-export function girata(L, x, y, a, f) { for (const g of [L.h, L.a, L.e]) { g.save(); g.translate(x, y); g.rotate(a); } f(); for (const g of [L.h, L.a, L.e]) g.restore(); }
+export function girata(L, x, y, a, f) { for (const g of L.tele) { g.save(); g.translate(x, y); g.rotate(a); } f(); for (const g of L.tele) g.restore(); }
 
-export function bordo({ tema, t, G, add, std, mPietra, mMet, mLuce, alone, Lastra, cuoci, arco, fine = true }) {
+export function bordo({ tema, t, G, K, add, std, mPietra, mMet, mLuce, alone, Lastra, cuoci, arco, fine = true }) {
   const usa = r => { for (const k in r) { r[k].wrapS = r[k].wrapT = THREE.RepeatWrapping; } return r; };
   /* fregio: 16 celle = 1024 × 128; si ripete lungo tutto il giro */
   const L = new Lastra(1024, 128, 220, t); L.h.fillStyle = g3(38); L.h.fillRect(0, 0, 1024, 128); L.a.fillStyle = t.fondo; L.a.fillRect(0, 0, 1024, 128);
@@ -105,7 +105,7 @@ export function bordo({ tema, t, G, add, std, mPietra, mMet, mLuce, alone, Lastr
   tanti(gStaffa(0.13), mMet, posti.filter(p => !p[3]).map(([x, z, r]) => [x, 0, z, r])); tanti(gStaffa(0.05), mPietra, posti.filter(p => !p[3]).flatMap(([x, z, r]) => [-1, 1].map(v => [x + Math.sin(r) * v * 0.115, -0.018, z + Math.cos(r) * v * 0.115, r])));
   tanti(gStaffa(0.34), mMet, posti.filter(p => p[3]).map(([x, z, r]) => [x, 0.01, z, r])); tanti(gStaffa(0.07), mPietra, posti.filter(p => p[3]).flatMap(([x, z, r]) => [-1, 1].map(v => [x + Math.sin(r) * v * 0.23, 0, z + Math.cos(r) * v * 0.23, r])));
   const GEMME = { acciaio: () => new THREE.BoxGeometry(0.15, 0.03, 0.05), ossidiana: () => new THREE.OctahedronGeometry(0.052).scale(1.5, 0.8, 0.8), giada: () => new THREE.SphereGeometry(0.045, 14, 8), brace: () => new THREE.ConeGeometry(0.045, 0.09, 4), ghiaccio: () => new THREE.CylinderGeometry(0.028, 0.055, 0.05, 6), avorio: () => new THREE.ConeGeometry(0.06, 0.06, 4), foresta: () => new THREE.SphereGeometry(0.042, 12, 8), vetta: () => new THREE.OctahedronGeometry(0.05) };
-  const col = { giada: '#1f9a6c', ghiaccio: '#bdeeff', avorio: '#ffcf5a', vetta: '#4fa6b8', ossidiana: '#8a45e0', foresta: t.luce, brace: t.luce, acciaio: t.luce }[tema], mGemma = std({ color: col, emissive: col, emissiveIntensity: { brace: 1.1, acciaio: 1, foresta: 0.8 }[tema] || 0.45, flatShading: tema !== 'giada' && tema !== 'foresta' }, 0.15, 0.15);
+  const col = { giada: '#1f9a6c', ghiaccio: '#bdeeff', avorio: '#ffcf5a', vetta: '#4fa6b8', ossidiana: '#8a45e0', foresta: t.luce, brace: t.luce, acciaio: t.luce }[tema], mGemma = K && K.cri && tema !== 'foresta' ? K.cri : std({ color: col, emissive: col, emissiveIntensity: { brace: 1.1, acciaio: 1, foresta: 0.8 }[tema] || 0.45, flatShading: tema !== 'giada' && tema !== 'foresta' }, 0.15, 0.15);
   tanti(GEMME[tema](), mGemma, posti.map(([x, z, r, c]) => [x + Math.cos(r) * 0.15, 0.16 + (c ? 0.02 : 0), z - Math.sin(r) * 0.15, r, c ? 1.7 : 1, 0, 0.45]));
 
   /* angoli: base ottagonale a gradini, anello acceso e oggetto del tema */
@@ -114,7 +114,7 @@ export function bordo({ tema, t, G, add, std, mPietra, mMet, mLuce, alone, Lastr
     const p = new THREE.Group(); p.position.set(v * (giroX + 0.13), 0, w * (Z + 0.12)); G.add(p); p.rotation.y = Math.atan2(v, w);
     ottag(0.36, 0.4, 0.2, mPietra, -0.46, p); ottag(0.3, 0.33, 0.4, mPietra, -0.18, p); ottag(0.36, 0.31, 0.07, mMet, 0.04, p); ottag(0.36, 0.36, 0.05, mMet, 0.1, p); ottag(0.29, 0.33, 0.07, mPietra, 0.155, p); ottag(0.24, 0.25, 0.04, mMet, 0.205, p);
     add(new THREE.TorusGeometry(0.265, 0.012, 6, 32).rotateX(PI / 2), mLuce, 0, 0.196, 0, p); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; add(new THREE.SphereGeometry(0.024, 8, 6), mMet, Math.cos(a) * 0.33, 0.128, Math.sin(a) * 0.33, p); }
-    const o = new THREE.Group(); o.position.y = 0.22; p.add(o); ANGOLI[tema](o, { add, mMet, mPietra, mLuce, mGemma, alone, v: v * w });
+    const o = new THREE.Group(); o.position.y = 0.22; p.add(o); ANGOLI[tema](o, { add, mMet, mPietra, mLuce, mGemma, alone, K, v: v * w });
   }
 
   /* fuori dalla cornice: punte, schegge, ghiaccioli, rampicanti */
@@ -132,10 +132,10 @@ export function bordo({ tema, t, G, add, std, mPietra, mMet, mLuce, alone, Lastr
 /* oggetto sopra ogni angolo: alto meno di mezza carta, così non copre le caselle */
 const ANGOLI = {
   acciaio(o, { add, mMet, mLuce, mPietra }) { add(new THREE.ConeGeometry(0.12, 0.42, 4), mMet, 0, 0.24, 0, o); add(new THREE.CylinderGeometry(0.15, 0.18, 0.06, 4), mPietra, 0, 0.03, 0, o); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, c = add(new THREE.ConeGeometry(0.035, 0.22, 4), mMet, Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17, o); c.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); } add(new THREE.TorusGeometry(0.1, 0.012, 6, 20).rotateX(PI / 2), mLuce, 0, 0.14, 0, o); },
-  ossidiana(o, { add, mGemma, alone }) { for (let i = 0; i < 7; i++) { const a = i * 1.05, h = i ? 0.16 + (i * 3 % 4) * 0.05 : 0.4, r = i ? 0.035 : 0.065, g = new THREE.Group(); add(new THREE.CylinderGeometry(r, r * 0.75, h, 6), mGemma, 0, h / 2, 0, g); add(new THREE.ConeGeometry(r, r * 1.8, 6), mGemma, 0, h + r * 0.9, 0, g); g.position.set(i ? Math.cos(a) * 0.08 : 0, 0, i ? Math.sin(a) * 0.08 : 0); if (i) g.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); o.add(g); } alone(0, 0.2, 0, 0.9, 0.22, o); },
+  ossidiana(o, { add, mGemma, alone, K, v }) { add(K.grappolo(v > 0 ? 31 : 57, { h: 0.52, r: 0.12, medi: 6, piccoli: 14, spess: 0.15 }), mGemma, 0, 0, 0, o); alone(0, 0.2, 0, 1, 0.28, o); },
   giada(o, { add, mMet, mGemma, alone }) { add(new THREE.SphereGeometry(0.14, 22, 14), mGemma, 0, 0.17, 0, o); add(new THREE.CylinderGeometry(0.1, 0.16, 0.06, 20), mMet, 0, 0.03, 0, o); for (let i = 0; i < 4; i++) { const m = add(new THREE.TorusGeometry(0.155, 0.014, 6, 16, 2), mMet, 0, 0.17, 0, o); m.rotation.set(0, i * PI / 2, -1); } add(new THREE.SphereGeometry(0.03, 10, 8), mMet, 0, 0.33, 0, o); alone(0, 0.17, 0, 0.7, 0.18, o); },
   brace(o, { add, mMet, mLuce, alone }) { add(new THREE.CylinderGeometry(0.18, 0.09, 0.13, 10), mMet, 0, 0.09, 0, o); add(new THREE.TorusGeometry(0.175, 0.02, 6, 20).rotateX(PI / 2), mMet, 0, 0.155, 0, o); add(new THREE.CircleGeometry(0.165, 16).rotateX(-PI / 2), mLuce, 0, 0.15, 0, o); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2, c = add(new THREE.ConeGeometry(0.03, 0.22, 6), mMet, Math.cos(a) * 0.2, 0.2, Math.sin(a) * 0.2, o); c.rotation.set(-Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35); } alone(0, 0.24, 0, 0.85, 0.45, o); },
-  ghiaccio(o, { add, mGemma, alone }) { for (let i = 0; i < 7; i++) { const a = i * 1.05, h = i ? 0.2 + (i % 3) * 0.06 : 0.5, c = add(new THREE.ConeGeometry(i ? 0.045 : 0.085, h, 5), mGemma, i ? Math.cos(a) * 0.12 : 0, h / 2, i ? Math.sin(a) * 0.12 : 0, o); if (i) c.rotation.set(Math.sin(a) * 0.4, a, -Math.cos(a) * 0.4); } alone(0, 0.2, 0, 0.8, 0.16, o); },
+  ghiaccio(o, { add, mGemma, alone, K, v }) { add(K.grappolo(v > 0 ? 13 : 77, { h: 0.58, r: 0.12, medi: 6, piccoli: 14, spess: 0.14 }), mGemma, 0, 0, 0, o); alone(0, 0.2, 0, 0.9, 0.2, o); },
   avorio(o, { add, mMet, mPietra, mLuce }) { add(new THREE.LatheGeometry([[0.0001, 0], [0.13, 0], [0.13, 0.03], [0.06, 0.06], [0.055, 0.1], [0.13, 0.16], [0.17, 0.25], [0.15, 0.31], [0.18, 0.335], [0.12, 0.345], [0.0001, 0.33]].map(v => new THREE.Vector2(...v)), 24), mMet, 0, 0, 0, o); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; add(new THREE.SphereGeometry(0.035, 8, 6).scale(0.6, 2, 0.6), mPietra, Math.cos(a) * 0.145, 0.22, Math.sin(a) * 0.145, o); } add(new THREE.ConeGeometry(0.1, 0.12, 4), mLuce, 0, 0.4, 0, o); },
   foresta(o, { add, mPietra, mMet, mGemma, alone }) { add(new THREE.DodecahedronGeometry(0.15), mPietra, 0, 0.07, 0, o); for (const [x, z, h, r] of [[0.02, 0.02, 0.36, 0.11], [-0.13, 0.06, 0.2, 0.065], [0.13, -0.05, 0.24, 0.07], [0.05, 0.16, 0.13, 0.045]]) { add(new THREE.CylinderGeometry(r * 0.2, r * 0.32, h, 8), mMet, x, h / 2, z, o); add(new THREE.SphereGeometry(r, 16, 7, 0, PI * 2, 0, PI / 2).scale(1, 0.75, 1), mGemma, x, h - 0.01, z, o); } alone(0, 0.3, 0, 0.8, 0.16, o); },
   vetta(o, { add, mMet, mPietra, mGemma, v }) { add(new THREE.CylinderGeometry(0.13, 0.15, 0.2, 10), mPietra, 0, 0.1, 0, o); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; add(new THREE.CylinderGeometry(0.014, 0.016, 0.2, 5), mMet, Math.cos(a) * 0.14, 0.1, Math.sin(a) * 0.14, o); } add(new THREE.BoxGeometry(0.34, 0.05, 0.34), mMet, 0, 0.225, 0, o); const c = add(new THREE.OctahedronGeometry(0.09), mGemma, 0, 0.36, 0, o); c.scale.y = 1.35; c.rotation.y = v; },

@@ -179,7 +179,7 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
   });
   sync();
 });
-/* interruttori delle Impostazioni (terreno sperimentale, FPS); spenti di base */
+/* interruttori delle Impostazioni (terreni epici, FPS); spenti di base */
 const syncPrefs = () => document.querySelectorAll('#menu [data-pref]').forEach(i => { i.checked = M.getSettings()[i.dataset.pref] === true; });
 document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('change', () => {
   M.setSettings({ [i.dataset.pref]: i.checked });
@@ -189,9 +189,9 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
 syncPrefs();
 const applyFps = () => { FPS.setLimite(choices.fps); FPS.mostra(M.getSettings().fpsShow === true); };
 applyFps();
-/* terreni sperimentali: al primo avvio acceso col Ghiacciaio (vedi in alto); acceso, si sceglie il campo e se tenere l'ambiente animato */
+/* terreni epici: al primo avvio acceso col Ghiacciaio (vedi in alto); acceso, si sceglie il campo (o «Casuale») e se tenere l'ambiente animato */
 const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'foresta', 'vetta'];
-function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false, fine: s.terrFinale !== false }; }
+function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: s.terreno === 'caso' || TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false, fine: s.terrFinale !== false }; }
 function applyTerr() {
   const t = terrNow();
   $('terrbox').hidden = !t.on; $('terrfx').checked = t.fx; $('terrmagia').checked = t.mt; $('terrfinale').checked = t.fine;
@@ -202,8 +202,11 @@ $('terrfx').addEventListener('change', e => M.setSettings({ terrFx: e.target.che
 $('terrmagia').addEventListener('change', e => M.setSettings({ terrMagia: e.target.checked }));
 $('terrfinale').addEventListener('change', e => M.setSettings({ terrFinale: e.target.checked }));
 applyTerr();
+/* «🎲 Casuale»: un terreno a caso a ogni duello, rivincita o replay, mai due volte di fila lo stesso */
+let ultimoCaso = null;
+function terrACaso() { const l = TERRENI.filter(t => t !== ultimoCaso); return ultimoCaso = l[Math.random() * l.length | 0]; }
 /* prima di ogni duello o replay: carica e disegna il terreno scelto (se è già pronto non fa niente) */
-const preparaTerreno = cfg => { const t = terrNow(); $('game').classList.toggle('terr-on', t.on); return S.preparaTerreno(t.on ? t.nome : null, cfg.rules !== 'edison', t.fx); };
+const preparaTerreno = cfg => { const t = terrNow(); $('game').classList.toggle('terr-on', t.on); return S.preparaTerreno(!t.on ? null : t.nome === 'caso' ? terrACaso() : t.nome, cfg.rules !== 'edison', t.fx); };
 /* sfocatura dello sfondo della home (0 = nitido, predefinito; fino a 12 px) */
 function applyBlur() {
   const n = Math.max(0, Math.min(12, Math.round(+M.getSettings().bgBlur || 0))), h = document.documentElement;

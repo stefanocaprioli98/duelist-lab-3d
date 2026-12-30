@@ -12,7 +12,7 @@ export { THREE };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- posizioni sul tavolo (lato 1 = tu, lato -1 = avversario) ---------- */
-let passo = 1.3;   // distanza tra le colonne (1,2 coi terreni sperimentali, che hanno lastre più larghe)
+let passo = 1.3;   // distanza tra le colonne (1,2 coi terreni epici, che hanno lastre più larghe)
 export const COL = i => (i - 2) * passo;
 export const ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // file distanziate: un po' di spazio tra le zone
 export const CW = 0.64, CH = 0.93, CT = 0.016;
@@ -34,7 +34,7 @@ export function spot(side, loc, seq) {
 }
 
 /* ---------- renderer, scena, telecamera ---------- */
-let R, scene, cam, stage, cv, ANISO = 1;
+let R, scene, cam, stage, cv, sun, ANISO = 1;
 const camTarget = new THREE.Vector3(0, 0.3, 0.35);
 let yaw = 0, pitch = 0.95, basePitch = 0.95, dragged = false, dist = 10, shakeAmp = 0, frameHooks = [];
 let pad = { top: 0, bottom: 0 };
@@ -92,7 +92,7 @@ export function init(stageEl, canvasEl) {
   scene.fog = new THREE.Fog(0x060812, 13, 28);
   cam = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
   scene.add(new THREE.AmbientLight(0x8090c0, 0.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  sun = new THREE.DirectionalLight(0xffffff, 0.85);
   sun.position.set(3, 8, 6);
   scene.add(sun);
   makeTextures();
@@ -308,7 +308,7 @@ vec3 holoTinta(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1., 0.
 
 /* ---------- tavolo (le Zone Mostri Extra solo con le regole moderne) ---------- */
 let table = null;
-/* terreno sperimentale (js/terreni.js): si prepara prima del duello, perché il file si carica solo se serve.
+/* terreno epico (js/terreni.js): si prepara prima del duello, perché il file si carica solo se serve.
    nome null = tavolo normale. Resta pronto tra un duello e l'altro finché non cambia la scelta */
 let terr = null, polvere = null;
 export async function preparaTerreno(nome, modern, effetti = true) {
@@ -320,22 +320,30 @@ export async function preparaTerreno(nome, modern, effetti = true) {
     const T3 = await import('./terreni.js'), stretto = Math.min(innerWidth, innerHeight) < 700;
     if (!T3.TEMI[nome]) return;
     if (T3.TEMI[nome].marmo && document.fonts) await Promise.race([document.fonts.load('700 24px Cinzel', 'Deck'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});   // le scritte incise nel marmo
-    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto });
+    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto }); terr.leggero = stretto;
     Object.assign(terr, { key, modern, passo: T3.PASSO });
-  } catch (e) { console.error('terreno sperimentale non riuscito: resta il tavolo normale', e); terr = null; }
+  } catch (e) { console.error('terreno epico non riuscito: resta il tavolo normale', e); terr = null; }
 }
-/* terreno sperimentale in uso adesso: { nome, modern } oppure null */
+/* terreno epico in uso adesso: { nome, modern } oppure null */
 export const terrenoInUso = () => terr && terr.group.parent ? { nome: terr.key.split('|')[0], modern: terr.modern } : null;
 /* retro delle carte di un giocatore (1 = tu, -1 = avversario) come immagine (tela), sleeve compresa */
 export const retroImg = s => retri[s].tex.image;
+/* ombre portate dei terreni epici: calcolate una volta sola quando il campo compare (le cose che le fanno sono ferme).
+   Le carte non le ricevono: devono restare leggibili. Con Grafica Bassa e sui telefoni niente ombre: costano un sesto del disegno e lì si vedono appena */
+function ombreTerreno() {
+  if (!sun) return; const on = !!terr && !!terr.group.parent && qLevel !== 'bassa' && !terr.leggero; sun.castShadow = on;
+  if (!on) return; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+  const s = sun.shadow, c = s.camera; if (s.mapSize.x !== 2048) { s.mapSize.set(2048, 2048); c.left = -11; c.right = 11; c.top = 10; c.bottom = -9; c.near = 1; c.far = 26; s.bias = -0.0006; s.normalBias = 0.03; s.radius = 3; c.updateProjectionMatrix(); }
+  R.shadowMap.needsUpdate = true;
+}
 export function buildTable(modern) {
   const nuovo = !!terr && terr.modern === !!modern;
   passo = nuovo ? terr.passo : 1.3;
   if (polvere) polvere.visible = !nuovo;
-  if (terr) scene.remove(terr.group);
+  if (terr) scene.remove(terr.group); ombreTerreno();
   if (nuovo) {
     if (table) { scene.remove(table); table.material.map.dispose(); table.material.dispose(); table.geometry.dispose(); table = null; }
-    scene.add(terr.group);
+    scene.add(terr.group); ombreTerreno();
     return;
   }
   if (table) { scene.remove(table); table.material.map.dispose(); table.material.dispose(); table.geometry.dispose(); }

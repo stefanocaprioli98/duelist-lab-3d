@@ -143,7 +143,9 @@ export const creaRegia = (cv, ov, dati) => {
   const voronoi = semiP => semiP.map(([x, z], i) => { let p = RETT; semiP.forEach(([u, w], j) => { if (i !== j && p.length) { const nx = u - x, nz = w - z; p = ritaglia(p, nx, nz, (u * u + w * w - x * x - z * z) / 2); } }); return p; }).filter(p => p.length > 2);
   const fette = tagli => { let l = [RETT]; for (const [ang, d] of tagli) { const nx = -Math.sin(ang), nz = Math.cos(ang); l = l.flatMap(p => [ritaglia(p, nx, nz, d), ritaglia(p, -nx, -nz, -d)]).filter(p => p.length > 2); } return l; };
   function terreno(tema, pezzi, caldo) {
-    const T = Terreni.crea(tema, { modern: dati.modern, U: leggero ? 150 : 220, effetti: true, leggero }), [arena, amb] = T.group.children; T.group.remove(arena); arena.updateMatrixWorld(true);
+    const T = Terreni.crea(tema, { modern: dati.modern, U: leggero ? 150 : 220, effetti: true, leggero, specchi: false }), [arena, amb] = T.group.children; T.group.remove(arena); arena.updateMatrixWorld(true);
+    // le luci della scena sono più forti di quelle del duello: pietra e riflessi si abbassano, se no il campo sbianca
+    if (!Terreni.TEMI[tema].marmo) { const visti = new Set(); T.group.add(arena); T.group.traverse(o => { const m = o.material; if (!m || !m.isMeshStandardMaterial || visti.has(m)) return; visti.add(m); m.color.multiplyScalar(0.62); m.envMapIntensity *= 0.45; }); T.group.remove(arena); }
     const celle = pezzi.map((p, i) => { let x = 0, z = 0; p.forEach(q => { x += q[0]; z += q[1]; }); return { i, p, c: V(x / p.length, 0, z / p.length), r: semi(i * 71 + 5)() }; });
     const ped = [[-6.1, 0.4], [6.1, 0.4]], nT = celle.length + ped.length; ped.forEach((q, j) => celle.push({ i: celle.length, ped: true, p: null, c: V(q[0], 0, q[1]), r: j }));
     const moti = new Float32Array(nT * 16), tx = new THREE.DataTexture(moti, 4, nT, THREE.RGBAFormat, THREE.FloatType); tx.needsUpdate = true;

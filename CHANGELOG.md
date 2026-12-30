@@ -3,6 +3,18 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.101.0 · 2026-12-30
+- I «Terreni sperimentali» si chiamano ora «Terreni epici»
+- Nuova scelta «🎲 Casuale»: ogni duello, rivincita o replay esce un terreno diverso dal precedente
+- Rifatti sette terreni (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Foresta oscura, Vetta Antica): pietre con venature vere, bordi e lastre più dettagliati, nuovi scenari e oggetti sui piedistalli
+- Cristalli sfaccettati con luce e fratture all'interno; rocce scolpite con crepe, muschio o neve
+- Vetta Antica: colonne scanalate a rocchi, spezzate o intere col capitello, edera, lastricato con l'erba, pietre sospese
+- Luce: riflessi veri su acqua, lava, ghiaccio e marmo (Grafica Alta), ombre portate (su PC e tablet), luci colorate vicino ai piedistalli
+- Particelle nuove: fiocchi di neve, foglie, petali, bolle, scintille, stelle, fulmini, spore; sopra le carte quasi spariscono
+- Marmo e oro: riflessi sul pavimento lucido e ombre
+- Anteprime dei terreni rifatte
+- Sui telefoni una versione più leggera degli stessi terreni
+
 ## 0.100.4 · 2026-12-30
 - Duelli Edison: Solemn Judgment e Thunder King Rai-Oh non annullano più le evocazioni eseguite da un effetto: Ultimate Offering, Mausoleum of the Emperor, Urgent Tuning, Gemini Summoner, Cry Havoc!
 - Solemn Judgment può ancora annullare l'attivazione di quelle carte e tutte le evocazioni normali e Synchro fatte senza effetti

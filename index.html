@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.100.4</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.101.0</small></div>
       <div class="home-acts">
         <button id="amicibtn" class="accbtn amicibtn" aria-expanded="false" aria-controls="amici" hidden></button>
         <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
@@ -71,18 +71,19 @@
         <div class="mopt"><span>Pescata nella Draw Phase</span><div class="seg" data-opt="draw"><button data-v="manual">👆 Tocca il Deck</button><button data-v="auto">Automatica</button></div></div>
         <div class="mopt"><span>Risposte in catena</span><div class="seg" data-opt="chain"><button data-v="auto">Auto</button><button data-v="always">Manuale</button><button data-v="never">Mai</button></div><p class="small muted" id="chaininfo"></p></div>
         <div class="mopt"><span>Gioco offline</span><button id="offline" class="btn small-btn">⬇ Prepara i deck scelti per giocare senza internet</button></div>
-        <div class="mopt"><span>Terreni sperimentali</span>
-          <label class="tgl"><input type="checkbox" data-pref="terrExp"><i aria-hidden="true"></i><span>🌋 Usa un terreno sperimentale<small>Spento: il tavolo di sempre. Acceso: scegli tu il campo del duello</small></span></label>
+        <div class="mopt"><span>Terreni epici</span>
+          <label class="tgl"><input type="checkbox" data-pref="terrExp"><i aria-hidden="true"></i><span>🌋 Usa un terreno epico<small>Spento: il tavolo di sempre. Acceso: scegli tu il campo del duello, o lascia fare al caso</small></span></label>
           <div id="terrbox" hidden><div class="terr" id="terreni">
-            <button data-v="acciaio"><img src="assets/terreni/acciaio.jpg" alt="" loading="lazy" width="360" height="192"><b>Acciaio notte</b><small>Cascate d’acqua e lucciole</small></button>
-            <button data-v="ossidiana"><img src="assets/terreni/ossidiana.jpg" alt="" loading="lazy" width="360" height="192"><b>Ossidiana viola</b><small>Vortice e nebbia</small></button>
-            <button data-v="giada"><img src="assets/terreni/giada.jpg" alt="" loading="lazy" width="360" height="192"><b>Giada e ottone</b><small>Lago verde e cascate</small></button>
-            <button data-v="brace"><img src="assets/terreni/brace.jpg" alt="" loading="lazy" width="360" height="192"><b>Forgia di brace</b><small>Lava e crateri</small></button>
-            <button data-v="ghiaccio"><img src="assets/terreni/ghiaccio.jpg" alt="" loading="lazy" width="360" height="192"><b>Ghiacciaio</b><small>Pilastri di ghiaccio e neve</small></button>
-            <button data-v="avorio"><img src="assets/terreni/avorio.jpg" alt="" loading="lazy" width="360" height="192"><b>Marmo e oro</b><small>Tempio, colonne e bracieri</small></button>
-            <button data-v="foresta"><img src="assets/terreni/foresta.jpg" alt="" loading="lazy" width="360" height="192"><b>Foresta oscura</b><small>Lucciole, funghi e occhi nel buio</small></button>
-            <button data-v="vetta"><img src="assets/terreni/vetta.jpg" alt="" loading="lazy" width="360" height="192"><b>Vetta Antica</b><small>Rovine sopra le nuvole</small></button></div>
-          <label class="tgl"><input type="checkbox" id="terrfx"><i aria-hidden="true"></i><span>✨ Ambiente animato<small>Lava, acqua, particelle… Spento: sfondo semplice e fermo. Con Grafica Bassa si spegne da solo</small></span></label>
+            <button data-v="caso"><img src="assets/terreni/caso.jpg" alt="" loading="lazy" width="360" height="192"><b>🎲 Casuale</b><small>Ogni duello un terreno diverso</small></button>
+            <button data-v="acciaio"><img src="assets/terreni/acciaio.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Acciaio notte</b><small>Spade, catene e cascate d’acqua</small></button>
+            <button data-v="ossidiana"><img src="assets/terreni/ossidiana.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Ossidiana viola</b><small>Cristalli di ametista e vortice</small></button>
+            <button data-v="giada"><img src="assets/terreni/giada.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Giada e ottone</b><small>Loto, bambù, lanterne e cascate</small></button>
+            <button data-v="brace"><img src="assets/terreni/brace.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Forgia di brace</b><small>Lava, basalto e bracieri</small></button>
+            <button data-v="ghiaccio"><img src="assets/terreni/ghiaccio.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Ghiacciaio</b><small>Cristalli di ghiaccio, aurora e neve</small></button>
+            <button data-v="avorio"><img src="assets/terreni/avorio.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Marmo e oro</b><small>Tempio, colonne e bracieri</small></button>
+            <button data-v="foresta"><img src="assets/terreni/foresta.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Foresta oscura</b><small>Lucciole, funghi e occhi nel buio</small></button>
+            <button data-v="vetta"><img src="assets/terreni/vetta.jpg?v=2" alt="" loading="lazy" width="360" height="192"><b>Vetta Antica</b><small>Colonne antiche sopra le nuvole</small></button></div>
+          <label class="tgl"><input type="checkbox" id="terrfx"><i aria-hidden="true"></i><span>✨ Ambiente animato<small>Lava, acqua, riflessi, particelle… Spento: sfondo semplice e fermo. Con Grafica Bassa si spegne da solo</small></span></label>
           <label class="tgl"><input type="checkbox" id="terrmagia"><i aria-hidden="true"></i><span>🏞️ Immagine delle Magie Terreno<small>Acceso: la Magia Terreno attiva copre il campo con la sua immagine. Spento: si vede solo la carta e il terreno resta com’è</small></span></label>
           <label class="tgl"><input type="checkbox" id="terrfinale"><i aria-hidden="true"></i><span>🎬 Scene dei colpi finali<small>Il colpo che azzera i Life Points diventa una scena che distrugge il campo (circa 20 secondi, un tocco la salta). Solo su Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola</small></span></label>
           <p class="small muted">Vale dal prossimo duello, che ci mette un po' di più ad aprirsi.</p></div></div>

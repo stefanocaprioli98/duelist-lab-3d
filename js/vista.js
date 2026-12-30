@@ -306,7 +306,7 @@ function reconcile(st) {
   oppHandUI(st[1 - me].hand);
   // Magia Terreno scoperta: proiettata sulla metà del tavolo di chi la controlla
   // (una per giocatore: con le regole attuali possono esserci la tua e quella dell'avversario insieme)
-  // coi terreni sperimentali si può spegnere dalle Impostazioni (terrMagia): resta visibile solo la carta
+  // coi terreni epici si può spegnere dalle Impostazioni (terrMagia): resta visibile solo la carta
   const cfgT = M.getSettings(), proietta = !(cfgT.terrExp === true && cfgT.terrMagia === false);
   for (const p of [0, 1]) {
     const c = (st[p].s || [])[5], fc = proietta && exists(c) && c.code && !(c.position & 0xA) ? c.code : 0, s = side(p);
@@ -905,7 +905,7 @@ function impactFrames() {
   seq.forEach((f, i) => setTimeout(() => { c.style.filter = f; if (i === seq.length - 1) setTimeout(() => { c.style.transition = ''; }, 50); }, i * 65));
 }
 function screenAt(v) { const p = S.toScreen(v), st = $('stage').getBoundingClientRect(); return [p.x / st.width, 1 - p.y / st.height]; }
-/* scene dei colpi finali (js/finali.js): ognuna solo sul suo terreno sperimentale. Si spengono dalle Impostazioni (terrFinale).
+/* scene dei colpi finali (js/finali.js): ognuna solo sul suo terreno epico. Si spengono dalle Impostazioni (terrFinale).
    Mentre si registra il video del replay resta il finale normale, perché il video copia la tela del campo */
 function conScena() { const t = S.terrenoInUso(); return t && Finali.CAMPI.includes(t.nome) && M.getSettings().terrFinale !== false && !S.registra() ? t : null; }
 /* l'attacco è ancora letale? tra la dichiarazione e il colpo gli ATK possono essere cambiati */

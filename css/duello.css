@@ -1037,7 +1037,7 @@ html[data-blur] .home-bg{filter:blur(var(--bg-blur,0px));transform:scale(1.04)}
   box-shadow:0 0 0 3px rgba(var(--h-grid),.10),0 0 18px rgba(var(--h-glow),.45),inset 0 0 12px rgba(var(--h-glow),.25);animation:vs2 2.8s ease-in-out infinite}
 @keyframes vs2{50%{box-shadow:0 0 0 6px rgba(var(--h-grid),.06),0 0 30px rgba(var(--h-glow),.7),inset 0 0 14px rgba(var(--h-glow),.35)}}
 html[data-light] #menu.home .decks .vs{color:var(--acc)}
-/* Impostazioni → Terreni sperimentali: anteprime dei campi */
+/* Impostazioni → Terreni epici: anteprime dei campi */
 .terr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:10px 0}
 .terr button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 0 8px;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--h-glass2,#0b1026);color:var(--ink);text-align:left;cursor:pointer}
 .terr img{width:100%;height:auto;aspect-ratio:15/8;object-fit:cover;display:block;margin-bottom:5px}
