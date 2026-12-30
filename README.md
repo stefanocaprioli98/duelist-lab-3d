@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.94.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.95.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -83,13 +83,14 @@ c'è una stanza 3D per ogni scheda; coi temi semplici lo sfondo è fermo.
 
 **Terreni sperimentali** (Impostazioni; al primo avvio accesi col Ghiacciaio): 7 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro, **Foresta oscura**: alberi neri, lucciole, funghi luminosi) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate solo dove c'è acqua, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
 
-**Temi** (Impostazioni, in un menu a comparsa): il predefinito è **Tempio**, 4 stanze di pietra dietro 4 porte, una per scheda, e si cammina da una all'altra. In Gioca c'è il tavolo coi due deck scelti (toccandoli si cambiano); in Deck uno scrigno con l'occhio del Millennio: è un cofano d'ebano, oro e lapislazzuli foderato di velluto; toccandolo si alza il coperchio, dalla cassa sale una gradinata coi deck in piedi, mazzi 3D con davanti la carta scelta, divisi tra Modern ed Edison; in Replay una bacheca di papiro con l'elenco delle partite (deck, data, turno, esito e LP: toccando una riga si rivede, con 📝 si apre il log); in Impostazioni una macchina di ingranaggi che si tocca per aprirle a tutto schermo. 5 combinazioni di colori: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde. Luce «RTX» (riflessi sul pavimento, bagliore) con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo. In più 6 temi **semplici** e fermi, senza 3D né particelle: scuri (Ossidiana, Grafite, Nero OLED) e chiari (Perla, Sabbia, Menta). Chi usava uno dei temi tolti passa a Tempio.
+**Tema** (Impostazioni): due modalità, **Il Tempio** e **Clean**, ognuna coi suoi colori. Il predefinito è **Il Tempio**, 4 stanze di pietra dietro 4 porte, una per scheda, e si cammina da una all'altra. In Gioca c'è il tavolo coi due deck scelti (toccandoli si cambiano); in Deck uno scrigno con l'occhio del Millennio: è un cofano d'ebano, oro e lapislazzuli foderato di velluto; toccandolo si alza il coperchio, dalla cassa sale una gradinata coi deck in piedi, mazzi 3D con davanti la carta scelta, divisi tra Modern ed Edison; in Replay una bacheca di papiro con l'elenco delle partite (deck, data, turno, esito e LP: toccando una riga si rivede, con 📝 si apre il log); in Impostazioni una macchina di ingranaggi che si tocca per aprirle a tutto schermo. 5 combinazioni di colori: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde. Luce «RTX» (riflessi sul pavimento, bagliore) con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo. **Clean** è l'interfaccia semplice e ferma, senza 3D né particelle, in 6 colori: scuri (Ossidiana, Grafite, Nero OLED) e chiari (Perla, Sabbia, Menta); tornando a Clean si ritrova l'ultimo colore usato. Chi usava uno dei temi tolti passa a Tempio.
 
 **FPS** (Impostazioni, `js/fps.js`): quante immagini al secondo disegnare (Auto = risparmio batteria quando non succede niente, 30, 60, 120, MAX; mai oltre la frequenza dello schermo) e interruttore «Mostra gli FPS», numero in alto a destra anche in duello.
 
 **Duello che non si ferma**: calcolo della CPU in parallelo con scadenza di 20 secondi (`conScadenza`), errori della CPU e delle animazioni isolati, guardiano in `js/app.js` che riapre una scelta sparita (2 s) e fa ripartire una CPU ferma (45 s, `sblocca`).
 
-**Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli; interruttore **Deck della sfida in 3D** (spento di base): nella scheda Gioca i due deck che si sfidano diventano porta-deck 3D, che si girano trascinandoli col dito.
+**Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli; interruttore **Deck della sfida in 3D** (spento di base): nella scheda Gioca i due deck che si sfidano diventano porta-deck 3D, che si girano trascinandoli col dito (si vede solo con Clean: nel Tempio i deck sono già sul tavolo 3D).
+**Animazioni veloci** (Impostazioni o ⏩ nel duello): carte e combo al doppio della velocità; terreno e ambiente dell'arena restano a velocità normale.
 Il campo del duello resta sempre scuro.
 
 **Account** (email e password, Firebase): deck `.ydk`, replay, combo, situazioni della Sperimentale e impostazioni salvati nell'account e uguali su ogni dispositivo
@@ -101,7 +102,7 @@ Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertur
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo ed extended art per ogni carta (anche sulla copertina del deck); sleeve per ogni deck, con effetto holo; i deck di Duelist Lab si modificano come «versione tua».
-Elenco dei deck (o porta-deck 3D, dalle Impostazioni), ordinabile trascinando (⇅ Ordina). Sul telefono, con un deck aperto, si torna all'elenco trascinando il dito dal bordo sinistro verso destra.
+Elenco dei deck ordinabile trascinando (⇅ Ordina). Sul telefono, con un deck aperto, si torna all'elenco trascinando il dito dal bordo sinistro verso destra.
 In un deck aperto le carte si spostano trascinandole (telefono: tieni premuto e trascina; PC: clicca e trascina, Esc annulla),
 anche tra Main, Extra e Side: mentre trascini, in basso compare una barra con le sezioni dove lasciarla. L'ordine scelto resta.
 Tenendo premuta una carta senza spostarla compare il − per toglierla.

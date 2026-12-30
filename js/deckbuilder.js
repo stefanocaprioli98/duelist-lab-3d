@@ -396,43 +396,6 @@ function saveOrderFromDom(body) {
   const ids = [...body.querySelectorAll('.db-deck[data-id]')].map(b => b.dataset.id);
   M.setSettings({ deckOrder: [...ids, ...deckOrder().filter(id => !ids.includes(id))].slice(0, 500) });
 }
-/* apertura del porta-deck: la scatola vola al centro e si ingrandisce, il coperchio si apre all'indietro,
-   le prime carte del mazzo escono a ventaglio, poi tutto sfuma sul deck. Un tocco salta l'animazione */
-function openBox(btn, d, done) {
-  const src = btn.querySelector('.bx3');
-  if (!src || !d || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-  let fin = false;
-  const r = src.getBoundingClientRect(), dpx = parseFloat(getComputedStyle(src).getPropertyValue('--d')) || 34;
-  const ids = [...new Set(K.sections(d).main)].slice(0, 5);
-  const ov = document.createElement('div'); ov.id = 'dbopen';
-  ov.innerHTML = '<div class="dbo-bg"></div>' + src.outerHTML + ids.map(id => `<img class="dbo-c" src="${thumb(id)}" alt="" draggable="false">`).join('');
-  document.body.append(ov);
-  const b3 = ov.querySelector('.bx3'), bx = b3.querySelector('.bx'), lid = bx.querySelector('.tp');
-  Object.assign(b3.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', margin: 0 });
-  const k = Math.min(2.3, innerHeight * 0.34 / r.height, innerWidth * 0.5 / r.width);
-  const fx = innerWidth / 2, fy = innerHeight * 0.66;            // dove arriva il centro della scatola
-  const ease = 'cubic-bezier(.2,.8,.2,1)', o = { fill: 'forwards' };
-  b3.animate([{ transform: 'none' }, { transform: `translate(${fx - r.left - r.width / 2}px,${fy - r.top - r.height / 2}px) scale(${k})` }], { ...o, duration: 520, easing: ease });
-  bx.animate([{ transform: getComputedStyle(bx).transform }, { transform: 'rotateX(-26deg) rotateY(-6deg)' }], { ...o, duration: 520, easing: ease });
-  lid.animate([{ transform: `translateZ(${-dpx / 2}px) rotateX(90deg)` }, { transform: `translateZ(${-dpx / 2}px) rotateX(215deg)` }], { ...o, duration: 420, delay: 420, easing: 'cubic-bezier(.3,.7,.3,1.2)' });
-  // le carte partono dalla bocca della scatola e si aprono a ventaglio sopra
-  const cw = Math.min(140, innerWidth / 4.4), top = fy - r.height * k / 2, n = ids.length;
-  ov.querySelectorAll('.dbo-c').forEach((c, i) => {
-    const off = i - (n - 1) / 2;
-    c.style.width = cw + 'px'; c.style.left = (fx - cw / 2) + 'px'; c.style.top = (top - cw * 0.73) + 'px';
-    c.animate([{ transform: `translateY(${cw * 0.7}px) scale(.35)`, opacity: 0 }, { opacity: 1, offset: 0.25 },
-      { transform: `translate(${off * cw * 0.62}px,${-innerHeight * 0.2 - Math.abs(off) * -10}px) rotate(${off * 9}deg)`, opacity: 1 }],
-      { ...o, duration: 520, delay: 760 + i * 70, easing: 'cubic-bezier(.2,1.2,.3,1)' });
-  });
-  const end = () => {
-    if (fin) return; fin = true;
-    done();
-    ov.style.pointerEvents = 'none';
-    ov.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.15)' }], { ...o, duration: 380, easing: 'ease-in' }).finished.then(() => ov.remove(), () => ov.remove());
-  };
-  const t = setTimeout(end, 760 + n * 70 + 620);
-  ov.addEventListener('pointerdown', () => { clearTimeout(t); end(); });
-}
 /* i deck del formato scelto, nell'ordine dell'elenco */
 const ordinati = () => [sortByOrder(K.myDecks().slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))), sortByOrder(K.labDecks())];
 const deProva = () => K.sampleHidden() ? [] : [K.SAMPLE];
@@ -454,15 +417,8 @@ function renderDeckList() {
     return;
   }
   const [mine, lab] = ordinati();
-  // porta-deck 3D (fuori da ⇅ Ordina): scatola con la copertina sul fronte, bordi del colore del tema; nome e conteggi sotto
-  const box = d => `<button class="db-deck dbox" data-id="${esc(d.id)}"><span class="bx3" aria-hidden="true"><span class="bx">
-      <i class="bf fr">${d.cover ? coverImg(d.cover) : ''}</i>
-      <i class="bf bk"></i><i class="bf lf"></i><i class="bf rt"></i><i class="bf st"></i><i class="bf tp"></i><i class="bf bt"></i></span><span class="bx-sh"></span></span>
-      <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0}</small>
-      <small><span class="fmt f-${d.rules}">${RULES[d.rules]}</span>${issues(d).length ? ' <span class="warn" title="Non valido per il formato">⚠</span>' : ''}</small></span></button>`;
-  const boxes = !ordering && !home3dTempio() && M.getSettings().deckBox === true;   // Impostazioni: porta-deck 3D (predefinito: elenco)
   const intera = d => { const u = d.cover && (eaCover(d.cover) || cardUrlOf(d.cover)); return u ? `<img src="${u}" alt="" loading="lazy">` : d.cover ? coverImg(d.cover) : ''; };   // tema Tempio: la carta intera, non solo il disegno
-  const row = d => boxes ? box(d) : `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
+  const row = d => `<button class="db-deck" data-id="${esc(d.id)}">${ordering ? '<span class="db-grip" aria-hidden="true">≡</span>' : ''}
       <span class="db-thumb">${bach ? intera(d) : d.cover ? coverImg(d.cover) : ''}</span>
       <span class="db-dtext"><b>${esc(d.name)}</b><small>Main ${d.counts[0]} · Extra ${d.counts[1]} · Side ${d.counts[2] || 0} · <span class="fmt f-${d.rules}">${RULES[d.rules]}</span></small>
       ${issues(d).length ? '<small class="warn">⚠ Non valido per il formato</small>' : ''}</span></button>`;
@@ -483,8 +439,7 @@ function renderDeckList() {
     ${labB.length ? `<div class="db-sec-h"><h2>Duelist Lab</h2><span class="muted small">${labB.length}</span></div>${bach ? griglia(labB) : byFmt(lab)}` : ''}
     ${!provaB.length ? '' : `<div class="db-sec-h"><h2>Prova</h2></div><div class="db-list">${row(K.SAMPLE)}</div>`}${bach ? '</div>' : ''}`;
   body.classList.toggle('db-ordering', ordering);
-  body.classList.toggle('db-boxes', boxes);
-  body.classList.toggle('db-wall', !ordering && !home3dTempio()); body.classList.toggle('db-casse', bach && !boxes);   // db-casse: carte in griglia, dentro lo scrigno
+  body.classList.toggle('db-wall', !ordering && !home3dTempio()); body.classList.toggle('db-casse', bach);   // db-casse: carte in griglia, dentro lo scrigno
   if (bach) imagesReady.then(() => { if (!deckIntere && body.classList.contains('db-casse')) { deckIntere = true; renderDeckList(); } });
   if (bach) nelloScrigno(body);
   body.onclick = e => {
@@ -495,7 +450,7 @@ function renderDeckList() {
     const f = e.target.closest('[data-fmt]');
     if (f) return cambiaBacheca(f.dataset.fmt);
     if (ordering) return;   // mentre ordini, toccare un deck non lo apre
-    if (r) { const id = r.dataset.id; (home3dTempio() ? (b, d, f) => apriDa(b, f) : boxes ? openBox : (b, d, f) => f())(r, deckById(id), () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }); }
+    if (r) { const id = r.dataset.id, apri = () => { cur = id; renderDeck(); const pg = $('dbx').closest('.hpage'); if (pg) pg.scrollTop = 0; }; if (home3dTempio()) apriDa(r, apri); else apri(); }
     else if (a && a.dataset.a === 'new') newDeck();
     else if (a && a.dataset.a === 'ydk') importYdk();
   };

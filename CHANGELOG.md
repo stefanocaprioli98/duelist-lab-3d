@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.95.0 · 2026-12-30
+- Tema: due sole modalità, «Il Tempio» e «Clean» (interfaccia semplice). Sotto si vedono solo i colori della modalità scelta: 5 per il Tempio, 6 per Clean (3 scuri e 3 chiari)
+- Tornando a Clean si ritrova l'ultimo colore usato. Chi usava già un tema semplice resta com'era
+- ⏩ Animazioni veloci: raddoppiano solo carte e combo; terreno, neve, lava, acqua e particelle dell'arena restano a velocità normale (anche nei replay a 1,5x e 2x)
+- Tolta l'opzione «Deck come porta-deck 3D»: nella scheda Deck resta l'elenco (nel Tempio, lo scrigno)
+
 ## 0.94.0 · 2026-12-30
 - Amici: accanto a chi è OFF si legge l'ultimo accesso («5 min fa», «2 h fa», «3 g fa»), se quell'amico ha scelto di mostrarlo
 - Ingranaggio di Amici: due interruttori, «Visibile / Nascosto» e «Mostra ultimo accesso» (spento di base, segue l'account). Da nascosto l'orario non si vede mai

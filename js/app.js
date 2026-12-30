@@ -285,7 +285,8 @@ initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2
 home3dOnPick(i => { if (typeof i === 'string') return chooser(i);   // tema Tempio: toccando un deck sul tavolo si cambia
   if (TABS[i] !== homeTab) showTab(TABS[i]); });   // e toccando un oggetto si apre la sua scheda
 initHome();
-/* ---------- temi (Impostazioni → Tema): colori di menu e finestre; si salva con le impostazioni (anche nell'account) ---------- */
+/* ---------- tema (Impostazioni → Tema): due modalità, Il Tempio (stanze 3D) e Clean (interfaccia semplice), ognuna coi suoi colori.
+   In settings.theme c'è 'tempio' oppure il colore di Clean; cleanCol = ultimo colore usato con Clean. Si salva anche nell'account ---------- */
 const LIGHT_THEMES = ['perla', 'sabbia', 'menta'];   // chiari: menu luminosi, il duello resta scuro
 const STATIC_THEMES = ['ossidiana', 'grafite', 'oled', ...LIGHT_THEMES];   // semplici e fermi: niente sfondo 3D, particelle o animazioni dietro al menu
 const DEFAULT_THEME = 'tempio';   // per chi non ha mai scelto e per chi usava uno dei temi tolti (elenco uguale in index.html, primo script)
@@ -296,10 +297,12 @@ function applyTheme() {
   document.documentElement.dataset.theme = t;
   if (STATIC_THEMES.includes(t)) document.documentElement.dataset.static = '1'; else delete document.documentElement.dataset.static;
   if (LIGHT_THEMES.includes(t)) document.documentElement.dataset.light = '1'; else delete document.documentElement.dataset.light;
-  document.querySelectorAll('#themes button, #themes2 button, #themes3 button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
-  // pulsante chiuso del menu Temi: pallino e nome del tema in uso
-  const ora = document.querySelector(`#thbox .themes [data-v=${t}]`); $('thopen').dataset.v = t; $('thnow').textContent = ora ? ora.textContent : t;
-  // tema Tempio: 5 combinazioni di colori, la riga si vede solo con questo tema
+  const clean = t !== 'tempio';
+  document.querySelectorAll('#modi button').forEach(b => { const on = (b.dataset.v === 'clean') === clean; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('modoinfo').textContent = clean ? 'Interfaccia semplice con sfondo fermo: consuma meno batteria.' : 'Una stanza 3D per ogni scheda, con riflessi e bagliore se Grafica è Alta o Auto.';
+  // si vedono solo i colori della modalità in uso
+  $('cleancol').hidden = !clean;
+  document.querySelectorAll('#cleancol button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
   const tc = TEMPIO_COLS.includes(M.getSettings().tempioCol) ? M.getSettings().tempioCol : 'oronero';
   document.documentElement.dataset.tempio = tc;
   $('tempiocol').hidden = t !== 'tempio';
@@ -310,31 +313,12 @@ function applyTheme() {
   home3dTheme();
   if (homeTabOra() === 'opts') { optAperto = true; optVista(); home3dIngranaggi(true); }   // cambiando tema da qui le impostazioni restano aperte
 }
-for (const id of ['themes', 'themes2', 'themes3']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v }); applyTheme(); });
-/* menu Temi che "esplode": chiuso si vede solo il tema in uso; aperto, i temi schizzano fuori dal pulsante con uno scoppio di scintille.
-   Con "Riduci movimento" si apre e si chiude senza animazione */
-let thAnim = [];
-function temiMenu(apri) {
-  const box = $('thbox'), btn = $('thopen'), fermo = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  btn.setAttribute('aria-expanded', apri); btn.querySelector('small').textContent = apri ? 'Tocca per chiudere' : 'Tocca per vedere tutti i temi';
-  thAnim.forEach(a => a.cancel()); thAnim = [];
-  if (apri) { box.hidden = false; btn.parentNode.scrollIntoView({ block: 'start', behavior: fermo ? 'auto' : 'smooth' }); }   // il pulsante sale in cima: i temi si vedono tutti
-  if (fermo) { box.hidden = !apri; return; }
-  const c = btn.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2;
-  const voci = [...box.querySelectorAll('.themes button')], testi = [...box.querySelectorAll('.th-sub, .stcol')];
-  voci.forEach((b, i) => {
-    const r = b.getBoundingClientRect(), da = { transform: `translate(${cx - r.left - r.width / 2}px,${cy - r.top - r.height / 2}px) scale(.15) rotate(${i % 2 ? 50 : -50}deg)`, opacity: 0 }, qui = { transform: 'none', opacity: 1 };
-    thAnim.push(apri ? b.animate([da, qui], { duration: 520, delay: i * 16, easing: 'cubic-bezier(.2,1.45,.4,1)', fill: 'backwards' }) : b.animate([qui, da], { duration: 230, delay: (voci.length - 1 - i) * 6, easing: 'ease-in', fill: 'both' }));
-  });
-  testi.forEach(x => thAnim.push(x.animate(apri ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: apri ? 350 : 150, delay: apri ? 330 : 0, fill: 'both' })));
-  if (!apri) { const giro = thAnim; Promise.all(giro.map(a => a.finished)).then(() => { if (giro !== thAnim) return; box.hidden = true; giro.forEach(a => a.cancel()); thAnim = []; }, () => {}); return; }
-  for (let i = 0; i < 17; i++) {   // onda (la prima) e scintille
-    const s = document.createElement('s'), a = i / 16 * 6.283, d = 70 + (i * 37) % 60; s.className = i ? 'thspark' : 'thonda'; s.setAttribute('aria-hidden', 'true'); btn.parentNode.append(s);
-    const m = s.animate(i ? [{ transform: 'translate(0,0) scale(1.4)', opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: `translate(${Math.cos(a) * d * 1.2}px,${Math.sin(a) * d * 0.7}px) scale(.2)`, opacity: 0 }] : [{ transform: 'scale(.2)', opacity: .9 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: 750, easing: 'cubic-bezier(.15,.6,.4,1)', fill: 'both' });
-    m.finished.then(() => s.remove(), () => s.remove());
-  }
-}
-$('thopen').addEventListener('click', e => temiMenu(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+$('modi').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'), s = M.getSettings(); if (!b || b.classList.contains('on')) return;
+  if (s.theme !== 'tempio' && STATIC_THEMES.includes(s.theme)) M.setSettings({ cleanCol: s.theme });
+  M.setSettings({ theme: b.dataset.v === 'tempio' ? 'tempio' : STATIC_THEMES.includes(s.cleanCol) ? s.cleanCol : 'ossidiana' }); applyTheme();
+});
+$('cleancol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ theme: b.dataset.v, cleanCol: b.dataset.v }); applyTheme(); });
 $('tempiocol').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ tempioCol: b.dataset.v }); applyTheme(); });
 applyTheme();
 // niente zoom della pagina intera (pizzico su iPhone) e niente menu "copia/salva immagine" tenendo premuto,

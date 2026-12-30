@@ -4,6 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.95.0 · due modalità di tema, ⏩ solo su carte e combo
+- **Tema:** `index.html` (`#modi`, `#tempiocol`, `#cleancol`) e `applyTheme` in `js/app.js`. In `settings.theme` restano gli stessi valori di prima (compatibile con le
+  impostazioni salvate e l'account); `cleanCol` è l'ultimo colore di Clean. Tolti il menu a comparsa e il suo stile.
+- **Porta-deck nella scheda Deck:** tolti opzione, scatole e animazione di apertura (`openBox`); lo stile `.bx3` resta per «Deck della sfida in 3D».
+- **⏩:** in `js/scena.js` c'è un secondo orologio, `nowAmb`, per terreno, pulviscolo e immagine della Magia Terreno. Rallenta con i fermo immagine ma non accelera mai.
+- **«Deck della sfida in 3D» (`duelBox`):** nel Tempio non cambia niente, si vede solo con Clean. L'utente deve decidere se toglierla.
+- **Provato (browser automatico, 390 px):** passaggio tra le modalità, tutti i colori di Clean, un colore del Tempio, riapertura, scheda Deck; inizio duello su Ghiacciaio, Forgia di brace e
+  tavolo normale: con ⏩ le carte vanno a 2x e l'ambiente a 1x.
+- **Non provato:** telefono vero, duello intero, replay veloce.
+
 ## 30/12/2026 · tema natalizio: provato e lasciato stare
 - **Deciso dall'utente:** le tre bozze (Tempio innevato, Natale classico, Inverno di ghiaccio) non piacciono; per ora niente tema natalizio.
   Il codice delle bozze resta solo nella storia di git (commit «Bozze natalizie in docs»).

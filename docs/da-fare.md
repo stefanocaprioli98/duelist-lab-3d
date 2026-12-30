@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 30/12/2026, versione 0.94.0.
+Aggiornato al 30/12/2026, versione 0.95.0.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
@@ -14,6 +14,7 @@ Aggiornato al 30/12/2026, versione 0.94.0.
 - [ ] Sleeve e holo (0.93.0): telefono vero, account vero, registrazione video
 
 ## Da decidere
+- [ ] «Deck della sfida in 3D»: si vede solo con Clean, nel Tempio non fa niente. Toglierla?
 - [ ] CPU Sacred Beast, Fallen Paradise piazzata da Martyr come esca: quando tocca a Martyr la CPU ha già scartato Thunderclap, perché
   le interruzioni si scartano dopo. Per usare l'esca dovrebbe buttare Ash o Impermanence al posto di Thunderclap: conviene?
 

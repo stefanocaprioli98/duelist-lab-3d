@@ -33,7 +33,7 @@ let atk = null;               // attacco dichiarato in attesa del colpo
 let chainShown = [];
 let glows = [], zonePlanes = [];
 const TQ = 0x10000, TCOUNTER = 0x100000;   // Magia Rapida, Trappola Contro
-/* velocità delle animazioni: «veloci» = tutto 2x e niente cinematiche (colpo finale, entrata dei boss).
+/* velocità delle animazioni: «veloci» = carte e combo 2x (l'ambiente dell'arena no: nowAmb in scena.js) e niente cinematiche (colpo finale, entrata dei boss).
    Nel replay si moltiplica per la velocità scelta (0,5x…2x) */
 let animFast = M.getSettings().anim === 'fast', rpSpeed = 1;
 const AF = () => (animFast ? 2 : 1);

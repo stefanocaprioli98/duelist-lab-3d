@@ -441,7 +441,7 @@ function dust() {
   const mat = new THREE.PointsMaterial({ map: T.glow, color: 0x9fb8ff, size: 0.07, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
   const pts = new THREE.Points(geo, mat);
   scene.add(pts); polvere = pts;
-  everyFrame(t => {
+  everyFrame((_, dt, t) => {   // t = tempo dell'ambiente
     if (!pts.visible) return;
     const k = Math.round(n * partsK());
     geo.setDrawRange(0, reduce ? 0 : k);
@@ -693,7 +693,7 @@ let points = null;
   points.frustumCulled = false;
 }
 let pHead = 0;
-export function emit(x, y, z, vx, vy, vz, life, c, g = 0) { parts[pHead] = { x, y, z, vx, vy, vz, life, age: 0, c, g }; pHead = (pHead + 1) % NP; }
+export function emit(x, y, z, vx, vy, vz, life, c, g = 0, amb = false) { parts[pHead] = { x, y, z, vx, vy, vz, life, age: 0, c, g, amb }; pHead = (pHead + 1) % NP; }
 export const mixWhite = (c, k) => [c[0] + (1 - c[0]) * k, c[1] + (1 - c[1]) * k, c[2] + (1 - c[2]) * k];
 export function burst(x, y, z, n, c, speed = 2, up = 1) {
   n = Math.round(n * partsK());
@@ -703,10 +703,11 @@ export function burst(x, y, z, n, c, speed = 2, up = 1) {
     emit(x, y, z, Math.cos(a) * s, Math.random() * up * s, Math.sin(a) * s, 0.5 + Math.random() * 0.7, mixWhite(c, Math.random() * 0.5), -3);
   }
 }
-function stepParts(dt) {
+function stepParts(dtCarte, dtAmb) {
   for (let i = 0; i < NP; i++) {
     const p = parts[i];
     if (!p || p.age >= p.life) { pCol[i * 3] = pCol[i * 3 + 1] = pCol[i * 3 + 2] = 0; continue; }
+    const dt = p.amb ? dtAmb : dtCarte;
     p.age += dt; p.vy += p.g * dt; p.vx *= 0.985; p.vz *= 0.985;
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     const f = Math.max(0, 1 - p.age / p.life) ** 1.5;
@@ -719,6 +720,10 @@ function stepParts(dt) {
 
 /* ---------- animazioni ---------- */
 let now = 0, speed = 1;
+/* tempo dell'ambiente (terreno, pulviscolo, immagine della Magia Terreno): va sempre a velocità normale, anche con ⏩ o col replay veloce.
+   Rallenta solo insieme al resto (fermo immagine dei colpi, replay a 0,5x) */
+let nowAmb = 0;
+export const tempi = () => ({ now, nowAmb });   // per le prove
 const tw = [];
 export const setSpeed = s => { speed = s; };
 export const tween = (dur, fn, delay = 0) => new Promise(res => tw.push({ t0: now + delay, dur: Math.max(0.001, reduce ? Math.min(dur, 0.15) : dur), fn, res }));
@@ -1600,8 +1605,8 @@ function disegna(t) {
   if (idle && (skipOdd = !skipOdd)) return;
   const realDt = clock.getDelta();
   watchPerf(realDt);
-  const dt = Math.min(realDt, 0.05) * speed;
-  now += dt;
+  const passo1 = Math.min(realDt, 0.05), dt = passo1 * speed, dtAmb = passo1 * Math.min(speed, 1);
+  now += dt; nowAmb += dtAmb;
   for (let i = tw.length - 1; i >= 0; i--) {
     const t = tw[i], k = (now - t.t0) / t.dur;
     if (k < 0) continue;
@@ -1635,15 +1640,15 @@ function disegna(t) {
     if (h.arrows) h.arrows.forEach(a => { a.material.opacity = (0.55 + 0.35 * Math.sin(now * 3)) * h.lift; });
   }
   for (const fp of [fieldProj[1], fieldProj[-1]]) if (fp) {
-    fp.mat.uniforms.uTime.value = now;
-    if (!reduce && Math.random() < dt * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.full ? (Math.random() - 0.5) * 6.4 : fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint);
+    fp.mat.uniforms.uTime.value = nowAmb;
+    if (!reduce && Math.random() < dtAmb * 8) emit((Math.random() - 0.5) * 7.5, 0.05, fp.full ? (Math.random() - 0.5) * 6.4 : fp.side * (0.3 + Math.random() * 3), 0, 0.25 + Math.random() * 0.3, 0, 2.4, fp.tint, 0, true);
   }
-  for (const f of frameHooks) f(now, dt);
-  if (terr && terr.group.parent) terr.anim(reduce ? 3 : now, cv.height, qLevel === 'bassa' ? 0 : partsK());
+  for (const f of frameHooks) f(now, dt, nowAmb);
+  if (terr && terr.group.parent) terr.anim(reduce ? 3 : nowAmb, cv.height, qLevel === 'bassa' ? 0 : partsK());
   stepShadows();
   for (const m of foilMats) m.uniforms.uTime.value = now;
   holoTempo.value = reduce ? 0 : now;
-  stepParts(dt);
+  stepParts(dt, dtAmb);
   if (post && QUALITY[qLevel].post) post.render(); else R.render(scene, cam);
   FPS.conta();
   for (const f of drawnHooks) try { f(); } catch (e) { console.error(e); }

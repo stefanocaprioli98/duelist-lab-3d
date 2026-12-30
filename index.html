@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.94.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.95.0</small></div>
       <div class="home-acts">
         <button id="amicibtn" class="accbtn amicibtn" aria-expanded="false" aria-controls="amici" hidden></button>
         <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
@@ -56,9 +56,8 @@
         <div class="mopt"><span>Immagini al secondo (FPS)</span><div class="seg" data-opt="fps"><button data-v="auto">Auto</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="120">120</button><button data-v="max">MAX</button></div>
           <p class="small muted">Auto risparmia batteria quando non succede niente. Non si può superare la frequenza del tuo schermo: 120 e MAX si vedono solo sugli schermi veloci.</p>
           <label class="tgl"><input type="checkbox" data-pref="fpsShow"><i aria-hidden="true"></i><span>📈 Mostra gli FPS<small>Un numero in alto a destra, anche durante il duello</small></span></label></div>
-        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: tutto al doppio della velocità, senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
+        <div class="mopt"><span>Animazioni</span><div class="seg" data-opt="anim"><button data-v="normal">Normali</button><button data-v="fast">⏩ Veloci</button></div><p class="small muted">Veloci: carte e combo al doppio della velocità (l'ambiente dell'arena resta normale), senza colpo finale ed entrate dei boss. Si cambia anche in partita col tasto ⏩.</p></div>
         <div class="mopt"><span>Aspetto</span>
-          <label class="tgl"><input type="checkbox" data-pref="deckBox"><i aria-hidden="true"></i><span>🗃 Deck come porta-deck 3D<small>Spento: i deck sono un elenco semplice</small></span></label>
           <label class="tgl"><input type="checkbox" data-pref="duelBox"><i aria-hidden="true"></i><span>🎴 Deck della sfida in 3D<small>Scheda Gioca: i due deck che si sfidano diventano porta-deck 3D. Spento: le due schede di adesso</small></span></label>
           <div class="snd-opt bl-opt"><label for="bgblur">🌫 Sfocatura dello sfondo <b id="bgblurv"></b></label><input id="bgblur" type="range" min="0" max="12" step="1" aria-label="Sfocatura dello sfondo"></div></div>
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
@@ -88,20 +87,14 @@
           <label class="tgl"><input type="checkbox" id="terrfinale"><i aria-hidden="true"></i><span>🎬 Scene dei colpi finali<small>Il colpo che azzera i Life Points diventa una scena che distrugge il campo (circa 20 secondi, un tocco la salta). Solo su Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola</small></span></label>
           <p class="small muted">Vale dal prossimo duello, che ci mette un po' di più ad aprirsi.</p></div></div>
         <div class="mopt"><span>Tema</span>
-        <div class="themes thhead"><button id="thopen" type="button" aria-expanded="false" aria-controls="thbox"><i></i><span><b id="thnow"></b><small>Tocca per vedere tutti i temi</small></span><em aria-hidden="true">▾</em></button></div>
-        <div id="thbox" hidden>
-        <p class="small muted th-sub">Una stanza 3D per ogni scheda, con riflessi e bagliore se Grafica è Alta o Auto</p>
-        <div class="themes" id="themes"><button data-v="tempio"><i></i>Tempio</button></div>
-        <div id="tempiocol" class="stcol" hidden><small class="muted">Colori del Tempio</small><div>
-          <button data-v="oronero"><i></i>Oro e nero</button><button data-v="smeraldo"><i></i>Nero, oro e smeraldo</button><button data-v="giada"><i></i>Verde scuro e oro</button><button data-v="sole"><i></i>Sabbia d’oro</button><button data-v="serpente"><i></i>Fuoco verde</button></div></div>
-        <p class="small muted th-sub">Semplici scuri: sfondo fermo, consumano meno batteria</p>
-        <div class="themes" id="themes2">
-          <button data-v="ossidiana"><i></i>Ossidiana</button><button data-v="grafite"><i></i>Grafite</button><button data-v="oled"><i></i>Nero OLED</button>
-        </div>
-        <p class="small muted th-sub">Semplici chiari: menu luminosi (il campo del duello resta scuro)</p>
-        <div class="themes" id="themes3">
-          <button data-v="perla"><i></i>Perla</button><button data-v="sabbia"><i></i>Sabbia</button><button data-v="menta"><i></i>Menta</button>
-        </div></div></div>
+          <div class="seg" id="modi"><button data-v="tempio">🏛 Il Tempio</button><button data-v="clean">◻ Clean</button></div>
+          <p class="small muted" id="modoinfo"></p>
+          <div id="tempiocol" class="stcol" hidden><small class="muted">Colori</small><div>
+            <button data-v="oronero"><i></i>Oro e nero</button><button data-v="smeraldo"><i></i>Nero, oro e smeraldo</button><button data-v="giada"><i></i>Verde scuro e oro</button><button data-v="sole"><i></i>Sabbia d’oro</button><button data-v="serpente"><i></i>Fuoco verde</button></div></div>
+          <div id="cleancol" class="stcol" hidden><small class="muted">Scuri</small><div>
+            <button data-v="ossidiana"><i></i>Ossidiana</button><button data-v="grafite"><i></i>Grafite</button><button data-v="oled"><i></i>Nero OLED</button></div>
+            <small class="muted">Chiari (il campo del duello resta scuro)</small><div>
+            <button data-v="perla"><i></i>Perla</button><button data-v="sabbia"><i></i>Sabbia</button><button data-v="menta"><i></i>Menta</button></div></div></div>
         <details class="more"><summary>Informazioni</summary>
           <p class="small muted">Dati e immagini delle carte da YGOPRODeck · app non ufficiale, per uso personale · <a href="demo.html">demo grafica</a></p>
           <p class="small muted" id="artinfo"></p>
