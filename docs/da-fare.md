@@ -22,6 +22,9 @@ Aggiornato al 30/12/2026, versione 0.100.2.
 - [ ] Edison, Black Garden: per edisonrul.ing il Rose Token lo evoca sempre chi controlla Black Garden; nell'app chi controlla il mostro evocato
 - [ ] Edison, D.D. Survivor bandito durante la End Phase: le fonti non sono d'accordo se torna subito o nella End Phase dopo
 
+- [ ] Edison, Terreno: se attivo una mia Magia Terreno e viene annullata o distrutta in catena, quella che avevo già dovrebbe restare. Nell'app va subito
+  nel Cimitero (lo fa il motore, che ha una sola casella). Se la nuova è dell'avversario funziona bene. Correzione difficile: non basta cambiare una carta
+
 ## Da completare
 - [ ] CPU Destiny HERO: combo contro Fuwalos ed esempi di combo bloccata (li porta l'utente)
 - [ ] CPU Destiny HERO: andando per prima perde più spesso di quanto vince contro il deck Sacred Beast (campione piccolo)

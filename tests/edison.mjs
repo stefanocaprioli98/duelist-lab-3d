@@ -17,8 +17,8 @@ const BEHE = 43586926, TYR = 15894048, SWO = 12923641, GILA = 45894482, BLA = 10
 const SD = 44508094, JD = 57774843, RAI = 71564252, FORT = 5556499, GEAR = 42940404, CAIUS = 9748752, BRIO = 50321796, MOLE = 80344569, DAD = 65192027, SKILL = 82732705, ZERO = 40854197, DANDY = 15341821, PLAGUE = 33420078, RED = 88264978, FROG = 12538374, BSG = 65240384, LIBRO = 14087893, OPP = 93016201, WHIRL = 91351370, SHURA = 58820853, BORA = 49003716, NECRO = 47355498, VAYU = 72714392, SIR = 75498415, REAP = 23205979, NOB = 71044499, CAT = 14878871, RYKO = 21502796, HONEST = 37742478, LUM = 95503687, UMI = 22702055, MOUNT = 50913601, ARMOR = 69031175, MUDDY = 9126351, SNIPE = 84290642, AWING = 76913983, GT = 37694547, GADJ = 50933533, HEAVY = 19613556, FIBER = 78706415, PETEN = 52624755, DUST = 60082869, SHRINK = 55713623, RECR = 77044671, AFD = 25862681, MIRROR = 44095762, AGB = 10509340, GSOLD = 56094445, MONST = 54652250;
 const INFA = 99177923, INFN = 56209279, INFG = 51566770, INFF = 18712704, INFB = 7264861, FAUL = 51808422, GOTT = 52352005, HYUN = 2203790, FULH = 78422252, EMME = 42737833, RAGI = 87292536, GARDE = 42024143, AIRB = 90508760, ANU = 23115241, AXEL = 53100061, URUZ = 26993374, CHIAMA = 13504844, QUICK = 20932152, DRILL = 3429238, ARCHER = 42810973, EATER = 57421866, DEBRIS = 14943837, JSYN = 63977008, TUNW = 92676637, ROSA = 73580471, JWAR = 60800381;
 const FUFU = 77565204, GYZ = 48156348, BEST = 41470137, LAQU = 78868776, MURMI = 5975022, DARI = 25924653, CARRO = 96216229, ICARO = 53567095, VANI = 47084486, BUIO = 83011278, ZERO2 = 40854197, AVIAN = 21844576, BURST = 58932615, FLAME = 35809262, SPADA = 14315573;
-const STRADA = 58120309, PROIB = 43711255, PRISMA = 89312388;
-const ORIG = { [BRIO]: 511002993, [FUFU]: 511002997, [NECRO]: 511002998, [CAT]: 511002992, [RYKO]: 511003007,  [BEHE]: 511000868, [TYR]: 511003009, [SWO]: 511003008, [GILA]: 511003006, [BLA]: 511002991, [SANGAN]: 511002631, [GOYO]: 511002994 };
+const STRADA = 58120309, PROIB = 43711255, PRISMA = 89312388, BRAIN = 87910978, DUPE = 46239604, ASLLA = 10875327, LADD = 47297616, FADER = 19665973, GEMI = 68366996, KALUT = 85215458;
+const ORIG = { [BRAIN]: 511002995, [BRIO]: 511002993, [FUFU]: 511002997, [NECRO]: 511002998, [CAT]: 511002992, [RYKO]: 511003007,  [BEHE]: 511000868, [TYR]: 511003009, [SWO]: 511003008, [GILA]: 511003006, [BLA]: 511002991, [SANGAN]: 511002631, [GOYO]: 511002994 };
 const e = (c, code) => c === code || c === ORIG[code];
 const zone = (l, n, pos) => Array.from({ length: n }, (_, i) => { const x = (l || [])[i]; return x ? { id: Array.isArray(x) ? x[0] : x, pos: Array.isArray(x) ? x[1] : pos } : null; });
 const lato = b => ({ lp: b.lp || 8000, mz: zone(b.mz, 7, 1), sz: zone(b.sz, 5, 10), fz: null, gy: b.gy || [], gyNp: [], rem: [] });
@@ -42,12 +42,12 @@ async function gioca(o) {
   try { N.E.core.destroyDuel(M.getDuel().h); } catch {}
   N.createDuel(cfg, 'me', setup);
   const D = M.getDuel(), C = N.E.core; D.sim = true;
-  const tr = [], foto = {}, fatte = {}; let passi = 0;
+  const tr = [], foto = {}, fatte = {}; let passi = 0, passo = 0;
   const zona = (p, loc) => (C.duelQueryLocation(D.h, { flags: 1 | 2 | 16 | 256 | 512, controller: p, location: loc }) || []).filter(c => c && c.code);
   const stato = () => [0, 1].map(k => { const p = k ? 1 - D.me : D.me; return { mz: zona(p, L.MZONE), sz: zona(p, L.SZONE), gy: zona(p, L.GRAVE).map(c => c.code), mano: zona(p, L.HAND).map(c => c.code), lp: D.lp[p] }; });
   while (passi++ < 3000) {
     const st = C.duelProcess(D.h);
-    for (const m of C.duelGetMessage(D.h)) N.onMsg(m);
+    for (const m of C.duelGetMessage(D.h)) { if (m.type === 2 && m.hint_type === 1) passo = Number(m.hint); N.onMsg(m); }   // passo 42 = calcolo dei danni
     D.fx = [];
     if (D.over || st === 0) break;
     if (st !== 1) continue;
@@ -67,7 +67,7 @@ async function gioca(o) {
       if (j >= 0) { fatte[id] = n + 1; D._bers = mo[2]; r = { type: 0, action: 1, index: j }; }
       else if (req.to_ep) r = { type: 0, action: 3, index: null };
     } else if (req.type === 16) {
-      if (lista.length) tr.push({ finestra: mio ? 'io' : 'lui', carte: lista.map(x => x.code), fase: D.phase });
+      if (lista.length) tr.push({ finestra: mio ? 'io' : 'lui', carte: lista.map(x => x.code), fase: D.phase, passo });
       const su = D.chainMax ? D.chainLinks[D.chainMax] : null, z = ((mio ? o.mieRisposte : o.risposte) || []).find(x => !x.fatta && (!x.fase || x.fase === D.phase) && (!x.attacco || D.log.some(l => /attacca/.test(l.text))) && (x.su ? su && e(su.code, x.su) : x.sempre || x.sempreDopo && !su && D.log.some(l => l.text.includes(M.nameOf(x.sempreDopo) + ' → Cimitero'))));
       const j = z ? lista.findIndex(x => e(x.code, z.carta)) : -1;
       if (j >= 0) { z.fatta = true; r = { type: 8, index: j }; } else r = { type: 8, index: req.forced ? 0 : null };
@@ -231,6 +231,25 @@ const PROVE = [
   ['Prohibition · Plaguespreader nel Cimitero non si attiva', { io: { gy: [PLAGUE], mano: [PROIB, GEMINI] }, lui: {}, dichiara: PLAGUE, puoMancare: true, mosse: { 1: [['usa', PROIB], ['usa', PLAGUE]] } }, x => [n(x.io.mz, PLAGUE) && 'attivato']],
   ['Prisma · manda il materiale alla risoluzione e ne prende il nome', { io: { mz: [PRISMA], deck: [FLAME, AVIAN] }, lui: {}, bersagli: [FLAME, AVIAN], mosse: { 1: [['usa', PRISMA]] } }, x => [!x.io.gy.includes(AVIAN) && 'materiale non mandato']],
   ['Prisma · distrutto in catena: nessun costo, il materiale resta nel Deck', { io: { mz: [PRISMA], deck: [FLAME, AVIAN] }, lui: { mz: [], sz: [COMP] }, bersagli: [PRISMA, FLAME, AVIAN], risposte: [{ carta: COMP, su: PRISMA }], mosse: { 1: [['usa', PRISMA]] } }, x => [n(x.io.mz, PRISMA) && 'Prisma ancora sul Terreno', x.io.gy.includes(AVIAN) && 'materiale mandato lo stesso']],
+  ['SEGOC · Dark Hole: Sangan mio, Sangan suo, poi le Dupe Frog', { io: { mz: [SANGAN, DUPE], mano: [BUCO], deck: [KREBONS, FROG] }, lui: { mz: [SANGAN, DUPE], deck: [KREBONS, FROG] }, mieRisposte: [{ carta: DUPE, sempre: true }], risposte: [{ carta: DUPE, sempre: true }], mosse: { 1: [['usa', BUCO]] } }, x => { const c = x.log.filter(l => /^Catena [1-4]: (Sangan|Dupe)/.test(l)).join(' | '); return [!/Catena 1: Sangan \(Tu\).*Catena 2: Sangan \(Avv.*Catena 3: Dupe Frog \(Tu\).*Catena 4: Dupe Frog \(Avv/.test(c) && 'ordine: ' + c]; }],
+  ['SEGOC · Soul Exchange su Sangan avversario: Caius anello 1', { io: { mano: [68005187, CAIUS] }, lui: { mz: [SANGAN, BEWD], deck: [KREBONS] }, bersagli: [SANGAN, BEWD], mosse: { 1: [['usa', 68005187], ['evoca', CAIUS]] } }, x => [!x.log.some(l => /^Catena 1: Caius/.test(l)) && 'Caius non anello 1', !x.log.some(l => /^Catena 2: Sangan/.test(l)) && 'Sangan non anello 2']],
+  ['Priorità · Ignizione di un altro mostro prima di Bottomless', { io: { mz: [CAT], mano: [GEMINI], deck: [AIRB, AIRB] }, lui: { sz: [BTH] }, risposte: [{ carta: BTH, sempre: true }], mieRisposte: [{ carta: CAT, sempre: true }], mosse: { 1: [['evoca', GEMINI]] } }, x => { const c = x.log.filter(l => /^Catena/.test(l)); return [!/^Catena 1: Rescue Cat/.test(c[0] || '') && 'prima catena: ' + c[0]]; }],
+  ['Union · Gearframe salva Fortress da Dark Hole', { io: { mz: [FORT, GEAR], mano: [BUCO] }, lui: {}, bersagli: [FORT], mosse: { 1: [['usa', GEAR], ['usa', BUCO]] } }, x => [n(x.io.mz, FORT) !== 1 && 'Fortress distrutta', !x.io.gy.includes(GEAR) && 'Gearframe non al Cimitero']],
+  ['Union · distrutte insieme da Judgment Dragon: non salva', { io: { mz: [FORT, GEAR, JD] }, lui: {}, bersagli: [FORT], mosse: { 1: [['usa', GEAR], ['usa', JD]] } }, x => [n(x.io.mz, FORT) && 'Fortress salvata', n(x.io.sz, GEAR) && 'Gearframe ancora lì']],
+  ['Union · una sola alla volta', { io: { mz: [FORT, GEAR, GEAR] }, lui: {}, bersagli: [FORT], puoMancare: true, mosse: { 1: [['usa', GEAR], ['usa', GEAR]] } }, x => [n(x.io.sz, GEAR) > 1 && 'due Union equipaggiate']],
+  ['Union · mostro coperto da Book of Moon: la Union viene distrutta', { io: { mz: [FORT, GEAR], mano: [LIBRO] }, lui: {}, bersagli: [FORT], mosse: { 1: [['usa', GEAR], ['usa', LIBRO]] } }, x => [n(x.io.sz, GEAR) && 'Union ancora equipaggiata', !x.io.gy.includes(GEAR) && 'non al Cimitero']],
+  ['Terreno · il nuovo dell avversario distrutto in catena: resta il mio', { turni: 2, io: { mano: [UMI], sz: [MST] }, lui: { mano: [MOUNT] }, bersagli: [MOUNT], mieRisposte: [{ carta: MST, su: MOUNT }], mosse: { 1: [['usa', UMI]] }, sue: { 2: [['usa', MOUNT]] } }, x => [x.io.gy.includes(UMI) && 'il mio è stato distrutto', !x.lui.gy.includes(MOUNT) && 'il suo non è stato distrutto']],
+  ['Earthbound · nuovo Terreno avversario: resta', { turni: 2, io: { gy: [ASLLA], mano: [UMI, REBORN] }, lui: { mano: [MOUNT] }, bersagli: [ASLLA], mosse: { 1: [['usa', UMI], ['usa', REBORN]] }, sue: { 2: [['usa', MOUNT]] } }, x => [!x.io.gy.includes(UMI) && 'Terreno non cambiato', n(x.io.mz, ASLLA) !== 1 && 'distrutto']],
+  ['Earthbound · senza Terreni si distrugge', { io: { gy: [ASLLA], mano: [UMI, REBORN, MST] }, lui: {}, bersagli: [ASLLA, UMI], mosse: { 1: [['usa', UMI], ['usa', REBORN], ['usa', MST]] } }, x => [n(x.io.mz, ASLLA) && 'ancora sul Terreno']],
+  ['Effetti di fase · due Lumina: due catene separate', { io: { mz: [LUM, LUM] }, lui: {}, mosse: {} }, x => [x.log.filter(l => /^Catena 1: Lumina/.test(l)).length !== 2 && 'non due catene 1', x.log.some(l => /^Catena 2/.test(l)) && 'messe in catena', x.io.gy.length !== 6 && 'macinate ' + x.io.gy.length]],
+  ['Effetti di fase · negato da Light and Darkness Dragon, si riattiva', { io: { mz: [LUM] }, lui: { mz: [LADD] }, mosse: {} }, x => [x.io.gy.length !== 3 && 'macinate ' + x.io.gy.length, x.log.filter(l => /^Catena 1: Lumina/.test(l)).length < 5 && 'riattivata solo ' + x.log.filter(l => /^Catena 1: Lumina/.test(l)).length]],
+  ['0 ATK contro 0 ATK: si distruggono', { turni: 3, io: { mz: [FADER] }, lui: { mz: [FADER] }, mosse: { 3: [['attacca', FADER, FADER]] } }, x => [x.io.mz.length && 'il mio resta', x.lui.mz.length && 'il suo resta']],
+  ['Life Points · non si paga un costo che porta a 0', { io: { lp: 800, mano: [BRAIN] }, lui: { mz: [BEWD] }, bersagli: [BEWD], puoMancare: true, mosse: { 1: [['usa', BRAIN]] } }, x => [n(x.io.mz, BEWD) && 'pagato']],
+  ['Life Points · con 900 si paga', { io: { lp: 900, mano: [BRAIN] }, lui: { mz: [BEWD] }, bersagli: [BEWD], mosse: { 1: [['usa', BRAIN]] } }, x => [x.io.lp !== 100 && 'LP ' + x.io.lp]],
+  ['Scarto di fine turno · effetto obbligatorio di Dandylion', { io: { mano: [DANDY, BEWD, BEWD, BEWD, DM, DM] }, lui: {}, bersagli: [DANDY], mosse: {} }, x => [!x.io.gy.includes(DANDY) && 'non scartata', x.io.mz.length !== 2 && 'Segna-Mostro ' + x.io.mz.length]],
+  ['Gemini · seconda evocazione anche con equipaggiamento, che resta', { io: { mz: [GEMI], mano: [MEGA] }, lui: {}, bersagli: [GEMI], mosse: { 1: [['usa', MEGA], ['evoca', GEMI]] } }, x => [n(x.io.sz, MEGA) !== 1 && 'equipaggiamento perso', n(x.io.mz, GEMI) !== 1 && 'mostro perso']],
+  ['Gemini · con Skill Drain non si fa', { io: { mz: [GEMI], sz: [[SKILL, 5]] }, lui: {}, puoMancare: true, mosse: { 1: [['evoca', GEMI]] } }, x => [!x.tr.some(t => /^evoca/.test(t.saltata || '')) && 'evocato']],
+  ['Kalut · anche durante il calcolo dei danni', { turni: 3, io: { mz: [BORA], mano: [KALUT] }, lui: { mz: [BEWD] }, mosse: { 3: [['attacca', BORA, BEWD]] } }, x => [!x.tr.some(t => t.finestra === 'io' && t.carte.includes(KALUT) && t.passo === 42) && 'mai proposto nel calcolo']],
 ];
 const filtro = (process.argv[2] || '').toLowerCase(); let male = 0;
 for (const [nome, o, controlla] of PROVE) {

@@ -8,6 +8,7 @@ Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `
 - Duelli Edison: le carte già sul Terreno quando si attiva Prohibition funzionano anche la prima volta che vanno nel Cimitero (per esempio Sangan)
 - Duelli Edison: Elemental HERO Prisma non ha più costi, il materiale si manda nel Cimitero alla risoluzione
 - Prove dei ruling Edison: da 116 a 134 situazioni, e non falliscono più per una pescata sfortunata
+- Solo prove (app non cambiata): altre 19 situazioni su catene, Union, Gemini, Terreni, Earthbound Immortal, effetti di fase e Life Points
 
 ## 0.100.1 · 2026-12-30
 - CPU in Edison (tutti i livelli): non distrugge più le proprie carte senza un vantaggio vero, come evocare con Geartown; vale per Mystical Space Typhoon, Heavy Storm, Dark Hole, Torrential Tribute, Breaker, Ryko e simili
