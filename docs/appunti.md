@@ -4,6 +4,13 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · bozze natalizie (non sono nell'app)
+- **Cosa:** tre stili da scegliere: A Tempio innevato, B Natale classico, C Inverno di ghiaccio. Devono spegnersi da soli dopo il 7 gennaio.
+- **Dove:** `docs/bozze-natale/`: `natale.js` va in `js/`, `agganci.patch` lo collega a Tempio, gatto, terreni e pagina. Si vedono con `?natale=a`, `b` o `c`.
+- **Provato:** browser automatico a 390 px, Grafica Alta: Gioca (tutti), Deck e Impostazioni (A), inizio duello sul Ghiacciaio (B e C); nessun errore di codice.
+- **Mancano:** data di fine, interruttore nelle Impostazioni, peso ridotto con Grafica Media, prova di fluidità su telefono vero, altri terreni e temi semplici,
+  Replay, cappello del gatto più grande (ora si vede appena).
+
 ## 30/12/2026 · 0.94.0 · ultimo accesso degli amici
 - **Dove:** `js/amici.js` (`ultimo`, `mostroUltimo`, `saluta`), interruttori `.tgl` nel pannello, due righe in `css/duello.css`.
 - **Scelte:** andando OFF, chi mostra l'ultimo accesso lascia in `presence.seen` l'orario dell'ultima conferma (precisione: un minuto); gli altri lo cancellano come prima.
