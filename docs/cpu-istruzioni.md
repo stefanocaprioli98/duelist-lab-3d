@@ -322,7 +322,7 @@ L'utente ha commentato altre tre partite contro la CPU (App 0.62.0 e 0.75.0). Il
 
 ## Correzioni sulle partite del 29/12/2026 (applicate dalla 0.92.0)
 
-Quattro partite commentate dall'utente (App 0.90.0), tutte vinte da lui. Il resto del documento era già applicato.
+Quattro partite commentate dall'utente (App 0.90.0): due vinte da lui al turno 4, due interrotte al turno 2. Il resto del documento era già applicato.
 
 | Partita | Errore della CPU | Correzione |
 |---|---|---|
