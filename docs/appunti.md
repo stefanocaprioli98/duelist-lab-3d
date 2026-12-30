@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.94.0 · ultimo accesso degli amici
+- **Dove:** `js/amici.js` (`ultimo`, `mostroUltimo`, `saluta`), interruttori `.tgl` nel pannello, due righe in `css/duello.css`.
+- **Scelte:** andando OFF, chi mostra l'ultimo accesso lascia in `presence.seen` l'orario dell'ultima conferma (precisione: un minuto); gli altri lo cancellano come prima.
+  Le regole Firestore non cambiano: `seen` è già ammesso anche da OFF. La scelta sta nelle impostazioni (`amUltimo`), perché in `social` le regole non ammettono campi nuovi.
+  Spento di base: prima l'orario non si vedeva, ognuno decide se mostrarlo.
+- **Provato:** browser automatico (390 e 320 px) con emulatori Firebase, regole vere e due utenti: orario acceso, spento, da nascosto, dopo il ritorno a Visibile, testi da minuti a mesi.
+- **Non provato:** Firebase vero, telefono vero.
+- **Limiti:** niente orario se l'app si chiude di colpo senza avvisare (non si sa se l'amico vuole mostrarlo) o se l'ultima app usata è Duelist Lab, che lo cancella.
+
 ## 30/12/2026 · prove nel browser riparate (nessuna modifica all'app)
 - **Riparate:** `tests/partita-3d.cjs` e `tests/mazzi-3d.cjs` seguono il menu di oggi (finestra «Accedi», «Chi inizia?», uscita dal duello) ed escono
   con errore se qualcosa non va. `partita-3d.cjs` sceglie deck (`MIO`, `CPU`), chi inizia, sleeve, e con `REPLAY=1` rivede tutto il duello.

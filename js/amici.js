@@ -1,18 +1,21 @@
 /* ============================================================
    Duelist Lab 3D · AMICI
    Pulsante «Amici» accanto all'account: apre un piccolo pannello con chi è online e chi no, più le richieste da accettare.
-   Tutto il resto sta nell'ingranaggio: stato (Visibile o Nascosto), il tuo codice, invito, aggiungi, nome, togli un amico.
+   Tutto il resto sta nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso», il tuo codice, invito, aggiungi, nome, togli un amico.
    Le amicizie sono le stesse di Duelist Lab (stesso account, stesse raccolte Firestore; regole in combo-lab/firestore.rules):
      social/{uid}       { name, code, hide }                 solo tuo, vale su tutti i tuoi dispositivi
      codes/{codice}     { uid, name }                        si legge solo conoscendo il codice
      friendships/{a_b}  { users, from, status, names, at }   a_b = i due id in ordine alfabetico
      presence/{uid}     { name, on, seen }                   leggibile solo dagli amici accettati
+   Ultimo accesso: chi lo mostra, andando OFF lascia nella presenza l'orario dell'ultima conferma; chi non lo mostra (o è nascosto) lo cancella.
+   La scelta sta nelle impostazioni dell'app (amUltimo, seguono l'account): le regole Firestore non ammettono altri campi.
    Firestore «lite» non avvisa dei cambiamenti: si rilegge ogni 20 secondi a pannello aperto,
    ogni 2 minuti a pannello chiuso (solo le richieste, per il numero sul pulsante), mai durante un duello.
    ============================================================ */
 import { DUELIST_LAB, PREFIX } from '../config.js';
 import * as K from './mazzi.js';
 import * as C from './cloud.js';
+import * as M from '../core/motore.js';
 import { toast } from './scelte.js';
 
 const $ = id => document.getElementById(id);
@@ -33,6 +36,14 @@ const arrivate = () => st.legami.filter(l => l.status === 'pending' && l.from !=
 const mandate = () => st.legami.filter(l => l.status === 'pending' && l.from === st.uid);
 const nome = l => st.pres.get(altro(l))?.name || l.names?.[altro(l)] || 'Duellante';
 const online = l => { const p = st.pres.get(altro(l)); return !!(p && p.on && p.seen && Date.now() - p.seen.toMillis() < SCADE); };
+/* ultimo accesso di chi è OFF. Con on ancora acceso (app chiusa di colpo) non si sa se vuole mostrarlo: niente orario */
+const ultimo = l => {
+  const p = st.pres.get(altro(l));
+  if (!p || p.on || !p.seen) return '';
+  const m = Math.max(1, Math.floor((Date.now() - p.seen.toMillis()) / 60e3)), h = Math.floor(m / 60), g = Math.floor(h / 24);
+  return m < 60 ? `${m} min fa` : h < 24 ? `${h} h fa` : g < 31 ? `${g} g fa` : 'oltre un mese fa';
+};
+const mostroUltimo = () => M.getSettings().amUltimo === true;
 async function base() { const { F, db } = await K.firebase(); return { F, db, doc: (...p) => F.doc(db, ...p) }; }
 
 /* ---------- account collegato o uscito ---------- */
@@ -90,7 +101,7 @@ async function colpo() {
     await F.setDoc(doc('presence', s.uid), Object.assign({ name: s.prof.name, on }, on ? { seen: F.serverTimestamp() } : {}));
   } catch (e) { console.warn('stato', e); }
 }
-/* app chiusa o messa da parte: offline subito, con una richiesta che parte anche mentre la pagina si chiude */
+/* app chiusa o messa da parte: offline subito (senza orario, se non vuoi mostrare l'ultimo accesso), con una richiesta che parte anche mentre la pagina si chiude */
 async function saluta() {
   const s = st;
   if (!s.uid || !s.on) return;
@@ -98,7 +109,7 @@ async function saluta() {
   try {
     const t = (await K.firebase()).auth.currentUser?.accessToken;
     if (!t) return;
-    await fetch(`https://firestore.googleapis.com/v1/projects/${DUELIST_LAB.firebase.projectId}/databases/(default)/documents/presence/${s.uid}?updateMask.fieldPaths=on&updateMask.fieldPaths=seen&currentDocument.exists=true`,
+    await fetch(`https://firestore.googleapis.com/v1/projects/${DUELIST_LAB.firebase.projectId}/databases/(default)/documents/presence/${s.uid}?updateMask.fieldPaths=on${mostroUltimo() ? '' : '&updateMask.fieldPaths=seen'}&currentDocument.exists=true`,
       { method: 'PATCH', keepalive: true, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{"fields":{"on":{"booleanValue":false}}}' });
   } catch { /* scade da solo */ }
 }
@@ -206,15 +217,17 @@ function disegna() {
   else if (!navigator.onLine) h = '<p class="small muted">Sei offline: lo stato degli amici si vede con la connessione.</p>';
   else if (!st.letto) h = '<p class="small muted">Carico gli amici…</p>';
   else {
-    const ls = amici().map(l => ({ n: nome(l), on: online(l) })).sort((a, z) => (z.on - a.on) || a.n.localeCompare(z.n));
+    const ls = amici().map(l => ({ n: nome(l), on: online(l), u: ultimo(l) })).sort((a, z) => (z.on - a.on) || a.n.localeCompare(z.n));
     h = gruppo('Richieste', arrivate(), [['accetta', 'Accetta', 'primary'], ['rifiuta', 'Rifiuta', 'ghost']])
-      + (ls.length ? ls.map(f => `<div class="am-riga am-${f.on ? 'on' : 'off'}"><i></i><b>${esc(f.n)}</b><span>${f.on ? 'ON' : 'OFF'}</span></div>`).join('')
+      + (ls.length ? ls.map(f => `<div class="am-riga am-${f.on ? 'on' : 'off'}"><i></i><b>${esc(f.n)}</b>${!f.on && f.u ? `<small>${f.u}</small>` : ''}<span>${f.on ? 'ON' : 'OFF'}</span></div>`).join('')
         : arrivate().length ? '' : '<p class="small muted">Ancora nessun amico.</p><button class="btn primary" data-am="opzioni">Invita un amico</button>');
   }
   metti($('amlista'), h);
   if (opzioni && $('amgest')) {
     metti($('amgest'), gruppo('Richieste inviate', mandate(), [['annulla', 'Annulla', 'ghost']]) + gruppo('I tuoi amici', amici(), [['togli', 'Togli', 'ghost']]));
-    document.querySelectorAll('#amstato button').forEach(x => x.classList.toggle('on', (x.dataset.v === 'si') === !!st.prof.hide));
+    const hide = !!st.prof.hide, vis = $('amvis'), ult = $('amult');
+    vis.checked = !hide; $('amvist').textContent = hide ? 'Nascosto' : 'Visibile';
+    ult.checked = mostroUltimo(); ult.disabled = hide;   // da nascosto l'orario non si vede comunque
   }
 }
 
@@ -226,8 +239,8 @@ async function apriOpzioni() {
   if (!aperto) return;
   opzioni = true;
   $('amopz').innerHTML = `<h3>Il tuo stato</h3>
-    <div class="seg" id="amstato"><button data-am="stato" data-v="no">Visibile</button><button data-am="stato" data-v="si">Nascosto</button></div>
-    <p class="small muted">Da nascosto gli amici ti vedono sempre OFF.</p>
+    <label class="tgl"><input type="checkbox" id="amvis" data-am="stato" aria-label="Visibile agli amici"><i aria-hidden="true"></i><span><b id="amvist"></b><small>Da nascosto gli amici ti vedono sempre OFF</small></span></label>
+    <label class="tgl"><input type="checkbox" id="amult" data-am="ultimo"><i aria-hidden="true"></i><span><b>Mostra ultimo accesso</b><small>Gli amici vedono da quanto sei OFF, per esempio «2 h fa»</small></span></label>
     <h3>Il tuo codice</h3>
     <div class="am-cod"><b>${mostra(st.prof.code)}</b><button class="btn" data-am="copia">Copia</button></div>
     <button class="btn primary" data-am="invita">Invita un amico</button>
@@ -250,11 +263,12 @@ const AZIONI = {
   copia: () => copia(mostra(st.prof.code), 'Codice copiato'),
   invita: () => invita(),
   stato: b => fai(b, async () => {
-    const hide = b.dataset.v === 'si', { F, doc } = await base();
+    const hide = !b.checked, { F, doc } = await base();
     await F.updateDoc(doc('social', st.uid), { hide });
     st.prof = { ...st.prof, hide }; st.on = null;
     await colpo();
   }),
+  ultimo: b => { M.setSettings({ amUltimo: b.checked }); disegna(); },
   accetta: (b, l) => fai(b, () => accetta(l.id)),
   rifiuta: (b, l) => fai(b, () => togli(l.id)),
   annulla: (b, l) => fai(b, () => togli(l.id)),

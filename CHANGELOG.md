@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.94.0 · 2026-12-30
+- Amici: accanto a chi è OFF si legge l'ultimo accesso («5 min fa», «2 h fa», «3 g fa»), se quell'amico ha scelto di mostrarlo
+- Ingranaggio di Amici: due interruttori, «Visibile / Nascosto» e «Mostra ultimo accesso» (spento di base, segue l'account). Da nascosto l'orario non si vede mai
+
 ## 0.93.0 · 2026-12-30
 - Sleeve: ogni deck può avere il suo retro, 16 disegni più il classico. Si sceglie in Deck, aprendo il deck, col tasto «Sleeve» (anche per il deck di prova e quelli di Duelist Lab)
 - Tasto «✨ Holo»: riflesso arcobaleno e brillantini che cambiano con l'inclinazione della carta. Si accende deck per deck
