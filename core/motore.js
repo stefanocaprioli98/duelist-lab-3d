@@ -378,7 +378,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 10;
+const RULES_V = 11;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -408,11 +408,35 @@ function findSwitch(core, h, flags) {
   console.warn('regole Edison: interruttori del Damage Step non trovati, i timing 5 e 6 restano uniti');
   return 0;
 }
+/* Early Trigger (regole versione 11, edisonformat.net): tra gli effetti obbligatori va prima quello che si e' innescato prima, anche se e'
+   dell'avversario; a parita' di momento, prima il giocatore di turno. Il motore lo fa solo tra gli effetti dello stesso giocatore: mentre compone
+   la catena EDISON_LUA11 ci avvisa e qui scegliamo di chi e' la prossima voce. Posizioni in parole da 4 byte, valide per il motore in engine/,
+   contate dagli interruttori del duello: elenco degli effetti in attesa (new_fchain_s) e giocatore che sta scegliendo (current_player). */
+const ET_LIST = -197, ET_CUR = 30, ET_CODE = 33, ET_REASON = 32, ET_PLAYER = 38, ET_ID = 48;
+const ET_MOVE = c => c >= 1010 && c <= 1030;   // spostamenti: distrutto, mandato al Cimitero, lasciato il Terreno…
+function earlyTrigger(U, at, turn) {
+  const list = at + ET_LIST, head = list << 2, size = U[list + 2], nodes = [];
+  if ((U[at + ET_CUR] & 0xff) > 1 || !size || size > 64) return;
+  for (let q = U[list + 1]; q !== head; q = U[(q >>> 2) + 1]) {
+    const i = q >>> 2, p = U[i + ET_PLAYER] >>> 8 & 0xff;
+    if (!q || q & 3 || i >= U.length || p > 1 || nodes.length >= size) return;
+    nodes.push({ p, id: U[i + ET_ID], code: U[i + ET_CODE], why: U[i + ET_REASON] });
+  }
+  if (nodes.length !== size) return;
+  const a = nodes.reduce((x, y) => y.id < x.id ? y : x);
+  // lo stesso spostamento lancia piu' eventi di fila (lascia il Terreno, va nel Cimitero…): contano come un momento solo
+  const same = b => b.id === a.id || ET_MOVE(a.code) && ET_MOVE(b.code) && a.why === b.why && b.id - a.id <= 8;
+  U[at + ET_CUR] = U[at + ET_CUR] & ~0xff | (nodes.some(b => b.p === turn && same(b)) ? turn : 1 - turn);
+}
 function edisonCore(core) {
   const U = () => new Uint32Array(core[Symbol.for('OcgCoreInternal')].module.HEAPU8.buffer);
   return Object.assign({}, core, {
     createDuel(o) {
-      const h = core.createDuel(o);
+      const h = core.createDuel(Object.assign({}, o, { errorHandler: (type, text) => {
+        if (!String(text).startsWith('DL3D_ET|')) return o.errorHandler(type, text);
+        const at = edSwitch.get(h);
+        if (at) earlyTrigger(U(), at, +String(text).slice(8));
+      } }));
       if (h && o.flags & ED.MARK) { const at = findSwitch(core, h, o.flags); if (at) edSwitch.set(h, at); }
       return h;
     },
@@ -469,6 +493,20 @@ for _,code in ipairs({EVENT_TO_GRAVE,EVENT_REMOVE}) do
 	end)
 	Duel.RegisterEffect(e2,0)
 end
+`;
+
+const EDISON_LUA11 = `
+-- Early Trigger: avvisa l'app ogni volta che il motore controlla un effetto obbligatorio (non vieta nulla), vedi earlyTrigger
+local e1=Effect.GlobalEffect()
+e1:SetType(EFFECT_TYPE_FIELD)
+e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+e1:SetCode(EFFECT_CANNOT_ACTIVATE)
+e1:SetTargetRange(1,1)
+e1:SetValue(function(e,re,tp)
+	if re:IsHasType(EFFECT_TYPE_TRIGGER_F) then Debug.Message('DL3D_ET|'..Duel.GetTurnPlayer()) end
+	return false
+end)
+Duel.RegisterEffect(e1,0)
 `;
 
 const EDISON_LUA4 = `
@@ -743,6 +781,7 @@ function createDuel(cfg, first, setup) {
   core.loadScript(h, 'utility.lua', scripts.get('utility.lua'));
   if (cfg.rules === 'edison' && cfg.rv >= 3) core.loadScript(h, 'edison.lua', EDISON_LUA);
   if (cfg.rules === 'edison' && cfg.rv >= 4) core.loadScript(h, 'edison4.lua', EDISON_LUA4);
+  if (cfg.rules === 'edison' && cfg.rv >= 11) core.loadScript(h, 'edison11.lua', EDISON_LUA11);
   core.loadScript(h, 'dl3d_lingering.lua', LNG_LUA);   // effetti ancora attivi (⏳)
   let skipped = 0;
   const addDeck = (p, codes) => {

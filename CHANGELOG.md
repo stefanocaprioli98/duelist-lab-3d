@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.100.3 · 2026-12-30
+- Duelli Edison, Early Trigger: tra gli effetti obbligatori va prima in catena quello che si è innescato prima, anche se è dell'avversario (Soul Exchange sul Sangan avversario per Caius: Sangan anello 1, Caius anello 2). Se si innescano nello stesso momento, prima il giocatore di turno
+- I replay salvati prima restano con l'ordine di allora
+- Prove dei ruling Edison: da 153 a 156 situazioni
+
 ## 0.100.2 · 2026-12-30
 - Duelli Edison: con Prohibition la carta dichiarata si può evocare da Cimitero, Deck e bandite; resta senza effetti, non attacca, non cambia posizione e non fa da materiale Fusione o Synchro, ma si può offrire come Tributo
 - Duelli Edison: le carte già sul Terreno quando si attiva Prohibition funzionano anche la prima volta che vanno nel Cimitero (per esempio Sangan)

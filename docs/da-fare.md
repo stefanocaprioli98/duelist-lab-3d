@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 30/12/2026, versione 0.100.2.
+Aggiornato al 30/12/2026, versione 0.100.3.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
@@ -14,8 +14,6 @@ Aggiornato al 30/12/2026, versione 0.100.2.
 - [ ] Sleeve e holo (0.93.0): telefono vero, account vero, registrazione video
 
 ## Da decidere
-- [ ] Edison, effetti obbligatori di giocatori diversi innescati in momenti diversi: prima il giocatore di turno (edisonformat.com, app di oggi)
-  o prima chi si è innescato prima (edisonformat.net, edisonrulings.org)?
 - [ ] CPU Sacred Beast, Fallen Paradise piazzata da Martyr come esca: quando tocca a Martyr la CPU ha già scartato Thunderclap, perché
   le interruzioni si scartano dopo. Per usare l'esca dovrebbe buttare Ash o Impermanence al posto di Thunderclap: conviene?
 

@@ -4,10 +4,19 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.100.3 · Early Trigger tra giocatori diversi in Edison
+- **Deciso dall'utente:** seguire edisonformat.net. È un sito di appassionati, non ufficiale Konami; edisonformat.com dice il contrario.
+- **Come:** `earlyTrigger` in `core/motore.js`, regole versione 11. Il motore non ha un interruttore per questo: `EDISON_LUA11` avvisa l'app a ogni effetto obbligatorio controllato, e l'app legge dalla memoria del motore l'elenco degli effetti in attesa e scrive di chi è il turno di scegliere.
+- **Attenzione:** le posizioni in memoria (`ET_…`) valgono solo per il motore che sta in `engine/`. Se si aggiorna il motore vanno ricontrollate: le prove «Early Trigger» falliscono se non tornano.
+- **Stesso momento:** un solo spostamento lancia più eventi di fila (lascia il Terreno, va nel Cimitero): stessa causa ed entro 8 eventi contano come simultanei. È una stima.
+- **Solo effetti obbligatori:** un effetto facoltativo innescato prima resta dopo gli obbligatori.
+- **Provato:** `node tests/edison.mjs` (156), le altre serie di prove, circa 3.000 duelli CPU contro CPU nel motore (30 turni al massimo) e un duello intero nel browser con replay identico, senza errori.
+- **Non provato:** telefono vero.
+
 ## 30/12/2026 · solo prove · regole generali Edison confrontate con un documento dell'utente
 - **Richiesto dall'utente:** usare come riferimento un riassunto delle regole tratto da edisonformat.com. App non cambiata.
 - **Honest e Kalut:** il documento li esclude dal calcolo dei danni, ma le pagine delle due carte su edisonformat.net ed edisonrul.ing li ammettono: l'app resta com'è.
-- **«Chi si innesca prima» tra giocatori diversi (Soul Exchange su Sangan avversario): fonti in disaccordo.** edisonformat.com e timewizardrulings.com: vale solo dentro lo stesso gruppo, Caius anello 1 (come nell'app). edisonformat.net (testo incollato dall'utente) ed edisonrulings.org: passa davanti anche al giocatore di turno, Sangan anello 1. Da decidere, vedi `da-fare.md`.
+- **«Chi si innesca prima» tra giocatori diversi (Soul Exchange su Sangan avversario): fonti in disaccordo.** edisonformat.com e timewizardrulings.com: vale solo dentro lo stesso gruppo, Caius anello 1 (come nell'app). edisonformat.net (testo incollato dall'utente) ed edisonrulings.org: passa davanti anche al giocatore di turno, Sangan anello 1. Dalla 0.100.3 l'app segue questa.
 - **Trovata una differenza:** Magia Terreno propria sostituita da una distrutta in catena (`da-fare.md`).
 - **Provato:** `node tests/edison.mjs`, tutte le situazioni nel motore vero.
 - **Non provato:** Union staccata senza zone libere, Skill Drain che lascia il campo con un Gemini già evocato, effetti facoltativi nello scarto di fine turno, cambio di posizione di un mostro preso all'avversario, bersagli con «both / them / it».
