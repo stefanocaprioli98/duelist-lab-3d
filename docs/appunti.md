@@ -4,6 +4,13 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.97.0 · secondo brano del menu
+- **Brano:** `music/menu_Menu_of_the_Pharaoh.mp3`, creato dall'utente con Suno. Tolti dal file autore, link e copertina (repo pubblica); l'audio è identico, non ricompresso.
+- **Partenza a caso** (`js/audio.js`): prima si partiva sempre dal primo in ordine alfabetico, quindi il brano nuovo si sarebbe sentito solo dopo la fine dell'altro.
+- **Jukebox (solo bozze, niente nell'app):** servirà solo per la musica del menu; nei duelli resta il lettore che c'è già.
+- **Provato (browser automatico):** i due brani partono nel menu, titoli giusti nelle Impostazioni, il brano nuovo non finisce nei duelli.
+- **Non provato:** ascolto a orecchio, telefono vero.
+
 ## 30/12/2026 · 0.96.0 · tolto «Deck della sfida in 3D», ultimo accesso acceso di base
 - **Deciso dall'utente:** via l'opzione (`duelBox`), le scatole 3D in CSS, la rotazione col dito (`spinBoxes`). Chi l'aveva accesa vede le schede normali.
 - **Provato (browser automatico, 390 px):** Clean (scuro e chiaro) e Tempio con l'opzione salvata accesa: schede normali, scelta del deck, scambio, Impostazioni senza la voce.

@@ -6,7 +6,7 @@
    - Genere: è nel nome del file, dopo «duel_» (duel_metal_1.mp3 → metal, duel_classical.mp3 → classical). Si sceglie dal tasto 🔊
      o dalle impostazioni; un genere nuovo compare da solo. Chi non ha genere suona solo con «Tutte».
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
-     sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte (con più file, il successivo) in dissolvenza.
+     sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte (con più file si parte da uno a caso, poi vanno in fila) in dissolvenza.
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
    - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
@@ -200,6 +200,7 @@ async function menuMusica() {
     elM.addEventListener('timeupdate', () => { const resta = elM.duration - elM.currentTime; if (!inCoda && !stopM && !elM.paused && resta < FINE) { inCoda = true; sfumaM(0, Math.max(0.2, resta - 0.1)); } });
     elM.addEventListener('ended', () => { clearTimeout(tPausa); tPausa = setTimeout(() => { tPausa = 0; prossimaM(); }, SILENZIO * 1000); });
     elM.addEventListener('error', () => { if (++guasti < 4) setTimeout(prossimaM, 1500); });
+    idM = (Math.random() * listM.length | 0) - 1;   // con più brani si parte da uno a caso, poi vanno in fila
     prossimaM(); return;
   }
   if (elM.paused) { elM.play().then(() => { if (vuoleM()) sfumaM(menuV(), ENTRA); }).catch(() => {}); }

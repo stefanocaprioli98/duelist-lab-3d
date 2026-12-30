@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.97.0 · 2026-12-30
+- Nuovo brano per il menu: «Menu of the Pharaoh»
+- Aprendo l'app la musica del menu parte da un brano a caso, poi i brani vanno in fila (prima partiva sempre lo stesso)
+
 ## 0.96.0 · 2026-12-30
 - Tolta l'opzione «Deck della sfida in 3D»: con Clean la scheda Gioca mostra sempre le due schede dei deck; nel Tempio non cambia niente
 - Amici: «Mostra ultimo accesso» è acceso di base. Chi non lo vuole lo spegne dall'ingranaggio degli amici; chi l'aveva già spento resta spento
