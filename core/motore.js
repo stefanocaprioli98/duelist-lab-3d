@@ -17,7 +17,7 @@
 import { NOMI_UFFICIALI } from '../js/nomi-carte.js';
 import createCore, { OcgDuelMode, OcgProcessResult, cardMatchesOpcode } from '../engine/index.js';
 import { KEY } from '../config.js';
-import { COMBOS, NON_SCARTARE, COMBO_CARDS as CC } from './combo-libro.js';
+import { COMBOS, CODA_FS, NON_SCARTARE, COMBO_CARDS as CC } from './combo-libro.js';
 import { H } from './combo-destiny.js';
 
 /* ---------- ganci dell'interfaccia (li imposta la vista con setUI) ---------- */
@@ -1079,6 +1079,8 @@ function onMsgCore(m) {
     case 60: case 62: case 64:
       if (m.controller !== D.me) D.oppEvent = true; else D.meEvent = true;
       if (m.controller === D.me && D.tp === D.me) D.ignPrio = D.sumPrio = true;   // dopo una mia evocazione ho io la priorità (in Edison anche con un effetto Ignizione)
+      // evocato da Fallen Paradise: immune alle Magie/Trappole attivate dall'avversario (la CPU non ci spreca Impermanence)
+      if (m.type === 62 && D.solving && (D.chainLinks[D.solving] || {}).code === CC.paradiso) (D.immuni || (D.immuni = new Set())).add(keyOf(m.controller, m.location, m.sequence));
       if (m.type === 60) D.normTurn = D.turn;                                                     // Evocazione Normale già usata
       if (m.controller === D.me && m.code === H.dreadmaster) D.dreadTurn = D.turn;               // i Destiny HERO avversari non si possono distruggere per questo turno
       log(`${who(m.controller)}: ${{ 60: 'Evocazione Normale', 62: 'Evocazione Speciale', 64: 'Evocazione di Scoperta' }[m.type]} di ${nameOf(m.code)}`);
@@ -1199,6 +1201,10 @@ function onMsgCore(m) {
     case 50: { // MOVE: una carta cambia posto
       const { from, to } = m;
       if (from && m.card && (from.location === L.MZONE || from.location === L.SZONE) && from.overlay_sequence === undefined && (!to || to.location !== from.location)) effLeave(from.controller, m.card);
+      if (D.immuni && from) {   // l'immunità segue il mostro se cambia zona, e finisce quando lascia il campo
+        const k = keyOf(from.controller, from.location, from.sequence);
+        if (D.immuni.delete(k) && to && to.location === L.MZONE) D.immuni.add(keyOf(to.controller, to.location, to.sequence));
+      }
       if (D.nomi && from) D.nomi.delete(keyOf(from.controller, from.location, from.sequence));   // via la carta, via la negazione
       if (!from || !to || !from.location || !to.location) break;
       // Magia/Trappola attivata dalla mano: si sposta sul campo subito prima dell'anello (regole CPU: non è «una carta già sul terreno»)
@@ -1849,6 +1855,7 @@ function ruleBlocks(c, kind) {
   if (c && c.code === CC.desirae && (c.location & 0x3ff) === L.GRAVE && !fieldCount(D.me).all) return 'Desirae: nessuna carta avversaria, colpirebbe le proprie';
   if (c && c.code === CC.raviel && (c.location & 0x3ff) === L.MZONE && !D.combo && !(D.rq && D.rq.kind === 'raviel') && !ravielCost()) return 'Raviel offre solo Martyr ed Evocatore';
   if (!c) return null;
+  { const no = vietatoSB(c, kind); if (no) return no; }
   { const no = vietatoDH(c, kind); if (no) return no; }
   // Desirae (partita del 26/12/2026): non si spreca nel proprio turno, né contro effetti dalla mano o dal Cimitero, che non può fermare
   if (c.code === CC.desirae && (c.location & 0x3ff) === L.MZONE && effIdx(c) === 0 && !D.rq && !(D.combo && (comboStep() || {}).negaOppo)) {
@@ -1870,8 +1877,56 @@ function ruleBlocks(c, kind) {
   }
   return null;
 }
+/* ---------- PARTITE DEL 29/12/2026 (docs/cpu-istruzioni.md, stessa data) ---------- */
+/* mostro avversario che conta: dall'Extra Deck o da 2500 ATK in su */
+const oppGrossi = () => monsters(D.me).filter(m => !(m.position & 0xA) && ((m.attack || 0) >= 2500 || isExtraType(cardType(m.code))));
+/* Combined Assault nega e distrugge solo se, dopo la sua evocazione, ci sono 2 Sacred Beast di Livello 10 */
+const assaltoNega = () => faceUpMine(SB).length >= 1 && SB.some(c => inLoc(L.HAND, c) + inLoc(L.GRAVE, c) > 0);
+/* Magia attivata dalla mano che va a prendere carte nel Deck (es. Sacred Beasts Released): mentre si risolve è scoperta sul terreno */
+const magiaCheCerca = li => !!li && li.loc === L.SZONE && !!(li.t & T.SPELL) && /from your Deck/i.test((info(li.code) || {}).desc || '');
+function vietatoSB(c, kind) {
+  const loc = c.location & 0x3ff, cpu = aiCpu();
+  const li = kind === 'chain' && D.chainBy === D.me && D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+  // Combined Assault coperta: solo per negare una carta avversaria sul terreno (o per fermare un attacco diretto)
+  if (c.code === CC.assalto && loc === L.SZONE && !(D.atkBy === D.me && !monsters(cpu).length)
+    && !(li && li.p === D.me && (li.loc === L.MZONE || li.loc === L.SZONE) && assaltoNega())) return 'Combined Assault si tiene per negare una carta sul terreno';
+  // S:P (secondo effetto): serve un mostro avversario da bandire, mai due propri
+  if (c.code === IC.sp && loc === L.MZONE && effIdx(c) === 1 && !monsters(D.me).some(m => !(m.position & 0xA))) return 'S:P: l\'avversario non ha mostri da bandire';
+  // Infinite Impermanence: in risposta a un mostro sul terreno che attiva il suo effetto, non durante gli attacchi
+  if (c.code === H.impermanence && kind === 'chain' && D.tp === D.me && !(li && li.p === D.me && li.loc === L.MZONE)) return 'Impermanence si tiene per l\'effetto di un mostro';
+  if (c.code === H.impermanence && kind === 'chain' && li && D.immuni && D.immuni.has(D.chainLinks[D.chainMax].key)) return `${nameOf(li.code)} è immune: l'ha evocato Fallen Paradise`;
+  // Lacrima nel turno avversario riporta Requiem: da solo non ferma niente
+  if (c.code === CC.lacrima && loc === L.GRAVE && D.tp === D.me) return 'Requiem nel turno dell\'avversario non serve';
+  return null;
+}
+/* evocazioni che non portano a niente: Relinquished Anima senza un mostro da prendere; Martyr da solo senza un Sacred Beast grande o Released */
+function evocaInutile(c) {
+  if (!c || D.combo || D.sim) return false;
+  const cpu = aiCpu();
+  if (c.code === CC.anima) return true;   // la evoca solo la tattica che le fa prendere un mostro
+  if (c.code === CC.gustavMax) return D.lp[D.me] > 2000;   // fuori dalle combo userebbe due mostri di Livello 10 che servono di più: solo se i 2000 danni fanno vincere
+  if (c.code !== CC.martire || (c.location & 0x3ff) !== L.HAND) return false;
+  const st = q(cpu, L.SZONE).filter(x => x && x.code).map(x => x.code);
+  return !SB.some(x => inLoc(L.HAND, x) + inLoc(L.GRAVE, x) + faceUpMine([x]).length) && !faceUpMine(SBMIN).length && !st.includes(CC.rombo) && !st.includes(CC.paradiso)
+    && ![CC.rilascio, CC.rombo, CC.paradiso].some(x => inLoc(L.HAND, x));
+}
+/* a fine turno i mostri con poco ATK (Martyr, Uria piccola…) vanno in Difesa, se si può */
+function deboleInDifesa(req) {
+  const i = (req.pos_changes || []).findIndex(c => { const m = fieldMon(aiCpu(), c.sequence); return m && (m.position & 0x1) && !(cardType(m.code) & 0x4000000) && (m.attack || 0) <= 1000; });
+  return i < 0 ? null : { type: 1, action: 2, index: i };
+}
+/* Fiendsmith's Lacrima mandata al Cimitero infligge 1200 danni: se bastano a vincere diventa materiale Link */
+function colpoLacrima(req) {
+  if (D.combo || D.lp[D.me] > 1200 || !faceUpMine([CC.fsLacrima]).length || D.bruciaTurn === D.turn) return null;
+  const luce = q(aiCpu(), L.GRAVE).some(c => c && [CC.requiem, CC.lurrie, CC.lacrima, CC.incisore, CC.agnumday, CC.sequence, CC.desirae].includes(c.code));
+  const altro = monsters(aiCpu()).filter(m => !(m.position & 0xA) && m.code !== CC.fsLacrima && !(cardType(m.code) & 0x4000000)).sort((a, b) => (a.attack || 0) - (b.attack || 0))[0];
+  const link = [CC.ip, CC.sequence, CC.sp].find(x => (req.special_summons || []).some(c => c.code === x));
+  if (!luce || !altro || !link) return null;
+  D.bruciaTurn = D.turn;
+  return mini('Fiendsmith\'s Lacrima al Cimitero: 1200 danni per vincere', [{ fa: 'evoca', carta: link, da: 'X', scelte: [[CC.fsLacrima, altro.code]] }, { fa: 'catena', carta: CC.fsLacrima }]);
+}
 /* fuori dalle combo i mostri migliori non diventano materiali Link: devono bastare gli altri */
-const TESORI = [CC.chaotic, CC.gustavRocket, CC.raviel, CC.hamon, CC.uria, CC.desirae, CC.wp, CC.ip, H.dpe, H.chaos, H.darkLaw, H.dogma, H.dreadnought];   // W:P e I:P servono nel turno dell'avversario
+const TESORI = [CC.chaotic, CC.gustavRocket, CC.raviel, CC.hamon, CC.uria, CC.desirae, CC.wp, CC.ip, CC.sp, H.dpe, H.chaos, H.darkLaw, H.dogma, H.dreadnought];   // W:P e I:P servono nel turno dell'avversario
 function sprecoLink(c) {
   if (!c || D.combo || D.sim || (c.location & 0x3ff) !== L.EXTRA || !(cardType(c.code) & 0x4000000)) return false;
   const l = monsters(aiCpu()), altri = l.filter(m => !TESORI.includes(m.code));
@@ -1890,8 +1945,8 @@ function sprecoTributo(c) {
 /* mossa di ripiego nella Main Phase quando una regola vieta quella scelta: si sceglie solo tra le mosse permesse */
 function ripiegoIdle(req) {
   const letale = burnLethal(), keep = (l, bad) => l.map((x, i) => i).filter(i => !bad(l[i]));
-  const okS = keep(req.summons, c => (letale && forcedOnSummon(c.code)) || sprecoTributo(c)), okM = keep(req.monster_sets, sprecoTributo);
-  const okP = keep(req.special_summons, c => (letale && forcedOnSummon(c.code)) || sprecoLink(c));
+  const okS = keep(req.summons, c => (letale && forcedOnSummon(c.code)) || sprecoTributo(c) || evocaInutile(c)), okM = keep(req.monster_sets, sprecoTributo);
+  const okP = keep(req.special_summons, c => (letale && forcedOnSummon(c.code)) || sprecoLink(c) || evocaInutile(c));
   const okA = keep(req.activates, c => ruleBlocks(c, 'idle'));
   const sub = Object.assign({}, req, { summons: okS.map(i => req.summons[i]), monster_sets: okM.map(i => req.monster_sets[i]), special_summons: okP.map(i => req.special_summons[i]), activates: okA.map(i => req.activates[i]) });
   let r = null;
@@ -1901,19 +1956,20 @@ function ripiegoIdle(req) {
   return r || { type: 1, action: req.to_ep ? 7 : 6, index: null };
 }
 function hardVeto(req, resp) {
-  if (req.type === 11 && resp && resp.type === 1 && resp.action === 7 && D.tp === aiCpu()) { const t = trappolaDaPosare(req); if (t) return t; }
+  if (req.type === 11 && resp && resp.type === 1 && resp.action === 7 && D.tp === aiCpu()) { const t = trappolaDaPosare(req) || (mazzoDH() ? null : deboleInDifesa(req)); if (t) return t; }
   if (!resp) return resp;
   let list, kind;
   if (req.type === 11 && resp.type === 1 && (resp.action === 0 || resp.action === 3)) {
     const c = (resp.action ? req.monster_sets : req.summons)[resp.index];
+    if (!resp.action && evocaInutile(c)) { ruleLog(`${nameOf(c.code)} non si evoca: da solo non porta a niente`); D.cpuPlan = null; return ripiegoIdle(req); }
     if (sprecoTributo(c)) { ruleLog(`${nameOf(c.code)} non si evoca: servirebbe offrire uno dei mostri migliori`); D.cpuPlan = null; return ripiegoIdle(req); }
   }
   // evocazioni: con i danni letali per ogni attivazione non si evoca un mostro che attiverebbe per forza il suo effetto
-  if (req.type === 11 && resp.type === 1 && (resp.action === 0 || resp.action === 1) && (burnLethal() || (resp.action === 1 && sprecoLink(req.special_summons[resp.index])))) {
-    const letale = burnLethal(), no = c => (letale && forcedOnSummon(c.code)) || sprecoLink(c);
+  if (req.type === 11 && resp.type === 1 && (resp.action === 0 || resp.action === 1) && (burnLethal() || (resp.action === 1 && (sprecoLink(req.special_summons[resp.index]) || evocaInutile(req.special_summons[resp.index]))))) {
+    const letale = burnLethal(), no = c => (letale && forcedOnSummon(c.code)) || sprecoLink(c) || evocaInutile(c);
     const lists = { 0: req.summons, 1: req.special_summons }, c = lists[resp.action][resp.index];
     if (c && no(c)) {
-      ruleLog(`${nameOf(c.code)} non si evoca: ${sprecoLink(c) ? 'userebbe come materiale uno dei mostri migliori' : 'il suo effetto obbligatorio la porterebbe a 0 LP'}`);
+      ruleLog(`${nameOf(c.code)} non si evoca: ${evocaInutile(c) ? 'qui non porta vantaggio' : sprecoLink(c) ? 'userebbe come materiale uno dei mostri migliori' : 'il suo effetto obbligatorio la porterebbe a 0 LP'}`);
       D.cpuPlan = null;
       if (D.combo) comboStop('fermata da una regola');
       return ripiegoIdle(req);
@@ -1992,6 +2048,7 @@ const sameCard = (c, x) => c.controller === x.p && (c.location & 0x3ff) === x.lo
 function interStart(name, extra) { D.rq = Object.assign({ name, turn: D.turn, used: [] }, extra || {}); ruleLog(name); }
 function interRules(req) {
   const cpu = aiCpu();
+  if (D.tp === cpu && req.type === 16 && !req.forced) return spNelMioTurno(req);
   if (D.tp !== D.me || req.type !== 16 || req.forced) return null;
   const mp = D.phase === 4 || D.phase === 256;
   const linkKey = D.chainMax ? `${D.chainMax}|${D.chainLinks[D.chainMax] && D.chainLinks[D.chainMax].key}` : null;
@@ -2015,6 +2072,16 @@ function interRules(req) {
   if (onField && li.loc === L.SZONE && (li.t & T.SPELL) && (li.t & LASTING) && /add 1 [^.]*from your Deck to your hand/i.test((info(li.code) || {}).desc || '')) {
     const i = req.selects.findIndex(c => c.code === IC.ash && (c.location & 0x3ff) === L.HAND && aiCanUse(c, 1));
     if (i >= 0) { D.rqDone = linkKey + '|' + D.turn; ruleLog(`Ash Blossom su ${nameOf(li.code)} (cerca dal Deck)`); aiMark(req.selects[i]); return { type: 8, index: i }; }
+  }
+  // Gustav Rocket nega il mostro che cerca o evoca dal Deck (confermato dall'utente il 29/12/2026: giusto negare Hamon dalla mano)
+  if (li && (li.t & T.MONSTER) && (effTags(li.code).search || effTags(li.code).fromDeckSS) && (li.loc === L.HAND || li.loc === L.MZONE)) {
+    const i = find(CC.gustavRocket);
+    if (i >= 0) return take(i, `Gustav Rocket nega ${nameOf(li.code)}`, { kind: 'nega', link: li });
+  }
+  // Infinite Impermanence su Evocatore, che sta per evocare un Sacred Beast (partita del 29/12/2026)
+  if (onField && li.loc === L.MZONE && li.code === CC.evocatore && !(D.immuni && D.immuni.has(D.chainLinks[D.chainMax].key))) {
+    const i = req.selects.findIndex(c => c.code === H.impermanence);
+    if (i >= 0) return take(i, `Infinite Impermanence su ${nameOf(li.code)}`, { kind: 'nega', link: li });
   }
   // A Bao A Qu spacca la Magia/Trappola Continua o Terreno che ha appena attivato il suo effetto: se sparisce, l'effetto non si risolve
   if (onField && li.loc === L.SZONE && ((li.t & LASTING) || (li.t & T.MONSTER)) && handCodes(cpu).some(c => c !== IC.ash)) {
@@ -2040,7 +2107,8 @@ function interRules(req) {
     if (i >= 0) return take(i, `I:P → S:P Little Knight (materiale preferito: ${nameOf(partner)}; l'avversario ha ${fu.length} carte scoperte)`, { kind: 'sp', partner });
   }
   // 4. Combined Assault (Magia/Trappola coperta o scoperta della CPU)
-  if (onField && !(desiraeHere && D.desiraeTurn !== D.turn)) {
+  // (anche sulla Magia che cerca nel Deck, es. Released: fermare quella vale più di tutto il resto)
+  if (((onField && !(desiraeHere && D.desiraeTurn !== D.turn)) || (li && li.fromHand && magiaCheCerca(li))) && assaltoNega()) {
     const i = req.selects.findIndex(c => c.code === IC.assalto && (c.location & 0x3ff) === L.SZONE && aiCanUse(c, 1));
     if (i >= 0) return take(i, `Combined Assault contro ${nameOf(li.code)}`, { kind: 'assalto', link: li });
   }
@@ -2061,11 +2129,22 @@ function interRules(req) {
     if (i >= 0) return take(i, 'Combined Assault dal Cimitero → The Chaotic Phantasmal', { kind: 'chaotic' });
   }
   // 5. S:P bandisce un mostro dell'avversario e un Sacred Beast della CPU
-  if (li && fu.some(x => x.loc === L.MZONE) && SB.some(onMyField)) {
+  // (senza W:P si bandisce S:P stessa: torna nella End Phase e i Sacred Beast restano; si aspetta un mostro che conta, o almeno due)
+  if (li && fu.some(x => x.loc === L.MZONE) && (!onMyField(IC.wp) || SB.some(onMyField)) && (oppGrossi().length || oppMons >= 2)) {
     const i = find(IC.sp, c => effIdx(c) === 1);
-    if (i >= 0) return take(i, 'S:P bandisce un mostro dell\'avversario e un Sacred Beast', { kind: 'spban', link: li });
+    if (i >= 0) return take(i, 'S:P bandisce un mostro dell\'avversario', { kind: 'spban', link: li, mio: onMyField(IC.wp) ? 0 : IC.sp });
   }
   return null;
+}
+/* nel turno della CPU: se un mostro grosso dell'avversario risponde con il suo effetto, S:P bandisce lui e sé stessa fino alla End Phase */
+function spNelMioTurno(req) {
+  const li = D.chainBy === D.me && D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+  if (!li || li.p !== D.me || li.loc !== L.MZONE || li.fromHand || !oppGrossi().some(m => m.seq === li.seq)) return null;
+  const i = req.selects.findIndex(c => c.code === IC.sp && (c.location & 0x3ff) === L.MZONE && effIdx(c) === 1 && aiCanUse(c, 1));
+  if (i < 0) return null;
+  aiMark(req.selects[i]);
+  interStart(`S:P bandisce ${nameOf(li.code)} fino alla End Phase`, { kind: 'spban', link: li, mio: IC.sp });
+  return { type: 8, index: i };
 }
 /* scelte dentro gli effetti delle interruzioni */
 function interPick(req) {
@@ -2112,7 +2191,7 @@ function interPick(req) {
     const opp = cards.map((c, i) => ({ c, i })).filter(({ c }) => isOpp(c) && (c.location & 0x3ff) === L.MZONE);
     const first = (z.link && opp.find(({ c }) => sameCard(c, z.link))) || opp.sort((a, b) => cardValue(b.c) - cardValue(a.c))[0];
     if (first) out.push(first.i);
-    const mine = cards.findIndex(c => c.controller === cpu && SB.includes(c.code));
+    const mine = z.mio ? cards.findIndex(c => c.controller === cpu && c.code === z.mio) : cards.findIndex(c => c.controller === cpu && SB.includes(c.code));
     if (mine >= 0) out.push(mine);
   }
   // bersagli e carte da negare: solo carte dell'avversario; prima quella che ha attivato l'effetto, poi le più importanti
@@ -2177,8 +2256,8 @@ function nuoveRegole(req) {
     i = cerca(CC.phara, L.MZONE);
     if (i >= 0) { D.furtoTurn = D.turn; ruleLog('Phara prende il controllo di un mostro dell\'avversario'); return si(i); }
   }
-  if (D.furtoTurn === D.turn && fieldCount(D.me).all) {
-    const i = cerca(IC.sp, L.MZONE, 0);
+  if (fieldCount(D.me).all) {   // S:P evocata nel proprio turno: bandisce la carta migliore dell'avversario
+    const i = cerca(IC.sp, L.MZONE, req.type === 12 ? null : 0);   // (nel «vuoi usare l'effetto?» il numero dell'effetto non c'è)
     if (i >= 0) { interStart('S:P bandisce una carta dell\'avversario', { kind: 'furto' }); return si(i); }
   }
   return null;
@@ -2323,9 +2402,67 @@ function vantaggioSeDistrutto(code) {
   return (d.match(/(?:if|when) this (?:\w+[- ])*card[^.:;]{0,90}(?:is|are) (?:destroyed|sent)[^.:;]*:/gi) || []).some(x => !/destroyed by battle(?! or)/i.test(x));
 }
 const indistruttibile = code => { const ci = info(code); return !!ci && /cannot be destroyed by (?:[\w' ]*)(?:card )?effects?/i.test(ci.desc || ''); };
+/* partite del 29/12/2026, imparate dalle mosse dell'utente (dal secondo turno in poi):
+   - Combined Assault nel Cimitero fonde Raviel, Hamon e Uria, dalla mano o dal terreno, in The Chaotic Phantasmal
+   - Relinquished Anima prende un mostro avversario che conta; poi Anima e un mostro qualsiasi diventano S:P, che bandisce un'altra carta
+   - Engraver torna dal Cimitero, si equipaggia Requiem (con Sequence in campo passa da Agnumday) e manda al Cimitero il mostro avversario più forte */
+function tatticheNuove(req, una, { att, zoneM, dopo, speciale, hand }) {
+  if (D.turn < 2 || D.phase !== 4 || D.fuwTurn === D.turn) return null;
+  const cpu = aiCpu(), F = 'attiva', cim = q(cpu, L.GRAVE).filter(c => c && c.code).map(c => c.code), grossi = oppGrossi().sort((a, b) => (b.attack || 0) - (a.attack || 0));
+  let r = una('Combined Assault dal Cimitero → The Chaotic Phantasmal', () => {
+    if (!att(CC.assalto, L.GRAVE) || !inLoc(L.EXTRA, CC.chaotic) || !SB.every(c => hand.includes(c) || faceUpMine([c]).length)) return null;
+    // tre Sacred Beast già in Attacco che bastano a vincere non si fondono
+    if (!monsters(D.me).length && monsters(cpu).filter(m => m.position & 1).reduce((s, m) => s + (m.attack || 0), 0) >= D.lp[D.me]) return null;
+    return [{ fa: F, carta: CC.assalto, da: 'C', scelte: [CC.chaotic, SB] }];
+  });
+  if (r) return r;
+  // S:P con Anima e un altro mostro, se resta una carta avversaria da togliere (S:P impedisce gli attacchi diretti: non se si può già vincere)
+  r = una('S:P con Relinquished Anima', () => {
+    if (!onMyField(CC.anima) || !speciale(CC.sp) || !grossi.length) return null;
+    const altro = [CC.evocatore, CC.martire, CC.requiem, CC.lurrie, CC.phara].find(c => faceUpMine([c]).length);
+    return altro ? [{ fa: 'evoca', carta: CC.sp, da: 'X', scelte: [[CC.anima, altro]] }] : null;
+  });
+  if (r) return r;
+  // Anima nella Zona Mostri Extra punta la zona avversaria di fronte: dalla 5 la zona 3, dalla 6 la zona 1
+  r = una('Relinquished Anima prende un mostro dell\'avversario', () => {
+    const occ = monsters(cpu).map(m => m.seq);
+    if (!speciale(CC.anima) || occ.includes(5) || occ.includes(6)) return null;
+    const bers = [[5, 3], [6, 1]].map(([z, s]) => ({ z, m: grossi.find(m => m.seq === s) })).filter(x => x.m && !monsters(D.me).some(m => m.seq === (x.z === 5 ? 6 : 5))).sort((a, b) => (b.m.attack || 0) - (a.m.attack || 0))[0];
+    const uno = [CC.martire, CC.lurrie].find(c => faceUpMine([c]).length);
+    return bers && uno ? [{ fa: 'evoca', carta: CC.anima, da: 'X', zona: bers.z, scelte: [[uno]] }, { fa: F, carta: CC.anima, da: 'T', scelte: [bers.m.code] }] : null;
+  });
+  if (r || !dopo) return r;
+  r = una('Engraver manda al Cimitero il mostro più forte dell\'avversario', () => {
+    const b = grossi[0], qui = faceUpMine([CC.incisore]).length > 0, seq = onMyField(CC.sequence), agn = seq && inLoc(L.EXTRA, CC.agnumday) > 0;
+    const tolto = cim.includes(CC.requiem);
+    if (!b || !tolto || (!qui && !zoneM) || (qui && !att(CC.requiem, L.GRAVE))) return null;
+    const passi = [];
+    if (!qui) {
+      const torna = [CC.lurrie, CC.fsLacrima, CC.lacrima, CC.agnumday].find(c => cim.includes(c));
+      if (!torna) return null;
+      if (!att(CC.incisore, L.GRAVE)) {
+        // Engraver è in mano: ci va con Fallen Paradise insieme ad altri due mostri che ora non servono, che in più evoca un Sacred Beast
+        const inutili = hand.filter(c => cardType(c) & T.MONSTER && c !== CC.incisore && !SB.includes(c) && !SBMIN.includes(c)).slice(0, 2);
+        const chi = [CC.raviel, CC.hamon].find(x => inLoc(L.DECK, x) + inLoc(L.GRAVE, x) + inLoc(L.HAND, x) > 0);
+        if (!hand.includes(CC.incisore)) return null;
+        if (att(CC.paradiso, L.SZONE, 0) && D.parN < 3 && inutili.length === 2 && chi && zoneM >= 2) { D.parN++; passi.push({ fa: F, carta: CC.paradiso, da: 'T', eff: 0, scelte: [[CC.incisore, ...inutili], chi] }); }
+        else if (att(CC.incisore, L.HAND) && inLoc(L.DECK, CC.tract)) passi.push({ fa: F, carta: CC.incisore, da: 'M', scelte: [CC.tract] });
+        else return null;
+      }
+      passi.push({ fa: F, carta: CC.incisore, da: 'C', scelte: [torna] });
+      if (agn) passi.push({ fa: 'evoca', carta: CC.agnumday, da: 'X', scelte: [[CC.incisore, CC.sequence]] }, { fa: F, carta: CC.agnumday, da: 'T', scelte: [CC.incisore] },
+        { fa: F, carta: CC.sequence, da: 'C', scelte: [CC.incisore], opzionale: true });
+    }
+    passi.push({ fa: F, carta: CC.requiem, da: 'C', scelte: [CC.incisore] }, { fa: F, carta: CC.incisore, da: 'T', scelte: [[CC.requiem, b.code]] });
+    return passi;
+  });
+  if (r) r.attacca = true;   // tolto il mostro, si va ad attaccare: niente altre mosse dell'IA generica
+  return r;
+}
 function tattiche(req, soloUria) {
   const cpu = aiCpu(), hand = handCodes(cpu), dopo = D.phase === 4 && (D.turn > 2 || !comboTrova(handCodes(cpu)));   // nei primi turni solo se non c'è (più) una combo da fare
   if (D.tatTurn !== D.turn) { D.tatTurn = D.turn; D.tat = new Set(); }
+  if (D.parTurn !== D.turn) { D.parTurn = D.turn; D.parN = 0; }
   const att = (code, loc, eff) => (req.activates || []).some(c => c.code === code && (c.location & loc) && (eff == null || effIdx(c) === eff));
   const nel = code => inLoc(L.DECK, code) + inLoc(L.HAND, code);
   const st = q(cpu, L.SZONE), scoperte = st.filter(c => c && c.code && !(c.position & 0xA));
@@ -2358,11 +2495,11 @@ function tattiche(req, soloUria) {
     return una('Combined Assault posizionata', () => hand.includes(CC.assalto) && zoneST > (romboCampo ? 0 : 1) ? [{ fa: 'posiziona', carta: CC.assalto, da: 'M' }] : null);
   };
   // Paradise si paga fino a 3 volte per turno (correzione del 23/12/2026: se la prima viene annullata si riprova con le stesse Magie)
-  if (D.parTurn !== D.turn) { D.parTurn = D.turn; D.parN = 0; }
   const paga = (nome, passi) => { D.parN++; return mini(nome, passi); };
   const bestie = l => l.filter(x => nel(x) + inLoc(L.GRAVE, x) + inLoc(L.REMOVED, x));
   { const r = colpoFinale(); if (r) return r; }
   if (soloUria) return uriaAssalto();
+  { const r = tatticheNuove(req, una, { att, zoneM, dopo, speciale: code => (req.special_summons || []).some(c => c.code === code), hand }); if (r) return r; }
   if (!D.fuwTurn || D.fuwTurn !== D.turn) {
     const r = dopo && una('Engraver dal Cimitero, per far uscire le interruzioni', () => {
       if (!att(CC.incisore, L.GRAVE) || !zoneM) return null;
@@ -2472,7 +2609,7 @@ function tattiche(req, soloUria) {
   r = una('Hamon prende Thunderclap', () => !hand.includes(CC.rombo) && !romboCampo && hand.length >= 2 && inLoc(L.DECK, CC.rombo) && att(CC.hamon, L.HAND)
     ? [{ fa: F, carta: CC.hamon, da: 'M', scelte: [CC.rombo, 'scarto'] }] : null);
   if (r) return r;
-  r = una('Martyr piazza Thunderclap', () => hand.includes(CC.martire) && !romboCampo && !hand.includes(CC.rombo) && inLoc(L.DECK, CC.rombo) && zoneM && zoneST >= 3
+  r = una('Martyr piazza Thunderclap', () => hand.includes(CC.martire) && !evocaInutile({ code: CC.martire, location: L.HAND }) && !romboCampo && !hand.includes(CC.rombo) && inLoc(L.DECK, CC.rombo) && zoneM && zoneST >= 3
     && (req.summons || []).some(c => c.code === CC.martire) ? [{ fa: 'normale', carta: CC.martire, da: 'M' }, { fa: 'catena', carta: CC.martire, scelte: [CC.rombo] }] : null);
   if (r) return r;
   r = una('Thunderclap piazza le altre copie', () => {
@@ -2505,7 +2642,7 @@ function tattiche(req, soloUria) {
     return altro && faceUpMine([CC.sequence]).length && speciale(CC.wp) ? [{ fa: 'evoca', carta: CC.wp, da: 'X', scelte: [[CC.sequence, altro]] }] : null;
   });
   if (r) return r;
-  return una('I:P con due Martyr', () => faceUpMine([CC.martire]).length >= 2 && speciale(CC.ip) ? [{ fa: 'evoca', carta: CC.ip, da: 'X', scelte: [[CC.martire, CC.martire]] }] : null);
+  return una('I:P con due Martyr', () => !martiriPerRaviel() && faceUpMine([CC.martire]).length >= 2 && speciale(CC.ip) ? [{ fa: 'evoca', carta: CC.ip, da: 'X', scelte: [[CC.martire, CC.martire]] }] : null);
 }
 /* Phara + Evenly Matched, nel primo turno di chi va per secondo: null, 'phara' (mostrarla) o 'battaglia' */
 function evenlyPiano(req) {
@@ -2525,9 +2662,16 @@ function hardRules(req) {
   { const r = interRules(req); if (r) return r; }
   { const r = nuoveRegole(req); if (r) return r; }
   // Uria ha 1000 ATK per ogni Trappola nei Cimiteri: se è piccola sta in Difesa (nel database il suo ATK è 0)
-  if (req.type === 19 && req.code === CC.uria && D.combo) {
+  if (req.type === 19 && req.code === CC.uria) {
     const trappole = [0, 1].reduce((n, p) => n + q(p, L.GRAVE).filter(c => c && c.code && cardType(c.code) & T.TRAP).length, 0);
     const pos = trappole < 3 && [4, 8].find(p => req.positions & p);
+    if (pos) return { type: 11, position: pos };
+  }
+  // Engraver che toglie il mostro più forte arriva in Attacco
+  if (req.type === 19 && D.combo && D.combo.c.attacca && (req.positions & 1)) return { type: 11, position: 1 };
+  // Martyr e gli altri mostri con poco ATK sempre in Difesa (partita del 29/12/2026)
+  if (req.type === 19 && !mazzoDH()) {
+    const a = ((info(req.code) || { data: {} }).data.attack || 0), pos = req.code !== CC.uria && a >= 0 && a <= 1000 && (req.positions & 4) ? 4 : 0;
     if (pos) return { type: 11, position: pos };
   }
   // Ghost Ogre sul mostro Angelechy nella zona Magie/Trappole, dopo Opening to e4
@@ -2805,7 +2949,8 @@ function comboTrova(hand) {
   const idle = D.req && D.req.type === 11 && D.tp === cpu ? D.req.activates || [] : null;
   const pronto = x => !idle || ![CC.hamon, CC.raviel, CC.rilascio, CC.tract, CC.incisore].some(c => x.serve.includes(c) && !idle.some(a => a.code === c && (a.location & 0x3ff) === L.HAND));
   const angelo = onMyField(H.angel);   // nega ogni Magia: le combo che ne attivano una non partono
-  return COMBOS.find(x => !x.seguito && pronto(x) && !(angelo && x.passi.some(p => p.fa === 'attiva' && cardType(p.carta) & T.SPELL)) && !done.includes(x.nome) && !!x.fuwalos === fuw && (!x.dh || comboParte(x, hand)) && (!x.sb || posto) && pezzi(x) && !(x.fs && requiem)
+  const st = q(cpu, L.SZONE).filter(c => c && c.code).map(c => c.code), rombi = st.filter(c => c === CC.rombo).length >= 3 && !st.includes(CC.paradiso);
+  return COMBOS.find(x => !x.seguito && (!x.rombi || rombi) && pronto(x) && !(angelo && x.passi.some(p => p.fa === 'attiva' && cardType(p.carta) & T.SPELL)) && !done.includes(x.nome) && !!x.fuwalos === fuw && (!x.dh || comboParte(x, hand)) && (!x.sb || posto) && pezzi(x) && !(x.fs && requiem)
     && (!x.secondi || pharaRuba()) && (!x.primi || D.turn <= 2) && (!x.ribalta || ravielPulisce())
     && (x.campo || []).every(c => faceUpMine([c]).length) && (x.cimitero || []).every(c => inLoc(L.GRAVE, c)) && (x.deck || []).every(deck)
     && !(x.serve.includes(CC.lacrima) && x.deck && idle && !(D.req.summons || []).some(a => a.code === CC.lacrima)) && x.serve.every(code => hand.includes(code))) || null;
@@ -2842,6 +2987,12 @@ function miniStart(c) {
   ruleLog(c.nome);
   return D.combo = { c, i: 0, k: 0, sel: [], padre: D.combo || null };
 }
+const magiePerParadiso = () => q(aiCpu(), L.SZONE).filter(c => c && c.code === CC.rombo && !(c.position & 0xA)).length + handCodes(aiCpu()).filter(c => cardType(c) & T.SPELL).length;
+/* Raviel è l'unico Sacred Beast grande e Combined Assault non è coperta: due Martyr valgono di più come offerta per lui */
+const martiriPerRaviel = () => faceUpMine(SB).join() === String(CC.raviel) && !onMyField(CC.gustavRocket) && !inLoc(L.SZONE, CC.assalto);
+/* passi facoltativi da saltare anche se si potrebbero fare: Fallen Paradise pagata con i mostri della combo perché mancano 3 Magie
+   (Ghost Ogre su Thunderclap), e I:P quando i Martyr servono a Raviel */
+const saltaSB = (p, c) => !!c.sb && !c.ribalta && ((p.carta === CC.paradiso && p.eff === 0 && magiePerParadiso() < 3) || (p.carta === CC.ip && p.fa === 'evoca' && martiriPerRaviel()));
 /* evocazione dall'Extra Deck facoltativa: solo se i materiali scritti nel libro sono tutti sul campo */
 function materialiOk(p) {
   if (p.fa !== 'evoca' || p.da !== 'X' || !Array.isArray((p.scelte || [])[0])) return true;
@@ -2901,10 +3052,13 @@ function comboScarto(cards, need, used) {
   const prima = D.combo.c.scartaPrima || [];
   const copie = code => mano.filter(({ c }) => c.code === code).length;
   const voto = ({ c }) => {
+    // dal secondo turno Combined Assault rende di più nel Cimitero: da lì fonde i tre Sacred Beast in The Chaotic Phantasmal (29/12/2026)
+    if (c.code === CC.assalto && D.combo.c.ribalta && inLoc(L.EXTRA, CC.chaotic)) return 2;
     if (NON_SCARTARE.includes(c.code)) return 50;
     if (!need.has(c.code)) return MORTE.includes(c.code) ? 0 : effTags(c.code).interrupt ? 20 : 1;   // le interruzioni (Impermanence, Ash…) dopo le copie di troppo
     // un secondo Paradise in mano salva la combo se il primo viene distrutto (23/12/2026): si scarta dopo le altre copie di troppo
-    if (c.code === CC.paradiso && copie(c.code) === 1 && !inLoc(L.SZONE, c.code)) return 19;
+    // (dal 29/12/2026 anche dopo le interruzioni: è l'ultima carta da scartare, perché poi fa pescare 2 carte)
+    if (c.code === CC.paradiso && copie(c.code) === 1 && !inLoc(L.SZONE, c.code)) return 40;
     if (copie(c.code) > comboTiene(c.code, need)) return 10 + (prima.includes(c.code) ? prima.indexOf(c.code) : 5);
     // pezzo unico: prima quelli che si trovano già anche nel Cimitero
     if (D.combo.c.ribalta && c.code !== CC.lacrima) { if (c.code === CC.uria) return 98; if (c.code === CC.martire) return 105; }   // per pulire il campo Martyr serve più di Uria
@@ -2932,6 +3086,8 @@ function comboPick(cards, want, n) {
       if ((comboStep() || {}).fermi) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && nonAttacca(c));
       if ((comboStep() || {}).prefBandite) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && (c.location & 0x3ff) === L.REMOVED);
       if (i < 0 && (comboStep() || {}).prefMano) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && (c.location & 0x3ff) === L.HAND);
+      // tra due Martyr si usa quello in Attacco: quello in Difesa resta in campo
+      if (i < 0 && w === CC.martire && (comboStep() || {}).fa === 'evoca') i = cards.findIndex((c, j) => !used.has(j) && c.code === w && !nonAttacca(c));
       // sottoIP: come materiali prima le copie nelle zone sotto la Zona Mostri Extra di I:P
       if (i < 0 && D.combo.c.sottoIP) i = cards.findIndex((c, j) => !used.has(j) && c.code === w && (c.location & 0x3ff) === L.MZONE && (c.sequence === 0 || c.sequence === 2));
       if (i < 0) i = cards.findIndex((c, j) => !used.has(j) && c.code === w);
@@ -2948,6 +3104,7 @@ function comboAnswer(req) {
   // Destiny HERO: contro Fuwalos, o nel primo turno senza altre combo, un campo con una interruzione non si smonta
   if (!D.combo && D.comboKept !== D.turn && req.type === 11 && D.tp === aiCpu() && mazzoDH() && interruzioneDH()
     && (D.fuwTurn === D.turn || (D.turn === 1 && !comboTrova(handCodes(aiCpu()))))) D.comboKept = D.turn;
+  if (!D.combo && req.type === 11 && D.tp === aiCpu()) { const b = colpoLacrima(req); if (b) { miniStart(b); return comboAnswer(req); } }
   if (!D.combo && D.comboKept === D.turn && req.type === 11 && D.tp === aiCpu()) {
     if (mazzoDH() && D.phase === 256 && req.to_ep) { const t = trappolaDaPosare(req); if (t) return t; }
     // …tranne ciò che aggiunge soltanto: Uria → Combined Assault, e dopo una combo solo Fiendsmith anche i pezzi Sacred Beast rimasti
@@ -2970,7 +3127,14 @@ function comboAnswer(req) {
   if (req.type === 11) {
     if (z.k > 0 || z.started) { z.i++; z.k = 0; z.sel = []; z.started = false; z.alt = null; }
     // effetti innescati che non sono stati chiesti (già risolti da soli) e passi inutili (la carta da cercare è già in mano)
-    while (comboStep() && (comboStep().fa === 'catena' || (comboStep().seOppo && !monsters(D.me).length) || (comboStep().fs && z.c.ribalta && D.fuwTurn === D.turn) || (comboStep().senzaCampo && q(aiCpu(), L.SZONE).some(c => c && c.code === comboStep().senzaCampo && !(c.position & 0xA))) || (comboStep().saltaSe && q(aiCpu(), L.HAND).some(c => c && c.code === comboStep().saltaSe)) || (comboStep().opzionale && (!materialiOk(comboStep()) || !comboIdle(req, comboStep()))))) z.i++;
+    while (comboStep() && (comboStep().fa === 'catena' || saltaSB(comboStep(), z.c) || (comboStep().seOppo && !monsters(D.me).length) || (comboStep().fs && z.c.ribalta && D.fuwTurn === D.turn) || (comboStep().senzaCampo && q(aiCpu(), L.SZONE).some(c => c && c.code === comboStep().senzaCampo && !(c.position & 0xA))) || (comboStep().saltaSe && q(aiCpu(), L.HAND).some(c => c && c.code === comboStep().saltaSe)) || (comboStep().opzionale && (!materialiOk(comboStep()) || !comboIdle(req, comboStep()))))) z.i++;
+    // Gustav Max userebbe gli ultimi due Sacred Beast grandi (o non diventerebbe Gustav Rocket): si salta e si continua (29/12/2026)
+    if (comboStep() && comboStep().carta === CC.gustavMax && comboStep().fa === 'evoca' && z.c.sb && (faceUpMine(SB).length < 3 || !handCodes(aiCpu()).length)) {
+      ruleLog('niente Gustav Max: i Sacred Beast di Livello 10 servono a Combined Assault e Raviel');
+      const resto = z.c.finale || z.c.passi.slice(z.i).filter(x => ![CC.gustavMax, CC.gustavRocket].includes(x.carta));
+      z.c = Object.assign({}, z.c, { passi: [...z.c.passi.slice(0, z.i), ...resto], finale: null, contro: null });
+      return comboAnswer(req);
+    }
     // Destiny HERO: con Fuwalos o Purulia arrivate a combo iniziata si riparte dalla versione giusta, se da qui è ancora possibile;
     // altrimenti si va avanti, ma con Fuwalos solo finché in campo non c'è una interruzione
     if (z.c.dh && ((D.fuwTurn === D.turn && !z.c.fuwalos) || (D.purTurn === D.turn && !z.c.purulia))) {
@@ -2989,7 +3153,17 @@ function comboAnswer(req) {
       z.i = Math.max(0, z.i - z.c.prima); z.c = nuova; D.comboDone.push(nuova.nome);
     }
     const p = comboStep();
+    if (!p && z.c.attacca && !z.padre) { D.comboKept = D.comboOltre = D.turn; }
     if (!p && z.c.mini) { D.combo = z.padre; return comboAnswer(req); }
+    // combo finita con Tract o Engraver in mano: si aggiunge la parte Fiendsmith, fino a Desirae
+    if (!p && z.c.coda && D.fuwTurn !== D.turn && D.drollTurn !== D.turn && inLoc(L.EXTRA, CC.requiem) && inLoc(L.EXTRA, CC.desirae)) {
+      const ha = c => (req.activates || []).some(a => a.code === c && (a.location & 0x3ff) === L.HAND), k = ha(CC.tract) ? 'tract' : ha(CC.incisore) && inLoc(L.DECK, CC.tract) ? 'incisore' : null;
+      if (k) {
+        comboLog('in mano c\'è ' + nameOf(CC[k]) + ': la CPU continua con la parte Fiendsmith');
+        z.c = Object.assign({}, z.c, { coda: false, contro: null, passi: [...z.c.passi, ...CODA_FS[k]] });
+        return comboAnswer(req);
+      }
+    }
     // prima di Released: Phara la mostra, così nessuno può rispondere
     if (p && p.carta === CC.rilascio && p.da === 'M' && !z.c.mini && D.pharaTurn !== D.turn && inLoc(L.HAND, CC.rilascio)
       && (req.activates || []).some(c => c.code === CC.phara && (c.location & 0x3ff) === L.HAND)) {
@@ -3037,6 +3211,7 @@ function comboAnswer(req) {
     if (req.type === 12 && D.chainBy !== D.me && req.player === aiCpu()) return { type: 2, yes: false };
     return null;
   }
+  if (req.type === 18 && p.zona) { const zz = zoneList(req).find(x => x.player === req.player && x.location === L.MZONE && x.sequence === p.zona); if (zz) return { type: 10, places: [zz] }; }
   // emz: il mostro del passo va nella Zona Mostri Extra, se è libera
   if (req.type === 18 && p.emz) {
     // (se dopo serve la zona sotto di lui, si sceglie la Zona Mostri Extra che ne ha una libera)
@@ -3048,7 +3223,8 @@ function comboAnswer(req) {
   // sottoIP: le zone 1 e 3 (sotto le frecce di I:P nella Zona Mostri Extra) si riempiono per ultime
   if (req.type === 18 && z.c.sottoIP) {
     const l = zoneList(req).filter(x => x.player === req.player && x.location === L.MZONE);
-    const zz = [1, 3, 4, 0, 2, 5, 6].map(n => l.find(x => x.sequence === n)).find(Boolean);
+    // (Martyr evocato Normalmente sta in Attacco e sarà il primo materiale di I:P: va sotto)
+    const zz = (p.fa === 'normale' && p.carta === CC.martire ? [0, 2, 4, 1, 3] : [1, 3, 4, 0, 2, 5, 6]).map(n => l.find(x => x.sequence === n)).find(Boolean);
     if (zz && req.count === 1) return { type: 10, places: [zz] };
   }
   // sotto: il mostro va nella zona indicata da quel Link (Overlord sotto Wonder Driver)
@@ -3105,7 +3281,8 @@ function comboAnswer(req) {
     const list = [].concat(want).map(w => (w && w.tra ? w.tra.find(x => z.sel.includes(x) || req.select_cards.some(c => c.code === x)) || 'scarto' : w));
     const left = list.slice();
     for (const code of z.sel) { const j = left.indexOf(code); if (j >= 0) left.splice(j, 1); }
-    let j = z.c.sottoIP ? req.select_cards.findIndex(c => left.includes(c.code) && (c.location & 0x3ff) === L.MZONE && (c.sequence === 0 || c.sequence === 2)) : -1;
+    let j = p.fa === 'evoca' ? req.select_cards.findIndex(c => c.code === CC.martire && left.includes(c.code) && !nonAttacca(c)) : -1;
+    if (j < 0) j = z.c.sottoIP ? req.select_cards.findIndex(c => left.includes(c.code) && (c.location & 0x3ff) === L.MZONE && (c.sequence === 0 || c.sequence === 2)) : -1;
     if (j < 0 && p.prefMano) j = req.select_cards.findIndex(c => left.includes(c.code) && (c.location & 0x3ff) === L.HAND);
     if (j < 0 && p.fermi) j = req.select_cards.findIndex(c => left.includes(c.code) && nonAttacca(c));
     if (j < 0) j = req.select_cards.findIndex(c => left.includes(c.code) || (left.includes('scarto') && !comboNeeds().has(c.code) && !NON_SCARTARE.includes(c.code)));

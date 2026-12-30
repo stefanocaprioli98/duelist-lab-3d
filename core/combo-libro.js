@@ -25,6 +25,11 @@
      fermi: true: tra le copie uguali si manda via quella che non attacca (in Difesa o in mano)
      fs:    true: passo della parte Fiendsmith, che si salta se l'avversario ha attivato Fuwalos (combo «ribalta»)
      negaOppo: true: le carte da negare sono quelle dell'avversario, prima le più importanti (Desirae nel proprio turno)
+     finale, nella combo: i passi da fare dopo se si salta Gustav Max (con meno di 3 Sacred Beast grandi in campo non si fa:
+            Combined Assault resterebbe senza Sacred Beast di Livello 10)
+     coda: true, nella combo: finita, se in mano c'è Tract o Engraver si continua con la parte Fiendsmith (CODA_FS)
+     rombi: true, nella combo: servono 3 Thunderclap già in campo e nessun Paradise
+     zona: n: la Zona Mostri Extra (5 o 6) dove va il Link evocato (Relinquished Anima)
      scelte può contenere { opzione: n }: la risposta n a «quale effetto?» (es. Fiendsmith's Lacrima: 1 = Evoca)
    ============================================================ */
 import { COMBO_DH } from './combo-destiny.js';
@@ -38,7 +43,7 @@ const C = {
   // Link generici
   wp: 4993187, sp: 29301450, perfectron: 13203964,
   // aggiornamento del 22/12/2026
-  chaotic: 7894706, phara: 82344137, evenly: 15693423, fuwalos: 42141493, purulia: 84192580
+  anima: 94259633, chaotic: 7894706, phara: 82344137, evenly: 15693423, fuwalos: 42141493, purulia: 84192580
 };
 export const COMBO_CARDS = C;
 
@@ -149,6 +154,18 @@ const TRACT_FINE = [
   { fa: 'evoca', carta: C.wp, da: 'X', scelte: [[C.incisore, C.sequence]] }
 ];
 
+// ramo Tract senza Gustav Max (partita del 29/12/2026, Ghost Ogre su Thunderclap): I:P sotto a Requiem, poi Desirae con Sequence equipaggiata
+const TRACT_DESIRAE = [
+  ...MARTIRI_IP,
+  { fa: 'attiva', carta: C.requiem, da: 'T', scelte: [LAC_O_ENG] },
+  { fa: 'catena', carta: C.lacrima, scelte: [C.incisore] },
+  { fa: 'evoca', carta: C.sequence, da: 'X', scelte: [[LAC_O_ENG, C.martire]] },
+  { fa: 'attiva', carta: C.sequence, da: 'T', eff: 0, scelte: [C.desirae, [C.incisore, C.requiem, C.lacrima]] },
+  { fa: 'attiva', carta: C.sequence, da: 'T', eff: 1, scelte: [C.desirae] }
+];
+// combo Sacred Beast finita con Tract o Engraver pescati per strada (29/12/2026): si aggiunge Desirae
+export const CODA_FS = { tract: ENGRAVER_FINE, incisore: [ENGRAVER_INIZIO, ...ENGRAVER_FINE] };
+
 // l'avversario ha attivato Fuwalos (22/12/2026): niente evocazioni dal Deck o dall'Extra Deck.
 // I primi passi (inizio + PRIMA_DI_PARADISO di MEZZO) sono uguali alla combo normale; poi Paradiso riprende Evocatore dalle bandite e ci si ferma
 const PASSI_COMUNI = INIZIO_HAMON.length + PRIMA_DI_PARADISO;
@@ -233,9 +250,25 @@ const SOLO_FS = [
   { fa: 'attiva', carta: C.agnumday, da: 'T', scelte: [C.desirae] },                       // (non si attiva l'effetto di Desirae)
   { fa: 'attiva', carta: C.sequence, da: 'C', scelte: [C.desirae] }                        // Sequence dal GY equipaggiata a Desirae
 ];
+// 3 Thunderclap già in campo e in mano solo Released (partita del 29/12/2026, dall'utente): Martyr torna dal Cimitero e piazza Paradise,
+// che con le 3 Thunderclap evoca Raviel; Raviel offre due Martyr, distrugge i mostri e attacca. Combined Assault resta coperta
+const ROMBI = [
+  { fa: 'attiva', carta: C.rilascio, da: 'M', scelte: [[C.uria, C.evocatore, C.martire], [C.evocatore, C.martire]] },
+  { fa: 'attiva', carta: C.evocatore, da: 'C', scelte: [C.martire] },
+  { fa: 'catena', carta: C.martire, scelte: [C.paradiso] },
+  ...opz([
+    { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 0, scelte: [[C.rombo, C.rombo, C.rombo], C.raviel] },
+    { fa: 'attiva', carta: C.paradiso, da: 'T', eff: 1 },
+    { fa: 'attiva', carta: C.martire, da: 'T', scelte: [[C.martire, C.martire]] },
+    { fa: 'attiva', carta: C.uria, da: 'M', scelte: [C.assalto, C.uria], saltaSe: C.assalto },
+    { fa: 'attiva', carta: C.raviel, da: 'T', eff: 1, seOppo: true, scelte: [[C.martire, C.martire]] },
+    { fa: 'posiziona', carta: C.assalto, da: 'M' }
+  ])
+];
 const RF = 'Sacred Beast contro Fuwalos: Released';
 const ril = prima => ({ contro: RF, prima, comuni: RIL_INIZIO(DUE).length + LAC_MEZZO.length, sb: true, fs: prima > 0 });
 export const COMBOS = [
+  { nome: 'Sacred Beast: Released con 3 Thunderclap in campo', rombi: true, serve: [C.rilascio], deck: [C.uria, C.evocatore, C.martire, C.paradiso], tieni: [C.uria, C.assalto], passi: ROMBI },
   { nome: 'Sacred Beast, ribalta il campo: Raviel', ribalta: true, sb: true, serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
     passi: [RIB_ENGRAVER, INIZIO_RAVIEL[0], ...opz([HAMON]), ...RIB_ESCA, ...opz([INIZIO_RAVIEL[2]]), ...RIB_FINE] },
   { nome: 'Sacred Beast, ribalta il campo: Hamon', ribalta: true, sb: true, serve: [C.hamon], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
@@ -245,9 +278,9 @@ export const COMBOS = [
   { nome: CH, fuwalos: true, sb: true, serve: [C.hamon], scartaPrima: [C.rilascio, C.paradiso, C.hamon], passi: [...INIZIO_HAMON, ...FUWALOS_FINE] },
   { nome: CR, fuwalos: true, sb: true, serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel], passi: [...INIZIO_RAVIEL, ...FUWALOS_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Hamon + Tract', ...vs(CH, TRACT_INIZIO.length), serve: [C.hamon, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.hamon],
-    passi: [...TRACT_INIZIO, ...INIZIO_HAMON, ...MEZZO, ROCKET, ...TRACT_FINE] },
+    finale: TRACT_DESIRAE, passi: [...TRACT_INIZIO, ...INIZIO_HAMON, ...MEZZO, ROCKET, ...TRACT_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Raviel + Tract', ...vs(CR, TRACT_INIZIO.length), serve: [C.raviel, C.tract], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
-    passi: [...TRACT_INIZIO, ...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...TRACT_FINE] },
+    finale: TRACT_DESIRAE, passi: [...TRACT_INIZIO, ...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...TRACT_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Hamon + Engraver + Lacrima', sottoIP: true, ...lac(LH), serve: [C.hamon, C.incisore, C.lacrima],
     passi: [...LAC_HAMON, ...LAC_MEZZO, ...LAC_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Raviel + Engraver + Lacrima', sottoIP: true, ...lac(LR), serve: [C.raviel, C.incisore, C.lacrima],
@@ -260,25 +293,25 @@ export const COMBOS = [
   { nome: 'Sacred Beast + Fiendsmith: Raviel + Engraver', sottoIP: true, ...vs(CR, 1), serve: [C.raviel, C.incisore], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
     passi: [ENGRAVER_INIZIO, ...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...MARTIRI_IP, ...ENGRAVER_FINE] },
   {
-    nome: 'Sacred Beast: Hamon + 3 carte qualsiasi', ...vs(CH, 0),
+    nome: 'Sacred Beast: Hamon + 3 carte qualsiasi', coda: true, sottoIP: true, ...vs(CH, 0),
     serve: [C.hamon],
     // se in mano ci sono solo pezzi della combo, si scartano prima questi (ce n'è un'altra copia o si recuperano dopo)
     scartaPrima: [C.rilascio, C.paradiso, C.hamon],
     passi: [...INIZIO_HAMON, ...MEZZO, ROCKET, ...MARTIRI_IP]
   },
-  { nome: 'Sacred Beast: Raviel + 3 carte che non servono', ...vs(CR, 0), serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
+  { nome: 'Sacred Beast: Raviel + 3 carte che non servono', coda: true, sottoIP: true, ...vs(CR, 0), serve: [C.raviel], scartaPrima: [C.rilascio, C.paradiso, C.raviel],
     passi: [...INIZIO_RAVIEL, ...MEZZO, ROCKET, ...MARTIRI_IP] },
   { nome: 'Sacred Beast: Phara + Released', secondi: true, sb: true, serve: [C.rilascio, C.phara], scartaPrima: [C.paradiso, C.rilascio],
     passi: RILASCIO_PHARA },
   // Released senza Hamon né Raviel in mano
   { nome: RF, fuwalos: true, primi: true, sb: true, serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio], passi: [...RIL_INIZIO(DUE), ...LAC_FUW] },
   { nome: 'Sacred Beast + Fiendsmith: Released + Tract', primi: true, ...ril(TRACT_INIZIO.length), serve: [C.rilascio, C.tract], scartaPrima: [C.paradiso, C.rilascio],
-    passi: [...TRACT_INIZIO, ...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...TRACT_FINE] },
+    finale: TRACT_DESIRAE, passi: [...TRACT_INIZIO, ...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...TRACT_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Released + Engraver + Lacrima', primi: true, sottoIP: true, ...ril(1), serve: [C.rilascio, C.incisore, C.lacrima], scartaPrima: [C.paradiso, C.rilascio],
     passi: [ENGRAVER_INIZIO, ...RIL_INIZIO(SCARTO_LAC), ...LAC_MEZZO, ...LAC_FINE] },
   { nome: 'Sacred Beast + Fiendsmith: Released + Engraver', primi: true, sottoIP: true, ...ril(1), serve: [C.rilascio, C.incisore], scartaPrima: [C.paradiso, C.rilascio],
     passi: [ENGRAVER_INIZIO, ...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...MARTIRI_IP, ...ENGRAVER_FINE] },
-  { nome: 'Sacred Beast: Released da sola', primi: true, ...ril(0), serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio],
+  { nome: 'Sacred Beast: Released da sola', coda: true, sottoIP: true, primi: true, ...ril(0), serve: [C.rilascio], scartaPrima: [C.paradiso, C.rilascio],
     passi: [...RIL_INIZIO(DUE), ...LAC_MEZZO, ...RIL_MEZZO, ...MARTIRI_IP] },
   { nome: 'Fiendsmith: Tract da solo', fs: true, serve: [C.tract], passi: SOLO_FS },
   { nome: 'Fiendsmith: Engraver da solo', fs: true, serve: [C.incisore], passi: [ENGRAVER_INIZIO, ...SOLO_FS] },

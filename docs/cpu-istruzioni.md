@@ -5,7 +5,7 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 (`core/combo-libro.js`), solo per la CPU Difficile salvo indicazione diversa.
 **Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2); l'aggiornamento del 22/12/2026 (sezione
 «Aggiornamento») è applicato dalla 0.54.0, le correzioni sul duello commentato dalla 0.56.0, quelle sulle tre partite
-del 23 e 26/12/2026 (ultima sezione) dalla 0.87.0.
+del 23 e 26/12/2026 dalla 0.87.0, quelle sulle quattro partite del 29/12/2026 dalla 0.92.0.
 
 ## Nomi usati → carte
 
@@ -319,6 +319,54 @@ L'utente ha commentato altre tre partite contro la CPU (App 0.62.0 e 0.75.0). Il
 - **Prove:** 60 mani a caso, stesse carte per le due versioni. Andando per seconda contro un campo già pronto, senza risposte: duelli
   chiusi al turno 2 da 12 a 44; con 2–3 interruzioni dell'avversario da 2 a 10. Andando per prima il campo finale non peggiora.
 - **Limite noto:** contro Droll & Lock Bird cominciare da Tract o Engraver costa di più che cominciare da Released.
+
+## Correzioni sulle partite del 29/12/2026 (applicate dalla 0.92.0)
+
+Quattro partite commentate dall'utente (App 0.90.0), tutte vinte da lui. Il resto del documento era già applicato.
+
+| Partita | Errore della CPU | Correzione |
+|---|---|---|
+| A | Gustav Max: senza un Sacred Beast di Livello 10 in campo Combined Assault non nega | Niente Gustav Max: Fiendsmith fino a Desirae, Martyr evoca le altre due copie, con due mostri si fa I:P |
+| B | Fermata da Ghost Ogre e Ash, non usa Martyr | Martyr evoca le altre due: nel turno avversario Raviel le offre quando ci sono almeno 2 mostri |
+| B | Fallen Paradise scartata presto | È l'ultima carta da scartare: fermata Uria si attiva dalla mano e pesca 2 |
+| C | Relinquished Anima senza mostri avversari | Non si evoca, e neanche Martyr da solo: si posiziona solo Impermanence |
+| C | Impermanence su Raviel in Battle Phase | Va sul mostro che attiva un effetto (Evocatore). Vedi «Da sapere» |
+| D | Martyr e Uria in Attacco | I mostri con poco ATK sempre in Difesa |
+| D | Combined Assault contro l'effetto di Hamon | Si tiene per negare una carta sul terreno, soprattutto Released. Vedi «Da sapere» |
+| D | S:P bandisce due mostri propri | Aspetta un mostro avversario e bandisce S:P + quello |
+| D | S:P bersagliata da The Chaotic Phantasmal | Si risponde bandendo The Chaotic Phantasmal + S:P |
+| D | Lacrima dal Cimitero riporta Requiem nel turno avversario | Non serve a niente: non si fa più |
+
+**Mosse giuste, confermate:** Ash su Fuwalos; Droll dopo una ricerca; Ghost Ogre sulla Magia Terreno; Gustav Rocket nega Hamon; S:P bandisce Martyr.
+
+### Linee insegnate dall'utente
+- **Released con 3 Thunderclap in campo:** Released prende Uria, Evocatore, Martyr e scarta gli ultimi due; Evocatore dal Cimitero → Martyr →
+  Fallen Paradise; manda le 3 Thunderclap → Raviel; pesca 2; Martyr evoca le altre due; Uria → Combined Assault; Raviel offre due Martyr,
+  distrugge i mostri e attacca; Combined Assault coperta.
+- **Engraver contro il mostro più forte:** Fallen Paradise manda Engraver, Fuwalos e Ash; Engraver torna rimettendo Lurrie nel Deck; con Sequence
+  fa Agnumday, che lo rievoca; equipaggiato con Requiem, manda al Cimitero Requiem + il mostro più forte. Poi si attacca.
+- **Combined Assault nel Cimitero vale di più dal secondo turno:** si scarta con Released, poi offre Raviel, Hamon e Uria → The Chaotic Phantasmal.
+- **Relinquished Anima** ruba un mostro (Raviel); poi Anima + un altro mostro → S:P, che bandisce una carta (Gustav Rocket).
+- **Ultimi danni:** Fiendsmith's Lacrima usata come materiale toglie 1200 LP, Hamon 1000.
+- **Far uscire le interruzioni:** Hamon anche con Released già in mano; Martyr che piazza Fallen Paradise per attirare Uria se in mano ci sono
+  Thunderclap e un Livello 10.
+
+### Da sapere (dal testo delle carte)
+- **Un mostro evocato da Fallen Paradise è immune** agli effetti delle Magie/Trappole attivate dall'avversario. Nella partita C Evocatore era
+  arrivato così: Impermanence non l'avrebbe fermato. La CPU la usa su Evocatore solo se è arrivato in un altro modo.
+- **Phara blocca le risposte alla carta rivelata per tutti e due i giocatori**, fino alla fine del turno dopo. Nella partita D aveva rivelato
+  Released: nel turno 2 Combined Assault non poteva rispondere alla Released dell'utente. Contro un altro Sacred Beast è un prezzo da pagare.
+
+### Come è stato fatto
+- **Combo** (`core/combo-libro.js`): `ROMBI`, `TRACT_DESIRAE` (al posto di Gustav Max), `CODA_FS` (Tract o Engraver pescati durante la combo).
+- **Regole** (`core/motore.js`): `vietatoSB`, `evocaInutile`, `deboleInDifesa`, `martiriPerRaviel`, `saltaSB`, `tatticheNuove`, `colpoLacrima`;
+  `D.immuni` ricorda i mostri evocati da Fallen Paradise.
+- **Scelte mie:** Fallen Paradise non si paga con i mostri della combo se mancano 3 Magie; fuori dalle combo Gustav Max si evoca solo se i 2000
+  danni fanno vincere; se c'è W:P, S:P non bandisce sé stessa.
+- **Prove:** `tests/partite.mjs`, 14 situazioni nel motore vero con l'avversario che segue un copione. 24 mani a caso, stesse carte per le due versioni: andando
+  per prima il campo non peggiora; per seconda contro 3 mostri senza risposte, duelli chiusi al turno 2 da 19 a 21. 10 duelli interi senza errori.
+- **Limiti noti:** «far uscire le interruzioni» con Hamon e con Fallen Paradise è annotato ma non ha una regola sua. Gli altri effetti
+  che rendono immune un mostro non sono riconosciuti.
 
 ## Deck Destiny HERO (documento «Combo Destiny Hero», 28/12/2026)
 

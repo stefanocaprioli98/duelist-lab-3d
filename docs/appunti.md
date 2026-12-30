@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.92.0 · la CPU impara dalle quattro partite del 29/12
+- **Dove:** `core/combo-libro.js`, `core/motore.js`; correzioni, scelte e limiti in `cpu-istruzioni.md`, «Correzioni sulle partite del 29/12/2026».
+- **Prova nuova:** `tests/partite.mjs`, le situazioni delle partite nel motore vero. Con il codice di prima le quattro mani iniziali ripetono gli errori segnalati.
+- **Scoperto provando:** due consigli non potevano funzionare in quelle partite (mostro immune per Fallen Paradise, risposte bloccate da Phara).
+- **Provato (motore vero, senza grafica):** `partite.mjs`, `destiny.mjs`, `api.mjs`, `confronto.mjs` (12 su 12), mani a caso prima e dopo, 10 duelli interi;
+  apertura dell'app nel browser automatico, senza errori di codice.
+- **Non provato:** duello intero nel browser, telefono vero, altri deck avversari.
+
 ## 29/12/2026 · 0.91.0 · amici
 - **Dove:** `js/amici.js` (nuovo), pulsante e pannello in `index.html`, stile in `css/duello.css` dopo `.home-top`; `menu.js` avvisa gli amici prima dell'uscita dall'account.
 - **Scelte:** raccolte e regole Firestore sono quelle di Duelist Lab (v143), quindi amicizie, nome, codice e stato nascosto valgono in tutte e due le app.

@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.92.0 · 2026-12-30
+- CPU Difficile con Sacred Beast: Gustav Max si evoca solo se restano Sacred Beast di Livello 10 per Combined Assault; altrimenti continua fino a Desirae con I:P
+- CPU Difficile: Martyr, Uria piccola e gli altri mostri deboli restano in Difesa; con Raviel tiene due Martyr da offrire; Fallen Paradise è l'ultima carta da scartare
+- CPU Difficile: Combined Assault si tiene per negare una carta sul terreno (Released compresa); Impermanence per un mostro che attiva un effetto, mai su uno immune
+- CPU Difficile: S:P Little Knight non bandisce più due mostri propri e risponde a The Chaotic Phantasmal; Relinquished Anima si evoca solo se può prendere un mostro
+- CPU Difficile, mosse nuove: Released con 3 Thunderclap in campo, Combined Assault dal Cimitero, Anima e S:P insieme, Engraver che toglie il mostro più forte, ultimi 1200 danni con Fiendsmith's Lacrima
+- CPU Difficile: finita la combo Sacred Beast, se ha pescato Tract o Engraver aggiunge Desirae
+
 ## 0.91.0 · 2026-12-29
 - Amici: il pulsante 👥 accanto all'account apre un pannellino con chi è ON e chi è OFF, più le richieste da accettare (numero rosso sul pulsante)
 - Tutto il resto è nell'ingranaggio del pannello: stato Visibile o Nascosto, il tuo codice, «Invita un amico» con un link, aggiungi con il codice, nome, togli un amico
