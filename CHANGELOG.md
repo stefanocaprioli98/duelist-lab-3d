@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.99.2 · 2026-12-30
+- Jukebox: la luce verde dell'arco è uniforme e sempre accesa, con un alone leggero, e non scorre più; sui bassi si accende con un lampo molto più tenue
+
 ## 0.99.1 · 2026-12-30
 - Musica del menu muta entrando nell'app dal telefono (si sentiva solo dopo un duello): corretto l'avvio al primo tocco e il volume che poteva restare a zero per tutto il brano
 - Uscendo dall'app e tornando, l'audio fermato dal telefono si riaccende al primo tocco

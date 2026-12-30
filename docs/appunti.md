@@ -4,6 +4,11 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.2 · luce del jukebox fissa e lampo più tenue
+- **Richiesto dall'utente:** via la luce che scorre, arco tutto verde acceso, lampo sui bassi più leggero. Colore in `VERDE`, forza del bagliore in `lampi` (`js/tempio-jukebox.js`), circa un terzo di prima.
+- **Confermato dall'utente sul suo telefono:** con la 0.99.1 la musica del menu parte.
+- **Provato (browser automatico):** aspetto a riposo e al massimo del lampo, pausa. **Non provato:** effetto dal vivo su telefono.
+
 ## 30/12/2026 · 0.99.1 · musica del menu muta all'ingresso sul telefono
 - **Segnalato:** entrando dall'app del telefono la musica del menu non si sente; dopo un duello sì.
 - **Causa più probabile:** se il telefono all'inizio dichiara una durata sbagliata del brano, l'app credeva di essere alla fine e portava il volume a zero; solo il ritorno da un duello lo rialzava. Ora si crede alla fine solo oltre metà brano e un falso allarme rialza il volume.
