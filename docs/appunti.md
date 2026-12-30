@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.5 · altri ruling Edison, Necrovalley corretta
+- **Richiesto dall'utente:** cercare altre carte con ruling dubbi nei deck più giocati; controllare Magie Terreno (Necrovalley, Geartown), «se» e «quando», Flip (Ryko), Battle Phase.
+- **Come:** `EDISON_V8` in `core/motore.js`, regole versione 8 (le partite a versione 7 restano com'erano). Lo script originale di EDOPro annullava qualunque effetto che sposta carte dal Cimitero.
+- **Fonte:** edisonrulings.org ed edisonrul.ing, letti solo attraverso i risultati di ricerca (la rete della sessione non li raggiunge).
+- **Provato:** `node tests/edison.mjs`, 74 situazioni nel motore vero; con `RV=7` falliscono solo quelle di Necrovalley.
+- **Non provato:** Penguin Knight, Question e Agido con Necrovalley (corretti ma senza prova); Infernity, X-Saber, Six Samurai, Quickdraw.
+- **Da decidere:** Future Fusion e Royal Oppression. Le fonti non concordano su cosa si può annullare all'attivazione: non toccato.
+
 ## 30/12/2026 · 0.99.4 · ruling Edison controllati e cinque carte corrette
 - **Richiesto dall'utente:** verificare i ruling Edison dell'app; ha incollato quelli di edisonformat.com per le cinque carte, più Sangan e Goyo Guardian (edisonformat.net).
 - **Come:** `ED_ORIG7` (versioni originali di EDOPro) ed `EDISON_V7` (ritocchi) in `core/motore.js`, regole versione 7. Gli script di EDOPro da soli non bastavano: Behemoth era facoltativo, Tyranno valeva anche se in Difesa, Swords ignorava i Segna-Mostro.

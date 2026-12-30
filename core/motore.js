@@ -378,7 +378,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 7;
+const RULES_V = 8;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -591,6 +591,23 @@ const EDISON_V4 = {
   'c15800838.lua': t => t.replace(/else\s*local sg=Duel\.GetFieldGroup\(tp,LOCATION_HAND,0\)/, 'else\n\t\tlocal hg=Duel.GetFieldGroup(tp,0,LOCATION_HAND)\n\t\tif #hg>0 then Duel.ConfirmCards(tp,hg) Duel.ShuffleHand(1-tp) end\n\t\tlocal sg=Duel.GetFieldGroup(tp,LOCATION_HAND,0)')
 };
 /* versioni originali ritoccate sui ruling di edisonformat.com (dalle regole versione 7) */
+/* Regole versione 8 (0.99.5): Necrovalley in Edison annulla solo gli effetti che bersagliano carte nel Cimitero, più quattro eccezioni
+   (Question, Agido, Penguin Knight, Fiber Jar). Goyo Guardian, Red-Eyes Darkness Metal Dragon e Treeborn Frog non bersagliano: funzionano. */
+const EDISON_V8 = {
+  'c511002998.lua': t => t.replace(/c:RegisterEffect\(e[6-9]\)/g, '') + `
+s.sempre={[38723936]=true,[16135253]=true,[36039163]=true,[78706415]=true}
+function s.disop(e,tp,eg,ep,ev,re,r,rp)
+	if not Duel.IsChainDisablable(ev) or re:GetHandler():IsHasEffect(EFFECT_NECRO_VALLEY_IM) then return end
+	local res=false
+	if s.sempre[re:GetHandler():GetCode()] and re:IsMonsterEffect() then res=true end
+	if not res and re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then
+		local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
+		res=g and g:IsExists(function(c) return c:IsLocation(LOCATION_GRAVE) and not Duel.IsPlayerAffectedByEffect(c:GetControler(),EFFECT_NECRO_VALLEY_IM) end,1,nil)
+	end
+	if res then Duel.NegateEffect(ev) end
+end
+`
+};
 const EDISON_V7 = {
   // Twin-Headed Behemoth: effetto obbligatorio, una volta per duello per ogni copia (il segno resta sulla carta anche se torna in mano o nel Deck)
   'c511000868.lua': t => t.replace('EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O', 'EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F')
@@ -607,6 +624,7 @@ const EDISON_V7 = {
 /* regole della v132 (replay salvati allora): Honest e Kalut solo durante il calcolo */
 const EDISON_CALC = new Set(['c37742478.lua', 'c85215458.lua']);
 function edisonScript(key, txt, rv) {
+  if (rv >= 8 && EDISON_V8[key]) return EDISON_V8[key](txt);
   if (rv >= 7 && EDISON_V7[key]) return EDISON_V7[key](txt);
   if (rv >= 3) return EDISON_SCRIPT[key] ? EDISON_SCRIPT[key](txt) : rv >= 4 && EDISON_V4[key] ? EDISON_V4[key](txt, rv) : txt;
   if (!EDISON_CALC.has(key)) return txt;
