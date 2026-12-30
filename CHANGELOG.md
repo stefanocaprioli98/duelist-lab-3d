@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.99.6 · 2026-12-30
+- Duelli Edison, Future Fusion: non può più mostrare mostri che si evocano per contatto (Gladiator Beast Gyzarus e simili)
+- Future Fusion: non si attiva se le Evocazioni Speciali sono bloccate (Vanity's Fiend)
+- Prove dei ruling Edison: da 102 a 116 situazioni (Future Fusion, Royal Oppression, Gladiator Beast, Icarus Attack)
+
 ## 0.99.5 · 2026-12-30
 - Duelli Edison, Necrovalley: annulla solo gli effetti che bersagliano carte nel Cimitero; Goyo Guardian e Red-Eyes Darkness Metal Dragon funzionano (prima venivano annullati)
 - Necrovalley annulla anche Fiber Jar, Penguin Knight, Question e Agido, che sono eccezioni

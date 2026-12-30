@@ -4,6 +4,13 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.6 · Future Fusion corretta, chiariti Royal Oppression, Gladiator Beast e Icarus Attack
+- **Richiesto dall'utente:** chiarire i ruling rimasti in dubbio.
+- **Future Fusion:** Royal Oppression si può incatenare all'attivazione, ma non ferma l'arrivo del mostro (era già così). La contraddizione tra le fonti dipende dalla data: il ruling «non evoca all'attivazione» è di luglio 2011, dopo Edison. Corretti due errori con `EDISON_V9`, regole versione 9.
+- **Già giusti:** cambi dei Gladiator Beast (catene separate, niente cambio se l'attacco è annullato), Bestiari, Gyzarus, War Chariot nel Damage Step, Icarus Attack, Royal Oppression fuori dal Damage Step.
+- **Fonte:** edisonrul.ing ed edisonrulings.org, letti dai risultati di ricerca.
+- **Provato:** `node tests/edison.mjs`, 116 situazioni nel motore vero. **Non provato:** Gyzarus evocato all'anello 2, telefono vero.
+
 ## 30/12/2026 · 0.99.5 · altri ruling Edison, Necrovalley corretta
 - **Richiesto dall'utente:** cercare altre carte con ruling dubbi nei deck più giocati; controllare Magie Terreno (Necrovalley, Geartown), «se» e «quando», Flip (Ryko), Battle Phase.
 - **Come:** `EDISON_V8` in `core/motore.js`, regole versione 8 (le partite a versione 7 restano com'erano). Lo script originale di EDOPro annullava qualunque effetto che sposta carte dal Cimitero.
@@ -11,7 +18,7 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 - **Provato:** `node tests/edison.mjs`, 102 situazioni nel motore vero (anche Stardust Dragon: da vera Synchro torna, da Starlight Road no); con `RV=7` falliscono solo quelle di Necrovalley.
 - **Non provato:** Penguin Knight, Question e Agido con Necrovalley (corretti ma senza prova); Six Samurai.
 - **Infernity, X-Saber, Quickdraw Synchron (chiesti dopo):** 26 prove, nessun errore, app non cambiata. Per Quickdraw e i mostri Junk/Drill ci sono ruling Edison (edisonrul.ing); per Infernity e X-Saber non ne ho trovati: confrontati solo col testo delle carte. Infernity Launcher, Infernity Barrier, XX-Saber Darksoul e Junk Destroyer non sono nell'elenco Edison di YGOPRODeck.
-- **Da decidere:** Future Fusion e Royal Oppression. Le fonti non concordano su cosa si può annullare all'attivazione: non toccato.
+- **Future Fusion e Royal Oppression:** chiarito nella 0.99.6.
 
 ## 30/12/2026 · 0.99.4 · ruling Edison controllati e cinque carte corrette
 - **Richiesto dall'utente:** verificare i ruling Edison dell'app; ha incollato quelli di edisonformat.com per le cinque carte, più Sangan e Goyo Guardian (edisonformat.net).

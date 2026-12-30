@@ -378,7 +378,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 8;
+const RULES_V = 9;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -591,6 +591,13 @@ const EDISON_V4 = {
   'c15800838.lua': t => t.replace(/else\s*local sg=Duel\.GetFieldGroup\(tp,LOCATION_HAND,0\)/, 'else\n\t\tlocal hg=Duel.GetFieldGroup(tp,0,LOCATION_HAND)\n\t\tif #hg>0 then Duel.ConfirmCards(tp,hg) Duel.ShuffleHand(1-tp) end\n\t\tlocal sg=Duel.GetFieldGroup(tp,LOCATION_HAND,0)')
 };
 /* versioni originali ritoccate sui ruling di edisonformat.com (dalle regole versione 7) */
+/* Regole versione 9 (0.99.6): Future Fusion mostra solo mostri che si possono davvero evocare per Fusione (non quelli per contatto come Gyzarus)
+   e non si attiva se è bloccata l'Evocazione Speciale. */
+const EDISON_V9 = {
+  'c511002997.lua': t => t.replace('function s.filter2(c,m)', 'function s.filter2(c,m,e,tp)')
+    .replace('and not c:IsForbidden()', 'and not c:IsForbidden() and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)')
+    .replace('LOCATION_EXTRA,0,1,nil,mg)', 'LOCATION_EXTRA,0,1,nil,mg,e,tp)').replace('LOCATION_EXTRA,0,nil,mg)', 'LOCATION_EXTRA,0,nil,mg,e,tp)')
+};
 /* Regole versione 8 (0.99.5): Necrovalley in Edison annulla solo gli effetti che bersagliano carte nel Cimitero, più quattro eccezioni
    (Question, Agido, Penguin Knight, Fiber Jar). Goyo Guardian, Red-Eyes Darkness Metal Dragon e Treeborn Frog non bersagliano: funzionano. */
 const EDISON_V8 = {
@@ -624,6 +631,7 @@ const EDISON_V7 = {
 /* regole della v132 (replay salvati allora): Honest e Kalut solo durante il calcolo */
 const EDISON_CALC = new Set(['c37742478.lua', 'c85215458.lua']);
 function edisonScript(key, txt, rv) {
+  if (rv >= 9 && EDISON_V9[key]) return EDISON_V9[key](txt);
   if (rv >= 8 && EDISON_V8[key]) return EDISON_V8[key](txt);
   if (rv >= 7 && EDISON_V7[key]) return EDISON_V7[key](txt);
   if (rv >= 3) return EDISON_SCRIPT[key] ? EDISON_SCRIPT[key](txt) : rv >= 4 && EDISON_V4[key] ? EDISON_V4[key](txt, rv) : txt;
