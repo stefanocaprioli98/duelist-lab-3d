@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.4 · ruling Edison controllati e cinque carte corrette
+- **Richiesto dall'utente:** verificare i ruling Edison dell'app; ha incollato quelli di edisonformat.com per le cinque carte, più Sangan e Goyo Guardian (edisonformat.net).
+- **Come:** `ED_ORIG7` (versioni originali di EDOPro) ed `EDISON_V7` (ritocchi) in `core/motore.js`, regole versione 7. Gli script di EDOPro da soli non bastavano: Behemoth era facoltativo, Tyranno valeva anche se in Difesa, Swords ignorava i Segna-Mostro.
+- **Dal testo originale raccolto da EDOPro, non dai ruling incollati:** Swords copre solo i mostri presenti all'attivazione, l'avversario bersaglia con Gilasaurus.
+- **Gilasaurus:** i ruling dicono «cambiare l'Evocazione Normale in Speciale»; nell'app l'Evocazione Normale del turno resta libera, come nello script originale.
+- **Già giusti:** Sangan (obbligatorio, più volte per turno, la carta cercata si usa subito), Goyo Guardian (Tuner di qualsiasi Attributo, niente effetto se il mostro non va al Cimitero) e la priorità di Chaos Sorcerer contro Bottomless Trap Hole.
+- **Provato:** `node tests/edison.mjs` nel motore vero; con `RV=6` (regole di prima) cinque prove falliscono. **Non provato:** Relinquished, Dimensionhole, Mystik Wok con Cyber Blader, Scapegoat o campo pieno con Behemoth, Cyber Blader con D.D. Survivor.
+- **Limiti:** edisonformat.com ha un blocco anti-bot ed edisonformat.net non ammette Claude: i loro ruling vanno incollati dall'utente. Banlist letta ma non confrontata con una fonte ufficiale.
+
 ## 30/12/2026 · 0.99.3 · verde del jukebox più caldo e realistico
 - **Richiesto dall'utente:** il verde sembrava finto. Era una tinta piatta; ora il tubo ha un materiale «matcap» (`TX.jukVetro`): il colore cambia secondo l'angolo, come un vetro acceso da dentro. I quattro colori sono in `VERDE`.
 - **Scartato:** una prima versione più chiara, tendeva al lime da neon.

@@ -198,14 +198,14 @@ function idByName(name) {
   return 0;
 }
 const needsOriginals = (x, rules, rv) => !!(x.versions && Object.keys(x.versions).length)
-  || x.cards.some(c => c > 511000000 && c < 512000000 || (rules === 'edison' && rv >= 3 && ED_ORIG[c]));
+  || x.cards.some(c => c > 511000000 && c < 512000000 || (rules === 'edison' && edOrig(c, rv)));
 /* converte i codici del deck in quelli del motore; restituisce anche i nomi delle carte non trovate */
 function resolveDeck(deck, rules, rv) {
   const missing = [], map = new Map();
   const versions = deck.versions || {};
   const conv = code => {
     // versione scelta nel deck (per esempio l'effetto originale, pre-errata)
-    const ver = +versions[code] || (rules === 'edison' && rv >= 3 && ED_ORIG[code]);
+    const ver = +versions[code] || (rules === 'edison' && edOrig(code, rv));
     if (ver && info(ver)) { imgId.set(ver, +code); return ver; }
     if (map.has(code)) return map.get(code);
     let out = code;
@@ -378,7 +378,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 6;
+const RULES_V = 7;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -590,9 +590,24 @@ const EDISON_V4 = {
   // Mind Crush: se la carta non c'è, l'avversario mostra la mano
   'c15800838.lua': t => t.replace(/else\s*local sg=Duel\.GetFieldGroup\(tp,LOCATION_HAND,0\)/, 'else\n\t\tlocal hg=Duel.GetFieldGroup(tp,0,LOCATION_HAND)\n\t\tif #hg>0 then Duel.ConfirmCards(tp,hg) Duel.ShuffleHand(1-tp) end\n\t\tlocal sg=Duel.GetFieldGroup(tp,LOCATION_HAND,0)')
 };
+/* versioni originali ritoccate sui ruling di edisonformat.com (dalle regole versione 7) */
+const EDISON_V7 = {
+  // Twin-Headed Behemoth: effetto obbligatorio, una volta per duello per ogni copia (il segno resta sulla carta anche se torna in mano o nel Deck)
+  'c511000868.lua': t => t.replace('EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O', 'EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F')
+    .replace('e1:SetCost(s.spcost)', 'e1:SetCondition(function(e) return e:GetHandler():GetFlagEffect(id)==0 end)\n\t\te1:SetCost(s.spcost)'),
+  // Ultimate Tyranno: conta solo se è scoperto in Attacco all'inizio della Battle Phase
+  'c511003009.lua': t => t.replace(/(function s\.regop\([^\n]*\n)/, '$1\tif not e:GetHandler():IsPosition(POS_FACEUP_ATTACK) then return end\n'),
+  // Swords of Concealing Light: i Segna-Mostro non si possono coprire, passano in Difesa
+  'c511003008.lua': t => t.replace("local s,id=GetID()", 'local s,id=GetID()\nfunction s.posfilter(c) return c:IsCanTurnSet() or c:IsType(TYPE_TOKEN) and c:IsAttackPos() end')
+    .replaceAll('Duel.GetMatchingGroup(Card.IsCanTurnSet,', 'Duel.GetMatchingGroup(s.posfilter,')
+    .replace('Duel.ChangePosition(sg,POS_FACEDOWN_DEFENSE)', 'local tk=sg:Filter(Card.IsType,nil,TYPE_TOKEN)\n\t\tsg:Sub(tk)\n\t\tif #tk>0 then Duel.ChangePosition(tk,POS_FACEUP_DEFENSE) end\n\t\tif #sg>0 then Duel.ChangePosition(sg,POS_FACEDOWN_DEFENSE) end'),
+  // Cyber Blader con 3 mostri avversari: annulla ciò che si attiva o è attivo sul Terreno (Magie Terreno comprese), non Sangan o D.D. Survivor
+  'c511002991.lua': t => t.replace('(tl==LOCATION_MZONE or tl==LOCATION_SZONE)', '(tl&LOCATION_ONFIELD)~=0')
+};
 /* regole della v132 (replay salvati allora): Honest e Kalut solo durante il calcolo */
 const EDISON_CALC = new Set(['c37742478.lua', 'c85215458.lua']);
 function edisonScript(key, txt, rv) {
+  if (rv >= 7 && EDISON_V7[key]) return EDISON_V7[key](txt);
   if (rv >= 3) return EDISON_SCRIPT[key] ? EDISON_SCRIPT[key](txt) : rv >= 4 && EDISON_V4[key] ? EDISON_V4[key](txt, rv) : txt;
   if (!EDISON_CALC.has(key)) return txt;
   return txt.replace('phase~=PHASE_DAMAGE or', 'phase~=PHASE_DAMAGE_CAL or')
@@ -603,6 +618,9 @@ function edisonScript(key, txt, rv) {
    (elenco da edisonformat.com, "Relevant Functional Errata"). Nel deck si può scegliere comunque quella di oggi (versione -1) */
 const ED_ORIG = { 87910978: 511002995, 50321796: 511002993, 95727991: 511000228, 80168720: 511003028, 77565204: 511002997, 7391448: 511002994,
   47355498: 511002998, 14878871: 511002992, 21502796: 511003007, 26202165: 511002631, 80604091: 511003023 };
+/* dalle regole versione 7: Twin-Headed Behemoth, Ultimate Tyranno, Swords of Concealing Light, Gilasaurus, Cyber Blader */
+const ED_ORIG7 = { 43586926: 511000868, 15894048: 511003009, 12923641: 511003008, 45894482: 511003006, 10248389: 511002991 };
+const edOrig = (code, rv) => rv >= 3 && ED_ORIG[code] || rv >= 7 && ED_ORIG7[code] || 0;
 
 function createDuel(cfg, first, setup) {
   const { core } = E;

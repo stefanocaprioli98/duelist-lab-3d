@@ -3,6 +3,15 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.99.4 · 2026-12-30
+- Duelli Edison: cinque carte usano l'effetto originale del 2010 invece di quello di oggi
+- Twin-Headed Behemoth: ogni copia torna una volta per duello (prima una sola in tutto) e l'effetto è obbligatorio
+- Ultimate Tyranno: se è in Attacco all'inizio della Battle Phase attacca per primo e deve attaccare tutti i mostri avversari; con due copie se ne sceglie una
+- Swords of Concealing Light: copre solo i mostri presenti all'attivazione; i Segna-Mostro passano in Difesa
+- Gilasaurus: l'avversario bersaglia il mostro da evocare dal suo Cimitero
+- Cyber Blader con 3 mostri avversari: annulla solo ciò che si attiva o è attivo sul Terreno, quindi non più Sangan o D.D. Survivor
+- I replay già salvati si rigiocano con le regole di quando sono stati giocati
+
 ## 0.99.3 · 2026-12-30
 - Jukebox: la luce dell'arco è un tubo di vetro verde oliva acceso da dentro, più caldo e realistico (cuore ambrato, bordi scuri, riflesso); alone intonato alle candele
 
