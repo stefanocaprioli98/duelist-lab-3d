@@ -12,16 +12,18 @@ const store = new Map();
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 console.warn = () => {}; const regole = []; console.debug = (...a) => regole.push(a.join(' '));
 const M = await import(pathToFileURL(path.join(root, 'core/motore.js')).href);
+const { SACRED: DECK } = await import('./mazzi-prova.mjs');
 const { COMBO_CARDS: C } = await import(pathToFileURL(path.join(root, 'core/combo-libro.js')).href);
 const ASH = 14558127, OGRE = 59438930, IMP = 10045474, DROLL = 94145021, ANIMA = 94259633, ONE = 2295440, CRASH = 95515789, BEWD = 89631139;
 const L = M.L, n = (c, k) => Array(k).fill(c);
-const DECK = [...n(C.incisore, 2), ...n(C.hamon, 3), ...n(C.raviel, 3), C.uria, ...n(C.phara, 2), C.evocatore, C.lacrima, ...n(C.fuwalos, 3), ...n(ASH, 3), ...n(OGRE, 2),
-  C.lurrie, ...n(C.martire, 3), ...n(C.rombo, 3), ...n(C.rilascio, 3), ...n(C.paradiso, 2), ONE, C.assalto, DROLL, C.purulia, C.tract, IMP, IMP,
-  C.chaotic, C.desirae, C.fsLacrima, C.gustavRocket, C.gustavMax, C.perfectron, 4731783, C.wp, C.agnumday, C.sp, C.sequence, C.ip, C.requiem, ANIMA];
 const NOI = [...n(BEWD, 20), ...DECK];
 /* controlla(x): x.campo, x.magie, x.mano, x.cimitero = codici della CPU; x.pos(codice) = posizione; x.log = testo del registro; x.regole */
 const sulCampo = (x, ...l) => l.filter(c => !x.campo.includes(c)).map(c => 'manca ' + M.nameOf(c));
 const PROVE = [
+  { nome: 'H1 · Hamon prima di Released, Ash su Hamon (da prima)', mano: [C.hamon, C.rilascio, C.fuwalos, DROLL, C.purulia], mia: [ASH], risposte: [{ carta: ASH, su: C.hamon }],
+    controlla: x => [...sulCampo(x, C.ip), !x.log.includes(M.nameOf(C.rilascio)) && 'Released non giocata', x.campo.length < 2 && 'campo troppo vuoto'] },
+  { nome: 'H2 · Hamon prima di Released, Ash su Hamon (ribalta)', mano: [C.hamon, C.rilascio, C.fuwalos, DROLL, C.purulia], primo: 'me', mia: [ASH], mio: { mz: [[BEWD, 1]] }, risposte: [{ carta: ASH, su: C.hamon }],
+    controlla: x => [!x.log.includes(M.nameOf(C.rilascio)) && 'Released non giocata', x.nemici.includes(BEWD) && 'il mostro avversario è ancora lì'] },
   { nome: 'A · Ghost Ogre su Thunderclap, con Tract', mano: [C.incisore, ONE, C.rombo, C.rilascio, C.tract], mia: [OGRE], risposte: [{ carta: OGRE, su: C.rombo }],
     controlla: x => [...sulCampo(x, C.desirae, C.ip), !x.campo.some(c => [C.raviel, C.hamon, C.uria].includes(c)) && 'nessun Sacred Beast di Livello 10 per Combined Assault',
       x.campo.includes(C.gustavMax) && 'ha evocato Gustav Max', !x.magie.includes(C.assalto) && 'Combined Assault non posizionata'] },

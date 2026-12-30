@@ -9,6 +9,7 @@ Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `
 - In duello: Deck, Extra Deck, carte coperte, pescate, mano dell'avversario, finestre di scelta e scene del colpo finale; tu e la CPU avete ognuno la sleeve del proprio deck
 - Una carta coperta che cambia controllo tiene la sleeve del proprietario
 - La scelta segue l'account e resta nei replay nuovi; «Prepara offline» scarica anche le sleeve dei due deck
+- (solo prove, 30/12/2026) Riparate le prove nel browser: duelli interi, replay e duello senza rete
 
 ## 0.92.0 · 2026-12-30
 - CPU Difficile con Sacred Beast: Gustav Max si evoca solo se restano Sacred Beast di Livello 10 per Combined Assault; altrimenti continua fino a Desirae con I:P

@@ -31,9 +31,9 @@ const DL = { combos: [], decks: [
   const p = await ctx.newPage();
   const errs = [], res = {};
   p.on('pageerror', x => errs.push('pageerror ' + x.message));
-  p.on('console', m => { if (m.type() === 'error' && !/404|ERR_INTERNET_DISCONNECTED|400/.test(m.text())) errs.push('console ' + m.text()); });
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console ' + m.text()); });
   p.on('dialog', d => d.accept());
-  p.on('requestfailed', r => console.log('FALLITA', r.url().slice(0, 120), r.failure() && r.failure().errorText));
+  p.on('requestfailed', r => /images\.ygoprodeck\.com/.test(r.url()) || console.log('FALLITA', r.url().slice(0, 120), r.failure() && r.failure().errorText));
   const shot = n => p.screenshot({ path: path.join(out, n + '.png') });
   const toasts = () => p.$$eval('#toasts .toast', l => l.map(x => x.textContent));
   await p.goto(URL0);
@@ -80,8 +80,8 @@ const DL = { combos: [], decks: [
     await p.waitForTimeout(300);
   }
   // 4) duello con i deck scelti
-  await p.click('[data-opt=first] [data-v=me]');
   await p.click('#play');
+  await p.click('.firstpick [data-f=me]');
   await p.waitForFunction(() => !document.getElementById('game').hidden, null, { timeout: 120000 });
   await p.waitForTimeout(3500);
   res.toastDuello = await toasts();
@@ -89,10 +89,13 @@ const DL = { combos: [], decks: [
   await shot('3-duello');
   // 5) offline: prepara i deck, poi niente rete, ricarica e gioca
   await p.click('#quit');
+  // con almeno una mossa chiede se salvare il replay; prima c'è solo la conferma del browser (accettata in alto)
+  await p.click('#menu:not([hidden]) #play, #sheet.open [data-q=nosave]', { trial: true });
+  if (await p.$('#sheet.open [data-q=nosave]')) await p.click('#sheet [data-q=nosave]');
   await p.waitForSelector('#menu:not([hidden])');
   await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 20000 }).catch(() => {});
   res.swAttivo = await p.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
-  await p.click('#offline');
+  await p.evaluate(() => document.getElementById('offline').click());   // sta nella scheda Impostazioni
   await p.waitForSelector('#loadlog #back', { timeout: 300000 });
   res.preparazione = await p.$eval('#loadlog', x => x.innerText);
   await p.click('#loadlog #back');
@@ -101,13 +104,17 @@ const DL = { combos: [], decks: [
   await p.waitForSelector('#decks .dk', { timeout: 20000 });
   res.riquadriOffline = await p.$$eval('#decks .dk b', l => l.map(x => x.textContent));
   await p.click('#play');
+  await p.click('.firstpick [data-f=me]');
   const ok = await p.waitForFunction(() => !document.getElementById('game').hidden || document.querySelector('#loadlog .err'), null, { timeout: 120000 }).then(() => true).catch(() => false);
   res.duelloOffline = ok && await p.evaluate(() => !document.getElementById('game').hidden);
   if (!res.duelloOffline) res.erroreOffline = await p.$eval('#loadlog', x => x.innerText).catch(() => '');
-  await p.waitForTimeout(3000);
+  await p.waitForSelector('#hand .hcard', { timeout: 40000 }).catch(() => {});
   res.carteInManoOffline = await p.$$eval('#hand .hcard', l => l.length);
   await shot('4-offline');
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? errs.join('\n') : 'nessun errore');
+  const ok2 = res.swAttivo && res.duelloOffline && res.carteInManoOffline > 0 && /Pronto/.test(res.preparazione) && !errs.length;
+  console.log(ok2 ? 'OK' : 'ERRORE');
   await b.close();
+  process.exit(ok2 ? 0 : 1);
 })();

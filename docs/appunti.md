@@ -4,6 +4,19 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · prove nel browser riparate (nessuna modifica all'app)
+- **Riparate:** `tests/partita-3d.cjs` e `tests/mazzi-3d.cjs` seguono il menu di oggi (finestra «Accedi», «Chi inizia?», uscita dal duello) ed escono
+  con errore se qualcosa non va. `partita-3d.cjs` sceglie deck (`MIO`, `CPU`), chi inizia, sleeve, e con `REPLAY=1` rivede tutto il duello.
+  I deck delle prove stanno in `tests/mazzi-prova.mjs`.
+- **Provato (browser automatico, 390 px, animazioni veloci):** duelli interi contro la CPU Difficile: Sacred Beast contro il deck classico; Destiny HERO contro
+  Sacred Beast e contro il deck classico; deck classico Edison (26 turni). Al posto dell'utente rispondeva la CPU Normale. Replay interi con sleeve e holo: uguali al duello.
+  Deck da Duelist Lab, `.ydk`, password sbagliata, «Prepara offline» e duello senza rete. Motore: `npm test` 12 su 12, `destiny.mjs`, `partite.mjs`.
+- **Hamon prima di Released:** la regola c'era già nelle combo. Aggiunte due situazioni a `partite.mjs` (H1 da prima, H2 ribaltando il campo): Ash esce su Hamon e
+  la combo arriva in fondo.
+- **Fallen Paradise come esca:** scritta, provata e tolta. Nelle mani provate Thunderclap era già stata scartata prima di Martyr. Decisione in `da-fare.md`.
+- **Non provato:** telefono vero, account vero, registrazione video, sleeve senza rete. La rete della prova bloccava YGOPRODeck: le immagini non si sono viste,
+  né nel duello né in «Prepara offline».
+
 ## 30/12/2026 · 0.93.0 · sleeve e holo
 - **Dove:** `js/sleeve.js` (nuovo: elenco, scelta, salvataggio), `setRetro` e `conHolo` in `js/scena.js`, aggancio in `begin` di `js/vista.js`, immagini in `assets/sleeve/` (512x768).
 - **Scelte:** la scelta sta nelle impostazioni (`settings.sleeve[deck]`), come i ruoli di Analisi: vale anche per il deck di prova e quelli di Duelist Lab senza crearne una versione modificata.

@@ -203,6 +203,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `core/combo-libro.js`: combo della CPU Difficile; `core/combo-destiny.js`: quelle del deck Destiny HERO (prova: `node tests/destiny.mjs`)
 - `tests/partite.mjs`: situazioni prese dalle partite commentate dall'utente, rigiocate nel motore vero (`node tests/partite.mjs [nome]`, `LOG=1` mostra le mosse)
 - `CHANGELOG.md`: cosa cambia in ogni versione; `CLAUDE.md`: regole per chi sviluppa
+- `tests/partita-3d.cjs`: duello intero nel browser, con deck, sleeve e replay a scelta (`MIO=sample CPU=sacred REPLAY=1`, elenco nel file)
+- `tests/mazzi-prova.mjs`: i deck usati dalle prove
 - `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)
 - `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, particelle, effetti)
 - `js/vista.js`: trasforma gli eventi del motore in animazioni e allinea il tavolo allo stato del duello

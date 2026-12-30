@@ -11,12 +11,10 @@ const store = new Map();
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
 console.warn = () => {}; console.debug = () => {};
 const M = await import(pathToFileURL(path.join(root, 'core/motore.js')).href);
+const { DESTINY: DECK } = await import('./mazzi-prova.mjs');
 const { H } = await import(pathToFileURL(path.join(root, 'core/combo-destiny.js')).href);
 const FUW = 42141493, PUR = 84192580, BEWD = 89631139;
 const n = (c, k) => Array(k).fill(c);
-const DECK = [H.denier, H.dogma, ...n(H.overlord, 3), H.dreadmaster, H.servant, ...n(H.malicious, 2), H.angel, H.terra, ...n(H.city, 3), ...n(H.sabatiel, 3),
-  ...n(H.poly, 2), H.furnace, ...n(H.impermanence, 3), ...n(H.ash, 3), ...n(FUW, 3), ...n(H.fusionDestiny, 3), H.rota, H.droll, H.maskChange, ...n(H.ogre, 3), H.crow,
-  ...n(H.dpe, 2), 69394324, ...n(H.dreadnought, 2), 93657021, 90579153, H.darkLaw, H.chaos, 69946549, 51307986, ...n(H.crusader, 2), H.decimator, H.wonder];
 const X = [H.ogre, H.ash, H.ogre];   // carte che non servono alla combo
 /* [nome, mano, campo richiesto, { avv: carta attivata dall'avversario, su: in risposta a…, eff, angelo, pesca: carte pescate con Mulcharmy }] */
 const PROVE = [
