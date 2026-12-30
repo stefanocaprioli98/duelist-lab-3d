@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.1 · musica del menu muta all'ingresso sul telefono
+- **Segnalato:** entrando dall'app del telefono la musica del menu non si sente; dopo un duello sì.
+- **Causa più probabile:** se il telefono all'inizio dichiara una durata sbagliata del brano, l'app credeva di essere alla fine e portava il volume a zero; solo il ritorno da un duello lo rialzava. Ora si crede alla fine solo oltre metà brano e un falso allarme rialza il volume.
+- **Corretti anche:** contesto audio `interrupted` di iPhone (si riaccendeva solo `suspended`); col dito l'avvio si tenta quando si alza e non quando tocca, perché su iPhone il primo non vale come permesso.
+- **Provato (browser automatico con l'avvio dell'audio bloccato, come sui telefoni):** primo tocco normale, con rete lenta, con regole tipo iPhone, con durata sbagliata, con audio fermato dal sistema. Prima della correzione gli ultimi due restavano muti.
+- **Non provato:** Safari vero su iPhone (qui c'è solo Chromium): la causa è ricostruita, non osservata sul telefono.
+- **Per le prossime prove:** non usare `--autoplay-policy=no-user-gesture-required` quando si controlla l'avvio della musica: nasconde questi difetti.
+
 ## 30/12/2026 · 0.99.0 · luce del jukebox a ritmo di bassi
 - **Come funziona:** `menuBassi(dt)` (`js/audio.js`) legge la banda 45-140 Hz prima del volume; `tempio-jukebox.js` accende arco e bagliore. Colpo = salita di scatto in 0,1 s, riarmo quando la salita finisce, almeno 0,34 s tra due colpi (soglia di sicurezza per chi è sensibile ai lampi).
 - **Scartato:** «livello sopra la media»: sulle note di basso lunghe scattava da solo più volte.

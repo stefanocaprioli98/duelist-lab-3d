@@ -34,14 +34,16 @@ function ensure() {
   bus = ctx.createGain(); bus.connect(sfxGain); bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(sfxGain);
   return ctx;
 }
-/* primo tocco: sblocca l'audio (regola dei browser) */
-function unlock() {
+/* tocco: sblocca l'audio (regola dei browser) e lo riaccende se il sistema l'ha fermato.
+   Col dito l'inizio del tocco non vale come permesso (iPhone): si aspetta che si alzi, se no il primo avvio viene rifiutato */
+function unlock(e) {
+  if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
   const c = ensure(); if (!c) return;
-  if (c.state === 'suspended') c.resume().catch(() => {});
+  if (c.state !== 'running') c.resume().catch(() => {});
   if (el && el.paused && el.dataset.want === '1') el.play().catch(() => {});
   menuMusica();
 }
-for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlock, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
 
 /* ---------- musica ---------- */
 let list = null, listM = [], order = [], idx = -1, inDuel = false;
@@ -176,7 +178,8 @@ const FINE = 4, SILENZIO = 10;   // a fine brano: secondi di dissolvenza in usci
 let elM = null, gM = null, idM = '', stopM = 0, tMenu = 0, tPausa = 0, inCoda = false;   // tPausa = silenzio tra un giro e l'altro; inCoda = sta già sfumando verso la fine
 export const menuOn = () => set().menuMusic !== false;
 const menuV = () => (set().menuVol ?? 0.45);
-const sfumaM = (v, s) => { const g = gM.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
+let voltoM = 0;   // volume verso cui sta andando la musica del menu
+const sfumaM = (v, s) => { voltoM = v; const g = gM.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
 const vuoleM = () => { const m = document.getElementById('menu'); return !!m && !m.hidden && !inDuel && menuOn() && !document.hidden; };
 /* mette la musica del menu nello stato giusto: si può chiamare quando si vuole */
 async function menuMusica() {
@@ -193,12 +196,19 @@ async function menuMusica() {
   if (!ctx) return;   // prima serve un tocco (regola dei browser): ci ripassa unlock
   const manca = zittoDal - performance.now();   // la musica del duello sta ancora sfumando: si aspetta
   if (manca > 0) { clearTimeout(tMenu); tMenu = setTimeout(menuMusica, manca); return; }
-  await playlist(); if (!tuttiM().length || !vuoleM()) return;
+  if (!list) await playlist();   // già caricata: si prosegue subito, dentro al tocco
+  if (!tuttiM().length || !vuoleM()) return;
   if (!elM) {
     elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); const fonte = ctx.createMediaElementSource(elM); fonte.connect(gM);
     anM = ctx.createAnalyser(); anM.fftSize = 2048; anM.smoothingTimeConstant = 0; fonte.connect(anM);   // prima del volume: i bassi si leggono uguali anche a volume basso
     let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; inCoda = false; dilloM(); }); elM.addEventListener('pause', dilloM);
-    elM.addEventListener('timeupdate', () => { const resta = elM.duration - elM.currentTime; if (!inCoda && !stopM && !elM.paused && resta < FINE) { inCoda = true; sfumaM(0, Math.max(0.2, resta - 0.1)); } });
+    elM.addEventListener('timeupdate', () => { 
+      // iPhone: appena parte, la durata dichiarata può essere sbagliata (0 o cortissima). Si crede alla fine del brano solo da metà in poi, e se era un falso allarme il volume torna su
+      const d = elM.duration, ora = elM.currentTime, resta = d - ora; if (stopM || elM.paused) return;
+      const fine = d > FINE * 2 && ora > d / 2 && resta < FINE;
+      if (fine && !inCoda) { inCoda = true; sfumaM(0, Math.max(0.2, resta - 0.1)); }
+      else if (!fine && !tCambioM && voltoM === 0 && vuoleM()) { inCoda = false; sfumaM(menuV(), 1); }
+    });
     elM.addEventListener('ended', () => { clearTimeout(tPausa); tPausa = setTimeout(() => { tPausa = 0; prossimaM(); }, SILENZIO * 1000); });
     elM.addEventListener('error', () => { if (++guasti < 4) setTimeout(prossimaM, 1500); });
     prossimaM(); return;
@@ -247,9 +257,9 @@ export const menuStato = () => { const s = sceltoM(); return { id: idM, scelto: 
 export function menuMiei(l) { miei = l; if (elM && idM && !tuttiM().some(b => b.file === idM)) cambiaM(); else dilloM(); }
 /* sfuma in fretta e passa al brano b (senza b: quello scelto o uno a caso) */
 function cambiaM(b) {
-  clearTimeout(tPausa); tPausa = 0; clearTimeout(tCambioM);
+  clearTimeout(tPausa); tPausa = 0; clearTimeout(tCambioM); tCambioM = 0;
   if (!elM) { menuMusica(); return; }
-  const via = () => { b ? metti(b) : prossimaM(); };
+  const via = () => { tCambioM = 0; b ? metti(b) : prossimaM(); };
   if (elM.paused || !vuoleM()) return via();
   sfumaM(0, 0.3); inCoda = true; tCambioM = setTimeout(via, 330);
 }

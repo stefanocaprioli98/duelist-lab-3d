@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.99.1 · 2026-12-30
+- Musica del menu muta entrando nell'app dal telefono (si sentiva solo dopo un duello): corretto l'avvio al primo tocco e il volume che poteva restare a zero per tutto il brano
+- Uscendo dall'app e tornando, l'audio fermato dal telefono si riaccende al primo tocco
+
 ## 0.99.0 · 2026-12-30
 - Jukebox a ritmo di bassi: a ogni colpo di basso della musica del menu la luce verde dell'arco lampeggia e illumina di verde il muro dietro; tra un colpo e l'altro segue il livello dei bassi
 - Più il basso è forte, più forte è il lampo. Funziona anche con le musiche aggiunte da te e non dipende dal volume
