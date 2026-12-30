@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.103.0 · 2026-12-30
+- VITTORIA / SCONFITTA / PAREGGIO: raggi di luce rifatti, morbidi e più discreti; non sgranano più, nemmeno su PC
+- Scritta con i bordi lisci, lettere più distanziate e meno deformate; meno puntini luminosi
+- Durante la scena finale sparisce anche la scheda «Negata» a lato
+- Finestra di fine duello rifatta: Life Points dei due giocatori a confronto, turno, colore oro o rosso secondo il risultato
+- Stesso stile per la fine del replay
+
 ## 0.102.0 · 2026-12-30
 - Artwork delle carte: aggiunte le 58 versioni coi kanji (stamp art) di Rarity Collection 5, per esempio Infinite Impermanence, Ash Blossom, Maxx "C", Raigeki, Blue-Eyes White Dragon
 - Si scelgono con le frecce nella scheda della carta («漢 Kanji (stamp art)») e si vedono ovunque: tavolo, mano, finestre, copertina del deck
