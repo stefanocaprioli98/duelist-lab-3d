@@ -46,7 +46,7 @@ async function togli(b) {
 /* ---------- pannello ---------- */
 const min = s => s ? `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}` : '';
 async function disegna() {
-  const s = A.menuStato(); home3dJuke(aperto, s.suona);
+  const s = A.menuStato(); home3dJuke(aperto, s.suona, A.menuBassi);
   if (!aperto) return;
   const L = await A.menuBrani(), ora = L.find(b => b.id === s.id), box = $('jukelista'), fuoco = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.id : null;
   $('juketit').textContent = ora ? ora.titolo : L.length ? '…' : 'Nessuna musica';

@@ -195,7 +195,8 @@ async function menuMusica() {
   if (manca > 0) { clearTimeout(tMenu); tMenu = setTimeout(menuMusica, manca); return; }
   await playlist(); if (!tuttiM().length || !vuoleM()) return;
   if (!elM) {
-    elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); ctx.createMediaElementSource(elM).connect(gM);
+    elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); const fonte = ctx.createMediaElementSource(elM); fonte.connect(gM);
+    anM = ctx.createAnalyser(); anM.fftSize = 2048; anM.smoothingTimeConstant = 0; fonte.connect(anM);   // prima del volume: i bassi si leggono uguali anche a volume basso
     let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; inCoda = false; dilloM(); }); elM.addEventListener('pause', dilloM);
     elM.addEventListener('timeupdate', () => { const resta = elM.duration - elM.currentTime; if (!inCoda && !stopM && !elM.paused && resta < FINE) { inCoda = true; sfumaM(0, Math.max(0.2, resta - 0.1)); } });
     elM.addEventListener('ended', () => { clearTimeout(tPausa); tPausa = setTimeout(() => { tPausa = 0; prossimaM(); }, SILENZIO * 1000); });
@@ -208,6 +209,25 @@ async function menuMusica() {
 function prossimaM() {
   const L = tuttiM(), s = sceltoM(); if (!L.length) return;
   const altri = L.filter(b => b.file !== idM); metti(s || (altri.length ? altri[Math.random() * altri.length | 0] : L[0]));
+}
+/* BASSI della musica del menu (45-140 Hz), per la luce del jukebox. Da chiamare a ogni fotogramma con i secondi passati:
+   { livello 0…1 rispetto ai bassi più forti sentiti da poco, colpo: 0, oppure la forza (fino a 1) quando attacca una nota di basso }.
+   Colpo = il basso sale di scatto in un decimo di secondo; il successivo vale solo dopo che la salita è finita (una nota tenuta ne fa uno solo)
+   e mai prima di 0,34 s: al massimo 3 lampi al secondo, per non dare fastidio agli occhi */
+let anM = null, spettro = null; const bas = { picco: 0, salita: 0, pronto: true, attesa: 0, prima: [] };
+export function menuBassi(dt) {
+  if (!anM || elM.paused) return { livello: 0, colpo: 0 };
+  spettro = spettro || new Float32Array(anM.frequencyBinCount); anM.getFloatFrequencyData(spettro);
+  const passo = ctx.sampleRate / anM.fftSize, a = Math.round(45 / passo), z = Math.max(a + 1, Math.round(140 / passo)); let e = 0;
+  for (let i = a; i < z; i++) e += 10 ** (spettro[i] / 10);
+  e = Math.sqrt(e / (z - a));
+  const P = bas.prima; for (const x of P) x.t += dt; while (P.length > 1 && P[0].t > 0.105) P.shift();
+  const s = P.length ? Math.max(0, e - Math.min(...P.map(x => x.e))) : 0, cala = Math.max(0, 1 - dt / 6); P.push({ e, t: 0 });
+  bas.picco = Math.max(e, bas.picco * cala); bas.salita = Math.max(s, bas.salita * cala); bas.attesa -= dt;
+  if (s < bas.salita * 0.16) bas.pronto = true;
+  const colpo = bas.pronto && bas.attesa <= 0 && s > 1e-4 && s > bas.salita * 0.4 ? s / bas.salita : 0;
+  if (colpo) { bas.pronto = false; bas.attesa = 0.34; }
+  return { livello: bas.picco > 1e-4 ? e / bas.picco : 0, colpo };
 }
 let urlM = '';
 function metti(b) {

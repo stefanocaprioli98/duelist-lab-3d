@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.99.0 · 2026-12-30
+- Jukebox a ritmo di bassi: a ogni colpo di basso della musica del menu la luce verde dell'arco lampeggia e illumina di verde il muro dietro; tra un colpo e l'altro segue il livello dei bassi
+- Più il basso è forte, più forte è il lampo. Funziona anche con le musiche aggiunte da te e non dipende dal volume
+- Al massimo 3 lampi al secondo, per non dare fastidio agli occhi; con «riduci movimento» del telefono la luce resta ferma
+
 ## 0.98.0 · 2026-12-30
 - Jukebox per la musica del menu: nel Tempio sta sotto gli ingranaggi delle Impostazioni, ad arco d'ebano e oro, con l'Occhio del Millennio, un papiro lungo e uno spartito scritto a penna. Toccandolo la telecamera si avvicina e si sceglie il brano
 - Mentre la musica suona il papiro sale, i rulli girano e una luce verde corre lungo l'arco; in pausa si fermano

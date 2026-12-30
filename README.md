@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.98.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.99.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -97,6 +97,7 @@ Il campo del duello resta sempre scuro.
 (`js/cloud.js`, Firestore `users/<uid>/dl3d`). Tutto automatico: 3 secondi dopo ogni modifica, subito se chiudi o cambi app, all'avvio, al ritorno della rete. I dati di Duelist Lab si leggono e basta.
 **Jukebox** (`js/jukebox.js`): sceglie la musica del menu. Nel Tempio si tocca il jukebox sotto gli ingranaggi delle Impostazioni, altrimenti c'è il tasto in Impostazioni → Audio.
 Si sceglie un brano fisso o «Casuale» e si può aggiungere un file audio proprio (fino a 20, 30 MB l'uno), che resta solo su quel dispositivo (IndexedDB `dl3d-musica`).
+Nel Tempio la luce verde del jukebox lampeggia a ritmo coi bassi del brano (`menuBassi` in `js/audio.js`).
 
 **Amici** (`js/amici.js`): il pulsante 👥 accanto all'account apre un piccolo pannello con chi è ON e chi è OFF, più le richieste da accettare. Tutto il resto è
 nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso» (acceso di base: gli amici leggono da quanto sei OFF, per esempio «2 h fa»), il tuo codice, link d'invito, aggiungi con il codice, nome, togli un amico. Le amicizie sono le stesse di Duelist Lab

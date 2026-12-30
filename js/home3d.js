@@ -123,9 +123,9 @@ export function home3dTab(i) { if (R) { R.tab = i; R.velo(); if (R.stanza) { R.s
 /* il Tempio è acceso? · replay appesi alla bacheca · macchina di ingranaggi e scrigno dei deck aperti o chiusi */
 export const home3dTempio = () => !!(R && R.stanza);
 export function home3dBacheca(...a) { appesi = a; if (home3dTempio()) R.stanza.bacheca(...a); }
-/* jukebox: davanti (telecamera vicina) e suona (il papiro scorre); si ricordano anche se la stanza si ricrea */
-let juke = [false, false];
-export function home3dJuke(davanti, suona) { juke = [davanti, suona]; if (home3dTempio()) R.stanza.juke(davanti, suona); }
+/* jukebox: davanti (telecamera vicina) e suona (il papiro scorre), bassi(dt) (la luce verde va a ritmo); si ricordano anche se la stanza si ricrea */
+let juke = [false, false, null];
+export function home3dJuke(...a) { juke = a; if (home3dTempio()) R.stanza.juke(...a); }
 /* il tocco (coordinate della pagina) è sul jukebox? */
 export const home3dToccaJuke = (x, y) => home3dTempio() && R.toccaJuke(x, y);
 export function home3dIngranaggi(on) { if (home3dTempio()) R.stanza.ingranaggi(on); }

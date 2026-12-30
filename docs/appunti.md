@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.0 · luce del jukebox a ritmo di bassi
+- **Come funziona:** `menuBassi(dt)` (`js/audio.js`) legge la banda 45-140 Hz prima del volume; `tempio-jukebox.js` accende arco e bagliore. Colpo = salita di scatto in 0,1 s, riarmo quando la salita finisce, almeno 0,34 s tra due colpi (soglia di sicurezza per chi è sensibile ai lampi).
+- **Scartato:** «livello sopra la media»: sulle note di basso lunghe scattava da solo più volte.
+- **Taratura sui due brani:** 0,7-1 colpi al secondo. Dal vivo l'attacco dei bassi nei momenti dei lampi è 2,9 volte (Dunes) e 3,3 volte (Pharaoh) quello di momenti a caso.
+- **Attenzione nelle prove:** dopo un salto nel brano `currentTime` dei mp3 può essere sfasato di circa mezzo secondo; per confrontare col file si allineano le curve, non i tempi.
+- **Provato (browser automatico):** ritmo a 60 letture al secondo, aspetto acceso e spento, pausa che spegne, funzioni del jukebox.
+- **Non provato:** fluidità e sincronia a occhio su un telefono vero (qui il 3D va a 2 fotogrammi al secondo); con cuffie Bluetooth il suono arriva in ritardo e il lampo può anticiparlo.
+
 ## 30/12/2026 · 0.98.0 · jukebox della musica del menu
 - **Forma scelta dall'utente:** versione C al centro, sotto gli ingranaggi, col papiro lungo; spartito fitto come un manoscritto a penna (canto e pianoforte) al posto del vinile. Le note sono inventate e disegnate dal codice, nessun brano copiato; al posto delle parole ci sono geroglifici.
 - **Luce dell'arco:** il tubo azzurro non piaceva. Ora è una luce verde smeraldo che corre lungo l'arco, scelta dall'utente tra brace, smeraldo, ametista e oro. Si cambia con la sola riga `VERDE` in `js/tempio-jukebox.js`.

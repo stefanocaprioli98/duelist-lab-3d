@@ -2,7 +2,7 @@
    Duelist Lab 3D · TEMPIO · JUKEBOX (stanza delle Impostazioni, sotto gli ingranaggi)
    - mobile ad arco d'ebano e oro con tubi di luce, Occhio del Millennio, disco solare e cobra; in facciata un papiro lungo teso tra due rulli
    - spartito(): pagina manoscritta disegnata qui (canto e pianoforte, musica inventata), geroglifici al posto delle parole
-   - jukebox(g, H) → { g, posa(dt, suona) }: mentre la musica suona il papiro sale e i rulli girano. Il pannello è in jukebox.js
+   - jukebox(g, H) → { g, posa(dt, suona, bassi) }: mentre la musica suona il papiro sale, i rulli girano e la luce verde lampeggia sui bassi. Il pannello è in jukebox.js
    ============================================================ */
 import { G as GLIFI } from './tempio-glifi.js';
 const T = window.THREE, PI = Math.PI;
@@ -120,11 +120,19 @@ export function jukebox(g, { E, std, box, add, cil, tornio, luceM, alone, tela, 
   const col = tornio([[0.05, 0], [0.055, 0.03], [0.036, 0.06], [0.042, 0.4], [0.034, 0.78], [0.04, 0.8], [0.075, 0.92], [0.07, 0.94], [0.0001, 0.94]], 28, 8, 0.12);
   for (const v of [-1, 1]) { const q = new T.Group(); q.position.set(v * (R + 0.075), 0, 0.12); c.add(q); add(q, col, oro); for (const y of [0.72, 0.76]) add(q, new T.TorusGeometry(0.038, 0.007, 8, 24), lapis, 0, y, 0, [PI / 2, 0, 0]); }
   alone(c, '#ff9a3a', 1.7, 0, 0.75, F + 0.05, 0.1);
+  // bagliore verde sul muro dietro e sulla facciata: si accende coi colpi di basso
+  const lampi = [[2.9, 0.75, -0.24, 0.75], [1.5, 1.0, F + 0.07, 0.32]].map(([s, y, z, a]) => { const q = alone(c, '#1fff86', s, 0, y, z, 0); return { q, a }; });
+  let lampo = 0, liv = 0;   // lampo = fino a 1 al colpo, poi cala; liv = livello dei bassi addolcito
   let v = 0, t = 0;   // v = velocità del papiro (0…1): parte e si ferma piano
-  return { g: j, posa(dt, suona) {
+  return { g: j, posa(dt, suona, bassi) {
     v += ((suona ? 1 : 0) - v) * Math.min(1, dt * 2.5); t += dt;
     if (v > 0.002) { const x = dt * v * 0.012; tx.offset.y = (tx.offset.y - x + 1) % 1; for (const q of rulli) q.rotation.y += x * L / 0.034; }
-    // con la musica le luci pulsano, in pausa si abbassano
-    ambra.color.copy(A0).multiplyScalar(0.75 + v * (0.25 + Math.sin(t * 2.2) * 0.14)); verde.color.copy(B0).multiplyScalar(0.6 + v * (0.4 + Math.sin(t * 2.2 + 2) * 0.12)); tb.offset.x = (tb.offset.x - dt * v * 0.07 + 1) % 1;
+    // in pausa le luci si abbassano
+    ambra.color.copy(A0).multiplyScalar(0.75 + v * (0.25 + Math.sin(t * 2.2) * 0.14));
+    const b = dt && suona && bassi ? bassi(dt) : null; lampo = b && b.colpo ? Math.max(lampo, 0.55 + b.colpo * 0.45) : lampo * Math.exp(-dt * 4.5); liv += ((b ? b.livello : 0) - liv) * Math.min(1, dt * 9);
+    // ferma: luce piena normale; con la musica scura tra un colpo e l'altro, e al colpo un verde forte (meno bianco, più verde)
+    const base = b || lampo > 0.01 ? 0.3 + liv * 0.35 : 0.6 + v * 0.4; verde.color.setRGB(B0.r * (base + lampo * 0.5), B0.g * (base + lampo * 1.7), B0.b * (base + lampo * 0.8));
+    for (const { q, a } of lampi) { q.material.opacity = a * lampo; q.visible = lampo > 0.01; }
+    tb.offset.x = (tb.offset.x - dt * v * 0.07 + 1) % 1;
   } };
 }

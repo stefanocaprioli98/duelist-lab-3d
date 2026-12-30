@@ -599,7 +599,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       occhio.copy(B).multiplyScalar(mix(dist(3), d, q)).setY(mix(alt(3), largo ? 1.15 : 1.18, q)); look.copy(occhio).addScaledVector(B, 4).setY(mix(giuDi(3), largo ? 1.05 : -0.04, q));
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }
-  let ji = 0, apriJ = false, suonaJ = false, fovOra = 52, largo = false;   // jukebox: ji = quanto si è vicini (0…1)
+  let ji = 0, apriJ = false, suonaJ = false, bassiJ = null, fovOra = 52, largo = false;   // jukebox: ji = quanto si è vicini (0…1)
   let buio = false, ultimi = null, zUlt = null, su = 0;   // su = quanto la telecamera è salita sopra lo scrigno aperto
   /* dove sta e dove guarda la telecamera: da = stanza lasciata, cur = stanza scelta, k = quanto cammino è fatto (0-1) */
   /* Gioca: si misura il pannello vero e la scena si mette al centro dello spazio libero.
@@ -665,8 +665,8 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     /* deck nello scrigno: lista = [{ id, name, card, art }], body = contenitore con .db-cassa e i bottoni .db-deck[data-id] (null = solo preparati) */
     deck(...a) { ultimi = a; document.fonts.load('700 40px Cinzel').catch(() => {}).then(() => { if (ultimi === a) giusti(() => scr.vasca.lista(...a)); }); },   // prima si aspetta il carattere delle targhette
     ingranaggi(on) { apriI = !!on; ridisegna(); },
-    /* jukebox: davanti = la telecamera si avvicina, suona = il papiro scorre */
-    juke(davanti, suona) { apriJ = !!davanti; suonaJ = !!suona; ridisegna(); },
+    /* jukebox: davanti = la telecamera si avvicina, suona = il papiro scorre, bassi(dt) = { livello, colpo } per la luce verde */
+    juke(davanti, suona, bassi) { apriJ = !!davanti; suonaJ = !!suona; bassiJ = bassi || null; ridisegna(); },
     toccaJuke(ndc, cam) { if (cur !== 3 || k < 1) return false; ray.setFromCamera(ndc, cam); return ray.ray.intersectsBox(new T.Box3().setFromObject(ingr.juke.g)); },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
     arrivata: () => k >= 1 && vuole === cur,   // la telecamera è ferma davanti alla stanza scelta
@@ -698,7 +698,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       const vi = apriI && cur === 3 ? 1 : 0; if (ai !== vi) { ai = passo(ai, vi, vi ? 900 : 650); R.shadowMap.needsUpdate = true; }
       if (scr.posa(ap, su, t, still ? 0 : dt, still)) R.shadowMap.needsUpdate = true; ingr.posa(ai, still ? 0 : dt);
       const vj = apriJ && cur === 3 && k >= 1 ? 1 : 0; if (ji !== vj) ji = passo(ji, vj, vj ? 900 : 650);
-      if (stanze[3].visible || cur === 3) ingr.juke.posa(still ? 0 : dt, suonaJ);
+      if (stanze[3].visible || cur === 3) ingr.juke.posa(still ? 0 : dt, suonaJ, bassiJ);
       if (wide && ji > 0) { cam.setViewOffset(pw, ph, pw * 0.17 * smooth(ji), 0, pw, ph); cam.updateProjectionMatrix(); }
       fovOra = cam.fov; largo = wide;
       cammina();
