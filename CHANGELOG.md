@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.100.0 · 2026-12-30
+- Terreno «Marmo e oro» rifatto da capo: marmo avorio e nero con le venature vere e oro che riflette la luce, al posto della pietra grigia
+- Caselle: Zone Mostri in marmo avorio col sole d'oro, Zone Magie e Trappole in marmo nero col rosone, Zone Mostri Extra con la corona d'alloro; nomi delle zone incisi
+- Colonne: 12 colonne scanalate con base, fascia d'oro e capitello a foglie, travi col fregio (prima 4 pilastri quadrati)
+- Attorno: pavimento a scacchi di marmo con intarsi d'oro e sabbia portata dal vento (prima un lago dorato), gradini, bracieri accesi, anfore, monete, colonne cadute
+- Piedistalli: piano di marmo nero col sole e piramide sospesa fra due cerchi d'oro che girano
+- Gli altri terreni non cambiano; il colpo finale «Mille Lame» si svolge nel tempio nuovo
+
 ## 0.99.6 · 2026-12-30
 - Duelli Edison, Future Fusion: non può più mostrare mostri che si evocano per contatto (Gladiator Beast Gyzarus e simili)
 - Future Fusion: non si attiva se le Evocazioni Speciali sono bloccate (Vanity's Fiend)

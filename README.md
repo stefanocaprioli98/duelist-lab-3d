@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.99.6.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.100.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -81,7 +81,7 @@ La vecchia demo grafica è in `demo.html`.
 c'è una stanza 3D per ogni scheda; coi temi semplici lo sfondo è fermo.
 «Chi inizia?» dopo DUELLA: Io, Oppo o 🎲 Roll The Dice (due dadi 3D, chi vince sceglie).
 
-**Terreni sperimentali** (Impostazioni; al primo avvio accesi col Ghiacciaio): 7 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, Marmo e oro, **Foresta oscura**: alberi neri, lucciole, funghi luminosi) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate solo dove c'è acqua, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
+**Terreni sperimentali** (Impostazioni; al primo avvio accesi col Ghiacciaio): 7 campi di pietra in rilievo per il duello (Acciaio notte, Ossidiana viola, Giada e ottone, Forgia di brace, Ghiacciaio, **Marmo e oro**: tempio di marmo venato con colonne scanalate, bracieri accesi e sabbia, **Foresta oscura**: alberi neri, lucciole, funghi luminosi) più **Vetta Antica** (rovine sopra le nuvole), ognuno con un ambiente animato attorno (cascate solo dove c'è acqua, lava, crateri, vortice con nebbia, pilastri di ghiaccio, neve, particelle) che si può spegnere; con Grafica Bassa si spegne da solo. Valgono dal duello successivo. L'interruttore «Immagine delle Magie Terreno» decide se una Magia Terreno attiva copre il campo scelto.
 
 **Tema** (Impostazioni): due modalità, **Il Tempio** e **Clean**, ognuna coi suoi colori. Il predefinito è **Il Tempio**, 4 stanze di pietra dietro 4 porte, una per scheda, e si cammina da una all'altra. In Gioca c'è il tavolo coi due deck scelti (toccandoli si cambiano); in Deck uno scrigno con l'occhio del Millennio: è un cofano d'ebano, oro e lapislazzuli foderato di velluto; toccandolo si alza il coperchio, dalla cassa sale una gradinata coi deck in piedi, mazzi 3D con davanti la carta scelta, divisi tra Modern ed Edison; in Replay una bacheca di papiro con l'elenco delle partite (deck, data, turno, esito e LP: toccando una riga si rivede, con 📝 si apre il log); in Impostazioni una macchina di ingranaggi che si tocca per aprirle a tutto schermo. 5 combinazioni di colori: Oro e nero, Nero oro e smeraldo, Verde scuro e oro, Sabbia d'oro, Fuoco verde. Luce «RTX» (riflessi sul pavimento, bagliore) con Grafica Alta, e con Auto finché il telefono regge ~40 fotogrammi al secondo. **Clean** è l'interfaccia semplice e ferma, senza 3D né particelle, in 6 colori: scuri (Ossidiana, Grafite, Nero OLED) e chiari (Perla, Sabbia, Menta); tornando a Clean si ritrova l'ultimo colore usato. Chi usava uno dei temi tolti passa a Tempio.
 
@@ -198,6 +198,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/finali.js`: scene dei colpi finali su Forgia di brace, Ghiacciaio, Marmo e oro, Ossidiana viola (un tocco le salta, interruttore `terrFinale`); le scene stanno in `js/finali/` e si caricano solo quando servono
 - `js/terreni-bordi.js`: cornici, fregi e angoli dei terreni sperimentali, uno stile per tema
 - `js/terreno-foresta.js`: alberi, funghi luminosi, raggi di luna e occhi nel buio della «Foresta oscura»
+- `js/terreno-marmo.js`: terreno «Marmo e oro» (marmi venati disegnati dal codice, campo, colonne, arredi, pavimento con la sabbia, fuochi)
 - `js/terreno-vetta.js`: terreno sperimentale «Vetta Antica» (rovine sopra le nuvole)
 - `js/jukebox.js`: pannello del jukebox e musiche aggiunte da chi gioca
 - `js/tempio-jukebox.js`: il jukebox del Tempio in 3D e lo spartito sul papiro

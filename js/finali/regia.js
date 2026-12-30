@@ -177,7 +177,7 @@ export const creaRegia = (cv, ov, dati) => {
     /* moto(cella, uscita): uscita = { x, y, z, rx, ry, rz, s } */
     const muovi = moto => { for (const q of celle) { const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 }; if (moto) moto(q, o); M.compose(O.set(q.c.x + o.x, o.y, q.c.z + o.z), Q.setFromEuler(E.set(o.rx, o.ry, o.rz)), V(o.s, o.s, o.s)); T1.makeTranslation(-q.c.x, 0, -q.c.z); M.multiply(T1); M.toArray(moti, q.i * 16); q.m = q.m || new THREE.Matrix4(); q.m.copy(M); } tx.needsUpdate = true; };
     muovi();
-    const zoccolo = []; if (amb) amb.traverse(o => { if (o.userData.zoccolo) zoccolo.push(o); });
+    const zoccolo = []; G.traverse(o => { if (o.userData.zoccolo) zoccolo.push(o); });
     return { G, amb, celle, muovi, base: v => zoccolo.forEach(z => { z.visible = v; }), vicina, cald, anim: t => { if (T.anim) try { T.anim(t, H, leggero ? 0.4 : 1); } catch (e) { /* solo ambiente */ } }, cielo: Terreni.TEMI[tema].cielo };
   }
   /* le carte vere del duello appoggiate sul campo: seguono il blocco su cui stanno. att = la carta che attacca */

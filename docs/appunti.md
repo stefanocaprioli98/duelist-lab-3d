@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.100.0 · terreno «Marmo e oro» rifatto
+- **Richiesto dall'utente:** non piacevano texture del terreno e colonne; più dettagli nell'arena.
+- **Dove:** tutto in `js/terreno-marmo.js`. In `terreni.js` il tema ha `marmo: true`: `Lastra.tinta` cambia i colori della pietra in pezzi di marmo, `cuoci` crea anche la mappa del metallo (oro = metallo), `crea` aggiunge un terzo gruppo con colonne e arredi.
+- **Scelte:** file Mostri chiare e file Magie nere per distinguerle a colpo d'occhio; avorio tenuto più scuro del marmo vero, perché bianco copriva i segnali luminosi. Riflessi da un'immagine disegnata dal codice, nessun file da scaricare.
+- **Colonne e arredi fuori dal gruppo `arena`:** nei colpi finali l'arena viene tagliata a pezzi, il tempio deve restare in piedi. Restano anche con Grafica Bassa (si spengono fuochi, sabbia e pavimento a scacchi). Per questo il pavimento di riserva sta a -0,95 e `regia.js` cerca lo zoccolo in tutta la scena, non solo nell'ambiente.
+- **Provato (browser automatico):** PC, telefono in verticale, regole Moderne ed Edison, segnali delle caselle, Grafica Bassa, colpo finale a 5 istanti prima e dopo, duello nell'app vera con giocatore automatico: 25 turni senza errori di pagina, fermato dal tempo massimo prima della fine (il browser di prova è lento). Gli altri 7 terreni sono identici al pixel a prima.
+- **Non provato:** telefono vero e fluidità. Il terreno è più pesante di prima (circa 160 mila triangoli contro 57 mila; preparazione circa 0,7 secondi più lunga nel browser di prova); in automatico la grafica scende da sola se va piano.
+
 ## 30/12/2026 · 0.99.6 · Future Fusion corretta, chiariti Royal Oppression, Gladiator Beast e Icarus Attack
 - **Richiesto dall'utente:** chiarire i ruling rimasti in dubbio.
 - **Future Fusion:** Royal Oppression si può incatenare all'attivazione, ma non ferma l'arrivo del mostro (era già così). La contraddizione tra le fonti dipende dalla data: il ruling «non evoca all'attivazione» è di luglio 2011, dopo Edison. Corretti due errori con `EDISON_V9`, regole versione 9.

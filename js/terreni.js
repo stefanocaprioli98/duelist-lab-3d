@@ -11,6 +11,7 @@
 import { creaVetta } from './terreno-vetta.js';
 import { foresta } from './terreno-foresta.js';
 import { bordo, fascia, girata } from './terreni-bordi.js';
+import { ambienteMarmo, campoMarmo, piedistallo, riflessi, tempio, tintaMarmo } from './terreno-marmo.js';
 const THREE = window.THREE;
 export const PASSO = 1.2;   // distanza tra le colonne: nel tavolo normale è 1,3, qui le lastre sono più larghe
 const COL = i => (i - 2) * PASSO, ROW_M = 1.2, ROW_S = 2.4, SIDE_X = 3.35;   // come in scena.js
@@ -26,8 +27,8 @@ export const TEMI = {
     fondo: '#191110', lastra: '#352724', cornice: '#80604f', luce: '#ff5a1c', cielo: '#0e0605', orna: 'fiamma', prop: 'braciere' },
   ghiaccio: { nome: 'Ghiacciaio', nota: 'Il più chiaro dei freddi: lastre di ghiaccio, esagoni e pilastri di ghiaccio.',
     casella: '#6f8f9f', acceso: 0.4, fondo: '#1d3140', lastra: '#5b8499', cornice: '#bcdcea', luce: '#9af0ff', cielo: '#0a1620', orna: 'esagoni', prop: 'guglie' },
-  avorio:   { nome: 'Marmo e oro', nota: 'Marmo avorio su fondo antracite, soli incisi e piramidi d’oro.',
-    casella: '#7d6f52', acceso: 0.4, fondo: '#25262b', lastra: '#a59d8c', cornice: '#cf9f3f', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
+  avorio:   { nome: 'Marmo e oro', nota: 'Tempio di marmo venato e oro: colonne scanalate, bracieri accesi e sabbia sul pavimento.',
+    marmo: true, casella: '#7d6f52', acceso: 0.5, fondo: '#1b1a1e', lastra: '#c3b8a2', cornice: '#d3a23c', luce: '#ffcf5a', cielo: '#0c0c10', orna: 'sole', prop: 'piramide' },
   foresta:  { nome: 'Foresta oscura', nota: 'Pietre coperte di muschio in un bosco nero, lucciole, funghi luminosi e occhi nel buio.',
     casella: '#4a5240', acceso: 0.5, fondo: '#121a12', lastra: '#27352a', cornice: '#5f6a48', luce: '#8dff6a', cielo: '#03070a', prop: 'funghi' },
   vetta:    { nome: 'Vetta Antica', nota: 'Rovine sopra le nuvole: colonne spezzate, lastricato color sabbia.',
@@ -67,8 +68,10 @@ class Lastra {
   smusso(path, h0, h1, b, col) {
     const n = Math.max(1, Math.round(b));
     for (let i = 0; i <= n; i++) { const v = Math.round(h0 + (h1 - h0) * Math.sin(i / n * Math.PI / 2)); this.h.fillStyle = `rgb(${v},${v},${v})`; path(this.h, i); this.h.fill(); }
-    if (col) { this.a.fillStyle = col; path(this.a, 0); this.a.fill(); }
+    if (col) { this.a.fillStyle = this.tinta(col); path(this.a, 0); this.a.fill(); }
   }
+  /* colore della pietra: per Marmo e oro è un pezzo di marmo venato */
+  tinta(col, fisso) { return this.t.marmo ? tintaMarmo(this.a, this.t, col, fisso) : col; }
   luce(path, k, lw) {
     const g = this.e; g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = this.t.luce; g.shadowBlur = this.U * 0.07;
     if (lw) { g.strokeStyle = css(this.t.luce, k); g.lineWidth = lw; path(g, 0); g.stroke(); } else { g.fillStyle = css(this.t.luce, k); path(g, 0); g.fill(); }
@@ -122,21 +125,25 @@ function cuoci(L, forza) {
   const [m, gm] = mk(W >> 2, HH >> 2); gm.imageSmoothingQuality = 'high'; gm.drawImage(L.cH, 0, 0, W >> 2, HH >> 2); g1.drawImage(m, 0, 0, W >> 4, HH >> 4);
   const [b, gb] = mk(W, HH); gb.imageSmoothingQuality = 'high'; gb.drawImage(s1, 0, 0, W, HH); const B = gb.getImageData(0, 0, W, HH).data;
   gb.drawImage(m, 0, 0, W, HH); const B2 = gb.getImageData(0, 0, W, HH).data;
-  const h = new Float32Array(W * HH);
-  for (let y = 0, i = 0; y < HH; y++) for (let x = 0; x < W; x++, i++) h[i] = H[i * 4] / 255 + N.a[(y & 511) * 512 + (x & 511)] * 0.16;
+  const h = new Float32Array(W * HH), mm = L.t.marmo, grana = mm ? 0.008 : 0.16;   // il marmo è levigato: quasi niente grana
+  const Mim = mm ? new ImageData(W, HH) : null;   // Marmo e oro: dove c'è oro la superficie è metallo, dove c'è marmo è pietra lucida
+  for (let y = 0, i = 0; y < HH; y++) for (let x = 0; x < W; x++, i++) h[i] = H[i * 4] / 255 + N.a[(y & 511) * 512 + (x & 511)] * grana;
   const Nim = new ImageData(W, HH), n = Nim.data;
   for (let y = 0, i = 0; y < HH; y++) for (let x = 0; x < W; x++, i++) {
     const j = i * 4, dx = (h[x ? i - 1 : i] - h[x < W - 1 ? i + 1 : i]) * forza, dy = (h[y < HH - 1 ? i + W : i] - h[y ? i - W : i]) * forza, l = 1 / Math.hypot(dx, dy, 1);
     n[j] = (dx * l * 0.5 + 0.5) * 255; n[j + 1] = (dy * l * 0.5 + 0.5) * 255; n[j + 2] = (l * 0.5 + 0.5) * 255; n[j + 3] = 255;
     const d = (H[j] - B[j]) / 255, d2 = (H[j] - B2[j]) / 255;
     const no = N.a[(y * 2 & 511) * 512 + (x * 2 & 511)] * 0.55 + N.a[((y >> 1) + 90 & 511) * 512 + ((x >> 1) + 40 & 511)] * 0.75;
-    let k = 1 + Math.min(0, d) * 1.7 + Math.max(0, d) * 0.55 + Math.max(0, d2) * 1.5 + Math.min(0, d2) * 1.3 + no;
+    if (mm) { const r = A[j], g = Math.max(0, Math.min(1, ((r - A[j + 2]) / (r + 12) - 0.38) * 4)); Mim.data[j + 1] = 70 + g * 34; Mim.data[j + 2] = g * 215; Mim.data[j + 3] = 255; }
+    let k = 1 + Math.min(0, d) * 1.7 + Math.max(0, d) * 0.55 + Math.max(0, d2) * 1.5 + Math.min(0, d2) * 1.3 + (mm ? no * 0.1 : no);
     k = Math.max(0.12, k);
     A[j] *= k; A[j + 1] *= k; A[j + 2] *= k;
   }
   L.a.putImageData(Aim, 0, 0); const [cn, gn] = mk(W, HH); gn.putImageData(Nim, 0, 0);
   const T = (c) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
-  return { map: T(L.cA), normalMap: T(cn), emissiveMap: T(L.cE) };
+  const r = { map: T(L.cA), normalMap: T(cn), emissiveMap: T(L.cE) };
+  if (mm) { const [cm, gm2] = mk(W, HH); gm2.putImageData(Mim, 0, 0); r.metalnessMap = r.roughnessMap = T(cm); }
+  return r;
 }
 
 /* ---------- il piano del campo ---------- */
@@ -199,8 +206,8 @@ function campo(t, U, modern, tema) {
 
 /* ---------- pietra semplice per cornice, piedistalli e pavimento ---------- */
 function pietra(t, col, S = 512) {
-  const L = new Lastra(S, S, 100, t); L.h.fillStyle = 'rgb(90,90,90)'; L.h.fillRect(0, 0, S, S); L.a.fillStyle = col; L.a.fillRect(0, 0, S, S);
-  const r = cuoci(L, 3); for (const k of ['map', 'normalMap']) r[k].wrapS = r[k].wrapT = THREE.RepeatWrapping; r.emissiveMap.dispose(); delete r.emissiveMap; return r;
+  const L = new Lastra(S, S, 100, t); L.h.fillStyle = 'rgb(90,90,90)'; L.h.fillRect(0, 0, S, S); L.a.fillStyle = L.tinta(col, true); L.a.fillRect(0, 0, S, S);
+  const r = cuoci(L, 3); for (const k of ['map', 'normalMap', 'metalnessMap']) if (r[k]) r[k].wrapS = r[k].wrapT = THREE.RepeatWrapping; r.emissiveMap.dispose(); delete r.emissiveMap; return r;
 }
 function pavimento(t) {
   const S = 1024, L = new Lastra(S, S, 128, t); sd = 5; L.h.fillStyle = 'rgb(40,40,40)'; L.h.fillRect(0, 0, S, S); L.a.fillStyle = '#040406'; L.a.fillRect(0, 0, S, S);
@@ -213,15 +220,15 @@ const morbido = (() => { let t; return () => t || (t = (() => { const [c, g] = m
 function arena(tema, U, modern) {
   const t = TEMI[tema], G = new THREE.Group(), anim = [];
   const luce = new THREE.Color(t.luce);
-  const std = (o, r = 0.6, m = 0.25) => new THREE.MeshStandardMaterial({ roughness: r, metalness: m, ...o });
+  const std = (o, r = 0.6, m = 0.25) => new THREE.MeshStandardMaterial({ roughness: o.roughnessMap ? 1 : r, metalness: o.metalnessMap ? 1 : m, ...(t.marmo ? { envMap: riflessi(), envMapIntensity: 0.8 } : {}), ...o });
   const add = (geo, mat, x = 0, y = 0, z = 0, p = G) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
   const alone = (x, y, z, s, k, p = G) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: morbido(), color: luce, opacity: k, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); p.add(m); return m; };
 
-  const c = campo(t, U, modern, tema);
+  const c = t.marmo ? campoMarmo(t, U, modern, { Lastra, rett, cerchio, otto, poli, cuoci, fascia, girata, PX, PZ, COL, ROW_M, ROW_S, SIDE_X }) : campo(t, U, modern, tema);
   add(new THREE.PlaneGeometry(PX, PZ).rotateX(-Math.PI / 2), std({ ...c, emissive: 0xffffff, emissiveIntensity: 1.15 * (t.acceso || 1), normalScale: new THREE.Vector2(1.1, 1.1) }, 0.52, 0.3));
   const mPietra = std(pietra(t, t.lastra), 0.7, 0.15), mMet = std(pietra(t, t.cornice), 0.6, 0.3), mLuce = new THREE.MeshBasicMaterial({ color: luce });
   const pv = pavimento(t); for (const k in pv) pv[k].repeat.set(7, 7);
-  const fl = add(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), std({ ...pv, color: 0x8a8a8a }, 0.85, 0.1), 0, -0.55, 0);
+  const fl = add(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), std({ ...pv, color: 0x8a8a8a }, 0.85, 0.1), 0, t.marmo ? -0.95 : -0.55, 0);   // Marmo e oro: più in basso, sotto i gradini
 
   // fianchi leggermente ad arco, come un'arena: qui il fondo, la cornice sta in terreni-bordi.js
   const blocco = (w, h, d, b = 0.04) => { const s = new THREE.Shape(); s.moveTo(-w / 2, -d / 2); s.lineTo(w / 2, -d / 2); s.lineTo(w / 2, d / 2); s.lineTo(-w / 2, d / 2); const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 1 }); g.rotateX(-Math.PI / 2); return g; };
@@ -254,10 +261,11 @@ function arena(tema, U, modern) {
       const a1 = alone(0, 1.75, 0, 2.6, 0.32, g); a1.userData.vivo = true; anim.push(T => { a1.material.opacity = 0.28 + Math.sin(T * 1.2) * 0.08; });
     },
     stele(g) { add(new THREE.CylinderGeometry(0.13, 0.3, 1.5, 4), mPietra, 0, 0.75, 0, g).rotation.y = 0.785; add(blocco(0.62, 0.14, 0.62, 0.03), mMet, 0, 0, 0, g); add(blocco(0.42, 0.12, 0.42, 0.03), mMet, 0, 1.42, 0, g); const p = add(new THREE.OctahedronGeometry(0.25), std({ color: '#b9e3ee', emissive: t.luce, emissiveIntensity: 0.35, flatShading: true }, 0.15, 0.1), 0, 2.15, 0, g); p.scale.set(0.8, 1.9, 0.8); p.userData.vivo = true; alone(0, 2.15, 0, 1.5, 0.3, g); anim.push(T => { p.position.y = 2.15 + Math.sin(T * 1.1) * 0.06; p.rotation.y = T * 0.5; }); },
-    piramide(g) { const p = new THREE.Group(); p.userData.vivo = true; g.add(p); const m = std({ color: '#e2ab3c', emissive: '#6b4300', emissiveIntensity: 0.5, flatShading: true }, 0.28, 0.45); add(new THREE.ConeGeometry(0.62, 0.95, 4), m, 0, 0, 0, p).rotation.x = Math.PI; const e = add(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 4), mMet, 0, 0.51, 0, p); add(new THREE.OctahedronGeometry(0.17), mLuce, 0, 0.82, 0, p); alone(0, 0.6, 0, 1.6, 0.4, p); anim.push(T => { p.position.y = 1.3 + Math.sin(T * 1.1) * 0.07; p.rotation.y = T * 0.45; }); },
   };
+  const cache = {}, mNero = t.marmo ? std({ color: '#17151a' }, 0.2, 0) : null;
   for (const [x, z, ry] of [[-5.72, 0.9, 0.35], [5.72, -0.1, -0.35]]) {
     const g = new THREE.Group(); g.position.set(x, -0.55, z); g.scale.setScalar(0.8); G.add(g);
+    if (t.marmo) { piedistallo(g, { add, t, mPietra, mMet, mLuce, mNero, anim, alone, Lastra, cerchio, cuoci, std }, cache); continue; }
     add(new THREE.CylinderGeometry(1.06, 1.16, 0.26, 40), mPietra, 0, 0.13, 0, g); add(new THREE.CylinderGeometry(0.92, 0.98, 0.2, 40), mMet, 0, 0.36, 0, g); add(new THREE.CylinderGeometry(0.8, 0.8, 0.02, 40), mPietra, 0, 0.47, 0, g);
     add(new THREE.TorusGeometry(0.86, 0.018, 8, 60).rotateX(1.5708), mLuce, 0, 0.465, 0, g);
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; add(new THREE.BoxGeometry(0.12, 0.2, 0.06), i % 3 ? mMet : mLuce, Math.cos(a) * 1.08, 0.16, Math.sin(a) * 1.08, g).rotation.y = Math.PI / 2 - a; }
@@ -265,17 +273,17 @@ function arena(tema, U, modern) {
   }
   // pilastri sul fondo e agli angoli (nel Ghiacciaio sono di ghiaccio)
   if (tema === 'ghiaccio') ghiacci(G, alone);
-  else if (tema === 'vetta' || tema === 'foresta');   // colonne e alberi li mettono terreno-vetta.js e terreno-foresta.js
+  else if (tema === 'vetta' || tema === 'foresta' || t.marmo);   // colonne e alberi li mettono terreno-vetta.js, terreno-foresta.js e terreno-marmo.js
   else for (const [x, z] of [[-7.6, -3.6], [7.6, -3.6], [-7.9, 3.4], [7.9, 3.4]]) { add(blocco(1.2, 0.5, 1.2, 0.08), mPietra, x, -0.55, z); add(blocco(0.8, 2.4, 0.8, 0.1), mPietra, x, -0.1, z); add(blocco(1.05, 0.25, 1.05, 0.06), mMet, x, 2.3, z); add(new THREE.BoxGeometry(0.1, 1.5, 0.82), mLuce, x, 1.1, z + 0.12); alone(x, 1.1, z + 0.6, 1.8, 0.16); }
   fl.userData.vivo = true; fondi(G);
-  return { group: G, pavimento: fl, tema: t, anim: T => anim.forEach(f => f(T)), dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (o.material[k] && o.material[k] !== morbido()) o.material[k].dispose(); o.material.dispose(); } }); } };
+  return { group: G, pavimento: fl, tema: t, anim: T => anim.forEach(f => f(T)), dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'normalMap', 'emissiveMap', 'metalnessMap']) if (o.material[k] && o.material[k] !== morbido()) o.material[k].dispose(); o.material.dispose(); } }); } };
 }
 /* ============================================================
    BOZZA · Ambiente vivo attorno all'arena
    Lago (lava, acqua, ghiaccio, sabbia d'oro) o vortice, cascate, crateri che eruttano, rocce e particelle.
    Tutto il movimento lo calcola la scheda grafica (shader): ogni gruppo di particelle è un solo disegno.
    ============================================================ */
-/* a = fondo, b = mezzo, c = acceso; modo: 0 lava, 1 acqua, 2 vortice, 3 ghiaccio, 4 sabbia, 5 sottobosco; aria: 0 sale, 1 cade, 2 lucciole */
+/* a = fondo, b = mezzo, c = acceso; modo: 0 lava, 1 acqua, 2 vortice, 3 ghiaccio, 5 sottobosco (Marmo e oro ha il suo pavimento in terreno-marmo.js); aria: 0 sale, 1 cade, 2 lucciole */
 const AMB = {
   acciaio:   { modo: 1, a: '#04101f', b: '#0c3f6e', c: '#8fdcff', cascate: 1, crateri: 0, aria: 2, parti: 130, taglia: 0.055 },
   ossidiana: { modo: 2, a: '#06030d', b: '#4a1c8c', c: '#d79bff', cascate: 0, crateri: 1, aria: 0, parti: 220, taglia: 0.07, sospese: 1, nebbia: '#a888e0' },
@@ -283,7 +291,7 @@ const AMB = {
   brace:     { modo: 0, a: '#120504', b: '#d93806', c: '#ffc04a', cascate: 0, crateri: 1, aria: 0, parti: 260, taglia: 0.06 },
   ghiaccio:  { modo: 3, a: '#0d2c40', b: '#3d86a8', c: '#e2fbff', cascate: 0, crateri: 0, aria: 1, parti: 420, taglia: 0.07, aurora: 1 },
   foresta:   { modo: 5, a: '#030605', b: '#12331d', c: '#b8ff6a', cascate: 0, crateri: 0, aria: 2, parti: 230, taglia: 0.085, nebbia: '#3d6357' },
-  avorio:    { modo: 4, a: '#17130c', b: '#7d5a1e', c: '#ffdf8a', cascate: 0, crateri: 0, aria: 0, parti: 200, taglia: 0.05, raggi: 1, piramidi: 1 },
+  avorio:    { a: '#17130c', b: '#7d5a1e', c: '#ffdf8a', cascate: 0, crateri: 0, aria: 0, parti: 200, taglia: 0.05 },
 };
 let RUM = null;
 function rumoreTex() {
@@ -320,9 +328,6 @@ void main(){
   float w = R(p * .06), k = R(p * .33 + w * .2), h = R(p * .95); col = mix(a, b, smoothstep(.35, .8, w * .6 + k * .5)) * (.55 + h * .8);
   float rad = 1. - smoothstep(0., .03, abs(R(p * .12 + k * .06) - .5)); col = mix(col, vec3(.075, .055, .035) * (.6 + h), rad * .8);   // radici
   col += c * pow(smoothstep(.62, .9, R(p * .5 + .2)), 3.) * .16 + b * exp(-max(d, 0.) * 1.4) * .35;
-#else
-  float w = S(p * .05); float on = sin((p.y * 1.0 + p.x * .35 + w * 7.) * 5.5 + T * .12) * .5 + .5; col = mix(a, b, .08 + on * .3 + w * .22);
-  col += c * pow(on, 7.) * .22 + c * smoothstep(.78, .95, R(p * 1.1 + T * .004)) * .5 + b * exp(-max(d, 0.) * 1.5) * .5;
 #endif
   gl_FragColor = vec4(mix(col, cielo, smoothstep(6.5, 15., far)), 1.);
 }`;
@@ -371,6 +376,7 @@ void main(){ vec2 u = p * .035; float w = texture2D(n, u * .8 + vec2(T * .004, -
   gl_FragColor = vec4(b * (.75 + r * .55), al); }`;
 
 function ambiente(tema, opz = {}) {
+  if (TEMI[tema].marmo) return ambienteMarmo(TEMI[tema], AMB[tema], { LAGO_V, PART_V, PART_F, rumoreTex, morbido, leggero: opz.leggero });
   const P = AMB[tema], t = TEMI[tema], G = new THREE.Group(), q = opz.leggero ? 0.55 : 1, C = h => new THREE.Color(h), n = rumoreTex(), tempo = { value: 0 }, alt = { value: 800 };
   const uni = o => ({ n: { value: n }, T: tempo, H: alt, a: { value: C(P.a) }, b: { value: C(P.b) }, c: { value: C(P.c) }, cielo: { value: C(t.cielo) }, ...o });
   const add = (g, m, x = 0, y = 0, z = 0, p = G) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
@@ -416,9 +422,6 @@ function ambiente(tema, opz = {}) {
   const tenda = (frag, w, h, x, y, z, ry = 0, rz = 0) => { const m = add(new THREE.PlaneGeometry(w, h, 40, 1), new THREE.ShaderMaterial({ uniforms: uni(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'uniform float T; varying vec2 u; void main(){ u = uv; vec3 p = position; ONDA gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }'.replace('ONDA', P.aurora ? 'p.z += sin(p.x * .7 + T * .35) * .7;' : ''), fragmentShader: frag }), x, y, z); m.rotation.set(P.aurora ? -0.75 : 0, ry, rz); m.renderOrder = 4; };
   if (P.nebbia) for (const [y, f] of opz.leggero ? [[-0.55, 0.75], [0.4, 0.5]] : [[-0.6, 0.7], [-0.15, 0.55], [0.45, 0.5]]) { const m = add(new THREE.PlaneGeometry(27, 27).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: uni({ b: { value: C(P.nebbia) }, forza: { value: f } }), vertexShader: LAGO_V, fragmentShader: NEBBIA_F, transparent: true, depthWrite: false }), 0, y, 0); m.renderOrder = 3; }
   if (P.aurora) for (const [z, y] of [[-5.6, 1.1], [-7.4, 2.2]]) tenda('uniform sampler2D n; uniform float T; uniform vec3 b, c; varying vec2 u; void main(){ float r = texture2D(n, vec2(u.x * 1.6 + T * .012, .3)).r, s = texture2D(n, vec2(u.x * 5. - T * .02, .7)).r; float al = pow(1. - u.y, 1.3) * smoothstep(0., .12, u.y) * smoothstep(.35, .7, r) * (.5 + s) * smoothstep(0., .15, u.x) * smoothstep(1., .85, u.x); gl_FragColor = vec4(mix(vec3(.15, 1., .65), vec3(.45, .4, 1.), u.y * 1.3) * al * .55, 1.); }', 19, 3, 0, y, z);
-  if (P.raggi) for (const [x, z, r] of [[-5.9, -2.9, -0.35], [-2, -5, -0.3], [6.3, 2.6, -0.35], [3.4, -5.6, -0.3]]) tenda('uniform float T; uniform vec3 c; varying vec2 u; void main(){ float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .35, u.y) * smoothstep(1., .5, u.y); gl_FragColor = vec4(c * al * (.24 + .06 * sin(T * .6 + u.x * 9.)), 1.); }', 1.5, 7, x, 2, z, 0, r);
-  // piramidi d'oro che spuntano dalla sabbia sul fondo
-  if (P.piramidi) { const m = new THREE.MeshStandardMaterial({ ...px, color: '#d9a63f', roughness: 0.55, metalness: 0.2, flatShading: true, emissive: '#6b4710', emissiveIntensity: 0.7 }); for (const [x, z, s] of [[-3, -8.6, 2.1], [2.7, -9.6, 2.9], [-9.8, -2, 1.9], [10, 1.2, 1.7]]) add(new THREE.ConeGeometry(s, s * 1.25, 4).rotateY(Math.PI / 4), m, x, LIV + s * 0.55, z); }
   const bosco = tema === 'foresta' ? foresta(G, { LIV, morbido, tenda, leggero: opz.leggero }) : null;
   fondi(G);
   return { group: G, parti, anim(T, H) { tempo.value = T; alt.value = H; if (P.sospese) posa(T); if (bosco) bosco.anim(T); }, dispose() { if (bosco) bosco.dispose(); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); for (const k in px) px[k].dispose(); } };
@@ -440,10 +443,10 @@ function fondi(G) {
 /* crea il terreno. modern: con le Zone Mostri Extra; U: punti di disegno per unità; effetti: ambiente acceso */
 export function crea(tema, { modern = true, U = 240, effetti = true, leggero = false } = {}) {
   if (tema === 'vetta') return creaVetta({ arena, Lastra, rett, cuoci, pietra, fondi, rumoreTex, LAGO_V, PART_V, PART_F, TEMI }, { modern, U, effetti, leggero });
-  const A = arena(tema, U, modern), B = effetti ? ambiente(tema, { leggero }) : null, G = new THREE.Group();
-  G.add(A.group); if (B) G.add(B.group);
+  const A = arena(tema, U, modern), B = effetti ? ambiente(tema, { leggero }) : null, C = TEMI[tema].marmo ? tempio(TEMI[tema]) : null, G = new THREE.Group();
+  G.add(A.group); if (B) G.add(B.group); if (C) G.add(C.group);   // C: colonne e arredi fermi, restano anche con la Grafica Bassa
   return { group: G,
     /* T tempo, H altezza della tela in pixel, k quota di particelle (0 = grafica Bassa: ambiente spento) */
     anim(T, H, k) { const on = !!B && k > 0; if (B) B.group.visible = on; A.pavimento.visible = !on; A.anim(T); if (on) { for (const [g, n] of B.parti) g.setDrawRange(0, Math.round(n * k)); B.anim(T, H); } },
-    dispose() { A.dispose(); if (B) B.dispose(); } };
+    dispose() { A.dispose(); if (B) B.dispose(); if (C) C.dispose(); } };
 }
