@@ -6,7 +6,8 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
 ## 30/12/2026 · solo prove · regole generali Edison confrontate con un documento dell'utente
 - **Richiesto dall'utente:** usare come riferimento un riassunto delle regole tratto da edisonformat.com. App non cambiata.
-- **Due punti del documento non seguiti, perché le fonti Edison dicono altro:** «chi si innesca prima» vale solo dentro lo stesso gruppo (Soul Exchange su Sangan avversario: Caius anello 1); Honest e Kalut si usano anche durante il calcolo dei danni.
+- **Honest e Kalut:** il documento li esclude dal calcolo dei danni, ma le pagine delle due carte su edisonformat.net ed edisonrul.ing li ammettono: l'app resta com'è.
+- **«Chi si innesca prima» tra giocatori diversi (Soul Exchange su Sangan avversario): fonti in disaccordo.** edisonformat.com e timewizardrulings.com: vale solo dentro lo stesso gruppo, Caius anello 1 (come nell'app). edisonformat.net (testo incollato dall'utente) ed edisonrulings.org: passa davanti anche al giocatore di turno, Sangan anello 1. Da decidere, vedi `da-fare.md`.
 - **Trovata una differenza:** Magia Terreno propria sostituita da una distrutta in catena (`da-fare.md`).
 - **Provato:** `node tests/edison.mjs`, tutte le situazioni nel motore vero.
 - **Non provato:** Union staccata senza zone libere, Skill Drain che lascia il campo con un Gemini già evocato, effetti facoltativi nello scarto di fine turno, cambio di posizione di un mostro preso all'avversario, bersagli con «both / them / it».
