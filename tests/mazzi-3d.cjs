@@ -95,6 +95,10 @@ const DL = { combos: [], decks: [
   await p.waitForSelector('#menu:not([hidden])');
   await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 20000 }).catch(() => {});
   res.swAttivo = await p.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+  await p.evaluate(async () => {   // una sleeve per deck: devono esserci anche senza rete
+    const { picked } = await import('./js/menu.js'), { salvaSleeve } = await import('./js/sleeve.js');
+    salvaSleeve(picked().mine, { sleeve: 'slifer', holo: true }); salvaSleeve(picked().opp, { sleeve: 'jinzo', holo: true });
+  });
   await p.evaluate(() => document.getElementById('offline').click());   // sta nella scheda Impostazioni
   await p.waitForSelector('#loadlog #back', { timeout: 300000 });
   res.preparazione = await p.$eval('#loadlog', x => x.innerText);
@@ -110,10 +114,11 @@ const DL = { combos: [], decks: [
   if (!res.duelloOffline) res.erroreOffline = await p.$eval('#loadlog', x => x.innerText).catch(() => '');
   await p.waitForSelector('#hand .hcard', { timeout: 40000 }).catch(() => {});
   res.carteInManoOffline = await p.$$eval('#hand .hcard', l => l.length);
+  res.sleeveOffline = await p.evaluate(() => Promise.all(['slifer', 'jinzo'].map(n => fetch(`assets/sleeve/${n}.webp`).then(r => r.ok, () => false))));
   await shot('4-offline');
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? errs.join('\n') : 'nessun errore');
-  const ok2 = res.swAttivo && res.duelloOffline && res.carteInManoOffline > 0 && /Pronto/.test(res.preparazione) && !errs.length;
+  const ok2 = res.swAttivo && res.duelloOffline && res.carteInManoOffline > 0 && res.sleeveOffline.every(Boolean) && /Pronto/.test(res.preparazione) && !errs.length;
   console.log(ok2 ? 'OK' : 'ERRORE');
   await b.close();
   process.exit(ok2 ? 0 : 1);

@@ -14,8 +14,9 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 - **Hamon prima di Released:** la regola c'era già nelle combo. Aggiunte due situazioni a `partite.mjs` (H1 da prima, H2 ribaltando il campo): Ash esce su Hamon e
   la combo arriva in fondo.
 - **Fallen Paradise come esca:** scritta, provata e tolta. Nelle mani provate Thunderclap era già stata scartata prima di Martyr. Decisione in `da-fare.md`.
-- **Non provato:** telefono vero, account vero, registrazione video, sleeve senza rete. La rete della prova bloccava YGOPRODeck: le immagini non si sono viste,
-  né nel duello né in «Prepara offline».
+- **Provato dopo, con YGOPRODeck raggiungibile:** «Prepara offline» scarica tutte le immagini; duello senza rete con carte vere e sleeve dei due deck
+  (ora lo controlla anche `mazzi-3d.cjs`); duello e replay contro la CPU Sacred Beast con le immagini vere.
+- **Non provato:** telefono vero, account vero, registrazione video.
 
 ## 30/12/2026 · 0.93.0 · sleeve e holo
 - **Dove:** `js/sleeve.js` (nuovo: elenco, scelta, salvataggio), `setRetro` e `conHolo` in `js/scena.js`, aggancio in `begin` di `js/vista.js`, immagini in `assets/sleeve/` (512x768).

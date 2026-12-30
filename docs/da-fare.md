@@ -10,7 +10,7 @@ Aggiornato al 30/12/2026, versione 0.93.0.
 - [ ] Amici: stato ON mentre si gioca un duello
 - [ ] CPU con il deck Destiny HERO (0.90.0): telefono vero, altri deck avversari oltre a Sacred Beast e al deck classico
 - [ ] CPU Sacred Beast dopo le correzioni della 0.92.0: telefono vero, altri deck avversari oltre al deck classico
-- [ ] Sleeve e holo (0.93.0): telefono vero, account vero, senza rete, registrazione video
+- [ ] Sleeve e holo (0.93.0): telefono vero, account vero, registrazione video
 
 ## Da decidere
 - [ ] Inviti: dalla 0.89.0 l'app non crea account, quindi chi è invitato deve averne già uno.
