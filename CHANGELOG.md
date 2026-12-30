@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.99.3 · 2026-12-30
+- Jukebox: la luce dell'arco è un tubo di vetro verde oliva acceso da dentro, più caldo e realistico (cuore ambrato, bordi scuri, riflesso); alone intonato alle candele
+
 ## 0.99.2 · 2026-12-30
 - Jukebox: la luce verde dell'arco è uniforme e sempre accesa, con un alone leggero, e non scorre più; sui bassi si accende con un lampo molto più tenue
 

@@ -4,6 +4,11 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.99.3 · verde del jukebox più caldo e realistico
+- **Richiesto dall'utente:** il verde sembrava finto. Era una tinta piatta; ora il tubo ha un materiale «matcap» (`TX.jukVetro`): il colore cambia secondo l'angolo, come un vetro acceso da dentro. I quattro colori sono in `VERDE`.
+- **Scartato:** una prima versione più chiara, tendeva al lime da neon.
+- **Provato (browser automatico):** a riposo e nel lampo, Grafica Alta e Media, funzioni del jukebox. **Non provato:** telefono vero.
+
 ## 30/12/2026 · 0.99.2 · luce del jukebox fissa e lampo più tenue
 - **Richiesto dall'utente:** via la luce che scorre, arco tutto verde acceso, lampo sui bassi più leggero. Colore in `VERDE`, forza del bagliore in `lampi` (`js/tempio-jukebox.js`), circa un terzo di prima.
 - **Confermato dall'utente sul suo telefono:** con la 0.99.1 la musica del menu parte.

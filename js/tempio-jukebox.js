@@ -91,11 +91,14 @@ export function jukebox(g, { E, std, box, add, cil, tornio, luceM, alone, tela, 
   box(j, pietra(1.1), 1.36, 0.1, 0.66, 0, 0.05, 0); box(j, oro, 1.26, 0.03, 0.6, 0, 0.115, 0); box(j, legno, 1.2, 0.09, 0.54, 0, 0.17, 0);
   const c = new T.Group(); c.position.y = 0.21; j.add(c);
   // cassa ad arco e tubi: due bordi d'oro, luce d'ambra e, all'interno, una luce verde uniforme, che si accende un poco di più sui bassi
-  const VERDE = '#12c06a';
+  const VERDE = ['#d9b95a', '#86912c', '#38561a', '#101c08'];   // vetro acceso da dentro: cuore, corpo, bordo, contorno
+  TX.jukVetro = tela(128, 128, (q, w) => {   // come si vede il tubo secondo l'angolo: chiaro di fronte, scuro ai bordi, un riflesso di candela in alto
+    const l = q.createRadialGradient(w * 0.5, w * 0.5, 0, w * 0.5, w * 0.5, w * 0.5); VERDE.forEach((k, i) => l.addColorStop([0, 0.34, 0.74, 1][i], k)); q.fillStyle = l; q.fillRect(0, 0, w, w);
+    const r = q.createRadialGradient(w * 0.36, w * 0.3, 0, w * 0.36, w * 0.3, w * 0.13); r.addColorStop(0, 'rgba(255,232,170,.6)'); r.addColorStop(1, 'rgba(255,244,214,0)'); q.fillStyle = r; q.fillRect(0, 0, w, w); });
   const s = new T.Shape(); s.moveTo(-R, 0); s.lineTo(-R, H); s.absarc(0, H, R, PI, 0, true); s.lineTo(R, 0); s.closePath(); add(c, new T.ExtrudeGeometry(s, { depth: 0.4, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.014, bevelSegments: 2, curveSegments: 36 }), legno, 0, 0, -0.2);
   class Giro extends T.Curve { constructor(q, y0) { super(); this.q = q; this.y0 = y0; } getPoint(t) { const { q, y0 } = this, L = H - y0, A = PI * q, u = t * (2 * L + A); if (u < L) return new T.Vector3(-q, y0 + u, 0); if (u < L + A) { const b = PI - (u - L) / q; return new T.Vector3(Math.cos(b) * q, H + Math.sin(b) * q, 0); } return new T.Vector3(q, H - (u - L - A), 0); } }
-  const tubo = (q, y0, gr, m, z) => add(c, new T.TubeGeometry(new Giro(q, y0), 80, gr, 10), m, 0, 0, z), ambra = luceM('#ffa63a', 0.6), verde = luceM(VERDE), A0 = ambra.color.clone(), B0 = verde.color.clone();
-  tubo(R - 0.012, 0, 0.02, oro, F); tubo(R - 0.145, 0, 0.014, oro, F); tubo(R - 0.055, 0.02, 0.026, ambra, F + 0.012); tubo(R - 0.108, 0.02, 0.016, verde, F + 0.012);
+  const tubo = (q, y0, gr, m, z) => add(c, new T.TubeGeometry(new Giro(q, y0), 80, gr, 10), m, 0, 0, z), ambra = luceM('#ffa63a', 0.6), verde = new T.MeshMatcapMaterial({ matcap: TX.jukVetro }), A0 = ambra.color.clone(), B0 = verde.color.clone();
+  tubo(R - 0.012, 0, 0.02, oro, F); tubo(R - 0.145, 0, 0.014, oro, F); tubo(R - 0.055, 0.02, 0.026, ambra, F + 0.012); tubo(R - 0.108, 0.02, 0.021, verde, F + 0.012);
   for (const v of [-1, 1]) for (const y of [0.02, 0.36, H]) box(c, oro, 0.15, 0.035, 0.07, v * (R - 0.078), y, F);
   // fondo della facciata: legno scuro coi raggi, e in alto la lunetta illuminata con lo scarabeo
   TX.jukFondo = tela(256, 512, (q, w, h) => { q.fillStyle = '#120603'; q.fillRect(0, 0, w, h); const l = q.createRadialGradient(w / 2, h * 0.34, 8, w / 2, h * 0.34, h * 0.42); l.addColorStop(0, '#e08a34'); l.addColorStop(0.5, '#7a3a0e'); l.addColorStop(1, '#1a0903'); q.fillStyle = l; q.fillRect(0, 0, w, h);
@@ -119,7 +122,7 @@ export function jukebox(g, { E, std, box, add, cil, tornio, luceM, alone, tela, 
   for (const v of [-1, 1]) { const q = new T.Group(); q.position.set(v * (R + 0.075), 0, 0.12); c.add(q); add(q, col, oro); for (const y of [0.72, 0.76]) add(q, new T.TorusGeometry(0.038, 0.007, 8, 24), lapis, 0, y, 0, [PI / 2, 0, 0]); }
   alone(c, '#ff9a3a', 1.7, 0, 0.75, F + 0.05, 0.1);
   // bagliore verde sul muro dietro e sulla facciata: leggero sempre, un po' di più ai colpi di basso
-  const lampi = [[2.9, 0.75, -0.24, 0.26], [1.5, 1.0, F + 0.07, 0.1]].map(([s, y, z, a]) => { const q = alone(c, '#1fff86', s, 0, y, z, 0); return { q, a }; });
+  const lampi = [[2.9, 0.75, -0.24, 0.26], [1.5, 1.0, F + 0.07, 0.06]].map(([s, y, z, a]) => { const q = alone(c, '#a8a83a', s, 0, y, z, 0); return { q, a }; });
   let lampo = 0, liv = 0;   // lampo = fino a 1 al colpo, poi cala; liv = livello dei bassi addolcito
   let v = 0, t = 0;   // v = velocità del papiro (0…1): parte e si ferma piano
   return { g: j, posa(dt, suona, bassi) {
