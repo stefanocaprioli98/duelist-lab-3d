@@ -667,7 +667,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     ingranaggi(on) { apriI = !!on; ridisegna(); },
     /* jukebox: davanti = la telecamera si avvicina, suona = il papiro scorre, bassi(dt) = { livello, colpo } per la luce verde */
     juke(davanti, suona, bassi) { apriJ = !!davanti; suonaJ = !!suona; bassiJ = bassi || null; ridisegna(); },
-    toccaJuke(ndc, cam) { if (cur !== 3 || k < 1) return false; ray.setFromCamera(ndc, cam); return ray.ray.intersectsBox(new T.Box3().setFromObject(ingr.juke.g)); },
+    toccaJuke(ndc, cam) { if (cur !== 3 || k < 1) return false; ray.setFromCamera(ndc, cam); const box = new T.Box3(); ingr.juke.g.traverse(o => { if (o.isMesh) box.expandByObject(o); }); return ray.ray.intersectsBox(box); } /* solo il mobile: i bagliori sono più larghi */,
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
     arrivata: () => k >= 1 && vuole === cur,   // la telecamera è ferma davanti alla stanza scelta
     pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];

@@ -7,6 +7,7 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 ## 30/12/2026 · 0.99.0 · luce del jukebox a ritmo di bassi
 - **Come funziona:** `menuBassi(dt)` (`js/audio.js`) legge la banda 45-140 Hz prima del volume; `tempio-jukebox.js` accende arco e bagliore. Colpo = salita di scatto in 0,1 s, riarmo quando la salita finisce, almeno 0,34 s tra due colpi (soglia di sicurezza per chi è sensibile ai lampi).
 - **Scartato:** «livello sopra la media»: sulle note di basso lunghe scattava da solo più volte.
+- **Corretto prima di pubblicare:** il bagliore allargava la zona toccabile del jukebox fin sopra gli ingranaggi; ora conta solo il mobile, non le luci.
 - **Taratura sui due brani:** 0,7-1 colpi al secondo. Dal vivo l'attacco dei bassi nei momenti dei lampi è 2,9 volte (Dunes) e 3,3 volte (Pharaoh) quello di momenti a caso.
 - **Attenzione nelle prove:** dopo un salto nel brano `currentTime` dei mp3 può essere sfasato di circa mezzo secondo; per confrontare col file si allineano le curve, non i tempi.
 - **Provato (browser automatico):** ritmo a 60 letture al secondo, aspetto acceso e spento, pausa che spegne, funzioni del jukebox.
