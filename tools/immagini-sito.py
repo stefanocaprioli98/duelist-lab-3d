@@ -8,7 +8,8 @@ Uso: python3 tools/immagini-sito.py <cartella> [--max N] [--minuti M]      (serv
   <cartella>/ea/<id>.webp     carta intera in versione EXTENDED ART (il disegno esce dal riquadro), da Yugipedia:
                               solo le carte che Konami ha stampato così (circa 124, elenco nella pagina «Extended art»)
                               (quelle di Master Duel sono senza scritte: si ricalcano dalla carta normale, scritte())
-  <cartella>/elenco.json      {"card": [...], "ea": [...], "pend": [...], "fmt": {...}}: gli id disponibili e il formato dei file
+  <cartella>/st/<id>.webp     carta intera in versione STAMP ART (timbro coi kanji), da Yugipedia: le 58 di Rarity Collection 5
+  <cartella>/elenco.json      {"card": [...], "ea": [...], "st": [...], "pend": [...], "fmt": {...}}: gli id disponibili e il formato dei file
 Le illustrazioni a parte (art/, 350 MB) non ci sono più: l'app le ritaglia dalla carta intera (js/ritaglio.js).
 Il sito intero resta sotto il limite di GitHub Pages (1 GB): circa 590 MB.
 Scarica solo quello che manca. --max limita le carte nuove (per le prove); --minuti ferma il lavoro dopo M minuti
@@ -214,6 +215,47 @@ def extended(out):
     print(f'extended art: {len(done)} pronte' + (f', non trovate {len(missing)}: ' + ', '.join(missing[:20]) if missing else ''))
     return sorted(set(done))
 
+# ---------- stamp art (timbro coi kanji) da Yugipedia ----------
+STAMP_SET = ('Set Card Lists:Rarity Collection 5 (TCG-EN)', 'RA05')     # pagina con l'elenco del set, sigla nei nomi dei file
+def solo(n):
+    """nome senza segni né spazi: Yugipedia scrive «Maliss P White Rabbit», YGOPRODeck «Maliss <P> White Rabbit»"""
+    return re.sub(r'[^0-9A-Za-z]', '', unicodedata.normalize('NFKD', n))
+
+def stamp(out):
+    """carte segnate «(stamp artwork)» nell'elenco del set. La scansione è l'Ultra Rare inglese; quando nello stesso set
+    c'è anche la Ultra Rare normale (Raigeki, Vanquish Soul Razen) quella col timbro finisce in «-AA»"""
+    d = os.path.join(out, 'st')
+    os.makedirs(d, exist_ok=True)
+    ids = {solo(n).lower(): i for n, i in NAMES.items()}
+    w = wiki({'action': 'parse', 'page': STAMP_SET[0], 'prop': 'wikitext'}).get('parse', {}).get('wikitext', {}).get('*', '')
+    missing = []
+    for name in re.findall(r'^RA05-EN\d+; (.+?) // description::\(stamp artwork\)', w, re.M):
+        cid = ids.get(solo(name).lower())
+        if not cid:
+            missing.append(name); continue
+        path = os.path.join(d, f'{cid}.webp')
+        if os.path.exists(path): continue
+        try:
+            pre = f'{solo(name)}-{STAMP_SET[1]}-EN-UR-1E'
+            files = {f['name']: f for f in wiki({'action': 'query', 'list': 'allimages', 'aiprefix': pre, 'ailimit': 50, 'aiprop': 'url|size'}).get('query', {}).get('allimages', [])}
+            f = files.get(pre + '-AA.png') or files.get(pre + '.png')
+            if not f:
+                missing.append(name); continue
+            im = Image.open(io.BytesIO(get(f['url']))).convert('RGB')
+            if im.width > EA_W:
+                im = im.resize((EA_W, round(im.height * EA_W / im.width)), Image.LANCZOS)
+            im.save(path + '.tmp', 'WEBP', quality=82, method=6)
+            os.replace(path + '.tmp', path)
+            nuove[0] += 1
+        except Exception as e:
+            print('stamp art non valida', name, e); missing.append(name)
+    done = pronte(d)
+    print(f'stamp art: {len(done)} pronte' + (f', non trovate {len(missing)}: ' + ', '.join(missing[:20]) if missing else ''))
+    return done
+
+def pronte(d):
+    return sorted(int(f.split('.')[0]) for f in os.listdir(d) if f.endswith('.webp')) if os.path.isdir(d) else []
+
 def main():
     args = sys.argv[1:]
     out = args[0]
@@ -253,8 +295,12 @@ def main():
         elenco['ea'] = extended(out)
     except Exception as e:         # Yugipedia non risponde: si pubblica lo stesso, con le extended art già scaricate
         print('extended art saltate:', e)
-        d = os.path.join(out, 'ea')
-        elenco['ea'] = sorted(int(f.split('.')[0]) for f in os.listdir(d) if f.endswith('.webp')) if os.path.isdir(d) else []
+        elenco['ea'] = pronte(os.path.join(out, 'ea'))
+    try:
+        elenco['st'] = stamp(out)
+    except Exception as e:
+        print('stamp art saltate:', e)
+        elenco['st'] = pronte(os.path.join(out, 'st'))
     # i vecchi JPG rimasti (carte non più scaricabili) non vanno pubblicati; solo se il lavoro è finito tutto
     for k in ([] if stop_at and time.monotonic() > stop_at else SRC):
         if SRC[k][2] != 'jpg':

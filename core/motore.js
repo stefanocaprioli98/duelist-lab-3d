@@ -90,15 +90,17 @@ const isExtraType = t => (t & (T.FUSION | T.SYNCHRO | T.XYZ | T.LINK)) !== 0;
 const imgId = new Map();
 /* artwork scelto dal giocatore (Deck Builder → scheda della carta): settings.arts = { codice carta: id dell'immagine }.
    Vale per quella carta ovunque (tavolo, mano, finestre), per tutti e due i giocatori.
-   Valore 'ea' = versione EXTENDED ART (il disegno esce dal riquadro): carta intera messa online dall'automazione in img/ea/
-   (da Yugipedia: YGOPRODeck non le ha). Per l'illustrazione ritagliata (ologrammi) si usa quella normale */
+   Valori speciali, carte intere messe online dall'automazione (da Yugipedia: YGOPRODeck non le ha):
+   'ea' = EXTENDED ART (il disegno esce dal riquadro), in img/ea/; 'st' = STAMP ART (timbro coi kanji, Rarity Collection 5), in img/st/. Per l'illustrazione ritagliata (ologrammi) si usa quella normale */
 export const setImg = (code, off) => { if (!imgId.has(+code)) imgId.set(+code, +off); };
 const baseImg = code => imgId.get(+code) || +code;
-export const isEA = code => { const a = settings.arts; return !!a && a[baseImg(code)] === 'ea'; };
+export const VERSIONI = ['ea', 'st'];
+/* versione speciale scelta per questa carta: 'ea', 'st' oppure null */
+export const versione = code => { const a = settings.arts, v = a && a[baseImg(code)]; return VERSIONI.includes(v) ? v : null; };
 export const artPick = code => { const r = baseImg(code), a = settings.arts; return (a && +a[r]) || r; };
-const eaUrl = code => new URL(`../img/ea/${baseImg(code)}.webp?v=2`, import.meta.url).href;
-const imgS = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/images/cards_small/${artPick(code)}.jpg`;
-const imgL = code => isEA(code) ? eaUrl(code) : `https://images.ygoprodeck.com/images/cards/${artPick(code)}.jpg`;
+const verUrl = code => new URL(`../img/${versione(code)}/${baseImg(code)}.webp?v=2`, import.meta.url).href;
+const imgS = code => versione(code) ? verUrl(code) : `https://images.ygoprodeck.com/images/cards_small/${artPick(code)}.jpg`;
+const imgL = code => versione(code) ? verUrl(code) : `https://images.ygoprodeck.com/images/cards/${artPick(code)}.jpg`;
 const imgArt = code => `https://images.ygoprodeck.com/images/cards_cropped/${artPick(code)}.jpg`;
 
 /* ---------- dati (caricati una volta) ---------- */

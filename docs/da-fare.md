@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 30/12/2026, versione 0.101.0.
+Aggiornato al 30/12/2026, versione 0.102.0.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
@@ -25,7 +25,7 @@ Aggiornato al 30/12/2026, versione 0.101.0.
   nel Cimitero (lo fa il motore, che ha una sola casella). Se la nuova è dell'avversario funziona bene. Correzione difficile: non basta cambiare una carta
 
 ## Da completare
-- [ ] Illustrazioni alternative che YGOPRODeck non ha (per esempio Infinite Impermanence con i kanji): serve un'altra fonte o un'immagine data dall'utente
+- [ ] Stamp art (kanji): solo Rarity Collection 5; se escono altri set col timbro vanno aggiunti in `tools/immagini-sito.py`
 - [ ] CPU Destiny HERO: combo contro Fuwalos ed esempi di combo bloccata (li porta l'utente)
 - [ ] CPU Destiny HERO: andando per prima perde più spesso di quanto vince contro il deck Sacred Beast (campione piccolo)
 

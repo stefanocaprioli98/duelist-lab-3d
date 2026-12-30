@@ -17,7 +17,7 @@ import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
 import { sleeveDi, salvaSleeve, sleeveUrl, nomeSleeve, scegliSleeve } from './sleeve.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
-import { eaAvail, eaUrlOf, eaCover, cardUrlOf, ready as imagesReady } from './carte.js';
+import { verAvail, verUrlOf, eaCover, cardUrlOf, ready as imagesReady } from './carte.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,14 +81,14 @@ const nameOf = id => { const c = card(id); return c ? c.ni || c.n || '#' + id : 
 const kindOf = c => !c ? 'monster' : /spell/.test(c.f) ? 'spell' : /trap/.test(c.f) ? 'trap' : 'monster';
 const isExtra = c => !!c && /fusion|synchro|xyz|link/.test(c.f);
 /* immagine da mostrare: l'artwork scelto dal giocatore (settings.arts), altrimenti quello base */
-const artOf = id => { const a = M.getSettings().arts, v = a && a[+id]; return v === 'ea' ? 'ea' : +v || null; };
-const isEA = id => artOf(id) === 'ea' && eaAvail(id);
-const imgId = id => (!isEA(id) && +artOf(id)) || (card(id) && card(id).img) || id;
-/* immagine piccola e grande della carta: con l'extended art scelta è la scansione messa online dall'automazione */
-const thumb = id => isEA(id) ? eaUrlOf(id) : IMG(imgId(id));
+const artOf = id => { const a = M.getSettings().arts, v = a && a[+id]; return M.VERSIONI.includes(v) ? v : +v || null; };
+const verOf = id => { const v = artOf(id); return verAvail(id, v) ? v : null; };   // versione speciale scelta e disponibile: 'ea', 'st' o null
+const imgId = id => (!verOf(id) && +artOf(id)) || (card(id) && card(id).img) || id;
+/* immagine piccola e grande della carta: con l'extended art o la stamp art scelta è la scansione messa online dall'automazione */
+const thumb = id => verOf(id) ? verUrlOf(id, verOf(id)) : IMG(imgId(id));
 /* copertina del deck nei riquadri piccoli: segue anche lei l'artwork scelto (classe ea = scansione intera, inquadrata sul disegno) */
 const coverImg = id => { const e = eaCover(id); return `<img${e ? ' class="ea"' : ''} src="${e || IMG_C(imgId(id))}" alt="" loading="lazy" onerror="this.remove()">`; };
-const bigImg = id => isEA(id) ? eaUrlOf(id) : IMG_L(imgId(id));
+const bigImg = id => verOf(id) ? verUrlOf(id, verOf(id)) : IMG_L(imgId(id));
 /* sceglie l'artwork di una carta (imgId = uno degli id in card(id).ims; quello base = nessuna scelta).
    Si salva nelle impostazioni, quindi anche nell'account; le immagini già a schermo si aggiornano subito */
 /* tutti gli artwork di una carta (card.ims, il primo è quello base). YGOPRODeck li dà tutti solo cercando per nome:
@@ -108,7 +108,7 @@ function loadArts(id) {
 function setArt(id, img) {
   const arts = Object.assign({}, M.getSettings().arts || {});
   const c = card(id), def = (c && c.img) || +id;       // l'immagine normale di questa carta (o della versione nel deck)
-  if (!img || (img !== 'ea' && +img === +def)) delete arts[+id]; else arts[+id] = img === 'ea' ? 'ea' : +img;
+  const ver = M.VERSIONI.includes(img); if (!img || (!ver && +img === +def)) delete arts[+id]; else arts[+id] = ver ? img : +img;
   M.setSettings({ arts });
   document.querySelectorAll(`.dcard[data-c="${+id}"] img`).forEach(im => { im.src = thumb(id); });
   const d = cur && deckById(cur), cop = d && +d.cover === +id && document.querySelector('.db-cov img'); if (cop) cop.outerHTML = coverImg(id);   // copertina del deck aperto
@@ -350,7 +350,7 @@ function hoverHide() { if (hov) hov.classList.remove('on'); hovCard = null; }
 function hoverShow(c) {
   if (!hov) { hov = document.createElement('div'); hov.id = 'dbhover'; hov.innerHTML = '<img alt="">'; document.body.append(hov); }
   hovCard = c;
-  const cid = +c.dataset.c, id = isEA(cid) ? 'ea' + cid : imgId(cid), img = hov.firstChild, small = c.querySelector('img')?.src || '';
+  const cid = +c.dataset.c, id = verOf(cid) ? verOf(cid) + cid : imgId(cid), img = hov.firstChild, small = c.querySelector('img')?.src || '';
   if (img.dataset.id !== String(id)) { img.dataset.id = id; img.src = small; const big = new Image(); big.onload = () => { if (img.dataset.id === String(id)) img.src = big.src; }; big.src = bigImg(cid); }
   // grandezza: il più grande possibile entro l'88% dell'altezza, massimo 420px di larghezza
   const w = Math.min(420, innerHeight * 0.88 * 59 / 86), h = w * 86 / 59, r = c.getBoundingClientRect(), gap = 14;
@@ -889,15 +889,16 @@ function cardHTML(id, rules) {
     <p class="db-desc">${esc(c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>`;
 }
 /* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
-/* scelte possibili: gli artwork di YGOPRODeck e, se esiste, la versione extended art ('ea') */
-const artOpts = id => { const ims = (card(id) && card(id).ims) || [imgId(id)]; return eaAvail(id) ? [...ims, 'ea'] : ims; };
-const artNow = id => isEA(id) ? 'ea' : imgId(id);
+/* scelte possibili: gli artwork di YGOPRODeck e, se esistono, la extended art ('ea') e la stamp art coi kanji ('st') */
+const VER_NOMI = { ea: '✨ Extended art', st: '漢 Kanji (stamp art)' };
+const artOpts = id => { const ims = (card(id) && card(id).ims) || [imgId(id)]; return [...ims, ...M.VERSIONI.filter(v => verAvail(id, v))]; };
+const artNow = id => verOf(id) || imgId(id);
 function artPicker(id) {
   const ims = artOpts(id);
   if (ims.length < 2) return '';
   const k = Math.max(0, ims.indexOf(artNow(id)));
   return `<div class="art-pick"><button class="btn" data-ap="-1" aria-label="Artwork precedente">‹</button>
-    <span><b>${ims[k] === 'ea' ? '✨ Extended art' : 'Artwork'} ${k + 1}/${ims.length}</b><small>${artOf(id) ? 'scelto da te: lo vedi ovunque' : 'quello normale'}</small></span>
+    <span><b>${VER_NOMI[ims[k]] || 'Artwork'} ${k + 1}/${ims.length}</b><small>${artOf(id) ? 'scelto da te: lo vedi ovunque' : 'quello normale'}</small></span>
     <button class="btn" data-ap="1" aria-label="Artwork successivo">›</button></div>`;
 }
 function peek(id, rules, acts) {

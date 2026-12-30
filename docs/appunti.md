@@ -4,6 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.102.0 · versioni coi kanji (stamp art)
+- **Richiesto dall'utente:** poter scegliere le carte coi kanji, come Infinite Impermanence di Rarity Collection 5.
+- **Correzione:** negli appunti della 0.101.0 c'è scritto che servirebbe un'altra fonte. La fonte c'era già: Yugipedia, da cui l'automazione prende le extended art. Lì si chiamano «stamp artwork».
+- **Quali:** 58 carte, da RA05-EN083 a RA05-EN140, lette dalla pagina del set e non scritte a mano. Scansioni inglesi Ultra Rare, 512 px, circa 3,6 MB in tutto.
+- **Attenzione:** Raigeki e Vanquish Soul Razen nel set esistono anche normali; la versione col timbro ha il file che finisce in «-AA».
+- **Come:** `stamp()` in `tools/immagini-sito.py` le mette in `img/st/`; nelle impostazioni il valore è `st`, accanto a `ea`. `VERSIONI` in `core/motore.js` è l'elenco delle versioni speciali: per aggiungerne un'altra si parte da lì.
+- **Limite:** negli ologrammi e negli effetti che usano solo il disegno resta l'illustrazione normale, come per le extended art.
+- **Provato:** automazione eseguita sulla parte nuova (58 su 58, guardate una per una); nel browser automatico scelta con le frecce, dopo la ricarica, copertina dei deck, mano e facce delle carte in duello; `npm test`.
+- **Non provato:** telefono vero.
+
 ## 30/12/2026 · 0.101.0 · Terreni epici
 - **Richiesto dall'utente:** nome nuovo, sette terreni rifatti (Marmo e oro lo era già), più particelle, luce «stile RTX», cristalli e colonne meno semplici, scelta casuale.
 - **Come è fatto:** `js/terreni-kit.js` ha le parti in comune (pietre, cristalli, rocce, metalli, particelle, specchio); `js/terreni-scenari.js` gli scenari; foresta e vetta hanno il loro file.

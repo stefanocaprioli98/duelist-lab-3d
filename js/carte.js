@@ -12,11 +12,12 @@ import * as M from '../core/motore.js';
 import { ritaglia } from './ritaglio.js';
 
 const T = M.T;
-let avail = new Set(), siteCard = new Set(), siteField = new Set(), siteEA = new Set(), sitePend = new Set();
+let avail = new Set(), siteCard = new Set(), siteField = new Set(), sitePend = new Set();
+const siteVer = Object.fromEntries(M.VERSIONI.map(v => [v, new Set()]));   // versioni speciali online: ea = extended art, st = stamp art (kanji)
 const list = (path, pick) => fetch(new URL(path, import.meta.url)).then(r => r.ok ? r.json() : null).then(pick).catch(() => []);
 export const ready = Promise.all([
   list('../assets/cards/elenco.json', a => a || []).then(a => { avail = new Set(a); }),
-  list('../img/elenco.json', j => j || {}).then(j => { siteCard = new Set(j.card || []); siteField = new Set(j.field || []); siteEA = new Set(j.ea || []); sitePend = new Set(j.pend || []); })
+  list('../img/elenco.json', j => j || {}).then(j => { siteCard = new Set(j.card || []); siteField = new Set(j.field || []); for (const v of M.VERSIONI) siteVer[v] = new Set(j[v] || []); sitePend = new Set(j.pend || []); })
 ]);
 /* carta intera messa online dall'automazione (WebP compresso): la faccia sul tavolo identica a quella vera */
 // se l'elenco non è arrivato (rete lenta, telefono) si prova lo stesso la carta del sito
@@ -37,11 +38,11 @@ export const artUrlOf = code => artUrl(realId(code));
 
 /* numero ufficiale della carta (le carte nuove nel motore hanno un numero provvisorio) */
 export const realId = code => M.artPick(code);
-/* versione extended art online per questa carta (id della carta base)? */
-export const eaAvail = id => siteEA.has(+id);
-export const eaUrlOf = id => new URL(`../img/ea/${+id}.webp?v=2`, import.meta.url).href;
-/* copertina di un deck: la scansione extended art se il giocatore l'ha scelta per quella carta, altrimenti null */
-export const eaCover = code => { if (!code || !M.isEA(code)) return null; const id = [+code, realId(code)].find(i => siteEA.has(i)); return id ? eaUrlOf(id) : null; };
+/* versioni speciali online per questa carta (id della carta base): 'ea' extended art, 'st' stamp art coi kanji */
+export const verAvail = (id, v) => !!siteVer[v] && siteVer[v].has(+id);
+export const verUrlOf = (id, v) => new URL(`../img/${v}/${+id}.webp?v=2`, import.meta.url).href;
+/* copertina di un deck: la scansione della versione speciale se il giocatore l'ha scelta per quella carta, altrimenti null */
+export const eaCover = code => { const v = code && M.versione(code); if (!v) return null; const id = [+code, realId(code)].find(i => verAvail(i, v)); return id ? verUrlOf(id, v) : null; };
 
 const ATTR_TINT = { 1: [0.85, 0.7, 0.45], 2: [0.4, 0.72, 1], 4: [1, 0.45, 0.3], 8: [0.45, 1, 0.7], 16: [1, 0.86, 0.45], 32: [0.74, 0.5, 1], 64: [1, 0.95, 0.6] };
 /* colore degli effetti: Attributo per i mostri, verde Magie, rosa Trappole */
@@ -173,13 +174,13 @@ function withImage(tex, url, taglia = im => im) {
 export function faceTex(code) {
   code = +code;
   if (!code) return null;
-  const id = realId(code), ea = M.isEA(code) && siteEA.has(id);
-  const key = code + ':' + id + (ea ? ':ea' : '');     // con l'artwork scelto nella chiave: cambiandolo arriva la texture nuova
+  const id = realId(code), v = M.versione(code), ver = v && verAvail(id, v) ? v : '';
+  const key = code + ':' + id + (ver && ':' + ver);     // con l'artwork scelto nella chiave: cambiandolo arriva la texture nuova
   if (faces.has(key)) return faces.get(key);
-  if (ea) {
-    // extended art: la scansione della carta vera, messa online dall'automazione (img/ea/)
+  if (ver) {
+    // extended art o stamp art: la scansione della carta vera, messa online dall'automazione (img/ea/, img/st/)
     const t = drawFace(code);
-    withImage(t, eaUrlOf(id));
+    withImage(t, verUrlOf(id, ver));
     faces.set(key, t);
     return t;
   }

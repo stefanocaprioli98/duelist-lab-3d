@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.102.0 · 2026-12-30
+- Artwork delle carte: aggiunte le 58 versioni coi kanji (stamp art) di Rarity Collection 5, per esempio Infinite Impermanence, Ash Blossom, Maxx "C", Raigeki, Blue-Eyes White Dragon
+- Si scelgono con le frecce nella scheda della carta («漢 Kanji (stamp art)») e si vedono ovunque: tavolo, mano, finestre, copertina del deck
+
 ## 0.101.0 · 2026-12-30
 - I «Terreni sperimentali» si chiamano ora «Terreni epici»
 - Nuova scelta «🎲 Casuale»: ogni duello, rivincita o replay esce un terreno diverso dal precedente
