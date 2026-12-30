@@ -4,6 +4,17 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.103.0 · scena finale e finestra di fine duello
+- **Richiesto dall'utente:** i raggi dietro VITTORIA erano brutti e su PC sgranavano; interfaccia da sistemare.
+- **Causa:** i raggi erano spicchi dal bordo netto in un'immagine di 512 pixel, ingrandita circa 5 volte su PC. La scritta era deformata a colonne di 2 pixel, da qui i bordi a scalini.
+- **Raggi:** `luce()` in `js/esito.js` li calcola punto per punto con un profilo morbido, spenti al centro e consumati prima dei bordi. Bastano 640 pixel perché non ci sono bordi netti.
+- **Scritta:** disegnata più grande (1,5 o 2 volte) e rimpicciolita. Lettere più distanziate (`SPAZIO`), meno arco e meno allungate sul telefono.
+- **Scheda «Negata»:** `#nomineg` si nasconde con `#game.cine`, come il resto dell'interfaccia. Vale per tutte le scene, non solo per la fine.
+- **Finestra finale:** `#end` e `.end-box`, colore in `--e` (oro, rosso, neutro). La usa anche la fine del replay.
+- **Peso:** nel disegno a processore un fotogramma costa circa il 10-30% in più di prima; la preparazione passa da 85 a circa 250 ms su PC e da 50 a 160 su telefono emulato, una volta sola all'inizio della scena.
+- **Provato (browser automatico):** i tre esiti a 1920×1080 e 393×852; finestra finale su PC, telefono dritto e orizzontale; un duello intero a misura di telefono (vittoria, 25 turni) fino alla finestra; uno su PC fino alla scritta SCONFITTA (la prova è scaduta prima della finestra). Nessun errore.
+- **Non provato:** telefono vero, scena dei colpi finali e video con la grafica nuova (usano la stessa funzione).
+
 ## 30/12/2026 · 0.102.0 · versioni coi kanji (stamp art)
 - **Richiesto dall'utente:** poter scegliere le carte coi kanji, come Infinite Impermanence di Rarity Collection 5.
 - **Correzione:** negli appunti della 0.101.0 c'è scritto che servirebbe un'altra fonte. La fonte c'era già: Yugipedia, da cui l'automazione prende le extended art. Lì si chiamano «stamp artwork».
