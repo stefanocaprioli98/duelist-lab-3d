@@ -43,7 +43,7 @@ const ultimo = l => {
   const m = Math.max(1, Math.floor((Date.now() - p.seen.toMillis()) / 60e3)), h = Math.floor(m / 60), g = Math.floor(h / 24);
   return m < 60 ? `${m} min fa` : h < 24 ? `${h} h fa` : g < 31 ? `${g} g fa` : 'oltre un mese fa';
 };
-const mostroUltimo = () => M.getSettings().amUltimo === true;
+const mostroUltimo = () => M.getSettings().amUltimo !== false;   // acceso di base: chi non lo vuole lo spegne dall'ingranaggio
 async function base() { const { F, db } = await K.firebase(); return { F, db, doc: (...p) => F.doc(db, ...p) }; }
 
 /* ---------- account collegato o uscito ---------- */

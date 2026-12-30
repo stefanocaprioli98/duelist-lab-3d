@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.96.0 · 2026-12-30
+- Tolta l'opzione «Deck della sfida in 3D»: con Clean la scheda Gioca mostra sempre le due schede dei deck; nel Tempio non cambia niente
+- Amici: «Mostra ultimo accesso» è acceso di base. Chi non lo vuole lo spegne dall'ingranaggio degli amici; chi l'aveva già spento resta spento
+
 ## 0.95.0 · 2026-12-30
 - Tema: due sole modalità, «Il Tempio» e «Clean» (interfaccia semplice). Sotto si vedono solo i colori della modalità scelta: 5 per il Tempio, 6 per Clean (3 scuri e 3 chiari)
 - Tornando a Clean si ritrova l'ultimo colore usato. Chi usava già un tema semplice resta com'era

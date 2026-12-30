@@ -876,28 +876,6 @@ html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--a
 .db-dragging .db-deck:not(.dragging){transition:transform .15s}
 .db-grip{flex:none;width:26px;text-align:center;font-size:20px;line-height:1;color:var(--dim);order:9;margin-left:auto}
 .db-ordering .db-dtext{flex:1}
-/* porta-deck 3D della scheda Gioca (scatole in CSS 3D; posizione e tocco in .dk3) con la copertina sul fronte e i bordi del colore del tema */
-.bx3{--w:92px;--h:128px;--d:32px;position:relative;display:block;width:var(--w);height:var(--h);perspective:650px;flex:none}
-.bx{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(10deg) rotateY(-32deg);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.bf{position:absolute;left:0;top:0;display:block;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  background:linear-gradient(160deg,#1a2142,#090c1c);border:1px solid color-mix(in srgb,var(--acc) 60%,transparent)}
-.bf.fr,.bf.bk{width:var(--w);height:var(--h);border-radius:3px}
-.bf.fr{transform:translateZ(calc(var(--d) / 2));overflow:hidden;padding:5px;box-shadow:inset 0 0 14px color-mix(in srgb,var(--acc) 35%,transparent)}
-.bf.fr img{display:block;width:100%;height:100%;object-fit:cover;border-radius:2px}
-.bf.fr::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 38%,transparent 70%,rgba(255,255,255,.08));pointer-events:none}
-.bf.bk{transform:rotateY(180deg) translateZ(calc(var(--d) / 2))}
-.bf.lf,.bf.rt{width:var(--d);height:var(--h);left:calc((var(--w) - var(--d)) / 2);background:linear-gradient(90deg,#070a17,#141a35 50%,#070a17)}
-.bf.lf::after,.bf.rt::after{content:"";position:absolute;left:44%;width:12%;top:8%;bottom:8%;background:var(--acc);opacity:.7;box-shadow:0 0 6px var(--acc)}
-.bf.lf{transform:rotateY(-90deg) translateZ(calc(var(--w) / 2))}
-.bf.rt{transform:rotateY(90deg) translateZ(calc(var(--w) / 2))}
-.bf.tp,.bf.bt{width:var(--w);height:var(--d)}
-.bf.tp{top:0;transform-origin:50% 0;transform:translateZ(calc(var(--d) / -2)) rotateX(90deg);backface-visibility:visible;-webkit-backface-visibility:visible;background:linear-gradient(#20284d,#0c1024)}
-.bf.bt{top:calc((var(--h) - var(--d)) / 2);transform:rotateX(-90deg) translateZ(calc(var(--h) / 2))}
-/* dentro la scatola: la pila delle carte (si vede quando il coperchio si apre) */
-.bf.st{top:calc((var(--h) - var(--d)) / 2 + 3px);left:3px;width:calc(var(--w) - 6px);height:calc(var(--d) - 6px);transform:rotateX(90deg) translateZ(calc(var(--h) / 2 - 7px));
-  backface-visibility:visible;-webkit-backface-visibility:visible;border:0;background:var(--back,#5a3a1c) center/cover;box-shadow:inset 0 0 8px rgba(0,0,0,.7)}
-@media (min-width:900px){.bx3{--w:118px;--h:164px;--d:40px}}
-.bx-sh{position:absolute;left:-14%;right:-14%;bottom:-16px;height:22px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 45%,transparent),transparent);opacity:.55;transition:opacity .4s,transform .4s;pointer-events:none}
 .db-ordhint{margin:-2px 0 6px}
 
 /* «Chi inizia?» dopo DUELLA */
@@ -1016,25 +994,8 @@ html[data-light] .tgl input:checked+i{background:var(--acc);border-color:var(--a
 }
 /* con «👁 Carte CPU» visibile (Sperimentale) la catena scende sotto il pulsante */
 body:has(#oppeye:not([hidden])) #chain{top:calc(92px + var(--safe-t))}
-/* Impostazioni «Deck della sfida in 3D» (scheda Gioca): i due deck come porta-deck 3D girati verso il centro */
-#menu.home .dk.dk3,.dk.dk3{align-items:center;text-align:center;background:none;border:0;box-shadow:none;animation:none;min-height:0;padding:4px 2px 2px;overflow:visible}
-#menu.home .dk.dk3::before,#menu.home .dk.dk3::after,.dk.dk3::after,#menu.home .dk.dk3>.dk-rim{display:none}
-.dk3 .dk-box{display:block;margin:6px auto 16px;animation:float 5s ease-in-out infinite}
-.dk3.opp .dk-box{animation-delay:-2.5s}
-.dk3 .bx3{--w:104px;--h:146px;--d:34px;--back:url(../assets/dorso-konami.webp)}
-.dk3.mine .bx{transform:rotateX(8deg) rotateY(24deg)}
-.dk3.opp .bx{transform:rotateX(8deg) rotateY(-24deg)}
-.dk3.mine .bx-sh{--acc:#59b8ff}.dk3.opp .bx-sh{--acc:#ff5f86}
-.dk3.mine .bf{--acc:#59b8ff}.dk3.opp .bf{--acc:#ff5f86}
-@media (hover:hover){.dk3:hover .bx{transform:rotateX(4deg) rotateY(0deg) translateY(-6px)}}
-.dk3:active .bx{transform:rotateX(6deg) rotateY(0deg) scale(.96)}
-@media (min-width:900px){.dk3 .bx3{--w:132px;--h:184px;--d:42px}}
 /* sfocatura dello sfondo della home (Impostazioni, 0–12 px): leggermente ingrandito, così i bordi sfocati non si vedono */
 html[data-blur] .home-bg{filter:blur(var(--bg-blur,0px));transform:scale(1.04)}
-html:not([data-light]) .dk3 b,html:not([data-light]) .dk3 small,html:not([data-light]) .dk3 .dk-ch{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8)}
-html[data-light] .dk.dk3{color:var(--ink)}html[data-light] .dk.dk3 small{color:var(--dim)}
-html[data-light] .dk.dk3 .dk-ch{color:var(--acc);text-shadow:none}
-html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light] .dk.dk3.opp .dk-who{color:#8a1032}
 /* colori di Tempio e Clean (Impostazioni): pallini */
 .stcol{margin:8px 0 2px}.stcol>small{display:block;margin-bottom:6px}.stcol>div+small{margin-top:10px}
 .stcol>div{display:flex;flex-wrap:wrap;gap:6px}
@@ -1052,8 +1013,6 @@ html[data-light] .dk.dk3 .dk-who{text-shadow:none;color:#123a86}html[data-light]
 #tempiocol [data-v=giada] i{background:radial-gradient(circle at 35% 35%,#e8c25a,#14583a 55%,#04150d)}
 #tempiocol [data-v=sole] i{background:radial-gradient(circle at 35% 35%,#fff08a,#e0a020 55%,#5a3a04)}
 #tempiocol [data-v=serpente] i{background:radial-gradient(circle at 35% 35%,#5dffae,#0a5a36 55%,#020604)}
-/* porta-deck 3D: si girano col dito (menu.js) */
-.dk3 .dk-box{touch-action:none;cursor:grab}.dk3 .dk-box:active{cursor:grabbing}
 /* ⇄ scambio dei deck: vetro coi colori del tema (prima arancione), bagliore che pulsa col colore dello sfondo */
 #menu.home .decks .vs{width:48px;height:48px;font-size:20px;color:var(--h-label,#cfe0ff);border:1px solid rgba(var(--h-grid),.45);
   background:radial-gradient(circle at 35% 30%,rgba(var(--h-glow),.35),transparent 60%),var(--h-glass2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
@@ -1154,7 +1113,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home .decks .vs i{width:28px;height:21px;font-size:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9c3-5 7-5 10-2s7 3 11-1M29 15c-3 5-7 5-10 2s-7-3-11 1'/%3E%3Cpath d='M23 2.5 27.5 4 25.5 8.5M9 21.5 4.500 20 6.500 15.500'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9c3-5 7-5 10-2s7 3 11-1M29 15c-3 5-7 5-10 2s-7-3-11 1'/%3E%3Cpath d='M23 2.5 27.5 4 25.5 8.5M9 21.5 4.500 20 6.500 15.500'/%3E%3C/svg%3E") center/contain no-repeat}
 [data-theme=tempio] #menu.home .decks .vs:active{transform:scale(.94)}
 [data-theme=tempio] #menu.home .decks .dk{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:14px;min-height:42px;padding:8px 0;border:0;border-top:1px solid rgba(255,255,255,.12);border-radius:0;background:none;box-shadow:none;transform:none;animation:none;overflow:hidden}
-[data-theme=tempio] #menu.home .decks .dk::before,[data-theme=tempio] #menu.home .decks .dk>:is(.dk-art,.dk-rim,.dk-box,small,.dk-ch){display:none}
+[data-theme=tempio] #menu.home .decks .dk::before,[data-theme=tempio] #menu.home .decks .dk>:is(.dk-art,.dk-rim,small,.dk-ch){display:none}
 [data-theme=tempio] #menu.home .decks .dk>.dk-who{flex:none;margin:0;padding:0;border:0;background:none;font:500 15px "Chakra Petch",sans-serif;letter-spacing:0;text-transform:none;color:#f4f0ea}
 [data-theme=tempio] #menu.home .decks .dk.opp>.dk-who::before{content:"Deck della "}
 [data-theme=tempio] #menu.home .decks .dk>b{flex:1;min-width:0;display:block;font:500 14px "Chakra Petch",sans-serif;color:#d2c9ba;text-align:right;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}

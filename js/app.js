@@ -178,13 +178,12 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
   });
   sync();
 });
-/* interruttori delle Impostazioni: porta-deck 3D e altro; spenti di base */
+/* interruttori delle Impostazioni (terreno sperimentale, FPS); spenti di base */
 const syncPrefs = () => document.querySelectorAll('#menu [data-pref]').forEach(i => { i.checked = M.getSettings()[i.dataset.pref] === true; });
 document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('change', () => {
   M.setSettings({ [i.dataset.pref]: i.checked });
   if (i.dataset.pref === 'terrExp') applyTerr();
   if (i.dataset.pref === 'fpsShow') FPS.mostra(i.checked);
-  if (i.dataset.pref === 'duelBox') reloadPicks();   // i due deck della scheda Gioca si ridisegnano (schede o porta-deck 3D)
 }));
 syncPrefs();
 const applyFps = () => { FPS.setLimite(choices.fps); FPS.mostra(M.getSettings().fpsShow === true); };

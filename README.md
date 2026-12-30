@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.95.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.96.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -89,14 +89,14 @@ c'è una stanza 3D per ogni scheda; coi temi semplici lo sfondo è fermo.
 
 **Duello che non si ferma**: calcolo della CPU in parallelo con scadenza di 20 secondi (`conScadenza`), errori della CPU e delle animazioni isolati, guardiano in `js/app.js` che riapre una scelta sparita (2 s) e fa ripartire una CPU ferma (45 s, `sblocca`).
 
-**Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli; interruttore **Deck della sfida in 3D** (spento di base): nella scheda Gioca i due deck che si sfidano diventano porta-deck 3D, che si girano trascinandoli col dito (si vede solo con Clean: nel Tempio i deck sono già sul tavolo 3D).
+**Aspetto** (Impostazioni): cursore **Sfocatura dello sfondo** (spenta di base, fino a 12 px) per sfocare lo sfondo della home dietro i pannelli.
 **Animazioni veloci** (Impostazioni o ⏩ nel duello): carte e combo al doppio della velocità; terreno e ambiente dell'arena restano a velocità normale.
 Il campo del duello resta sempre scuro.
 
 **Account** (email e password, Firebase): deck `.ydk`, replay, combo, situazioni della Sperimentale e impostazioni salvati nell'account e uguali su ogni dispositivo
 (`js/cloud.js`, Firestore `users/<uid>/dl3d`). Tutto automatico: 3 secondi dopo ogni modifica, subito se chiudi o cambi app, all'avvio, al ritorno della rete. I dati di Duelist Lab si leggono e basta.
 **Amici** (`js/amici.js`): il pulsante 👥 accanto all'account apre un piccolo pannello con chi è ON e chi è OFF, più le richieste da accettare. Tutto il resto è
-nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso» (spento di base: acceso, gli amici leggono da quanto sei OFF, per esempio «2 h fa»), il tuo codice, link d'invito, aggiungi con il codice, nome, togli un amico. Le amicizie sono le stesse di Duelist Lab
+nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso» (acceso di base: gli amici leggono da quanto sei OFF, per esempio «2 h fa»), il tuo codice, link d'invito, aggiungi con il codice, nome, togli un amico. Le amicizie sono le stesse di Duelist Lab
 (raccolte Firestore `social`, `codes`, `friendships`, `presence`; regole in `firestore.rules` della repo `combo-lab`).
 Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertura dell'app (non offline); si può continuare senza account.
 

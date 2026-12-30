@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.96.0 · tolto «Deck della sfida in 3D», ultimo accesso acceso di base
+- **Deciso dall'utente:** via l'opzione (`duelBox`), le scatole 3D in CSS, la rotazione col dito (`spinBoxes`). Chi l'aveva accesa vede le schede normali.
+- **Provato (browser automatico, 390 px):** Clean (scuro e chiaro) e Tempio con l'opzione salvata accesa: schede normali, scelta del deck, scambio, Impostazioni senza la voce.
+- **Non provato:** telefono vero.
+
+- **Ultimo accesso (richiesta dell'utente):** in `js/amici.js` vale acceso se `amUltimo` non c'è; `false` (spento di propria scelta) resta spento. Chi non aveva mai toccato
+  l'interruttore ora mostra l'orario. Provato con l'emulatore Firebase e le regole vere, due utenti finti; non provato sul Firebase vero.
+- **Limite:** su un dispositivo nuovo, finché le impostazioni dell'account non sono arrivate, vale il predefinito (acceso).
+
 ## 30/12/2026 · 0.95.0 · due modalità di tema, ⏩ solo su carte e combo
 - **Tema:** `index.html` (`#modi`, `#tempiocol`, `#cleancol`) e `applyTheme` in `js/app.js`. In `settings.theme` restano gli stessi valori di prima (compatibile con le
   impostazioni salvate e l'account); `cleanCol` è l'ultimo colore di Clean. Tolti il menu a comparsa e il suo stile.
