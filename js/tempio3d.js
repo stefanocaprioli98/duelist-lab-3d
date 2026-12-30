@@ -14,6 +14,7 @@
    ============================================================ */
 import { riquadro } from './ritaglio.js';
 import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
+import { jukebox } from './tempio-jukebox.js';
 import { gatto } from './tempio-gatto.js';
 import { egizio } from './tempio-egizio.js';
 import { quandoPronto, svuota } from './tempio-glifi.js';
@@ -391,7 +392,7 @@ gl_FragColor=vec4(c,1.);
     g.lineCap = 'round'; for (let i = 0; i < 16; i++) { let x = rnd() * w, y = rnd() * h; const dx = (rnd() - 0.5) * 18; for (let k = 0; k < 16; k++) { g.strokeStyle = 'rgba(6,4,3,.9)'; g.lineWidth = Math.max(0.6, 4.5 - k * 0.28); g.beginPath(); g.moveTo(x, y); g.lineTo(x += dx + (rnd() - 0.5) * 22, y += 9 + rnd() * 16); g.stroke(); } }
     for (let i = 0; i < 40; i++) { const x = rnd() * w, y = rnd() * h * 0.6, q = g.createLinearGradient(0, y, 0, y + 260); q.addColorStop(0, 'rgba(8,6,4,.4)'); q.addColorStop(1, 'rgba(8,6,4,0)'); g.fillStyle = q; g.fillRect(x, y, 3 + rnd() * 12, 260); }
   });
-  const ingr = { posa() {} };
+  const ingr = { posa() {}, juke: null };
   function officina(a) {
     const g = new T.Group(), mix3 = (c, k) => new T.Color(P.met).lerp(new T.Color(c), k), K = consumato(mix3('#fff', 0.08), 1.25), K2 = consumato(mix3('#6a5236', 0.6), 1.1), K3 = consumato(mix3('#6a2c14', 0.7), 1);
     // nicchia di pietra: fondo a blocchi, cornice coi geroglifici, zoccolo e cornicione
@@ -399,6 +400,8 @@ gl_FragColor=vec4(c,1.);
     for (const v of [-1, 1]) { box(g, pietra(0.85), 0.34, 3.5, 0.5, v * 2.08, 1.75, -0.25); const f = E.striscia(g, 3.2, 0.3, v * 2.08, 1.85, 0.005, [0, 0, Math.PI / 2]); f.receiveShadow = true; box(g, K2, 0.03, 3.5, 0.06, v * 1.92, 1.75, -0.02); }
     box(g, pietra(0.95), 4.6, 0.36, 0.6, 0, 3.68, -0.22); E.striscia(g, 4.2, 0.3, 0, 3.68, 0.085); box(g, pietra(1.05), 4.8, 0.12, 0.76, 0, 3.92, -0.18); box(g, K2, 4.62, 0.035, 0.63, 0, 3.49, -0.22);
     // quello grande al centro muove tutti gli altri: ogni dente entra nel vuoto del vicino
+    // gli ingranaggi stanno in alto: sotto c'è il jukebox
+    const fuoriM = g; { const g = new T.Group(); g.position.y = 0.98; g.scale.setScalar(0.84); fuoriM.add(g);
     const Y = 1.62, N0 = 20, r0 = 0.72, giro = Math.PI * 2, perno = (x, y, r, z) => { cil(g, K2, r, r, 0.12, x, y, z, 20, [Math.PI / 2, 0, 0]); add(g, new T.SphereGeometry(r * 0.55, 14, 10), luceM(a, 0.9), x, y, z + 0.06); };
     const primo = ruota(g, K, r0, N0, 0.12, 0, Y, -0.24); perno(0, Y, 0.2, -0.12);
     const altri = [[28, 12], [152, 12], [-28, 12], [208, 12], [90, 10], [270, 8]].map(([gr, n], i) => {
@@ -409,7 +412,8 @@ gl_FragColor=vec4(c,1.);
     for (const q of [1.02, 1.5]) add(g, new T.TorusGeometry(q, 0.012, 8, 72), luceM(a, q > 1.2 ? 0.45 : 0.8), 0, Y, -0.27);
     const l = alone(g, a, 2.4, 0, Y, 0.1, 0.2); let f = 0;
     ingr.posa = (ap, dt) => { f += dt * (0.22 + ap * 3.2); primo.rotation.z = f; altri.forEach(h => h(f)); l.material.opacity = 0.12 + ap * 0.4; l.scale.setScalar(2.4 + ap * 1.6); };
-    ingr.posa(0, 0.01);
+    ingr.posa(0, 0.01); }
+    ingr.juke = jukebox(g, { E, std, box, add, cil, tornio, schiera, luceM, alone, tela, TX, anim, env, pietra });
     box(g, pietra(0.8), 4.3, 0.3, 0.8, 0, 0.15, 0.2); box(g, pietra(0.95), 4.36, 0.05, 0.86, 0, 0.285, 0.2);
     arredi(g, { tela, TX, std, box, add, cil, tornio, schiera, teschi, candele, alone, K, pietra, P, a, anim, env });
     candele(g, [[-1.6, 0.3, 0.42, 0.42], [-1.42, 0.3, 0.5, 0.26], [-1.74, 0.3, 0.52, 0.18], [1.6, 0.3, 0.42, 0.4], [1.42, 0.3, 0.5, 0.22], [1.76, 0.3, 0.52, 0.3], [-0.4, 0.3, 0.46, 0.14], [-0.28, 0.3, 0.52, 0.09], [0.78, 0.3, 0.42, 0.2], [-1.44, 0, 1.12, 0.5], [-0.5, 0, 1.06, 0.22], [1.5, 0, 1.2, 0.36], [0.62, 0, 1.12, 0.16]]);
@@ -589,9 +593,13 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     if (m && m.posto) {
       const y = m.py - 0.8 * m.s, fianco = V(-B.z, 0, B.x), x0 = lk * passoL, d = mix(2.3, 0.62 * m.s, e);
       occhio.copy(B).multiplyScalar(MURO - d).addScaledVector(fianco, x0 + m.px * e).setY(mix(3, y, e)); look.copy(occhio).addScaledVector(B, 4);
-    } else if (cur === 3 && ai > 0) { const q = smooth(ai); occhio.copy(B).multiplyScalar(dist(3) + q * 1.7).setY(mix(alt(3), 1.8, q)); look.copy(occhio).addScaledVector(B, 4);
+    } else if (cur === 3 && ai > 0) { const q = smooth(ai); occhio.copy(B).multiplyScalar(dist(3) + q * 1.7).setY(mix(alt(3), 2.5, q)); look.copy(occhio).addScaledVector(B, 4);
+    } else if (cur === 3 && ji > 0) {   // davanti al jukebox: in verticale sta sopra al pannello, in orizzontale alla sua sinistra
+      const q = smooth(ji), d = R0 + 3.9 + 1.2 - 1.2 - (largo ? 1.36 : 1.9) / Math.tan(fovOra * Math.PI / 360);
+      occhio.copy(B).multiplyScalar(mix(dist(3), d, q)).setY(mix(alt(3), largo ? 1.15 : 1.18, q)); look.copy(occhio).addScaledVector(B, 4).setY(mix(giuDi(3), largo ? 1.05 : -0.04, q));
     } else if (cur === 2 && ap > 0) { const q = smooth(ap); occhio.copy(B).multiplyScalar(dist(2) + q * 1.1).setY(alt(2) + q * 0.25); look.copy(occhio).addScaledVector(B, 4).setY(giuDi(2) - q * 0.3); }
   }
+  let ji = 0, apriJ = false, suonaJ = false, fovOra = 52, largo = false;   // jukebox: ji = quanto si è vicini (0…1)
   let buio = false, ultimi = null, zUlt = null, su = 0;   // su = quanto la telecamera è salita sopra lo scrigno aperto
   /* dove sta e dove guarda la telecamera: da = stanza lasciata, cur = stanza scelta, k = quanto cammino è fatto (0-1) */
   /* Gioca: si misura il pannello vero e la scena si mette al centro dello spazio libero.
@@ -657,6 +665,9 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     /* deck nello scrigno: lista = [{ id, name, card, art }], body = contenitore con .db-cassa e i bottoni .db-deck[data-id] (null = solo preparati) */
     deck(...a) { ultimi = a; document.fonts.load('700 40px Cinzel').catch(() => {}).then(() => { if (ultimi === a) giusti(() => scr.vasca.lista(...a)); }); },   // prima si aspetta il carattere delle targhette
     ingranaggi(on) { apriI = !!on; ridisegna(); },
+    /* jukebox: davanti = la telecamera si avvicina, suona = il papiro scorre */
+    juke(davanti, suona) { apriJ = !!davanti; suonaJ = !!suona; ridisegna(); },
+    toccaJuke(ndc, cam) { if (cur !== 3 || k < 1) return false; ray.setFromCamera(ndc, cam); return ray.ray.intersectsBox(new T.Box3().setFromObject(ingr.juke.g)); },
     go(i) { vuole = ((i % 4) + 4) % 4; if (k >= 1 && vuole !== cur) parti(vuole); },   // a metà cammino: finisce svelto e poi riparte
     arrivata: () => k >= 1 && vuole === cur,   // la telecamera è ferma davanti alla stanza scelta
     pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];
@@ -686,6 +697,10 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       }
       const vi = apriI && cur === 3 ? 1 : 0; if (ai !== vi) { ai = passo(ai, vi, vi ? 900 : 650); R.shadowMap.needsUpdate = true; }
       if (scr.posa(ap, su, t, still ? 0 : dt, still)) R.shadowMap.needsUpdate = true; ingr.posa(ai, still ? 0 : dt);
+      const vj = apriJ && cur === 3 && k >= 1 ? 1 : 0; if (ji !== vj) ji = passo(ji, vj, vj ? 900 : 650);
+      if (stanze[3].visible || cur === 3) ingr.juke.posa(still ? 0 : dt, suonaJ);
+      if (wide && ji > 0) { cam.setViewOffset(pw, ph, pw * 0.17 * smooth(ji), 0, pw, ph); cam.updateProjectionMatrix(); }
+      fovOra = cam.fov; largo = wide;
       cammina();
       const L = 4, lx = -(look.z - occhio.z) / L, lz = (look.x - occhio.x) / L;
       // la visuale ondeggia piano da sola (non segue dito o mouse): tutto resta centrato. Davanti ai deck sta ferma, i bottoni veri devono restare sopra le carte

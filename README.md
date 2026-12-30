@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.97.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.98.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -95,6 +95,9 @@ Il campo del duello resta sempre scuro.
 
 **Account** (email e password, Firebase): deck `.ydk`, replay, combo, situazioni della Sperimentale e impostazioni salvati nell'account e uguali su ogni dispositivo
 (`js/cloud.js`, Firestore `users/<uid>/dl3d`). Tutto automatico: 3 secondi dopo ogni modifica, subito se chiudi o cambi app, all'avvio, al ritorno della rete. I dati di Duelist Lab si leggono e basta.
+**Jukebox** (`js/jukebox.js`): sceglie la musica del menu. Nel Tempio si tocca il jukebox sotto gli ingranaggi delle Impostazioni, altrimenti c'è il tasto in Impostazioni → Audio.
+Si sceglie un brano fisso o «Casuale» e si può aggiungere un file audio proprio (fino a 20, 30 MB l'uno), che resta solo su quel dispositivo (IndexedDB `dl3d-musica`).
+
 **Amici** (`js/amici.js`): il pulsante 👥 accanto all'account apre un piccolo pannello con chi è ON e chi è OFF, più le richieste da accettare. Tutto il resto è
 nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso» (acceso di base: gli amici leggono da quanto sei OFF, per esempio «2 h fa»), il tuo codice, link d'invito, aggiungi con il codice, nome, togli un amico. Le amicizie sono le stesse di Duelist Lab
 (raccolte Firestore `social`, `codes`, `friendships`, `presence`; regole in `firestore.rules` della repo `combo-lab`).
@@ -195,6 +198,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/terreni-bordi.js`: cornici, fregi e angoli dei terreni sperimentali, uno stile per tema
 - `js/terreno-foresta.js`: alberi, funghi luminosi, raggi di luna e occhi nel buio della «Foresta oscura»
 - `js/terreno-vetta.js`: terreno sperimentale «Vetta Antica» (rovine sopra le nuvole)
+- `js/jukebox.js`: pannello del jukebox e musiche aggiunte da chi gioca
+- `js/tempio-jukebox.js`: il jukebox del Tempio in 3D e lo spartito sul papiro
 - `js/tempio3d.js`: tema Tempio, una stanza 3D per ogni scheda della home
 - `js/tempio-scrigno.js`: interno dello scrigno, gradinata coi deck 3D in piedi e vista di fronte
 - `js/tempio-arredi.js`: teschio scolpito e oggetti della stanza delle Impostazioni (vasi, ossa, lanterne)

@@ -6,9 +6,9 @@
    - Genere: è nel nome del file, dopo «duel_» (duel_metal_1.mp3 → metal, duel_classical.mp3 → classical). Si sceglie dal tasto 🔊
      o dalle impostazioni; un genere nuovo compare da solo. Chi non ha genere suona solo con «Tutte».
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
-     sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte (con più file si parte da uno a caso, poi vanno in fila) in dissolvenza.
+     sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte in dissolvenza: il brano scelto nel jukebox (jukebox.js) o, in «Casuale», un altro.
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
-   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
+   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), menuBrano (brano del menu scelto, '' = casuale), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
    ============================================================ */
 import * as M from '../core/motore.js';
@@ -173,7 +173,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- musica del menu ---------- */
 const FINE = 4, SILENZIO = 10;   // a fine brano: secondi di dissolvenza in uscita, poi di silenzio prima di ripartire
-let elM = null, gM = null, idM = -1, stopM = 0, tMenu = 0, tPausa = 0, inCoda = false;   // tPausa = silenzio tra un giro e l'altro; inCoda = sta già sfumando verso la fine
+let elM = null, gM = null, idM = '', stopM = 0, tMenu = 0, tPausa = 0, inCoda = false;   // tPausa = silenzio tra un giro e l'altro; inCoda = sta già sfumando verso la fine
 export const menuOn = () => set().menuMusic !== false;
 const menuV = () => (set().menuVol ?? 0.45);
 const sfumaM = (v, s) => { const g = gM.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
@@ -193,22 +193,56 @@ async function menuMusica() {
   if (!ctx) return;   // prima serve un tocco (regola dei browser): ci ripassa unlock
   const manca = zittoDal - performance.now();   // la musica del duello sta ancora sfumando: si aspetta
   if (manca > 0) { clearTimeout(tMenu); tMenu = setTimeout(menuMusica, manca); return; }
-  await playlist(); if (!listM.length || !vuoleM()) return;
+  await playlist(); if (!tuttiM().length || !vuoleM()) return;
   if (!elM) {
     elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); ctx.createMediaElementSource(elM).connect(gM);
-    let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; inCoda = false; });
+    let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; inCoda = false; dilloM(); }); elM.addEventListener('pause', dilloM);
     elM.addEventListener('timeupdate', () => { const resta = elM.duration - elM.currentTime; if (!inCoda && !stopM && !elM.paused && resta < FINE) { inCoda = true; sfumaM(0, Math.max(0.2, resta - 0.1)); } });
     elM.addEventListener('ended', () => { clearTimeout(tPausa); tPausa = setTimeout(() => { tPausa = 0; prossimaM(); }, SILENZIO * 1000); });
     elM.addEventListener('error', () => { if (++guasti < 4) setTimeout(prossimaM, 1500); });
-    idM = (Math.random() * listM.length | 0) - 1;   // con più brani si parte da uno a caso, poi vanno in fila
     prossimaM(); return;
   }
   if (elM.paused) { elM.play().then(() => { if (vuoleM()) sfumaM(menuV(), ENTRA); }).catch(() => {}); }
 }
+/* prossimo brano: quello scelto nel jukebox, oppure uno a caso diverso da quello appena sentito */
 function prossimaM() {
-  idM = (idM + 1) % listM.length; elM.src = 'music/' + encodeURIComponent(listM[idM].file.replace(/^music\//, ''));
-  if (vuoleM()) elM.play().then(() => sfumaM(menuV(), ENTRA)).catch(() => {});
+  const L = tuttiM(), s = sceltoM(); if (!L.length) return;
+  const altri = L.filter(b => b.file !== idM); metti(s || (altri.length ? altri[Math.random() * altri.length | 0] : L[0]));
 }
+let urlM = '';
+function metti(b) {
+  idM = b.file; if (urlM) URL.revokeObjectURL(urlM); urlM = b.blob ? URL.createObjectURL(b.blob) : '';
+  elM.src = urlM || 'music/' + encodeURIComponent(b.file.replace(/^music\//, ''));
+  if (vuoleM()) elM.play().then(() => { inCoda = false; sfumaM(menuV(), ENTRA); }).catch(() => {});
+  dilloM();
+}
+/* ---------- jukebox (jukebox.js): scelta del brano del menu ----------
+   settings.menuBrano = file scelto; '' o un file che su questo dispositivo non c'è = casuale. La pausa è l'interruttore «Musica del menu» */
+let miei = [], tCambioM = 0; const ascoltaM = new Set();
+const dilloM = () => { for (const f of ascoltaM) f(); }, tuttiM = () => [...listM, ...miei], sceltoM = () => tuttiM().find(b => b.file === set().menuBrano) || null;
+export const onMenu = f => { ascoltaM.add(f); };
+export async function menuBrani() { await playlist(); return tuttiM().map(b => ({ id: b.file, titolo: b.mio ? b.title : titleOf(b), durata: b.durata || 0, mio: b.mio || 0 })); }
+export const menuStato = () => { const s = sceltoM(); return { id: idM, scelto: s ? s.file : '', casuale: !s, accesa: menuOn(), suona: !!elM && !elM.paused && vuoleM() }; };
+/* musiche aggiunte da chi gioca; se quella in ascolto è stata tolta si passa a un'altra */
+export function menuMiei(l) { miei = l; if (elM && idM && !tuttiM().some(b => b.file === idM)) cambiaM(); else dilloM(); }
+/* sfuma in fretta e passa al brano b (senza b: quello scelto o uno a caso) */
+function cambiaM(b) {
+  clearTimeout(tPausa); tPausa = 0; clearTimeout(tCambioM);
+  if (!elM) { menuMusica(); return; }
+  const via = () => { b ? metti(b) : prossimaM(); };
+  if (elM.paused || !vuoleM()) return via();
+  sfumaM(0, 0.3); inCoda = true; tCambioM = setTimeout(via, 330);
+}
+export function menuScegli(id) {
+  M.setSettings({ menuBrano: id, menuMusic: true }); ensure(); syncUI();
+  const s = sceltoM(); if (s && s.file === idM && elM && !tPausa) { menuMusica(); dilloM(); } else cambiaM();
+}
+export function menuSalta(v) {
+  const L = tuttiM(); if (L.length < 2) return;
+  const b = L[(L.findIndex(x => x.file === idM) + v + L.length) % L.length];
+  M.setSettings({ menuMusic: true, ...(sceltoM() ? { menuBrano: b.file } : {}) }); syncUI(); cambiaM(b);   // in «Casuale» si resta in casuale
+}
+export function menuPausa() { M.setSettings({ menuMusic: !menuOn() }); ensure(); syncUI(); menuMusica(); dilloM(); }
 
 /* ---------- effetti sonori (sintetizzati) ---------- */
 let noiseBuf = null;
@@ -370,7 +404,7 @@ export function initUI() {
   const menu = document.getElementById('menu'); if (menu) new MutationObserver(menuMusica).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
   for (const i of document.querySelectorAll('input[data-snd]')) {
     const k = i.dataset.snd;
-    if (k === 'menuMusic') i.addEventListener('change', () => { M.setSettings({ menuMusic: i.checked }); syncUI(); menuMusica(); });
+    if (k === 'menuMusic') i.addEventListener('change', () => { M.setSettings({ menuMusic: i.checked }); syncUI(); menuMusica(); dilloM(); });
     else if (k === 'menuVol') { i.addEventListener('input', () => { if (gM && !elM.paused) sfumaM(+i.value, 0.1); }); i.addEventListener('change', () => { M.setSettings({ menuVol: +i.value }); syncUI(); }); }
     else if (k === 'music') i.addEventListener('change', () => { setMusic(i.checked); syncUI(); });
     else if (k === 'sfx') i.addEventListener('change', () => { setSfx(i.checked); syncUI(); });

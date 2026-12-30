@@ -46,6 +46,7 @@ export function initHome3d(menu, quality) {
         if (sfida) R.stanza.decks(sfida);
         if (appesi) R.stanza.bacheca(...appesi);
         if (cassa) R.stanza.deck(...cassa);
+        R.stanza.juke(...juke);
         R.stanza.go(stanzaDi(R.tab));
       }
     }
@@ -90,6 +91,7 @@ export function initHome3d(menu, quality) {
     const i = R.stanza.pick(ndc, cam);
     if (i >= 0 || typeof i === 'string') R.onPick(typeof i === 'string' ? i : stanzaDi(i));   // numero = scheda; 'mine'/'opp' = deck toccato sul tavolo
   });
+  R.toccaJuke = (x, y) => { const r = cv.getBoundingClientRect(); return R.stanza.toccaJuke(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1), cam); };
   new ResizeObserver(size).observe(host); size();
   recolor();
   if (still) { R.fermo = () => draw(0); menu.addEventListener('scroll', R.fermo, true); draw(0); return true; }
@@ -121,6 +123,11 @@ export function home3dTab(i) { if (R) { R.tab = i; R.velo(); if (R.stanza) { R.s
 /* il Tempio è acceso? · replay appesi alla bacheca · macchina di ingranaggi e scrigno dei deck aperti o chiusi */
 export const home3dTempio = () => !!(R && R.stanza);
 export function home3dBacheca(...a) { appesi = a; if (home3dTempio()) R.stanza.bacheca(...a); }
+/* jukebox: davanti (telecamera vicina) e suona (il papiro scorre); si ricordano anche se la stanza si ricrea */
+let juke = [false, false];
+export function home3dJuke(davanti, suona) { juke = [davanti, suona]; if (home3dTempio()) R.stanza.juke(davanti, suona); }
+/* il tocco (coordinate della pagina) è sul jukebox? */
+export const home3dToccaJuke = (x, y) => home3dTempio() && R.toccaJuke(x, y);
 export function home3dIngranaggi(on) { if (home3dTempio()) R.stanza.ingranaggi(on); }
 /* deck nello scrigno (stessi bottoni della pagina) */
 export function home3dDeck(...a) { cassa = a; if (home3dTempio()) R.stanza.deck(...a); }

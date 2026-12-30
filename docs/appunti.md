@@ -4,6 +4,17 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.98.0 · jukebox della musica del menu
+- **Forma scelta dall'utente:** versione C al centro, sotto gli ingranaggi, col papiro lungo; spartito fitto come un manoscritto a penna (canto e pianoforte) al posto del vinile. Le note sono inventate e disegnate dal codice, nessun brano copiato; al posto delle parole ci sono geroglifici.
+- **Luce dell'arco:** il tubo azzurro non piaceva. Ora è una luce verde smeraldo che corre lungo l'arco, scelta dall'utente tra brace, smeraldo, ametista e oro. Si cambia con la sola riga `VERDE` in `js/tempio-jukebox.js`.
+- **Occhio del Millennio** nella lunetta al posto dello scarabeo: modellato in 3D dal codice (`occhioMillennio`), nessuna immagine esterna nella repo.
+- **Ingranaggi:** alzati e rimpiccioliti (0,84) per fare posto. Il tocco sul jukebox si riconosce con un raggio dalle coordinate del tocco; tutto il resto della stanza apre le Impostazioni come prima.
+- **Scelta salvata** in `menuBrano` (vuoto = casuale). Se il brano scelto su quel dispositivo non c'è (musica propria aggiunta altrove) si va in casuale senza perdere la scelta.
+- **Musiche proprie:** copia del file in IndexedDB `dl3d-musica`, mai caricata online. Pausa = interruttore «Musica del menu» delle Impostazioni.
+- **Provato (browser automatico):** tocco ingranaggi e jukebox, scelta, avanti, pausa, file proprio, file non valido, ricarica, fine brano, rimozione, gesto indietro, Esc, cambio scheda; Tempio e Clean; 390, 320, orizzontale e PC; Grafica Bassa; duello senza musica del menu.
+- **Non provato:** telefono vero (fluidità, gesto indietro, scelta del file su iPhone e Android), scelta che passa tra due dispositivi con l'account.
+- **Limiti:** se il browser cancella i dati del sito le musiche proprie vanno aggiunte di nuovo; a 320 px il pannello copre parte del papiro.
+
 ## 30/12/2026 · 0.97.0 · secondo brano del menu
 - **Brano:** `music/menu_Menu_of_the_Pharaoh.mp3`, creato dall'utente con Suno. Tolti dal file autore, link e copertina (repo pubblica); l'audio è identico, non ricompresso.
 - **Partenza a caso** (`js/audio.js`): prima si partiva sempre dal primo in ordine alfabetico, quindi il brano nuovo si sarebbe sentito solo dopo la fine dell'altro.

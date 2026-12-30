@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.98.0 · 2026-12-30
+- Jukebox per la musica del menu: nel Tempio sta sotto gli ingranaggi delle Impostazioni, ad arco d'ebano e oro, con l'Occhio del Millennio, un papiro lungo e uno spartito scritto a penna. Toccandolo la telecamera si avvicina e si sceglie il brano
+- Mentre la musica suona il papiro sale, i rulli girano e una luce verde corre lungo l'arco; in pausa si fermano
+- Pannello: brano prima e dopo, pausa, «Casuale», volume. La scelta resta dopo la chiusura dell'app e segue l'account
+- «Aggiungi una musica»: si può mettere un file audio proprio. Resta solo su quel dispositivo, non viene caricato online
+- Con Clean, con Grafica Bassa e da tastiera il jukebox si apre da Impostazioni → Audio
+- In «Casuale» il brano dopo è sempre diverso da quello appena sentito. Nei duelli non cambia niente: resta il lettore del tasto 🔊
+
 ## 0.97.0 · 2026-12-30
 - Nuovo brano per il menu: «Menu of the Pharaoh»
 - Aprendo l'app la musica del menu parte da un brano a caso, poi i brani vanno in fila (prima partiva sempre lo stesso)

@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.97.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v0.98.0</small></div>
       <div class="home-acts">
         <button id="amicibtn" class="accbtn amicibtn" aria-expanded="false" aria-controls="amici" hidden></button>
         <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
@@ -48,7 +48,7 @@
       <div class="hpage" data-page="replay" hidden><div id="rplist"></div></div>
       <!-- ⚙ Impostazioni: quelle che si scelgono una volta -->
       <div class="hpage" data-page="opts" hidden>
-        <button id="optapri" class="scrigno" aria-label="Apri le impostazioni"><b>Impostazioni</b><small>Tocca gli ingranaggi</small></button>
+        <button id="optapri" class="scrigno" aria-label="Apri le impostazioni"><b>Impostazioni</b><small>Tocca gli ingranaggi o il jukebox</small></button>
         <button id="optchiudi" class="btn ghost rp-chiudi">← Chiudi</button>
         <h2 class="hp-title">Impostazioni</h2>
         <button id="accrow" class="btn small-btn acc-row">👤 Account e salvataggio</button>
@@ -64,6 +64,7 @@
           <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>
           <p class="small muted">🎲 Ogni duello parte con un brano a caso tra tutti. Il genere si cambia durante il duello, dal tasto 🔊.</p>
           <div class="snd-opt"><label><input type="checkbox" data-snd="menuMusic"> 🎼 Musica del menu</label><input type="range" min="0" max="1" step="0.05" data-snd="menuVol" aria-label="Volume della musica del menu"></div>
+          <button id="jukeapri" class="btn small-btn">🎶 Jukebox: scegli la musica del menu</button>
           <div class="snd-opt"><label><input type="checkbox" data-snd="sfx"> 💥 Effetti sonori</label><input type="range" min="0" max="1" step="0.05" data-snd="sfxVol" aria-label="Volume degli effetti"></div>
           <p class="small muted" id="sndinfo"></p>
           <p class="small muted" id="menuinfo"></p></div>
@@ -100,6 +101,13 @@
         </details>
       </div>
     </main>
+    <!-- jukebox (jukebox.js): musica del menu -->
+    <section id="juke" role="dialog" aria-label="Jukebox" hidden>
+      <div class="jk-c"><p aria-live="polite"><b id="juketit"></b><small id="jukesta"></small></p><button id="jukeprima" class="ico" aria-label="Brano precedente">⏮&#xFE0E;</button><button id="jukepausa" class="ico"></button><button id="jukedopo" class="ico" aria-label="Brano successivo">⏭&#xFE0E;</button><button id="jukex" class="ico" aria-label="Chiudi il jukebox">✕</button></div>
+      <div id="jukelista"></div>
+      <label class="jk-f"><i aria-hidden="true">＋</i><span>Aggiungi una musica<small>Resta solo su questo dispositivo</small></span><input id="jukefile" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.aac,.opus,.flac"></label>
+      <label class="jk-v"><span>Volume</span><input type="range" min="0" max="1" step="0.05" data-snd="menuVol" aria-label="Volume della musica del menu"></label>
+    </section>
     <nav class="tabbar" aria-label="Sezioni">
       <button data-tab="play" class="on"><i>⚔</i><span>Gioca</span></button>
       <button data-tab="deck"><i>🃏</i><span>Deck</span></button>

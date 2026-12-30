@@ -16,7 +16,8 @@ import { sleeveDi, sleeveUrl } from './sleeve.js';
 import { initDecks, picked, reloadPicks, setPick, chooser, chiediAccesso } from './menu.js';
 import { openBuilder, apriCombo, scrignoChiuso } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
-import { initHome3d, home3dTheme, home3dQuality, home3dTab, home3dOnPick, home3dTempio, home3dBacheca, home3dIngranaggi } from './home3d.js';
+import { initHome3d, home3dTheme, home3dQuality, home3dTab, home3dOnPick, home3dTempio, home3dBacheca, home3dIngranaggi, home3dToccaJuke } from './home3d.js';
+import { initJukebox, apriJukebox, chiudiJukebox, jukeboxAperto } from './jukebox.js';
 import { gestoIndietro, clicFuori } from './indietro.js';
 import * as C from './cloud.js';
 import { initAmici } from './amici.js';
@@ -267,7 +268,7 @@ export function showTab(t) {
   else UIx.closeSheet();
   if (t === 'play') reloadPicks();   // i deck scelti possono essere cambiati nella scheda Deck
   if (t === 'replay') renderReplays();
-  if (prev !== t) { optAperto = false; home3dIngranaggi(false); }   // e gli ingranaggi pure
+  if (prev !== t) { optAperto = false; home3dIngranaggi(false); chiudiJukebox(); }   // e gli ingranaggi pure
   if (t === 'opts') { qInfo(); optVista(); }
 }
 document.querySelector('#menu .tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== homeTab) showTab(b.dataset.tab); });
@@ -567,7 +568,8 @@ function chiudiOpt() {
   optVolo = true;
   optPag.animate([{ opacity: st.opacity || 1, transform: st.transform || 'none' }, { opacity: 0, transform: 'scale(.3)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.then(a => { via(); a.cancel(); });
 }
-$('optapri').onclick = apriOpt; $('optchiudi').onclick = chiudiOpt;
+// tocco sul jukebox = scelta della musica del menu, tutto il resto apre le impostazioni; col jukebox aperto un tocco sulla stanza lo chiude (da tastiera non ci sono coordinate: impostazioni)
+$('optapri').onclick = e => jukeboxAperto() ? chiudiJukebox() : e.detail && home3dToccaJuke(e.clientX, e.clientY) ? apriJukebox() : apriOpt(); $('optchiudi').onclick = chiudiOpt;
 gestoIndietro(optPag.parentElement, {   // tutta la zona delle pagine: il dito parte dal bordo dello schermo
   attivo: () => optAperto && !optVolo && home3dTempio(),
   inizia() { optPag.style.transition = 'none'; },
@@ -575,6 +577,13 @@ gestoIndietro(optPag.parentElement, {   // tutta la zona delle pagine: il dito p
   annulla() { const s = optPag.style; s.transition = 'transform .25s ease-out, opacity .25s'; s.transform = s.opacity = ''; },
   torna: chiudiOpt,
 });
+// dal tasto in Audio, nel Tempio: le impostazioni si tolgono di mezzo finché il jukebox è aperto
+let optPrima = false;
+initJukebox({ toast: t => UIx.toast(t), cambia(su) {
+  if (!home3dTempio()) return;
+  if (su) { optPrima = optAperto; optAperto = false; } else if (homeTab === 'opts') optAperto = optPrima;
+  home3dIngranaggi(optAperto); optVista();
+} });
 clicFuori({ attivo: () => homeTab === 'opts' && optAperto && !optVolo && home3dTempio(), riquadro: () => optPag, torna: chiudiOpt });
 const RPF = matchMedia('(prefers-reduced-motion: reduce)');
 /* 📝 LOG COMPLETO: il replay si rigioca di nascosto (senza animazioni) e diventa un testo da copiare o scaricare.
