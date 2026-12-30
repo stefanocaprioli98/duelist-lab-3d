@@ -17,6 +17,7 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 - **Provato dopo, con YGOPRODeck raggiungibile:** «Prepara offline» scarica tutte le immagini; duello senza rete con carte vere e sleeve dei due deck
   (ora lo controlla anche `mazzi-3d.cjs`); duello e replay contro la CPU Sacred Beast con le immagini vere.
 - **Non provato:** telefono vero, account vero, registrazione video.
+- **Deciso dall'utente:** «Crea account» non torna nell'app; chi riceve un invito deve avere già un account.
 
 ## 30/12/2026 · 0.93.0 · sleeve e holo
 - **Dove:** `js/sleeve.js` (nuovo: elenco, scelta, salvataggio), `setRetro` e `conHolo` in `js/scena.js`, aggancio in `begin` di `js/vista.js`, immagini in `assets/sleeve/` (512x768).

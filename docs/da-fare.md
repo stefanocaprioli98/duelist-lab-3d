@@ -13,8 +13,6 @@ Aggiornato al 30/12/2026, versione 0.93.0.
 - [ ] Sleeve e holo (0.93.0): telefono vero, account vero, registrazione video
 
 ## Da decidere
-- [ ] Inviti: dalla 0.89.0 l'app non crea account, quindi chi è invitato deve averne già uno.
-  Oggi si crea solo da Duelist Lab, che l'utente non usa più (29/12/2026): decidere se rimettere «Crea account» nella 3D
 - [ ] CPU Sacred Beast, Fallen Paradise piazzata da Martyr come esca: quando tocca a Martyr la CPU ha già scartato Thunderclap, perché
   le interruzioni si scartano dopo. Per usare l'esca dovrebbe buttare Ash o Impermanence al posto di Thunderclap: conviene?
 
