@@ -94,6 +94,7 @@ async function play(M, rules, seed, lvl) {
 const { _test: N, readState: rsN, RULES_V: rvN } = await import(pathToFileURL(path.join(root, 'core/motore.js')).href);
 const nuovo = { ...Object.fromEntries(['createDuel', 'onMsg', 'send', 'aiAnswer', 'bot', 'proxyAnswer', 'loadData', 'resolveDeck', 'prepareScripts'].map(k => [k, N[k]])),
   readState: rsN, RULES_V: rvN, get D() { return N.D; }, set D(v) { N.D = v; }, get E() { return N.E; } };
+N.setEd(false);   // le regole nuove della CPU in Edison (30/12/2026) cambiano le mosse apposta: qui si spengono (si provano in cpu-edison.mjs)
 const vecchio = await original();
 
 let fail = 0, n = 0;

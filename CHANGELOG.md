@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.100.1 · 2026-12-30
+- CPU in Edison (tutti i livelli): non distrugge più le proprie carte senza un vantaggio vero, come evocare con Geartown; vale per Mystical Space Typhoon, Heavy Storm, Dark Hole, Torrential Tribute, Breaker, Ryko e simili
+- CPU in Edison: non distrugge la tua Geartown scoperta, che ti farebbe evocare
+- CPU in Edison: Enemy Controller si posiziona coperta e si usa nella tua Battle Phase sul mostro che attacca; nel suo turno solo se poi può batterti un mostro o vincere
+- CPU in Edison (Normale e Difficile): una Magia come Heavy Storm che non conviene usare può essere posizionata coperta per bluff
+
 ## 0.100.0 · 2026-12-30
 - Terreno «Marmo e oro» rifatto da capo: marmo avorio e nero con le venature vere e oro che riflette la luce, al posto della pietra grigia
 - Caselle: Zone Mostri in marmo avorio col sole d'oro, Zone Magie e Trappole in marmo nero col rosone, Zone Mostri Extra con la corona d'alloro; nomi delle zone incisi

@@ -1103,13 +1103,14 @@ function onMsgCore(m) {
       break;
     }
     case 73: D.solving = 0; D.fx.push({ kind: 'resolved', n: m.chain_size }); (D.solvedDone || (D.solvedDone = new Set())).add(m.chain_size); D.solved = Math.max(D.solved || 0, m.chain_size); break;
-    case 74: D.tornate = null; D.solving = 0; D.rqDone = null; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' });
+    case 74: D.tornate = null; D.presi = null; D.solving = 0; D.rqDone = null; D.chainBy = null; D.chainMax = 0; D.solvedDone = null; D.solved = 0; D.fx.push({ kind: 'chainend' });
       // interruzione della CPU finita (S:P e Perfectron: dopo la catena dei loro effetti innescati)
       if (D.rq && (D.rq.ends = (D.rq.ends || 0) + 1) >= (D.rq.kind === 'sp' || D.rq.kind === 'perfectron' ? 2 : 1)) D.rq = null;
       break;
     case 40: D.oppEvent = D.meEvent = false; D.atkBy = null; D.turn++; D.tp = m.player; log(`Turno ${D.turn} · ${who(m.player)}`, 'turn'); D.fx.push({ kind: 'sound', name: 'turn' }); D.fx.push({ kind: 'banner', turn: D.turn, mine: m.player === D.me }); break;
     case 41:
       if (D.atkPose || D.fx.some(f => f.kind === 'attack')) D.fx.push({ kind: 'atkcancel' });   // fase finita: niente colpo in sospeso
+      D.atk = null;
       D.phase = m.phase; D.ignPrio = D.sumPrio = false;
       if (D.cfg.steps) { D.bp = {}; if (m.phase === 8) bpEnter('start'); }
       if (m.phase >= 4) D.fx.push({ kind: 'sound', name: 'phase' });
@@ -1192,6 +1193,7 @@ function onMsgCore(m) {
     case 100: D.lp[m.player] = Math.max(0, D.lp[m.player] - m.amount); log(`${who(m.player)} paga ${m.amount} LP`); break;
     case 110:
       D.atkBy = m.card.controller;
+      D.atk = { p: m.card.controller, seq: m.card.sequence, bers: m.target && m.target.location ? m.target.sequence : null };   // attacco in corso (regole CPU Edison)
       if (m.card.controller !== D.me) D.oppEvent = true;
       {
         // nome di chi attacca e del bersaglio (dalla fotografia del campo; coperto = "un mostro coperto")
@@ -1212,6 +1214,7 @@ function onMsgCore(m) {
         lethal: predictLethal(m) });
       break;
     case 83: { // BECOME_TARGET: carte prese come bersaglio o scelte da un effetto (distruggere, bandire…)
+      D.presi = (D.presi || []).concat((m.cards || []).map(c => ({ n: D.chainMax || 0, p: c.controller, loc: c.location & 0x3ff, seq: c.sequence })));
       if (D.sim) break;
       const by = D.lastReq ? D.lastReq.player : D.tp;
       for (const c of m.cards || []) {
@@ -1228,14 +1231,14 @@ function onMsgCore(m) {
       if (link) for (const c of m.cards || []) { const t = targetLabel(c); if (t && !(link.targets || (link.targets = [])).includes(t)) link.targets.push(t); }
       break;
     }
-    case 113: if (!D.cfg.steps) D.fx.push({ kind: 'strike' }); break;          // DAMAGE_STEP_START: l'attacco va a segno
+    case 113: D.atk = null; if (!D.cfg.steps) D.fx.push({ kind: 'strike' }); break;          // DAMAGE_STEP_START: l'attacco va a segno
     case 111:   // BATTLE: calcolo dei danni. In Duella Enhanced il colpo arriva qui, nel momento reale
       if (D.cfg.steps) { D.fx.push({ kind: 'strike' }); if (D.bp) { D.bp.struck = true; D.bp.res = m; } }
       break;
     case 114:   // DAMAGE_STEP_END: si torna al Battle Step
       if (D.cfg.steps) { if (!D.bp || !D.bp.struck) D.fx.push({ kind: 'atkcancel' }); D.bp = { cur: 'battle' }; }
       break;
-    case 112: D.fx.push({ kind: 'atkcancel' }); break;       // ATTACK_DISABLED: attacco annullato
+    case 112: D.atk = null; D.fx.push({ kind: 'atkcancel' }); break;       // ATTACK_DISABLED: attacco annullato
     case 31: // CONFIRM_CARDS: carte rivelate
       if (m.player === D.me && m.cards.some(c => c.controller !== D.me)) {
         const t = 'Carte rivelate: ' + m.cards.map(c => nameOf(c.code)).join(', ');
@@ -1551,6 +1554,7 @@ const pickMax = (arr, f) => arr.reduce((b, x) => (b === null || f(x) > f(b) ? x 
 /* indici ordinati per una selezione di carte, secondo il motivo della scelta (suggerimento del motore) */
 const H_HARMFUL = [502, 503, 505, 507, 520, 549, 551, 575, 576, 577, 530];   // contro l'avversario
 const H_COSTS = [500, 501, 511, 512, 513, 519, 531, 532, 533];                // costi e materiali: carte meno preziose
+const fieldCard = c => [L.MZONE, L.SZONE].includes(c.location & 0x3ff) ? Object.assign({ seq: c.sequence }, q(c.controller, c.location & 0x3ff)[c.sequence]) : null;
 function aiRank(list, hint, lvl) {
   const cpu = aiCpu();
   const idx = list.map((c, i) => i);
@@ -1564,6 +1568,7 @@ function aiRank(list, hint, lvl) {
     if (H_COSTS.includes(hint)) return mine ? -v - (D.cfg.ai === 'hard' && !D.sim && TESORI.includes(c.code) ? 20000 : 0) + (g.gyEffect ? 1500 : 0) : -99999;
     // mandare al Cimitero le proprie carte (dal Deck): quelle con effetti nel Cimitero
     if (hint === 504 && allMine) return (g.gyEffect ? 3000 : 0) + (g.summon ? 300 : 0) - v * 0.2;
+    if (hint === 502 && cpuEd() && edVantaggio(fieldCard(c), c.controller)) return mine ? 2600 : -40000;   // Edison: Geartown e simili
     if (H_HARMFUL.includes(hint) || hint === 504) return mine ? -50000 - v : v;
     // aggiungere alla mano: chi fa partire la combo e non è già in mano
     if (hint === 506) {
@@ -1626,7 +1631,7 @@ function aiIdle(req, lvl) {
     const canAttack = req.to_bp && D.turn > 1 && myMons.some(m => m.position & 0x1 && m.attack > 0);
     // qualcosa da coprire a fine turno: si passa per la Battle Phase fino alla Main Phase 2, come al tavolo
     const toSet = lvl !== 'easy' && req.to_bp && D.turn > 1 && (req.monster_sets.some(c => aiSummonOk(c, 'set', req, lvl, true))
-      || req.spell_sets.some(c => cardType(c.code) & (T.TRAP | 0x10000)));
+      || req.spell_sets.some(c => cardType(c.code) & (T.TRAP | 0x10000)) || edBluff(req) >= 0);
     return { type: 1, action: (canAttack || toSet) && D.phase !== 256 ? 6 : 7, index: null };
   };
   if (D.aiSteps > (lvl === 'easy' ? 25 : 70)) return endOrBattle();
@@ -1639,7 +1644,7 @@ function aiIdle(req, lvl) {
   const opts = [];
   const add = (sc, resp, c) => { if (sc > 0) opts.push({ sc, resp, c }); };
   req.activates.forEach((c, i) => {
-    if (!aiCanUse(c)) return;
+    if (!aiCanUse(c) || edNo(c, 'idle')) return;
     const g = effTags(c.code), t = cardType(c.code), loc = c.location & 0x3ff;
     let sc = 40;
     if (g.search) sc += 45;
@@ -1647,7 +1652,7 @@ function aiIdle(req, lvl) {
     if (g.draw) sc += 35;
     if (g.summon) sc += 25;
     if ((t & 0x80000) && loc === L.HAND) sc += 55;                       // Magia Terreno dalla mano
-    if ((g.destroy || g.banish || g.bounce) && !g.summon && !g.search) sc += oppField.all ? 30 : -60;   // rimozione: solo se c'è qualcosa
+    if ((g.destroy || g.banish || g.bounce) && !g.summon && !g.search) sc += oppField.all || (cpuEd() && edColpo(c.code, c.description)) ? 30 : -60;   // rimozione: solo se c'è qualcosa (Edison: o se conviene, già visto da edNo)
     if (g.handtrap && loc === L.HAND && lvl !== 'easy') return;         // gli hand trap si tengono per il turno avversario
     if (g.handtrap && loc === L.HAND) sc -= 70;
     if (g.negate && !g.summon && !g.search) sc -= 40;                    // una negazione si usa in risposta
@@ -1680,6 +1685,7 @@ function aiIdle(req, lvl) {
     // come si gioca oggi: le carte si coprono a fine turno (Main Phase 2), non prima di attaccare
     if ((t & T.TRAP) || (t & 0x10000)) add(main2 || !req.to_bp || D.turn === 1 ? 12 : lvl === 'easy' ? 6 : 0, { type: 1, action: 4, index: i }, null);
   });
+  if (lvl !== 'easy' && (main2 || !req.to_bp || D.turn === 1)) { const i = edBluff(req); if (i >= 0) add(3, { type: 1, action: 4, index: i }, null); }
   if (!opts.length) return endOrBattle();
   opts.sort((a, b) => b.sc - a.sc);
   let pick = opts[0];
@@ -1698,7 +1704,7 @@ function aiBattle(req, lvl) {
   const leave = { type: 0, action: req.to_m2 && lvl !== 'easy' ? 2 : 3, index: null };
   if (D.aiAtk > 12) return leave;
   // effetti rapidi in battaglia
-  const chains = req.chains.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1) && !effTags(c.code).handtrap);
+  const chains = req.chains.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1) && !effTags(c.code).handtrap && !edNo(c, 'battle'));
   if (chains.length && chance(lvl === 'easy' ? 0.3 : 0.5)) { aiMark(chains[0].c); return { type: 0, action: 0, index: chains[0].i }; }
   const foes = monsters(D.me);
   const opLp = D.lp[D.me];
@@ -1728,7 +1734,7 @@ function aiBattle(req, lvl) {
 function aiChain(req, lvl) {
   if (req.forced) return { type: 8, index: 0 };
   const cpu = aiCpu();
-  const opts = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1));
+  const opts = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1) && !edNo(c, 'chain'));
   if (!opts.length) return { type: 8, index: null };
   if (lvl === 'easy') {
     if (!chance(0.35)) return { type: 8, index: null };
@@ -1744,6 +1750,7 @@ function aiChain(req, lvl) {
     // sotto un'interruzione su una giocata importante
     if (g.staple === 'draw') return !ownTurn && D.phase >= 4 && D.chainBy === D.me ? 100 : -1;
     if (g.staple === 'punish') return !ownTurn ? 140 : -1;
+    if (c.code === ECON && cpuEd()) return 60;        // Edison: qui ci arriva solo quando serve (ecPiano)
     if (reacting) {
       // le interruzioni (hand trap, negazioni, rimozioni) si usano solo su qualcosa che conta
       if (g.handtrap || g.negate) return threat >= 3 ? 90 + threat * 5 : threat >= 2 && !ownTurn ? 40 : -1;
@@ -1792,6 +1799,8 @@ function aiSum(req) {
 
 function aiAnswer(req, lvl) {
   const hint = D.aiHint || 0;
+  const ed = edScelta(req);
+  if (ed) return ed;
   switch (req.type) {
     case 11: return aiIdle(req, lvl);
     case 10: return aiBattle(req, lvl);
@@ -1838,6 +1847,143 @@ function aiAnswer(req, lvl) {
       }
       return null;
     }
+  }
+  return null;
+}
+
+/* ============================================================
+   CPU IN EDISON, tutti i livelli (richieste dell'utente del 30/12/2026, docs/cpu-istruzioni.md)
+   1. Non distrugge (né bandisce) le proprie carte, a meno che ne ricavi un vantaggio vero (es. Geartown).
+   2. Enemy Controller si posiziona coperta e si usa sul mostro che attacca, non a caso nel proprio turno.
+   Funzioni: edNo (perché non si attiva), edColpo e edSpacco (chi verrebbe distrutto), edVantaggio (la carta propria che conviene
+   distruggere), edBluff (la Magia da posizionare per bluff), ecPiano (quando e su chi si usa Enemy Controller), edScelta (le scelte dentro l'effetto).
+   ============================================================ */
+let edCpu = true;   // si spegne solo in tests/confronto.mjs, che confronta con Duelist Lab v141
+const cpuEd = () => edCpu && bpEd();
+const ECON = 98045062, GEARTOWN = 37694547, TREEBORN = 12538374;
+/* cosa colpisce la carta, dal testo: { tipo: 'st' | 'm' | 'c', tutti, scoperti, altre }; null = non distrugge «una carta sul terreno» qualsiasi.
+   desc = descrizione dell'effetto: per i mostri con più effetti dice se è proprio quello che distrugge */
+function edColpo(code, desc) {
+  const ci = info(code);
+  if (!ci) return null;
+  const d = String(ci.desc || '').toLowerCase(), t = ci.data.type;
+  const TIPO = '((?:other )?(?:face-up |face-down |set )?)(spells?(?:\\/| and | or )traps?(?: cards?)?|spell cards?|monsters?|cards?)';
+  const tutti = new RegExp(`(?:destroy|banish) (?:all|every) ${TIPO} on the field`).exec(d);
+  const uno = tutti ? null : new RegExp(`target (?:1|up to (?:\\d|two|three)|\\d) ${TIPO} on the field[^.●]*?(?:destroy|banish)`).exec(d)
+    || new RegExp(`(?:destroy|banish) (?:1|up to (?:\\d|two|three)|\\d) ${TIPO} on the field`).exec(d);
+  const m = tutti || uno;
+  if (!m) return null;
+  if ((t & T.MONSTER) && desc) {   // Black Rose Dragon ha due effetti: conta quello che si sta attivando
+    const x = descText(desc);
+    if (x && x !== ci.name && !/destroy|banish|distrugg|bandi/i.test(x)) return null;
+  }
+  return { tipo: /^spell/.test(m[2]) ? 'st' : /^monster/.test(m[2]) ? 'm' : 'c', tutti: !!tutti, scoperti: /face-up/.test(m[1]), altre: /other/.test(m[1]), bandisce: !/destroy/.test(m[0]) };
+}
+/* distruggere questa propria carta sul terreno porta subito un mostro in campo (Geartown…). «Quando… puoi» perde il tempismo
+   se la distruzione non è l'ultima cosa che succede: con una catena già aperta non conta. Vale anche al contrario (p = l'avversario):
+   la sua Geartown scoperta non si distrugge, evocherebbe lui (il suo Deck la CPU non lo guarda: lo dà per scontato) */
+function edVantaggio(c, p = aiCpu()) {
+  const cpu = aiCpu();
+  if (!c || !c.code || D.chainMax > 1 || (D.chainMax === 1 && D.chainBy !== cpu) || monsters(p).filter(m => m.seq < 5).length >= 5) return false;
+  if (c.code === GEARTOWN && p !== cpu) return !(c.position & 0xA);
+  if (c.code === GEARTOWN) return [L.HAND, L.DECK, L.GRAVE].some(l => q(cpu, l).some(x => {
+    const ci = x && x.code ? info(x.code) : null;
+    return ci && (ci.data.type & T.MONSTER) && /^Ancient Gear/.test(ci.name) && !/cannot be (?:normal summoned\/set\. must be )?special summoned/i.test(ci.desc || '');
+  }));
+  const ci = info(c.code);
+  return !(c.position & 0xA) && !!ci && /(?:if|when) this (?:face-up )?card[^.:;●]{0,60} is (?:destroyed|sent)(?![^.:;●]*by battle(?! or))[^.:;●]*[:,;][^.●]*special summon/i.test(ci.desc || '');
+}
+/* perché quella carta non va attivata: colpirebbe solo carte della CPU, o più le sue che quelle dell'avversario (null = va bene) */
+function edSpacco(c, desc) {
+  const k = edColpo(c.code, desc);
+  if (!k) return null;
+  const cpu = aiCpu(), inCatena = new Set();
+  // le Magie/Trappole Normali già attivate si risolvono lo stesso: distruggerle non serve
+  for (let i = 1; i <= (D.chainMax || 0); i++) { const li = linkInfo(D.chainLinks[i]); if (normalSTLink(li)) inCatena.add(li.seq); }
+  const carte = p => {
+    const l = [];
+    if (k.tipo !== 'st') l.push(...monsters(p).map(m => ({ ...m, loc: L.MZONE })));
+    if (k.tipo !== 'm') l.push(...q(p, L.SZONE).map((x, seq) => ({ ...x, seq, loc: L.SZONE })).filter(x => exists(x) && !(p === D.me && inCatena.has(x.seq))));
+    return l.filter(x => !(k.scoperti && (x.position & 0xA))
+      && !(p === cpu && c.controller === cpu && x.loc === (c.location & 0x3ff) && x.seq === c.sequence && !(k.tutti && !k.altre && x.loc === L.MZONE)));
+  };
+  const sue = carte(D.me), mie = carte(cpu), rende = (x, p) => !k.bandisce && edVantaggio(x, p);   // bandita, Geartown non evoca
+  if (!k.tutti) return sue.some(x => !rende(x, D.me)) || mie.some(x => rende(x, cpu)) ? null : sue.length ? 'aiuterebbe l\'avversario' : 'colpirebbe solo carte proprie';
+  // distrugge tutto: conviene se l'avversario perde più della CPU (Magie/Trappole: a numero; con i mostri: a valore)
+  const v = x => k.tipo === 'st' ? 1 : cardValue(Object.assign({}, x, { location: x.loc }));
+  const conta = (l, p) => l.reduce((n, x) => n + (rende(x, p) ? -v(x) : v(x)), 0), perde = conta(mie, cpu), toglie = conta(sue, D.me);
+  return toglie > perde ? null : sue.some(x => rende(x, D.me)) ? 'aiuterebbe l\'avversario' : 'distruggerebbe più carte proprie che dell\'avversario';
+}
+/* bluff (partita del 30/12/2026): una Magia come Heavy Storm che adesso non conviene si posiziona coperta, come fosse una Trappola.
+   Solo a fine turno, se l'avversario ha mostri e la CPU non ha altre carte coperte; non con Treeborn Frog nel Cimitero, che non tornerebbe */
+function edBluff(req) {
+  if (!cpuEd() || D.tp !== aiCpu() || !monsters(D.me).length) return -1;
+  const cpu = aiCpu();
+  if (q(cpu, L.SZONE).some(x => exists(x) && (x.position & 0xA)) || inLoc(L.GRAVE, TREEBORN)) return -1;
+  return (req.spell_sets || []).findIndex(c => (cardType(c.code) & T.SPELL) && !(cardType(c.code) & (LASTING | 0x10000)) && edSpacco(c));
+}
+/* Enemy Controller: { op: 0 cambia posizione | 1 prende il controllo, seq: zona del mostro avversario } o null (meglio tenerla) */
+function ecPiano(c, kind) {
+  const cpu = aiCpu(), foes = monsters(D.me).filter(m => !(m.position & 0xA));
+  if (!foes.length) return null;
+  if (kind === 'chain') {
+    const ultimo = D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+    if (ultimo && ultimo.p === cpu) return null;   // la CPU ha già risposto
+    // la stanno distruggendo coperta: tanto vale usarla sul mostro in Attacco più forte
+    const k = ultimo && ultimo.p === D.me && D.tp === D.me ? edColpo(ultimo.code) : null;
+    const colpita = k && k.tipo !== 'm' && (c.location & 0x3ff) === L.SZONE && (k.tutti
+      || (D.presi || []).some(x => x.n === D.chainMax && x.p === cpu && x.loc === L.SZONE && x.seq === c.sequence));
+    if (colpita && D.phase < 256) {
+      const att = pickMax(foes.filter(m => m.position & 0x1), m => m.attack || 0);
+      if (att) return { op: 0, seq: att.seq };
+    }
+    // un mostro dell'avversario sta attaccando e farebbe danno: si mette in Difesa e l'attacco si ferma
+    if (D.tp !== D.me || !D.atk || D.atk.p !== D.me) return null;
+    const a = foes.find(m => m.seq === D.atk.seq);
+    if (!a || !(a.position & 0x1)) return null;
+    const t = D.atk.bers === null ? null : fieldMon(cpu, D.atk.bers), at = a.attack || 0;
+    const male = t && exists(t) ? at > ((t.position & 0x1 ? t.attack : t.defense) || 0) : at >= 1000 || at >= D.lp[cpu];
+    return male ? { op: 0, seq: a.seq } : null;
+  }
+  // nel proprio turno solo se un mostro della CPU può approfittarne subito in battaglia
+  if (D.tp !== cpu || D.turn < 2 || (kind === 'idle' && D.phase !== 4)) return null;
+  const miei = monsters(cpu).filter(m => (m.position & 0x1) && m.attack > 0);
+  if (!miei.length) return null;
+  const somma = miei.reduce((n, m) => n + m.attack, 0), debole = Math.min(...miei.map(m => m.attack)), solo = monsters(D.me);
+  // prendere l'unico mostro avversario offrendo il più debole, se così si vince
+  if (kind === 'idle' && solo.length === 1 && (foes[0].position & 0x1) && somma - debole + foes[0].attack >= D.lp[D.me]) return { op: 1, seq: foes[0].seq };
+  const forte = Math.max(...miei.map(m => m.attack)), ora = m => (m.position & 0x1 ? m.attack : m.defense) || 0, poi = m => (m.position & 0x1 ? m.defense : m.attack) || 0;
+  const b = pickMax(foes.filter(m => forte <= ora(m) && forte > poi(m)), m => cardValue(Object.assign({}, m, { location: L.MZONE })));
+  return b ? { op: 0, seq: b.seq } : null;
+}
+/* perché in Edison la CPU non attiva questa carta adesso (null = può) */
+function edNo(c, kind) {
+  if (!c || !cpuEd()) return null;
+  if (c.code === ECON) {
+    const pi = ecPiano(c, kind);
+    if (!pi) return 'si tiene coperta per la Battle Phase dell\'avversario';
+    D.ec = { turn: D.turn, ...pi };
+    return null;
+  }
+  return edSpacco(c, c.description);
+}
+/* le scelte dentro gli effetti: opzione e bersaglio di Enemy Controller; «vuoi distruggere?» solo se non si perde */
+function edScelta(req) {
+  if (!cpuEd()) return null;
+  if (req.type === 12) return edSpacco({ code: req.code, controller: req.controller ?? aiCpu(), location: req.location || 0, sequence: req.sequence }, req.description) ? { type: 2, yes: false } : null;
+  if (req.type === 13) {   // Ryko: «vuoi distruggere una carta?» mentre l'effetto si risolve
+    const li = D.solving ? linkInfo(D.chainLinks[D.solving]) : null;
+    return li && li.p === aiCpu() && edSpacco({ code: li.code, controller: li.p, location: li.loc, sequence: li.seq }) ? { type: 3, yes: false } : null;
+  }
+  if (!D.ec || D.ec.turn !== D.turn) return null;
+  if (req.type === 14) {
+    const i = (req.options || []).findIndex(o => BigInt(o) === (BigInt(ECON) << 20n) + BigInt(1 + D.ec.op));
+    return i >= 0 ? { type: 4, index: i } : null;
+  }
+  const li = D.chainMax ? linkInfo(D.chainLinks[D.chainMax]) : null;
+  if (req.type === 15 && li && li.p === aiCpu() && li.code === ECON) {
+    const i = req.selects.findIndex(c => c.controller === D.me && (c.location & 0x3ff) === L.MZONE && c.sequence === D.ec.seq);
+    if (i >= 0) return { type: 5, indicies: [i] };
   }
   return null;
 }
@@ -1899,6 +2045,7 @@ function ruleBlocks(c, kind) {
   if (c && c.code === CC.desirae && (c.location & 0x3ff) === L.GRAVE && !fieldCount(D.me).all) return 'Desirae: nessuna carta avversaria, colpirebbe le proprie';
   if (c && c.code === CC.raviel && (c.location & 0x3ff) === L.MZONE && !D.combo && !(D.rq && D.rq.kind === 'raviel') && !ravielCost()) return 'Raviel offre solo Martyr ed Evocatore';
   if (!c) return null;
+  { const no = edNo(c, kind); if (no) return no; }
   { const no = vietatoSB(c, kind); if (no) return no; }
   { const no = vietatoDH(c, kind); if (no) return no; }
   // Desirae (partita del 26/12/2026): non si spreca nel proprio turno, né contro effetti dalla mano o dal Cimitero, che non può fermare
@@ -2001,6 +2148,10 @@ function ripiegoIdle(req) {
 }
 function hardVeto(req, resp) {
   if (req.type === 11 && resp && resp.type === 1 && resp.action === 7 && D.tp === aiCpu()) { const t = trappolaDaPosare(req) || (mazzoDH() ? null : deboleInDifesa(req)); if (t) return t; }
+  if (req.type === 11 && resp && resp.type === 1 && resp.action === 7) {
+    const i = edBluff(req);
+    if (i >= 0) { ruleLog(`${nameOf(req.spell_sets[i].code)} posizionata per bluff`); return { type: 1, action: 4, index: i }; }
+  }
   if (!resp) return resp;
   let list, kind;
   if (req.type === 11 && resp.type === 1 && (resp.action === 0 || resp.action === 3)) {
@@ -2702,6 +2853,7 @@ function hardRules(req) {
   // interruzioni nel turno dell'avversario e le scelte dentro i loro effetti
   if (D.rq && (req.type === 11 || req.type === 10 || D.rq.turn !== D.turn)) D.rq = null;
   if (D.rq) { const r = interPick(req); if (r) return r; }
+  { const r = edScelta(req); if (r) return r; }
   { const r = regoleDH(req) || controDH(req); if (r) return r; }
   { const r = interRules(req); if (r) return r; }
   { const r = nuoveRegole(req); if (r) return r; }
@@ -2805,7 +2957,7 @@ function hardCandidates(req) {
   // risposta a una giocata dell'avversario: "lascio risolvere" contro ogni interruzione possibile,
   // simulate fino a quando la catena (e quello che innesca) è finita
   if (req.type === 16 && !req.forced && D.chainBy === D.me && req.selects.length) {
-    const opts = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1));
+    const opts = req.selects.map((c, i) => ({ c, i })).filter(({ c }) => aiCanUse(c, 1) && !edNo(c, 'chain'));
     if (opts.some(({ c }) => effTags(c.code).staple === 'punish')) return null;   // Nibiru, Droll: decide la tabella
     const ints = opts.filter(({ c }) => (effTags(c.code).interrupt || effTags(c.code).handtrap) && effTags(c.code).staple !== 'draw').slice(0, 5);
     if (!ints.length) return null;
@@ -2818,7 +2970,7 @@ function hardCandidates(req) {
   if (req.type === 16 && !req.forced && D.tp === cpu && req.selects.length && req.selects.length <= 4) {
     add({ type: 8, index: null }, null, 'no');
     // gli hand trap in mano (Ash, Maxx "C"…) nel proprio turno non si usano: si tengono per il turno avversario
-    req.selects.forEach((c, i) => { if (aiCanUse(c, 1) && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) add({ type: 8, index: i }, c, `k${i}`); });
+    req.selects.forEach((c, i) => { if (aiCanUse(c, 1) && !edNo(c, 'chain') && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) add({ type: 8, index: i }, c, `k${i}`); });
     return out.length > 1 ? out : null;
   }
   return null;
@@ -3385,7 +3537,7 @@ function idleCands(req) {
     if (normal.action === 6) push('bp'); else if (normal.action === 7) push('ep');
     else for (const [k, list, action] of idleLists(req)) if (action === normal.action && list && list[normal.index]) push(idleId(k, list[normal.index]));
   }
-  (req.activates || []).forEach(c => { if (aiCanUse(c) && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) push(idleId('a', c)); });
+  (req.activates || []).forEach(c => { if (aiCanUse(c) && !edNo(c, 'idle') && !(effTags(c.code).handtrap && (c.location & 0x3ff) === L.HAND)) push(idleId('a', c)); });
   (req.special_summons || []).forEach(c => { if (aiCanUse(c, 1)) push(idleId('s', c)); });
   (req.summons || []).forEach(c => { if (aiSummonOk(c, 'summon', req, 'hard')) push(idleId('n', c)); });
   const endTurn = D.phase === 256 || D.turn === 1 || !req.to_bp;
@@ -4375,9 +4527,9 @@ export {
 
 /* solo per le prove automatiche (tests/) */
 export const _test = {
-  createDuel, onMsg, send, bot, proxyAnswer, aiAnswer, resolveDeck, prepareScripts, loadData,
+  createDuel, onMsg, send, bot, proxyAnswer, aiAnswer, hardVeto, edNo, edColpo, resolveDeck, prepareScripts, loadData,
   vantaggioSeDistrutto, planSearch, hardCandidates, simulate, evaluateBoard, cpuAnswer, idleFind, aiMark, branchSel, selFind,
   get D() { return D; }, set D(v) { D = v; }, get E() { return E; },
   hardRules, comboAnswer,
-  setOpp(f) { oppHook = f || null; }
+  setOpp(f) { oppHook = f || null; }, setEd(v) { edCpu = !!v; }
 };

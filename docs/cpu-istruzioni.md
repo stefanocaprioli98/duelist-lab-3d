@@ -5,7 +5,8 @@ La CPU non ha un prompt: queste istruzioni diventano regole nel codice (`core/mo
 (`core/combo-libro.js`), solo per la CPU Difficile salvo indicazione diversa.
 **Stato:** le istruzioni del 21/12/2026 sono applicate (0.29.9 e 0.31.2); l'aggiornamento del 22/12/2026 (sezione
 «Aggiornamento») è applicato dalla 0.54.0, le correzioni sul duello commentato dalla 0.56.0, quelle sulle tre partite
-del 23 e 26/12/2026 dalla 0.87.0, quelle sulle quattro partite del 29/12/2026 dalla 0.92.0.
+del 23 e 26/12/2026 dalla 0.87.0, quelle sulle quattro partite del 29/12/2026 dalla 0.92.0,
+quelle in Edison del 30/12/2026 dalla 0.100.1.
 
 ## Nomi usati → carte
 
@@ -367,6 +368,29 @@ Quattro partite commentate dall'utente (App 0.90.0): due vinte da lui al turno 4
   per prima il campo non peggiora; per seconda contro 3 mostri senza risposte, duelli chiusi al turno 2 da 19 a 21. 10 duelli interi senza errori.
 - **Limiti noti:** «far uscire le interruzioni» con Hamon e con Fallen Paradise è annotato ma non ha una regola sua. Gli altri effetti
   che rendono immune un mostro non sono riconosciuti.
+
+## Edison: distruzioni, Enemy Controller e bluff (30/12/2026, applicate dalla 0.100.1)
+
+Richieste dell'utente e correzioni sul log di un duello Edison contro la CPU Difficile. Valgono a tutti i livelli, solo con le regole Edison.
+
+1. **Mai distruggere le proprie carte** (Mystical Space Typhoon e simili), a meno di un vantaggio vero, come Geartown che evoca.
+2. **Enemy Controller** non si usa a caso nel proprio turno: si posiziona coperta e si attiva nella Battle Phase dell'avversario, sul mostro che attacca.
+   Nel log: turno 5 (in campo solo Treeborn Frog) e turno 9 (nessun mostro) aveva messo in Difesa un mostro che poi non poteva battere.
+3. **Heavy Storm sulla Geartown dell'avversario** (turno 11) gli ha regalato un Ancient Gear Gadjiltron Dragon: meglio la difensiva, e posizionarla coperta
+   perché sembri una Trappola. «In Edison il bluff può avere senso se contestualizzato giusto.»
+
+### Come è stato fatto
+- **Chi colpisce la carta** (`edColpo`) si legge dal testo: una carta sul terreno oppure tutte, Magie/Trappole o mostri. Le carte che dicono «controllate dall'avversario» non c'entrano.
+- **Una carta sola:** serve un bersaglio dell'avversario, o una propria carta che distrutta evoca. **Tutte:** solo se l'avversario perde più della CPU
+  (Magie/Trappole a numero, mostri a valore). Una Geartown scoperta conta al contrario per chi la controlla, ma non se viene bandita o se la catena le fa perdere il tempismo.
+- **Enemy Controller:** sull'attacco si usa se la CPU perderebbe il mostro o subirebbe almeno 1000 danni (o quelli letali). Se la stanno distruggendo, si usa in risposta.
+  Nel proprio turno: solo se un mostro della CPU, che prima non batteva quel mostro, dopo lo batte; o per prendere l'unico mostro avversario e vincere.
+- **Bluff:** una Magia Normale che distruggerebbe a vuoto si posiziona a fine turno se l'avversario ha mostri e la CPU non ha altre coperte. Non con Treeborn Frog
+  già nel Cimitero, che non tornerebbe. La Facile non bluffa.
+- **Scelta:** se la CPU vede la tua Geartown scoperta dà per scontato che evocheresti; non guarda il tuo Deck.
+- **Prove:** `tests/cpu-edison.mjs`, 23 situazioni a Normale e Difficile (9 a Facile), comprese le tre del log; con il motore di prima 12 su 23 falliscono,
+  comprese quelle tre. 50 duelli interi CPU contro CPU a Normale: Mystical Space Typhoon e Breaker hanno distrutto di proprio solo Geartown. Nell'app vera (browser automatico, Edison, Difficile): 5 turni senza errori, non un duello intero; non provato sul telefono. `confronto.mjs` spegne queste regole con `setEd(false)`.
+- **Limiti noti:** le carte che fanno tornare in mano o nel Deck (Brionac, Raiza) non seguono la regola 1. Il bluff riguarda solo le Magie che distruggono.
 
 ## Deck Destiny HERO (documento «Combo Destiny Hero», 28/12/2026)
 

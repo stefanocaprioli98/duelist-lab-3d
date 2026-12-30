@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.100.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.100.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -211,6 +211,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `core/combo-libro.js`: combo della CPU Difficile; `core/combo-destiny.js`: quelle del deck Destiny HERO (prova: `node tests/destiny.mjs`)
 - `tests/partite.mjs`: situazioni prese dalle partite commentate dall'utente, rigiocate nel motore vero (`node tests/partite.mjs [nome]`, `LOG=1` mostra le mosse)
 - `CHANGELOG.md`: cosa cambia in ogni versione; `CLAUDE.md`: regole per chi sviluppa
+- `tests/cpu-edison.mjs`: comportamento della CPU in Edison (distruzioni, Enemy Controller, bluff) a ogni livello (`node tests/cpu-edison.mjs [nome]`)
 - `tests/edison.mjs`: ruling Edison provati nel motore vero (`node tests/edison.mjs [nome]`, `RV=6` usa le regole di prima)
 - `tests/partita-3d.cjs`: duello intero nel browser, con deck, sleeve e replay a scelta (`MIO=sample CPU=sacred REPLAY=1`, elenco nel file)
 - `tests/mazzi-prova.mjs`: i deck usati dalle prove
