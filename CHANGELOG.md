@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.100.2 · 2026-12-30
+- Duelli Edison: con Prohibition la carta dichiarata si può evocare da Cimitero, Deck e bandite; resta senza effetti, non attacca, non cambia posizione e non fa da materiale Fusione o Synchro, ma si può offrire come Tributo
+- Duelli Edison: le carte già sul Terreno quando si attiva Prohibition funzionano anche la prima volta che vanno nel Cimitero (per esempio Sangan)
+- Duelli Edison: Elemental HERO Prisma non ha più costi, il materiale si manda nel Cimitero alla risoluzione
+- Prove dei ruling Edison: da 116 a 134 situazioni, e non falliscono più per una pescata sfortunata
+
 ## 0.100.1 · 2026-12-30
 - CPU in Edison (tutti i livelli): non distrugge più le proprie carte senza un vantaggio vero, come evocare con Geartown; vale per Mystical Space Typhoon, Heavy Storm, Dark Hole, Torrential Tribute, Breaker, Ryko e simili
 - CPU in Edison: non distrugge la tua Geartown scoperta, che ti farebbe evocare

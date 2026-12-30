@@ -378,7 +378,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 9;
+const RULES_V = 10;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -598,6 +598,65 @@ const EDISON_V9 = {
     .replace('and not c:IsForbidden()', 'and not c:IsForbidden() and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)')
     .replace('LOCATION_EXTRA,0,1,nil,mg)', 'LOCATION_EXTRA,0,1,nil,mg,e,tp)').replace('LOCATION_EXTRA,0,nil,mg)', 'LOCATION_EXTRA,0,nil,mg,e,tp)')
 };
+/* Regole versione 10 (0.100.2): Prohibition in Edison vieta la carta dichiarata in mano, nell'Extra Deck e sul Terreno, ma la lascia evocare
+   da Cimitero, Deck e bandite (poi: niente effetti, attacchi, cambi di posizione, materiale Fusione/Synchro). Fuori dal Terreno blocca solo
+   l'attivazione dei suoi effetti. Le carte gia' sul Terreno sono libere, anche la prima volta che vanno nel Cimitero o vengono bandite. */
+const EDISON_V10 = {
+  'c43711255.lua': t => t.replace('e2:SetTargetRange(0x7f,0x7f)', 'e2:SetTargetRange(LOCATION_HAND|LOCATION_EXTRA|LOCATION_ONFIELD,LOCATION_HAND|LOCATION_EXTRA|LOCATION_ONFIELD)')
+    .replace('e2:SetLabelObject(e1)\n\tc:RegisterEffect(e2)', `e2:SetLabelObject(e1)
+	c:RegisterEffect(e2)
+	local e3=Effect.CreateEffect(c)
+	e3:SetType(EFFECT_TYPE_FIELD)
+	e3:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e3:SetCode(EFFECT_CANNOT_ACTIVATE)
+	e3:SetRange(LOCATION_SZONE)
+	e3:SetTargetRange(1,1)
+	e3:SetLabelObject(e1)
+	e3:SetValue(s.actlimit)
+	c:RegisterEffect(e3)`)
+    .replace('Duel.AdjustInstantly(e:GetHandler())', `local libere={}
+	for tc in Duel.GetMatchingGroup(function(c) return c:IsOriginalCodeRule(ac) end,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil):Iter() do libere[tc:GetCardID()]=true end
+	s.libere[e:GetHandler():GetCardID()]=libere
+	Duel.AdjustInstantly(e:GetHandler())`) + `
+-- carte gia' sul Terreno all'attivazione, per ogni copia di Prohibition; se tornano sul Terreno dopo non sono piu' libere
+s.libere={}
+function s.bantg(e,c)
+	if not c:IsOriginalCodeRule(e:GetLabelObject():GetLabel()) then return false end
+	if not c:IsOnField() then return true end
+	if c:GetRealFieldID()<=e:GetFieldID() then return false end
+	local libere=s.libere[e:GetHandler():GetCardID()]
+	if libere then libere[c:GetCardID()]=nil end
+	return true
+end
+function s.actlimit(e,re,tp)
+	local c=re:GetHandler()
+	if not c:IsOriginalCodeRule(e:GetLabelObject():GetLabel()) or not c:IsLocation(LOCATION_DECK|LOCATION_GRAVE|LOCATION_REMOVED) then return false end
+	local libere=s.libere[e:GetHandler():GetCardID()]
+	return not (libere and libere[c:GetCardID()] and c:IsPreviousLocation(LOCATION_ONFIELD))
+end
+`,
+  // Elemental HERO Prisma: nessun costo, si mostra il mostro Fusione e si manda il materiale nel Cimitero alla risoluzione, solo se Prisma e' ancora scoperto
+  'c89312388.lua': t => t.replace('e1:SetCost(s.coscost)', 'e1:SetCategory(CATEGORY_TOGRAVE)\n\te1:SetTarget(s.costg)').replace('c:IsAbleToGraveAsCost()', 'c:IsAbleToGrave()') + `
+function s.costg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(s.filter1,tp,LOCATION_EXTRA,0,1,nil,tp) end
+	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_DECK)
+end
+local nome=s.cosoperation
+function s.cosoperation(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsRelateToEffect(e) or c:IsFacedown() then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)
+	local fc=Duel.SelectMatchingCard(tp,s.filter1,tp,LOCATION_EXTRA,0,1,1,nil,tp):GetFirst()
+	if not fc then return end
+	Duel.ConfirmCards(1-tp,fc)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
+	local mc=Duel.SelectMatchingCard(tp,s.filter2,tp,LOCATION_DECK,0,1,1,nil,fc):GetFirst()
+	if not mc or Duel.SendtoGrave(mc,REASON_EFFECT)==0 or not mc:IsLocation(LOCATION_GRAVE) then return end
+	e:SetLabel(mc:GetCode())
+	nome(e,tp,eg,ep,ev,re,r,rp)
+end
+`
+};
 /* Regole versione 8 (0.99.5): Necrovalley in Edison annulla solo gli effetti che bersagliano carte nel Cimitero, più quattro eccezioni
    (Question, Agido, Penguin Knight, Fiber Jar). Goyo Guardian, Red-Eyes Darkness Metal Dragon e Treeborn Frog non bersagliano: funzionano. */
 const EDISON_V8 = {
@@ -631,6 +690,7 @@ const EDISON_V7 = {
 /* regole della v132 (replay salvati allora): Honest e Kalut solo durante il calcolo */
 const EDISON_CALC = new Set(['c37742478.lua', 'c85215458.lua']);
 function edisonScript(key, txt, rv) {
+  if (rv >= 10 && EDISON_V10[key]) return EDISON_V10[key](txt);
   if (rv >= 9 && EDISON_V9[key]) return EDISON_V9[key](txt);
   if (rv >= 8 && EDISON_V8[key]) return EDISON_V8[key](txt);
   if (rv >= 7 && EDISON_V7[key]) return EDISON_V7[key](txt);

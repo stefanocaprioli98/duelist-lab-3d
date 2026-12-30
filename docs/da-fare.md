@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 30/12/2026, versione 0.100.1.
+Aggiornato al 30/12/2026, versione 0.100.2.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
@@ -16,6 +16,11 @@ Aggiornato al 30/12/2026, versione 0.100.1.
 ## Da decidere
 - [ ] CPU Sacred Beast, Fallen Paradise piazzata da Martyr come esca: quando tocca a Martyr la CPU ha già scartato Thunderclap, perché
   le interruzioni si scartano dopo. Per usare l'esca dovrebbe buttare Ash o Impermanence al posto di Thunderclap: conviene?
+
+- [ ] Edison, evocazioni fatte da un effetto (Mausoleum of the Emperor, Urgent Tuning, forse Ultimate Offering): nell'app Solemn Judgment le annulla,
+  per edisonformat.com non può. Provato nel motore per le prime due
+- [ ] Edison, Black Garden: per edisonrul.ing il Rose Token lo evoca sempre chi controlla Black Garden; nell'app chi controlla il mostro evocato
+- [ ] Edison, D.D. Survivor bandito durante la End Phase: le fonti non sono d'accordo se torna subito o nella End Phase dopo
 
 ## Da completare
 - [ ] CPU Destiny HERO: combo contro Fuwalos ed esempi di combo bloccata (li porta l'utente)

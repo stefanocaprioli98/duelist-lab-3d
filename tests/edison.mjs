@@ -17,7 +17,7 @@ const BEHE = 43586926, TYR = 15894048, SWO = 12923641, GILA = 45894482, BLA = 10
 const SD = 44508094, JD = 57774843, RAI = 71564252, FORT = 5556499, GEAR = 42940404, CAIUS = 9748752, BRIO = 50321796, MOLE = 80344569, DAD = 65192027, SKILL = 82732705, ZERO = 40854197, DANDY = 15341821, PLAGUE = 33420078, RED = 88264978, FROG = 12538374, BSG = 65240384, LIBRO = 14087893, OPP = 93016201, WHIRL = 91351370, SHURA = 58820853, BORA = 49003716, NECRO = 47355498, VAYU = 72714392, SIR = 75498415, REAP = 23205979, NOB = 71044499, CAT = 14878871, RYKO = 21502796, HONEST = 37742478, LUM = 95503687, UMI = 22702055, MOUNT = 50913601, ARMOR = 69031175, MUDDY = 9126351, SNIPE = 84290642, AWING = 76913983, GT = 37694547, GADJ = 50933533, HEAVY = 19613556, FIBER = 78706415, PETEN = 52624755, DUST = 60082869, SHRINK = 55713623, RECR = 77044671, AFD = 25862681, MIRROR = 44095762, AGB = 10509340, GSOLD = 56094445, MONST = 54652250;
 const INFA = 99177923, INFN = 56209279, INFG = 51566770, INFF = 18712704, INFB = 7264861, FAUL = 51808422, GOTT = 52352005, HYUN = 2203790, FULH = 78422252, EMME = 42737833, RAGI = 87292536, GARDE = 42024143, AIRB = 90508760, ANU = 23115241, AXEL = 53100061, URUZ = 26993374, CHIAMA = 13504844, QUICK = 20932152, DRILL = 3429238, ARCHER = 42810973, EATER = 57421866, DEBRIS = 14943837, JSYN = 63977008, TUNW = 92676637, ROSA = 73580471, JWAR = 60800381;
 const FUFU = 77565204, GYZ = 48156348, BEST = 41470137, LAQU = 78868776, MURMI = 5975022, DARI = 25924653, CARRO = 96216229, ICARO = 53567095, VANI = 47084486, BUIO = 83011278, ZERO2 = 40854197, AVIAN = 21844576, BURST = 58932615, FLAME = 35809262, SPADA = 14315573;
-const STRADA = 58120309;
+const STRADA = 58120309, PROIB = 43711255, PRISMA = 89312388;
 const ORIG = { [BRIO]: 511002993, [FUFU]: 511002997, [NECRO]: 511002998, [CAT]: 511002992, [RYKO]: 511003007,  [BEHE]: 511000868, [TYR]: 511003009, [SWO]: 511003008, [GILA]: 511003006, [BLA]: 511002991, [SANGAN]: 511002631, [GOYO]: 511002994 };
 const e = (c, code) => c === code || c === ORIG[code];
 const zone = (l, n, pos) => Array.from({ length: n }, (_, i) => { const x = (l || [])[i]; return x ? { id: Array.isArray(x) ? x[0] : x, pos: Array.isArray(x) ? x[1] : pos } : null; });
@@ -32,6 +32,15 @@ async function gioca(o) {
   if (missing.length) throw new Error('carte mancanti: ' + missing);
   await N.prepareScripts([PECORA]);
   N.createDuel(cfg, 'me');
+  // le carte di "deck" vanno in fondo: se si pescano per caso al primo turno la prova fallisce senza motivo
+  const { setup } = M.getDuel();
+  for (const [p, b] of [[setup.me, o.io], [1 - setup.me, o.lui]]) {
+    const main = setup.orders[p].main, mano = main.splice(main.length - (b.mano && b.mano.length || 1));
+    for (const c of b.deck || []) { const i = main.findIndex(x => e(x, c)); if (i >= 0) main.unshift(...main.splice(i, 1)); }
+    main.push(...mano);
+  }
+  try { N.E.core.destroyDuel(M.getDuel().h); } catch {}
+  N.createDuel(cfg, 'me', setup);
   const D = M.getDuel(), C = N.E.core; D.sim = true;
   const tr = [], foto = {}, fatte = {}; let passi = 0;
   const zona = (p, loc) => (C.duelQueryLocation(D.h, { flags: 1 | 2 | 16 | 256 | 512, controller: p, location: loc }) || []).filter(c => c && c.code);
@@ -67,6 +76,7 @@ async function gioca(o) {
       const v = x => { const i = pref.findIndex(c => e(x.code, c)); return i < 0 ? 99 : i; };
       r = { type: 5, indicies: lista.map((_, i) => i).sort((a, b) => v(lista[a]) - v(lista[b])).slice(0, o.tutti ? req.max : Math.max(1, req.min)) };
     } else if (req.type === 12) r = { type: 2, yes: true }; else if (req.type === 13) r = { type: 3, yes: true };
+    if (req.type === 142 && o.dichiara) r = { type: 18, card: o.dichiara };
     N.send(r || N.bot(req));
     foto[D.turn] = stato();
   }
@@ -202,7 +212,25 @@ const PROVE = [
   ['War Chariot · annulla un effetto anche nel Damage Step (Honest)', { turni: 2, io: { mz: [LAQU], sz: [CARRO] }, lui: { mz: [LUM], mano: [HONEST] }, sue: { 2: [['attacca', LUM, LAQU]] }, risposte: [{ carta: HONEST, sempre: true }], mieRisposte: [{ carta: CARRO, su: HONEST }] }, x => [!x.lui.gy.includes(HONEST) && 'Honest non usato', !x.io.gy.includes(CARRO) && 'War Chariot non usato', n(x.io.mz, LAQU) !== 1 && 'Honest non annullato']],
   ['Icarus Attack · si offre anche un Bestia Alata coperto', { tutti: true, io: { mz: [[SHURA, 8]], sz: [ICARO] }, lui: { mz: [BEWD, DM] }, bersagli: [BEWD, DM], mosse: { 1: [['usa', ICARO]] } }, x => [x.lui.mz.length && 'mostri vivi', !x.io.gy.includes(SHURA) && 'Tributo non pagato']],
   ['Icarus Attack · un bersaglio sparisce, l\'altro viene distrutto', { tutti: true, io: { mz: [SHURA], sz: [ICARO] }, lui: { mz: [BEWD, DM], sz: [COMP] }, bersagli: [BEWD, DM], risposte: [{ carta: COMP, su: ICARO }], mosse: { 1: [['usa', ICARO]] } }, x => [x.lui.mz.length && `mostri vivi ${x.lui.mz.length}`, !x.lui.mano.some(c => c === BEWD || c === DM) && 'nessuno tornato in mano']],
-  ['Royal Oppression · non si usa nel Damage Step (Mystic Tomato)', { turni: 3, io: { mz: [BEWD], sz: [[OPP, 5]] }, lui: { mz: [BUIO], deck: [PLAGUE] }, bersagli: [PLAGUE], mosse: { 3: [['attacca', BEWD, BUIO]] }, mieRisposte: [{ carta: OPP, su: BUIO }] }, x => [n(x.lui.mz, PLAGUE) !== 1 && 'Tomato non evoca']]
+  ['Royal Oppression · non si usa nel Damage Step (Mystic Tomato)', { turni: 3, io: { mz: [BEWD], sz: [[OPP, 5]] }, lui: { mz: [BUIO], deck: [PLAGUE] }, bersagli: [PLAGUE], mosse: { 3: [['attacca', BEWD, BUIO]] }, mieRisposte: [{ carta: OPP, su: BUIO }] }, x => [n(x.lui.mz, PLAGUE) !== 1 && 'Tomato non evoca']],
+  ['Prohibition · la carta dichiarata si rianima dal Cimitero', { io: { gy: [DM], mano: [PROIB, REBORN] }, lui: {}, dichiara: DM, bersagli: [DM], mosse: { 1: [['usa', PROIB], ['usa', REBORN]] } }, x => [n(x.io.mz, DM) !== 1 && 'non evocato']],
+  ['Prohibition · rianimata non attacca', { turni: 3, io: { gy: [DM], mano: [PROIB, REBORN] }, lui: {}, dichiara: DM, bersagli: [DM], puoMancare: true, mosse: { 1: [['usa', PROIB], ['usa', REBORN]], 3: [['attacca', DM]] } }, x => [n(x.io.mz, DM) !== 1 && 'non evocato', x.lui.lp !== 8000 && 'ha attaccato']],
+  ['Prohibition · rianimata non cambia posizione', { turni: 3, io: { gy: [DM], mano: [PROIB, REBORN] }, lui: {}, dichiara: DM, bersagli: [DM], puoMancare: true, mosse: { 1: [['usa', PROIB], ['usa', REBORN]], 3: [['scopri', DM]] } }, x => [n(x.io.mz, DM) !== 1 && 'non evocato', !x.tr.some(t => t.saltata === 'scopri ' + DM) && 'posizione cambiata']],
+  ['Prohibition · rianimata si puo offrire come Tributo', { turni: 3, io: { gy: [GEMINI], mano: [PROIB, REBORN, CAIUS] }, lui: { mz: [BEWD] }, riempi: DM, dichiara: GEMINI, bersagli: [GEMINI, BEWD], mosse: { 1: [['usa', PROIB], ['usa', REBORN], ['evoca', CAIUS]] } }, x => [n(x.io.mz, CAIUS) !== 1 && 'Caius non evocato', x.lui.mz.length && 'effetto di Caius mancato']],
+  ['Prohibition · rianimata non fa da materiale Synchro', { io: { mz: [GEMINI], gy: [KREBONS], mano: [PROIB, REBORN], deck: [GOYO] }, lui: {}, dichiara: KREBONS, bersagli: [KREBONS], puoMancare: true, mosse: { 1: [['usa', PROIB], ['usa', REBORN], ['speciale', GOYO]] } }, x => [n(x.io.mz, KREBONS) !== 1 && 'Krebons non evocato', n(x.io.mz, GOYO) && 'Synchro riuscita']],
+  ['Prohibition · senza divieto la stessa Synchro riesce', { io: { mz: [GEMINI], gy: [KREBONS], mano: [PROIB, REBORN], deck: [GOYO] }, lui: {}, dichiara: DM, bersagli: [KREBONS], mosse: { 1: [['usa', PROIB], ['usa', REBORN], ['speciale', GOYO]] } }, x => [n(x.io.mz, GOYO) !== 1 && 'Synchro non riuscita']],
+  ['Prohibition · non si evoca dalla mano', { io: { mano: [PROIB, SANGAN] }, lui: {}, dichiara: SANGAN, puoMancare: true, mosse: { 1: [['usa', PROIB], ['evoca', SANGAN]] } }, x => [n(x.io.mz, SANGAN) && 'evocato']],
+  ['Prohibition · non si evoca dall Extra Deck', { io: { mz: [GEMINI, KREBONS], mano: [PROIB], deck: [GOYO] }, lui: {}, dichiara: GOYO, puoMancare: true, mosse: { 1: [['usa', PROIB], ['speciale', GOYO]] } }, x => [n(x.io.mz, GOYO) && 'evocato']],
+  ['Prohibition · non si attiva dalla mano', { io: { gy: [DM], mano: [PROIB, REBORN] }, lui: {}, dichiara: REBORN, bersagli: [DM], puoMancare: true, mosse: { 1: [['usa', PROIB], ['usa', REBORN]] } }, x => [n(x.io.mz, DM) && 'attivata']],
+  ['Prohibition · non si posiziona dalla mano', { io: { mano: [PROIB, BTH] }, lui: {}, dichiara: BTH, puoMancare: true, mosse: { 1: [['usa', PROIB], ['setta', BTH]] } }, x => [n(x.io.sz, BTH) && 'posizionata']],
+  ['Prohibition · Sangan gia sul Terreno: cerca lo stesso', { io: { mz: [SANGAN], mano: [PROIB, CAIUS], deck: [KREBONS] }, lui: { mz: [BEWD] }, dichiara: SANGAN, bersagli: [SANGAN, BEWD, KREBONS], mosse: { 1: [['usa', PROIB], ['evoca', CAIUS]] } }, x => [!x.log.some(l => /Catena \d: Sangan/.test(l)) && 'Sangan non attivato']],
+  ['Prohibition · Sangan rianimato dopo: non cerca', { io: { gy: [SANGAN], mano: [PROIB, REBORN, CAIUS], deck: [KREBONS] }, lui: { mz: [BEWD] }, dichiara: SANGAN, bersagli: [SANGAN, BEWD, KREBONS], mosse: { 1: [['usa', PROIB], ['usa', REBORN], ['evoca', CAIUS]] } }, x => [n(x.io.mz, CAIUS) !== 1 && 'Caius non evocato', x.log.some(l => /Catena \d: Sangan/.test(l)) && 'Sangan attivato']],
+  ['Prohibition · Sangan sul Terreno, poi rianimato: la seconda volta non cerca', { io: { mz: [SANGAN], mano: [PROIB, BUCO, REBORN, CAIUS], deck: [KREBONS, KREBONS] }, lui: {}, dichiara: SANGAN, bersagli: [SANGAN, KREBONS], mosse: { 1: [['usa', PROIB], ['usa', BUCO], ['usa', REBORN], ['evoca', CAIUS]] } }, x => [x.log.filter(l => /Catena \d: Sangan/.test(l)).length !== 1 && 'Sangan attivato ' + x.log.filter(l => /Catena \d: Sangan/.test(l)).length + ' volte']],
+  ['Prohibition · mostro gia sul Terreno: attacca', { turni: 3, io: { mz: [DM], mano: [PROIB] }, lui: {}, dichiara: DM, mosse: { 1: [['usa', PROIB]], 3: [['attacca', DM]] } }, x => [x.lui.lp !== 5500 && 'LP ' + x.lui.lp]],
+  ['Prohibition · Tomato evoca dal Deck la carta dichiarata', { turni: 3, io: { mz: [BEWD], mano: [PROIB] }, lui: { mz: [BUIO], deck: [PLAGUE] }, dichiara: PLAGUE, bersagli: [PLAGUE], mosse: { 1: [['usa', PROIB]], 3: [['attacca', BEWD, BUIO]] } }, x => [n(x.lui.mz, PLAGUE) !== 1 && 'non evocato']],
+  ['Prohibition · Plaguespreader nel Cimitero non si attiva', { io: { gy: [PLAGUE], mano: [PROIB, GEMINI] }, lui: {}, dichiara: PLAGUE, puoMancare: true, mosse: { 1: [['usa', PROIB], ['usa', PLAGUE]] } }, x => [n(x.io.mz, PLAGUE) && 'attivato']],
+  ['Prisma · manda il materiale alla risoluzione e ne prende il nome', { io: { mz: [PRISMA], deck: [FLAME, AVIAN] }, lui: {}, bersagli: [FLAME, AVIAN], mosse: { 1: [['usa', PRISMA]] } }, x => [!x.io.gy.includes(AVIAN) && 'materiale non mandato']],
+  ['Prisma · distrutto in catena: nessun costo, il materiale resta nel Deck', { io: { mz: [PRISMA], deck: [FLAME, AVIAN] }, lui: { mz: [], sz: [COMP] }, bersagli: [PRISMA, FLAME, AVIAN], risposte: [{ carta: COMP, su: PRISMA }], mosse: { 1: [['usa', PRISMA]] } }, x => [n(x.io.mz, PRISMA) && 'Prisma ancora sul Terreno', x.io.gy.includes(AVIAN) && 'materiale mandato lo stesso']],
 ];
 const filtro = (process.argv[2] || '').toLowerCase(); let male = 0;
 for (const [nome, o, controlla] of PROVE) {

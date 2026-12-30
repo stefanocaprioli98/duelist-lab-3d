@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.100.2 · Prohibition ed Elemental HERO Prisma in Edison
+- **Richiesto dall'utente:** correggere Prohibition (ha incollato l'elenco dei divieti di edisonformat.com) e controllare gli altri dubbi sulle regole Edison.
+- **Come:** `EDISON_V10` in `core/motore.js`, regole versione 10; i replay vecchi restano com'erano. Il divieto totale del motore vale solo in mano, Extra Deck e Terreno; altrove si blocca solo l'attivazione degli effetti. `s.libere` ricorda le carte già sul Terreno.
+- **Prisma:** trovata controllando le errata. Fonti: edisonrul.ing e TCGplayer, lette dai risultati di ricerca.
+- **Prove instabili:** a volte si pescava al primo turno la carta che doveva restare nel Deck. Ora `tests/edison.mjs` mette le carte di `deck` in fondo.
+- **Provato:** `node tests/edison.mjs`, 134 situazioni, tre giri completi senza errori; con `RV=9` falliscono quelle nuove su ciò che è cambiato. Passano anche `cpu-edison`, `partite`, `api`, `destiny`.
+- **Non provato:** telefono vero e browser, Prohibition con mostri Fusione come materiale, carte bandite rievocate, due Prohibition insieme, Prohibition usata dalla CPU.
+- **Differenze trovate e non corrette:** in `da-fare.md`.
+
 ## 30/12/2026 · 0.100.0 · terreno «Marmo e oro» rifatto
 - **Richiesto dall'utente:** non piacevano texture del terreno e colonne; più dettagli nell'arena.
 - **Dove:** tutto in `js/terreno-marmo.js`. In `terreni.js` il tema ha `marmo: true`: `Lastra.tinta` cambia i colori della pietra in pezzi di marmo, `cuoci` crea anche la mappa del metallo (oro = metallo), `crea` aggiunge un terzo gruppo con colonne e arredi.
