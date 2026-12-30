@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 30/12/2026 · 0.100.4 · evocazioni di un effetto non annullabili in Edison
+- **Richiesto dall'utente:** Solemn Judgment non deve annullare le evocazioni di Mausoleum of the Emperor, Urgent Tuning e Ultimate Offering.
+- **Fonte:** aggiornamento delle regole di edisonformat.com del 17/02/2022, letto dai risultati di ricerca. Un ruling più vecchio (2004) le lasciava annullare se l'effetto era all'anello 1.
+- **Come:** `EDISON_LUA12` in `core/motore.js`, regole versione 12. Quando un effetto chiama l'Evocazione Normale o Synchro, il mostro è protetto fino a evocazione riuscita; poi la protezione si toglie.
+- **Gemini Summoner e Cry Havoc!:** aggiunte per analogia (stesso tipo di effetto), non da un ruling trovato. Sono le uniche altre due carte dell'elenco Edison di YGOPRODeck con questo tipo di evocazione.
+- **Limite:** il motore esegue l'evocazione a fine catena; in Edison avviene mentre l'effetto si risolve. Cambia solo se l'effetto è all'anello 2 o oltre.
+- **Provato:** `node tests/edison.mjs` (167), le altre serie di prove, 873 duelli CPU contro CPU con queste carte, un duello intero nel browser con replay identico (con un deck qualsiasi, non con queste carte).
+- **Non provato:** telefono vero.
+
 ## 30/12/2026 · 0.100.3 · Early Trigger tra giocatori diversi in Edison
 - **Deciso dall'utente:** seguire edisonformat.net. È un sito di appassionati, non ufficiale Konami; edisonformat.com dice il contrario.
 - **Come:** `earlyTrigger` in `core/motore.js`, regole versione 11. Il motore non ha un interruttore per questo: `EDISON_LUA11` avvisa l'app a ogni effetto obbligatorio controllato, e l'app legge dalla memoria del motore l'elenco degli effetti in attesa e scrive di chi è il turno di scegliere.

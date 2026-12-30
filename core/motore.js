@@ -378,7 +378,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 11;
+const RULES_V = 12;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -490,6 +490,39 @@ for _,code in ipairs({EVENT_TO_GRAVE,EVENT_REMOVE}) do
 		e3:SetValue(closed)
 		e3:SetReset(RESET_PHASE+PHASE_END)
 		Duel.RegisterEffect(e3,0)
+	end)
+	Duel.RegisterEffect(e2,0)
+end
+`;
+
+const EDISON_LUA12 = `
+-- Evocazioni eseguite da un effetto (Ultimate Offering, Mausoleum of the Emperor, Urgent Tuning, Gemini Summoner, Cry Havoc!):
+-- Solemn Judgment, Thunder King Rai-Oh e simili non possono annullarle. Si puo' ancora annullare l'attivazione della carta
+local protetti={}
+local function proteggi(c,code)
+	local e1=Effect.CreateEffect(c)
+	e1:SetType(EFFECT_TYPE_SINGLE)
+	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_IGNORE_IMMUNE+EFFECT_FLAG_UNCOPYABLE+EFFECT_FLAG_SET_AVAILABLE)
+	e1:SetCode(code)
+	e1:SetReset(RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_END)
+	c:RegisterEffect(e1,true)
+	table.insert(protetti,e1)
+end
+for nome,code in pairs({Summon=EFFECT_CANNOT_DISABLE_SUMMON,SynchroSummon=EFFECT_CANNOT_DISABLE_SPSUMMON}) do
+	local evoca=Duel[nome]
+	Duel[nome]=function(tp,c,...)
+		if Duel.GetCurrentChain()>0 and type(c)=="Card" then proteggi(c,code) end
+		return evoca(tp,c,...)
+	end
+end
+-- a evocazione riuscita la protezione finisce: le prossime si annullano come sempre
+for _,code in ipairs({EVENT_SUMMON_SUCCESS,EVENT_SPSUMMON_SUCCESS}) do
+	local e2=Effect.GlobalEffect()
+	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e2:SetCode(code)
+	e2:SetOperation(function()
+		for _,e in ipairs(protetti) do e:Reset() end
+		protetti={}
 	end)
 	Duel.RegisterEffect(e2,0)
 end
@@ -782,6 +815,7 @@ function createDuel(cfg, first, setup) {
   if (cfg.rules === 'edison' && cfg.rv >= 3) core.loadScript(h, 'edison.lua', EDISON_LUA);
   if (cfg.rules === 'edison' && cfg.rv >= 4) core.loadScript(h, 'edison4.lua', EDISON_LUA4);
   if (cfg.rules === 'edison' && cfg.rv >= 11) core.loadScript(h, 'edison11.lua', EDISON_LUA11);
+  if (cfg.rules === 'edison' && cfg.rv >= 12) core.loadScript(h, 'edison12.lua', EDISON_LUA12);
   core.loadScript(h, 'dl3d_lingering.lua', LNG_LUA);   // effetti ancora attivi (⏳)
   let skipped = 0;
   const addDeck = (p, codes) => {

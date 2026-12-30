@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.100.4 · 2026-12-30
+- Duelli Edison: Solemn Judgment e Thunder King Rai-Oh non annullano più le evocazioni eseguite da un effetto: Ultimate Offering, Mausoleum of the Emperor, Urgent Tuning, Gemini Summoner, Cry Havoc!
+- Solemn Judgment può ancora annullare l'attivazione di quelle carte e tutte le evocazioni normali e Synchro fatte senza effetti
+- I replay salvati prima restano come erano
+- Prove dei ruling Edison: da 156 a 167 situazioni
+
 ## 0.100.3 · 2026-12-30
 - Duelli Edison, Early Trigger: tra gli effetti obbligatori va prima in catena quello che si è innescato prima, anche se è dell'avversario (Soul Exchange sul Sangan avversario per Caius: Sangan anello 1, Caius anello 2). Se si innescano nello stesso momento, prima il giocatore di turno
 - I replay salvati prima restano con l'ordine di allora
