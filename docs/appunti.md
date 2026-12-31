@@ -4,6 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.109.0 · emote sempre, scelta del formato, musica di ognuno
+- **Richiesto dall'utente:** emote in qualsiasi momento e da qualsiasi giocatore; musica scelta da ognuno, non più sincronizzata; «A cosa volete giocare? Edison/Modern» prima del duello, con le regole giuste.
+- **Emote e chat:** i tasti stanno in `#duetasti`, fuori dal tavolo e sopra a tutto; si accendono appena ci sono tutti e due (`insieme()` in `sfida.js`), prima dei dadi. La mia e la sua emote hanno posti separati.
+  Firestore regge circa una scrittura al secondo per documento: toccandone tante di fila parte l'ultima, una al secondo.
+- **Formato:** prima lo decideva il deck. Ora si sceglie il formato e si vedono solo i deck di quel formato; senza deck di quel formato non si parte (prima si poteva entrare con un deck dell'altro).
+- **Musica:** tolta tutta la parte «MUSICA INSIEME» della 0.105.0 (`js/audio.js` è tornato a com'era prima).
+- **Difetto trovato e corretto:** resa dell'altro mentre l'app aspettava il tocco per pescare: il risultato restava fermo (`waitDrawTap` in `js/vista.js`).
+- **Provato (browser automatico, emulatore Firebase):** `sfida-online.cjs` emote, chat, match, inviti, rivincita, rete, partita; `formato-sfida.cjs`; `musica-a-due.cjs`; `duello-a-due-3d.cjs`; `npm test`. Schermate guardate.
+- **Non provato:** Firebase vero, telefoni veri, persone vere; emote durante una scena a schermo intero.
+
 ## 31/12/2026 · 0.108.0 · chat ed emote nel duello a due
 - **Richiesto dall'utente:** mandare messaggi durante il duello.
 - **Come (`js/chat.js`):** ognuno tiene i suoi ultimi 40 messaggi nella sua parte della stanza (`chat`), quindi nessuna regola Firebase nuova. L'ordine lo dà l'ora del server. Sostituisce i messaggi rapidi: le frasi pronte sono ora nella chat.

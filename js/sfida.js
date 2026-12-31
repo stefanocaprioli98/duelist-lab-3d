@@ -4,7 +4,7 @@
    - online con un amico (stanza-online.js): tasto «Sfida» in Amici; all'altro compare l'invito in alto
    - prova su un dispositivo (stanza-locale.js): due finestre dello stesso browser, si entra col link …/?sfida=CODICE
    Come va:
-   - Chi crea sceglie deck e tipo di partita, l'altro accetta e sceglie il suo deck
+   - Chi crea sceglie formato (Edison o Modern: da lì le regole), deck di quel formato e tipo di partita; l'altro accetta e sceglie il suo deck
    - Tutti e due preparano le stesse carte e confrontano un'impronta di carte ed effetti: se è diversa non si parte
    - Chi crea mescola i due deck e manda seme e ordine; poi si scambiano solo le scelte (core/motore.js, «DUELLO A DUE»)
    - Match al meglio di 3: tra un duello e l'altro il Side (side.js), chi ha perso sceglie chi inizia; duello singolo o match finiti: rivincita
@@ -12,7 +12,7 @@
      pronto = { k, cards, primo } deck per il duello k · resa = k · abbandono = serie lasciata · uscito = andato via a match finito
      k conta i duelli di tutta la stanza: le scelte del duello k partono dal numero (k-1)*10000
    - Chat: 💬 (chat.js); emote: 😜 (emote.js)
-   - La musica è la stessa, nello stesso punto
+   - La musica se la sceglie ognuno per conto suo (🔊)
    - Se una finestra si chiude o si ricarica, l'altra aspetta: rientrando, il duello si ricostruisce dalle scelte già fatte
    ============================================================ */
 import * as M from '../core/motore.js';
@@ -21,13 +21,13 @@ import { APP_VERSION, PREFIX } from '../config.js';
 import { picked } from './menu.js';
 import { sleeveDi } from './sleeve.js';
 import { openSheet, closeSheet, dismissSheet, toast } from './scelte.js';
-import { musicaInsieme, play } from './audio.js';
+import { play } from './audio.js';
 import { apriStanza, pulisci } from './stanza-locale.js';
 import * as O from './stanza-online.js';
 import { rollDice, lanci } from './dado.js';
 import { apriSide } from './side.js';
 import { initChat, iniziaChat, fineChat, arrivati as chatArrivata, apriChat } from './chat.js';
-import { initEmote, iniziaEmote, fineEmote, emoteArrivata } from './emote.js';
+import { initEmote, iniziaEmote, fineEmote, emoteArrivata, apriEmote } from './emote.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,9 +59,22 @@ export function initSfida(ganci) {
 }
 
 /* ---------- scelta del deck ---------- */
+/* solo i deck del formato della partita: con le regole dell'altro formato non avrebbe senso */
 function selectDeck(rules) {
-  const tutti = K.allDecks(), giusti = rules ? tutti.filter(d => d.rules === rules) : tutti, l = giusti.length ? giusti : tutti, mio = picked().mine.id;
-  return `<label class="sf-r"><span>Il tuo deck</span><select class="field" data-deck>${l.map(d => `<option value="${esc(d.id)}"${d.id === mio ? ' selected' : ''}>${esc(d.name)} · ${FORMATO[d.rules]}</option>`).join('')}</select></label>`;
+  const l = K.allDecks().filter(d => d.rules === rules), mio = picked().mine.id;
+  return l.length ? `<label class="sf-r"><span>Il tuo deck</span><select class="field" data-deck>${l.map(d => `<option value="${esc(d.id)}"${d.id === mio ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>`
+    : `<p class="err small">Non hai deck ${FORMATO[rules]}: creane uno nella sezione Deck.</p>`;
+}
+/* «A cosa volete giocare?»: parte dal formato del tuo deck scelto; cambiandolo cambiano i deck tra cui scegliere */
+const sceltaFormato = `<p class="sf-chiedi" id="sf-fmt">A cosa volete giocare?</p>
+    <div class="seg sf-fmt" role="group" aria-labelledby="sf-fmt"><button data-fmt="edison">Edison</button><button data-fmt="modern">Modern</button></div><div data-decks></div>`;
+function attivaFormato(s) {
+  const metti = r => {
+    s.querySelectorAll('[data-fmt]').forEach(b => { const si = b.dataset.fmt === r; b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); });
+    s.querySelector('[data-decks]').innerHTML = selectDeck(r); s.querySelector('[data-via]').disabled = !s.querySelector('[data-deck]');
+  };
+  s.querySelectorAll('[data-fmt]').forEach(b => { b.onclick = () => metti(b.dataset.fmt); });
+  metti((picked().mine || {}).rules === 'edison' ? 'edison' : 'modern');
 }
 /* deck arrivato dall'altro dispositivo: si tiene solo quello che serve, nella forma giusta */
 const deckDi = (d, name) => {
@@ -84,8 +97,9 @@ function finestra(html, annulla) {
 function crea() {
   const s = openSheet(`<h2 class="q">Duello a due</h2>
     <p class="muted small">Prova su questo dispositivo: l'altro giocatore usa una seconda finestra dello stesso browser. Tieni visibili tutte e due, una accanto all'altra.</p>
-    ${selectDeck()}${opzioni}
+    ${sceltaFormato}${opzioni}
     <button class="btn primary" data-via>Apri la seconda finestra</button>`);
+  attivaFormato(s);
   s.querySelector('[data-via]').onclick = () => {
     const d = K.findDeck(s.querySelector('[data-deck]').value);
     if (!d) return;
@@ -114,6 +128,7 @@ async function entra(stanza, oppo = '') {
   apri(stanza, oppo); P.altro = h;
   const s = finestra(`<h2 class="q">${oppo ? `${esc(oppo)} ti sfida` : 'Duello a due'}</h2><p class="muted small">${cosa(h)}</p>
     ${selectDeck(h.rules)}<button class="btn primary" data-via>${oppo ? 'Accetta la sfida' : 'Entra nel duello'}</button>`, () => { url(); if (oppo) scrive(stanza, { no: 'rifiuta' }); lascia(); });
+  s.querySelector('[data-via]').disabled = !s.querySelector('[data-deck]');
   s.querySelector('[data-via]').onclick = async () => {
     const d = K.findDeck(s.querySelector('[data-deck]').value);
     if (!d || !P) return;
@@ -217,9 +232,10 @@ function mostraInvito(x) {
 export function sfidaAmico(uid) {
   if (P || M.getDuel()) return;
   const nome = nomeDi(uid), s = openSheet(`<h2 class="q">Sfida ${esc(nome)}</h2>
-    ${selectDeck()}<p class="muted small">Il formato è quello del tuo deck: ${esc(nome)} sceglierà un deck dello stesso formato.</p>
+    ${sceltaFormato}
     ${opzioni}
     <button class="btn primary" data-via>Manda la sfida</button>`), b = s.querySelector('[data-via]');
+  attivaFormato(s);
   b.onclick = async () => {
     const d = K.findDeck(s.querySelector('[data-deck]').value);
     if (!d) return;
@@ -264,6 +280,7 @@ function apri(stanza, oppo = '') {
     if (P !== mia) return;
     P.altro = t[P.lato === 'h' ? 'g' : 'h'];
     if (stanza.online && !t.h) P.altro = { ...P.altro, chiusa: true };   // stanza cancellata
+    if (P.insieme && P.altro) { chatArrivata(P.altro.chat); emoteArrivata(P.altro.emote); }
     if (P.sveglia) P.sveglia();
     if (P.attivo) return novita();
     const a = P.altro;
@@ -274,14 +291,12 @@ function apri(stanza, oppo = '') {
   });
   if (stanza.online) P.giro = setInterval(scritta, 8000);   // chi sparisce di colpo non avvisa: si guarda ogni tanto
 }
-function lascia() { fineChat(); fineEmote(); if (P) { P.stanza.chiudi(); clearInterval(P.giro); clearTimeout(P.scade); clearTimeout(P.avanti); if (P.side) P.side.chiudi(); if (P.molla) P.molla(); P = null; avviaInviti(); } clearTimeout(tAtt); $('thinking').hidden = true; }
+function lascia() { fineChat(); fineEmote(); $('duetasti').hidden = true; if (P) { P.stanza.chiudi(); clearInterval(P.giro); clearTimeout(P.scade); clearTimeout(P.avanti); if (P.side) P.side.chiudi(); if (P.molla) P.molla(); P = null; avviaInviti(); } clearTimeout(tAtt); $('thinking').hidden = true; }
 function arrivata(n, t) { const i = n - (P.k - 1) * PASSO; if (i < 0 || i >= PASSO) return; try { M.ricevi(i, M.leggiScelta(t)); } catch (e) { console.error('[sfida]', e); guasto('È arrivata una scelta illeggibile'); } }
 /* i dati dell'altro sono cambiati durante il duello */
 function novita() {
   const D = M.getDuel(), a = P.altro || {};
   scritta();
-  musicaInsieme(a.musica);
-  chatArrivata(a.chat); emoteArrivata(a.emote);
   if (P.finito) { if (P.fine) P.fine(); return; }
   const inGioco = P.gioca && D && !D.over;
   if (a.abbandono === P.m.s) {
@@ -315,7 +330,8 @@ async function prepara() {
   try {
     let { h, g } = await stanza.leggi();
     const mio = host ? h : g, suo = host ? g : h;
-    P.altro = suo; P.bo = h.bo === 3 ? 3 : 1;
+    if (P !== mia) return;
+    P.altro = suo; P.bo = h.bo === 3 ? 3 : 1; insieme();
     const k = P.k, m = P.m, altroLato = host ? 'g' : 'h', con = x => ({ ...x.deck, ...(m.l.length && x.pronto && x.pronto.k === k && { cards: x.pronto.cards }) });   // dal secondo duello: deck dopo il Side
     if (P.bo === 3) progress(`Duello ${m.l.length + 1} · ${punti(m.l, lato).join(' – ')}`);
     const { cfg, missing } = await M.prepareDuel({ rules: h.rules, rv: h.rv, ai: 'off', speed: 'fast', rete: true, mine: deckDi(con(mio), 'Tu'), opp: deckDi(con(suo), P.oppo || 'Avversario') }, progress);
@@ -339,10 +355,7 @@ async function prepara() {
     if (P !== mia) return;
     if (!P.attivo) attiva();
     P.gioca = true;
-    let musica = (host ? h : g).musica;   // musica uguale per tutti e due (audio.js, «MUSICA INSIEME»)
-    const radio = { capo: host, ora: () => stanza.ora(), manda: m => { musica = m; scrive(stanza, { musica: m }); },
-      stato: () => { const l = [musica, P === mia && P.altro && P.altro.musica].filter(Boolean); return l.sort((x, y) => y.n - x.n || y.capo - x.capo)[0] || null; } };
-    await app.parti(cfg, { setup: { me: P.me, seed: h.setup.seed, orders: h.setup.orders }, storia, radio,
+    await app.parti(cfg, { setup: { me: P.me, seed: h.setup.seed, orders: h.setup.orders }, storia,
       manda: (n, x) => stanza.mossa(da + n, M.scriviScelta(x)).catch(e => { console.error('[sfida]', e); guasto(stanza.online ? 'Non riesco a mandare la scelta' : 'Non riesco a mandare la scelta: memoria piena?'); }) });
     // quello che è arrivato mentre si preparava il campo
     for (const [n, t] of await stanza.mosse()) if (P === mia) arrivata(n, t);
@@ -357,10 +370,16 @@ async function prepara() {
   }
 }
 
+/* chat ed emote: da quando ci sono tutti e due (già durante caricamento e dadi) a quando si esce */
+function insieme() {
+  if (P.insieme) return;
+  P.insieme = true; $('duetasti').hidden = false;
+  iniziaChat(P.stanza, P.lato, P.oppo); iniziaEmote(P.stanza, P.oppo, (P.altro || {}).emote);
+}
 /* il match è cominciato (o ripreso): da qui si può rientrare dopo aver chiuso */
 function attiva() {
   const mia = P;
-  P.attivo = true; iniziaChat(P.stanza, P.lato, P.oppo); iniziaEmote(P.stanza, P.oppo);
+  P.attivo = true; insieme();
   ricorda({ codice: P.stanza.codice, lato: P.lato, online: !!P.stanza.online, oppo: P.oppo });
   if (P.stanza.online) { fermaInviti(); if (navigator.locks) navigator.locks.request(MEM, () => new Promise(f => { if (P === mia) mia.molla = f; else f(); })).catch(() => {}); }
 }
@@ -387,14 +406,14 @@ function passaggio() {
   stanza.leggi().then(({ h, g }) => {
     if (P !== mia || P.side || P.finito || P.gioca) return;
     const mio = lato === 'h' ? h : g, sez = mio.deck.sez || { main: mio.deck.cards, extra: [], side: [] };
-    $('end').hidden = true; $('msgb').hidden = $('emob').hidden = $('emo').hidden = true; dismissSheet();
+    $('end').hidden = true; dismissSheet();
     P.side = apriSide({ deck: mio.deck, sez, adesso: P.sez, rules: h.rules, rv: h.rv, titolo: `Duello ${m.l.length + 1} · ${punti(m.l, lato).join(' – ')}`, scegli: v !== '-' && v !== lato, scade: P.scadeSide,
       stato: () => { const fatto = !!(P && P.pronto && P.pronto.k === k), a = P && P.altro, suo = !!(a && a.pronto && a.pronto.k === k);
         return { fatto, testo: !P ? '' : stanza.online && stanza.isolato() ? 'Sei senza connessione…' : assente() ? `${chiE()} si è scollegato: aspetto che rientri…` : fatto ? `Aspetto ${P.oppo || 'l\'altro giocatore'}…` : suo ? `${chiE()} è pronto.` : '' }; },
       pronto: (z, primo) => {
         P.sez = z; P.pronto = { k, sez: z, cards: [...z.main, ...z.extra], primo: primo === 'io' ? lato : lato === 'h' ? 'g' : 'h', caso: Math.random() < 0.5 ? 'h' : 'g' };
         scrive(stanza, { pronto: P.pronto }); prontiTutti();
-      }, lascia: chiediUscita, chat: apriChat });
+      }, lascia: chiediUscita, chat: apriChat, emote: apriEmote });
     chatArrivata((P.altro || {}).chat); prontiTutti();
   }).catch(e => { console.error('[sfida]', e); if (P === mia) P.avanti = setTimeout(passaggio, 3000); });
 }

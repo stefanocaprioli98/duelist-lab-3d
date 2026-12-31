@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.108.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.109.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -104,7 +104,7 @@ nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso» (acceso 
 (raccolte Firestore `social`, `codes`, `friendships`, `presence`; regole in `firestore.rules` della repo `combo-lab`).
 Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertura dell'app (non offline); si può continuare senza account.
 
-**Sfida online** (`js/sfida.js`, `js/stanza-online.js`): in Amici, «⚔ Sfida» accanto a chi è ON. L'amico vede l'invito in alto, accetta con un deck dello stesso formato e il duello parte.
+**Sfida online** (`js/sfida.js`, `js/stanza-online.js`): in Amici, «⚔ Sfida» accanto a chi è ON. L'amico vede l'invito in alto, accetta con un deck dello stesso formato e il duello parte. Chi sfida sceglie prima il formato («A cosa volete giocare?», Edison o Modern): da lì le regole e i deck proposti.
 Ognuno gioca dal suo dispositivo; i due motori fanno girare lo stesso duello e passano da Firestore solo le scelte. Senza rete il duello aspetta, chi chiude l'app rientra riaprendola.
 Si gioca un duello singolo o un match al meglio di 3: tra un duello e l'altro c'è il Side (`js/side.js`), e chi ha perso sceglie chi inizia. Chi inizia il primo duello lo decidono i dadi, a giocatori collegati: chi vince sceglie se andare primo o secondo.
 A fine partita c'è la rivincita; in duello, nel Side e a fine partita 💬 apre la chat (`js/chat.js`): messaggi liberi e frasi pronte. I messaggi spariscono con la stanza. 😜 manda un'emote (`js/emote.js`, immagini in `assets/emote/`), che compare grande sullo schermo dell'altro.
@@ -112,7 +112,7 @@ Servono le regole di `firestore.rules` («sfide tra amici»). Limite: ogni dispo
 
 **Duello a due, prova** (`js/sfida.js`, Impostazioni): due persone si sfidano da due finestre dello stesso browser, senza account. I due motori fanno girare lo stesso duello
 (stesso seme, stessi deck mescolati) e si scambiano solo le scelte, con un'impronta che si accorge subito se i due duelli diventano diversi. Se una finestra si ricarica può rientrare. Niente «Rigioca», Annulla o 👁.
-La musica è la stessa per tutti e due, nello stesso punto (`js/audio.js`, «MUSICA INSIEME»): ⏮ ⏭ e genere valgono per entrambi, accesa/spenta e volume no.
+La musica se la sceglie ognuno per conto suo (🔊).
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo, extended art e versione coi kanji (stamp art, 58 carte di Rarity Collection 5) dove esistono (anche sulla copertina del deck); sleeve per ogni deck, con effetto holo; i deck di Duelist Lab si modificano come «versione tua».
@@ -233,7 +233,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `tests/edison.mjs`: ruling Edison provati nel motore vero (`node tests/edison.mjs [nome]`, `RV=6` usa le regole di prima)
 - `tests/partita-3d.cjs`: duello intero nel browser, con deck, sleeve e replay a scelta (`MIO=sample CPU=sacred REPLAY=1`, elenco nel file)
 - `tests/duello-a-due.mjs`: due motori separati giocano lo stesso duello (`node tests/duello-a-due.mjs [quanti] [nome]`); `tests/duello-a-due-3d.cjs`: lo stesso con due finestre del browser
-- `tests/musica-insieme.cjs`: musica uguale nelle due finestre del duello a due
+- `tests/musica-a-due.cjs`: nel duello a due ognuno ha la sua musica
+- `tests/formato-sfida.cjs`: scelta Edison o Modern quando si crea la sfida
 - `tests/regole-sfide.mjs`, `tests/sfida-online.cjs`: regole e sfida online su un Firebase finto (`tests/LEGGIMI-emulatore.md`)
 - `tests/mazzi-prova.mjs`: i deck usati dalle prove
 - `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)

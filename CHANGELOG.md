@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.109.0 · 2026-12-31
+- Emote e chat in qualsiasi momento, da tutti e due: anche durante caricamento, dadi, Side, scene a schermo intero e con carte, cronologia o domande aperte
+- Due emote mandate insieme si vedono tutte e due; niente più attesa di 3 secondi: quelle di fila partono una al secondo
+- Creando la sfida si sceglie «A cosa volete giocare?»: Edison o Modern. Da lì le regole e i deck tra cui scegliere
+- Nel duello a due ognuno ha la sua musica: genere, canzone e volume non toccano l'altro
+- Corretto: se l'avversario si arrendeva mentre toccava a te pescare, il risultato non compariva finché non toccavi il Deck
+
 ## 0.108.0 · 2026-12-31
 - Chat nei duelli contro un amico: 💬 apre la conversazione, si scrivono messaggi liberi fino a 200 lettere o si manda una frase pronta
 - Emote: 😜 ne apre 10, un tocco e compare grande sullo schermo dell'oppo; una ogni 3 secondi

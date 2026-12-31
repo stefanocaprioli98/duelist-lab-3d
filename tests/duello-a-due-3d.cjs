@@ -30,7 +30,7 @@ const MAXT = +(process.env.MAXT || 1300000), URL0 = 'http://127.0.0.1:8765/';
   /* apre la sfida e porta le due finestre nel duello */
   async function sfida(primo, foto) {
     await a.click('.tabbar [data-tab=opts]'); await a.click('#sfidabtn');
-    await a.selectOption('#sheet [data-deck]', nomi[0]);
+    await a.click(`#sheet [data-fmt=${scelti[0] === 'sample' ? 'edison' : 'modern'}]`); await a.selectOption('#sheet [data-deck]', nomi[0]);
     await a.waitForTimeout(400); if (foto) await a.screenshot({ path: out + '/due-1-crea.png' });
     const [g] = await Promise.all([ctx.waitForEvent('page'), a.click('#sheet [data-via]')]);
     ascolta(g, 'B'); await g.setViewportSize({ width: 700, height: 800 });

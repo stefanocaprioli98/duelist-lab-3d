@@ -124,6 +124,7 @@ export function render() {
   D = M.getDuel();
   if (!D) return;
   if (D !== begunFor) begin(D);
+  if (D.over && drawTap) tapDraw(null);   // finito (resa dell'altro) mentre aspettavo il tocco per pescare: senza questo il risultato non compare
   if (!D.watch && rpSpeed !== 1) setReplaySpeed(1);
   const fx = D.fx.splice(0);
   const snap = { state: D.state, lp: D.lp.slice(), over: !!D.over, nomi: M.nomiNegati() };
@@ -1211,6 +1212,7 @@ export function drawPrompt(cont) {
   });
 }
 function waitDrawTap(p) {
+  if ((M.getDuel() || {}).over) return Promise.resolve();   // duello finito nel frattempo: niente tocco da aspettare
   const [x, z] = spot(side(p), L.DECK, 0);
   drawGlow = S.makeGlow(x, z, [0.45, 0.85, 1]);
   const box = $('bpbox');

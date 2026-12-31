@@ -53,13 +53,13 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
   let voluto = 0;   // chi deve iniziare: 0 = Anna, 1 = Bruno (lo sceglie chi vince i dadi)
   const manda = async (x, primo, foto, cieco, bo = '1') => {
     const p = x.p; await p.click('#amicibtn'); await p.waitForSelector('#amlista [data-am=sfida]', { timeout: 30000 }); if (foto) await p.screenshot({ path: out + '/on-1-amici.png' });
-    await p.click('#amlista [data-am=sfida]'); await p.selectOption('#sheet [data-deck]', x.deck); voluto = (x === A) === (primo === 'h') ? 0 : 1; await p.selectOption('#sheet [data-bo]', bo); await p.waitForTimeout(400); if (foto) await p.screenshot({ path: out + '/on-2-sfida.png' });
+    await p.click('#amlista [data-am=sfida]'); await p.click('#sheet [data-fmt=modern]'); await p.selectOption('#sheet [data-deck]', x.deck); voluto = (x === A) === (primo === 'h') ? 0 : 1; await p.selectOption('#sheet [data-bo]', bo); await p.waitForTimeout(400); if (foto) await p.screenshot({ path: out + '/on-2-sfida.png' });
     await p.click('#sheet [data-via]'); if (!cieco) await p.waitForSelector('#sheet.open [data-no]', { timeout: 20000 });
   };
   const accetta = async (x, foto) => {
     await x.p.waitForSelector('#invito', { timeout: 20000 }); if (foto) await x.p.screenshot({ path: out + '/on-3-invito.png' });
     await x.p.click('#invito [data-i=si]'); await x.p.waitForSelector('#sheet.open [data-deck]'); await x.p.selectOption('#sheet [data-deck]', x.deck); await x.p.waitForTimeout(400); if (foto) await x.p.screenshot({ path: out + '/on-4-accetta.png' });
-    await x.p.click('#sheet [data-via]'); await dadi([A.p, B.p], voluto); for (const p of [A.p, B.p]) await p.waitForFunction(() => !document.getElementById('game').hidden && window.__dl3d.M.getDuel(), null, { timeout: 120000 });
+    await x.p.click('#sheet [data-via]'); await dadi([A.p, B.p], voluto, null, x.durante); for (const p of [A.p, B.p]) await p.waitForFunction(() => !document.getElementById('game').hidden && window.__dl3d.M.getDuel(), null, { timeout: 120000 });
   };
   const chiuso = async p => { try { await p.waitForSelector('#sheet', { state: 'hidden', timeout: 10000 }); } catch { ok(false, 'finestra rimasta aperta: ' + (p === a ? 'Anna' : 'Bruno') + ' ' + (await p.innerText('body')).slice(-300)); } };
   const stato = p => p.evaluate(() => { const D = window.__dl3d.M.getDuel(), t = document.getElementById('thinking'); return D && { me: D.me, n: D.history.length, lp: D.lp, over: D.over, imp: D.impronta, fine: !document.getElementById('end').hidden && document.getElementById('end').innerText, attesa: !t.hidden && t.innerText }; });
@@ -130,11 +130,19 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
     await a.click('#menub'); await g.click('#menub'); ok(await cancellata(), 'stanza cancellata, e la chat con lei'); ok(await a.evaluate(() => document.getElementById('chat').hidden && !document.getElementById('msgb').offsetParent), 'nel menu niente chat');
   }
   if (PARTE === 'emote') {
+    B.durante = async ([p, q]) => { await q.click('#emob'); await q.waitForTimeout(300); await q.screenshot({ path: out + '/on-28-dadi.png' }); await q.click('#emo [data-e=indica]'); ok(await p.waitForSelector('#emvista .sua[data-e=indica]', { timeout: 8000 }).then(() => true, () => false), 'durante i dadi'); };
     const vede = (p, dove, id) => p.waitForSelector(`#emvista .${dove}[data-e=${id}]`, { timeout: 15000 }).then(() => true, () => false);
     await manda(A, 'h', false, false, '3'); await accetta(B); await inGioco(); await a.waitForTimeout(1500); console.log('     domanda aperta:', await Promise.all([a, g].map(p => p.evaluate(() => !!document.querySelector('#sheet.open')))));
     await a.click('#emob'); await a.waitForTimeout(500); await a.screenshot({ path: out + '/on-18-emote.png' }); await a.click('#emo [data-e=risata]');
     const [x, y] = await Promise.all([vede(g, 'sua', 'risata'), vede(a, 'mia', 'risata')]); ok(x && y, 'la vedono tutti e due'); await g.waitForTimeout(500); await g.screenshot({ path: out + '/on-19-emote.png' }); ok(/Anna/.test(await g.innerText('#emvista').catch(() => '')), 'col nome di chi la manda');
-    ok(await a.isHidden('#emo'), 'il pannello si chiude'); await a.click('#emob'); await a.click('#emo [data-e=serio]'); ok(await testo(a, 'alla volta'), 'troppo in fretta: non parte'); await a.click('#emob');
+    ok(await a.isHidden('#emo'), 'il pannello si chiude'); 
+    // subito dopo un'altra, e tutti e due insieme: nessuna si perde e nessuna cancella l'altra
+    await a.click('#emob'); await a.click('#emo [data-e=serio]'); ok(await vede(g, 'sua', 'serio'), 'subito dopo un\'altra: parte lo stesso'); await a.waitForTimeout(3200);
+    await Promise.all([a, g].map(p => p.click('#emob'))); await Promise.all([a.click('#emo [data-e=indica]'), g.click('#emo [data-e=gatto]')]); ok(await a.waitForFunction(() => document.querySelector('#emvista .mia[data-e=indica]') && document.querySelector('#emvista .sua[data-e=gatto]'), null, { timeout: 6000 }).then(() => true, () => false), 'insieme: si vedono tutte e due');
+    // cronologia e testo di una carta aperti
+    const copre = p => p.evaluate(() => { const b = document.getElementById('emob').getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !e || e.id !== 'emob'; });
+    await a.click('#hist').catch(() => {}); if (await a.isVisible('#histp')) { await a.waitForTimeout(400); ok(!(await copre(a)), 'con la cronologia aperta'); await a.screenshot({ path: out + '/on-25-crono.png' }); await a.click('#histx'); }
+    await a.evaluate(() => { const { UIx } = window.__dl3d; UIx.openSheet('<h3>Prova</h3>' + '<p>riga</p>'.repeat(60), { tall: true }); }); await a.waitForTimeout(500); ok(!(await copre(a)), 'con una finestra alta aperta'); await a.screenshot({ path: out + '/on-26-alta.png' }); await a.click('#sheet .sheet-x'); await a.waitForTimeout(400);
     await a.waitForTimeout(3200); ok(await g.locator('#emvista > div').count() === 0, 'dopo un po\' sparisce');
     for (const id of ['indica', 'bambola', 'serio', 'gatto', 'stupito', 'pensa', 'sforzo', 'fissa', 'endboard']) { await g.click('#emob'); await g.click(`#emo [data-e=${id}]`); ok(await vede(a, 'sua', id) && await a.evaluate(() => document.querySelector('#emvista img').decode().then(() => true, () => false)), 'arriva: ' + id); if (id === 'endboard') { await a.waitForTimeout(500); await a.screenshot({ path: out + '/on-23-endboard.png' }); } await g.waitForTimeout(3200); }
     await a.setViewportSize({ width: 844, height: 390 }); await a.waitForTimeout(800); await a.click('#emob'); await a.waitForTimeout(400); await a.screenshot({ path: out + '/on-20-emote-o.png' }); await a.click('#emob');
@@ -142,7 +150,7 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
     // un nome che non è nell'elenco non mostra niente
     const s = (await stanze(A.uid))[0]; await fetch(`${FB}/v1/${s.name}?updateMask.fieldPaths=g.emote`, { method: 'PATCH', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { g: { mapValue: { fields: { emote: S('json:' + JSON.stringify({ n: Date.now() + 5000, id: '../../x' })) } } } } }) }); await a.waitForTimeout(2500); ok(await a.locator('#emvista > div').count() === 0, 'nome sconosciuto: niente');
     await resa(g); await a.waitForTimeout(700); await a.click('#emob'); await a.waitForTimeout(300); await a.screenshot({ path: out + '/on-22-emote-fine.png' }); await a.click('#emo [data-e=indica]'); ok(await vede(g, 'sua', 'indica'), 'anche a fine partita');
-    await a.click('#lasciab'); await a.waitForSelector('#sheet.open'); ok(await a.evaluate(() => document.getElementById('emob').getBoundingClientRect().top < 120), 'con una finestra aperta 😜 va in alto'); await a.click('#emob'); await a.waitForTimeout(400); await a.screenshot({ path: out + '/on-24-domanda.png' }); ok(await a.isVisible('#emo'), 'e si può usare'); await a.click('#emob'); await a.click('#sheet [data-q=lascia]'); await a.waitForSelector('#menu:not([hidden])'); ok(!(await a.evaluate(() => document.getElementById('emob').offsetParent)), 'nel menu niente emote');
+    await a.click('#lasciab'); await a.waitForSelector('#sheet.open'); ok(await a.evaluate(() => document.getElementById('emob').getBoundingClientRect().top < 120), 'con una finestra aperta 😜 va in alto'); await a.click('#emob'); await a.waitForTimeout(400); await a.screenshot({ path: out + '/on-24-domanda.png' }); ok(await a.isVisible('#emo'), 'e si può usare'); await a.click('#emob'); await a.click('#sheet [data-q=stay]'); await a.waitForTimeout(400); await a.click('#avantib'); await g.click('#avantib'); await a.waitForSelector('#side img'); await g.waitForSelector('#side img'); await g.click('#side [data-emote]'); await g.waitForTimeout(400); await g.screenshot({ path: out + '/on-27-side.png' }); await g.click('#emo [data-e=risata]'); ok(await vede(a, 'sua', 'risata'), 'anche nel Side'); await a.click('#side [data-a=lascia]'); await a.click('#sheet [data-q=lascia]'); await a.waitForSelector('#menu:not([hidden])'); ok(!(await a.evaluate(() => document.getElementById('emob').offsetParent)), 'nel menu niente emote');
   }
   if (PARTE === 'match') {
     await manda(A, 'h', false, false, '3'); await accetta(B); await inGioco();
@@ -172,8 +180,8 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
   }
   if (PARTE === 'rete') {
     await manda(A, 'h'); await accetta(B); await a.waitForTimeout(6000);
-    const mus = p => p.evaluate(async () => (await import('./js/audio.js')).statoMusica()); let m, n; for (let i = 0; i < 50; i++) { [m, n] = await Promise.all([mus(a), mus(g)]); if (m.suona && n.suona && m.file === n.file && Math.abs(m.punto - n.punto) < 0.4) break; await a.waitForTimeout(400); }
-    ok(m.suona && n.suona && m.file === n.file && Math.abs(m.punto - n.punto) < 0.4, `stessa musica: ${m.file}, scarto circa ${Math.round(Math.abs(m.punto - n.punto) * 1000)} ms`);
+    const mus = p => p.evaluate(async () => (await import('./js/audio.js')).statoMusica()); let m, n; for (let i = 0; i < 50; i++) { [m, n] = await Promise.all([mus(a), mus(g)]); if (m.suona && n.suona) break; await a.waitForTimeout(400); }
+    await a.evaluate(async () => { (await import('./js/audio.js')).skipTrack(); }); await a.waitForTimeout(4000); const [m2, n2] = await Promise.all([mus(a), mus(g)]); ok(m.suona && n.suona && m2.file !== m.file && n2.file === n.file, `ognuno la sua musica: ${m2.file} / ${n2.file}`);
     await robot(a); await robot(g); await a.waitForTimeout(6000); await B.ctx.setOffline(true); ok(await testo(g, 'senza connessione', 15000), 'chi perde la rete lo legge');
     await a.waitForTimeout(8000); const f = await stato(a); await a.waitForTimeout(3000); ok((await stato(a)).n === f.n || f.over, 'l\'altro aspetta, alla scelta ' + f.n);
     ok(await testo(a, 'Bruno si è scollegato', 100000), 'dopo un po\' legge che si è scollegato'); await a.click('#quit'); ok(await a.waitForSelector('#sheet [data-q=chiudi]', { timeout: 3000 }).then(() => true, () => false), 'e può chiudere il duello'); await a.click('#sheet [data-q=stay]');
