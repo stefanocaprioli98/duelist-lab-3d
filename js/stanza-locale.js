@@ -8,6 +8,7 @@
      mossa(n, testo)                 la mia scelta numero n
      mosse()        → Map n → testo  tutte le scelte fatte finora
      ascolta(f)                      f({ tipo: 'dati' }) oppure f({ tipo: 'mossa', n, t }) quando scrive l'altro
+     ora()                           orologio comune ai due (ms). Online: quello del server, perché i telefoni possono avere ore diverse
      chiudi() / cancella()
    Una chiave per lato e una per scelta: così i due non si sovrascrivono mai a vicenda.
    ============================================================ */
@@ -26,6 +27,7 @@ export function apriStanza(codice, lato) {
   let mio = null, senti = null;
   return {
     codice, lato,
+    ora: () => Date.now(),
     async leggi() { return { h: leggiJ(pre + 'h'), g: leggiJ(pre + 'g') }; },
     async scrivi(pezzo) { mio = Object.assign(mio || leggiJ(pre + lato) || {}, pezzo); localStorage.setItem(pre + lato, JSON.stringify(mio)); },
     async mossa(n, t) { localStorage.setItem(`${pre}m${n}`, t); },

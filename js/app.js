@@ -441,7 +441,7 @@ function start(cfg, rete = null) {
   M.startDuel(cfg, { first: firstNow, rete });   // il primo render() prepara il tavolo
   syncEye(false);
   $('undo').hidden = !cfg.sandbox;           // ↶ Annulla: solo nella Modalità Sperimentale
-  A.duelStart();
+  A.duelStart(rete && rete.radio);
 }
 /* ↶ ANNULLA (Sperimentale): torna a prima dell'ultima mossa; si può premere quante volte si vuole */
 $('undo').addEventListener('click', () => {

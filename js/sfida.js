@@ -4,6 +4,7 @@
    - Chi crea sceglie deck e chi inizia, l'altro entra col link …/?sfida=CODICE e sceglie il suo deck
    - Tutti e due preparano le stesse carte e confrontano un'impronta di carte ed effetti: se è diversa non si parte
    - Chi crea mescola i due deck e manda seme e ordine; poi si scambiano solo le scelte (core/motore.js, «DUELLO A DUE»)
+   - La musica è la stessa, nello stesso punto
    - Se una finestra si chiude o si ricarica, l'altra aspetta: rientrando, il duello si ricostruisce dalle scelte già fatte
    ============================================================ */
 import * as M from '../core/motore.js';
@@ -12,6 +13,7 @@ import { APP_VERSION, PREFIX } from '../config.js';
 import { picked } from './menu.js';
 import { sleeveDi } from './sleeve.js';
 import { openSheet, closeSheet, dismissSheet, toast } from './scelte.js';
+import { musicaInsieme } from './audio.js';
 import { apriStanza, pulisci } from './stanza-locale.js';
 
 const $ = id => document.getElementById(id);
@@ -127,6 +129,7 @@ function arrivata(n, t) { try { M.ricevi(n, M.leggiScelta(t)); } catch (e) { con
 function novita() {
   const D = M.getDuel(), a = P.altro || {};
   scritta();
+  musicaInsieme(a.musica);
   if (!D || D.over) { if (a.finita && P.finita) P.stanza.cancella(); return; }
   if (a.resa) M.resa(1 - P.me);
   else if (a.guasto) guasto('L\'altro dispositivo ha trovato un errore');
@@ -168,7 +171,10 @@ async function prepara() {
     if (P !== mia) return;
     ricorda({ codice: stanza.codice, lato });
     P.attivo = true;
-    await app.parti(cfg, { setup: { me: P.me, seed: h.setup.seed, orders: h.setup.orders }, storia,
+    let musica = (host ? h : g).musica;   // musica uguale per tutti e due (audio.js, «MUSICA INSIEME»)
+    const radio = { capo: host, ora: () => stanza.ora(), manda: m => { musica = m; stanza.scrivi({ musica: m }).catch(() => {}); },
+      stato: () => { const l = [musica, P === mia && P.altro && P.altro.musica].filter(Boolean); return l.sort((x, y) => y.n - x.n || y.capo - x.capo)[0] || null; } };
+    await app.parti(cfg, { setup: { me: P.me, seed: h.setup.seed, orders: h.setup.orders }, storia, radio,
       manda: (n, x) => stanza.mossa(n, M.scriviScelta(x)).catch(e => { console.error('[sfida]', e); guasto('Non riesco a mandare la scelta: memoria piena?'); }) });
     // quello che è arrivato mentre si preparava il campo
     for (const [n, t] of await stanza.mosse()) if (P === mia) arrivata(n, t);

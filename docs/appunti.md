@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.105.0 · duello a due: musica insieme
+- **Richiesto dall'utente:** nel multiplayer la stessa musica per tutti e due, sincronizzata.
+- **Come:** ci si scambia solo ordine dei brani, quale suona e quando è cominciato; ognuno calcola il punto e ogni 4 secondi si corregge se è fuori di oltre 0,12 s.
+- **Scelte:** ⏮ ⏭ e genere valgono per tutti e due, altrimenti non sarebbe più la stessa. Accesa/spenta e volume sono personali. Un file che non si carica si ritenta, senza saltare il brano all'altro.
+- **Online (fase 2):** `ora()` della stanza dovrà dare l'ora del server, perché due telefoni possono avere orologi diversi.
+- **Provato (browser automatico, due finestre):** `node tests/musica-insieme.cjs`: partenza, ⏭, spenta e riaccesa, genere, fine del brano, rientro. Scarto misurato sotto 0,2 s.
+- **Non provato:** a orecchio, telefono vero, Safari. Sullo stesso PC le due finestre suonano insieme e può sentirsi un'eco: basta spegnere la musica in una.
+
 ## 31/12/2026 · 0.104.0 · duello a due, fase 1
 - **Richiesto dall'utente:** sfidare gli amici. Piano in tre fasi: 1) due finestre in locale, 2) online con Firestore, 3) rifiniture. Questa è la 1.
 - **Come:** i due motori fanno girare lo stesso duello e si scambiano solo le scelte. In `core/motore.js` c'è la parte «DUELLO A DUE»: `setupRete`, `improntaDati`, `startDuel(cfg, { rete })`, `ricevi`, `resa`.
@@ -14,7 +22,8 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 - **Uscita:** ✕ vuol dire arrendersi; se l'altro è scollegato si può chiudere senza vincitore.
 - **Provato nel motore:** `node tests/duello-a-due.mjs`: oltre 100 duelli tra due motori separati (Edison e Modern, tre deck), rientro, scelta alterata scoperta, resa, replay di chi è secondo. Nessuna divergenza; due duelli non finiti perché il giocatore automatico ripeteva la stessa mossa.
 - **Provato nel browser automatico:** `node tests/duello-a-due-3d.cjs`: due finestre, duello intero con ricarica a metà, resa, poi un duello contro la CPU. Anche `npm test` e `tests/edison.mjs`.
-- **Non provato:** due persone vere, telefono vero, due dispositivi diversi (in questa fase non è possibile).
+- **Provato dall'utente (31/12/2026):** la fase 1 funziona.
+- **Non provato:** telefono vero, due dispositivi diversi (in questa fase non è possibile).
 - **Limiti:** se una finestra è coperta del tutto il browser la ferma, e l'altra aspetta. Se il browser si chiude di colpo non arriva l'avviso «scollegato». Ogni dispositivo conosce tutto il duello: l'app nasconde le carte segrete, ma chi sa usare gli strumenti del browser può leggerle.
 
 ## 30/12/2026 · 0.103.0 · scena finale e finestra di fine duello

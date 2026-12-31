@@ -7,6 +7,7 @@
      o dalle impostazioni; un genere nuovo compare da solo. Chi non ha genere suona solo con «Tutte».
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
      sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte in dissolvenza: il brano scelto nel jukebox (jukebox.js) o, in «Casuale», un altro.
+   - Duello a due (sfida.js): la musica è la stessa per tutti e due, nello stesso punto (vedi «MUSICA INSIEME»).
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
    - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), menuBrano (brano del menu scelto, '' = casuale), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
@@ -97,6 +98,7 @@ let guasti = 0, tCambio = 0, tStop = 0, daCambiare = false, zittoDal = 0, menuZi
 /* canzone successiva (+1) o precedente (−1); i tocchi veloci si sommano e parte solo l'ultima scelta */
 async function vai(passo = 1, sfuma = false) {
   const l = await playlist();
+  if (insieme) { if (l.length && ins) cambiaInsieme(ins.i + passo, insieme.ora() + 600); return; }
   if (!l.length || !inDuel || !musicOn() || !ensure()) return;
   if (!order.length) shuffle();
   idx += passo;
@@ -109,9 +111,10 @@ function suona() {
   if (!inDuel || !musicOn()) { daCambiare = true; return; }   // duello finito o musica spenta nel frattempo: si cambia alla ripresa
   if (!el) {
     el = new Audio(); el.preload = 'auto'; el.crossOrigin = 'anonymous';
-    el.addEventListener('ended', next);
-    el.addEventListener('playing', () => { guasti = 0; });
-    el.addEventListener('error', () => { if (++guasti <= order.length) { clearTimeout(tCambio); tCambio = setTimeout(next, 800); } });   // file rotto o mancante: si passa alla prossima
+    el.addEventListener('ended', () => { if (insieme && ins) cambiaInsieme(ins.i + 1, ins.da + el.duration * 1000); else next(); });
+    el.addEventListener('playing', () => { guasti = 0; allinea(); });
+    el.addEventListener('loadedmetadata', () => allinea(true));
+    el.addEventListener('error', () => { if (insieme) { if (++guasti < 6) { clearTimeout(tCambio); tCambio = setTimeout(suona, 3000); } } else if (++guasti <= order.length) { clearTimeout(tCambio); tCambio = setTimeout(next, 800); } });   // file rotto o mancante: si passa alla prossima
     src = ctx.createMediaElementSource(el); src.connect(musicGain);
   }
   el.src = 'music/' + encodeURIComponent(list[order[idx]].file.replace(/^music\//, ''));
@@ -125,6 +128,7 @@ function suona() {
 export async function setGenere(g) {
   M.setSettings({ musicGen: g || '' });
   await playlist(); if (!list.length) return syncUI();
+  if (insieme) { if (ins) { shuffle(order[idx]); cambiaInsieme(0, idx < 0 ? insieme.ora() + 600 : ins.da, g || ''); } return syncUI(); }
   const ora = idx >= 0 ? order[idx] : -1;
   shuffle(ora);
   if (idx < 0) { daCambiare = true; if (inDuel && musicOn()) await vai(1, true); }
@@ -132,11 +136,69 @@ export async function setGenere(g) {
 }
 let onTrack = () => {};
 export function onTrackChange(fn) { onTrack = fn; }
+/* ---------- MUSICA INSIEME (duello a due) ----------
+   I due dispositivi si scambiano solo lo stato { n, capo, brani, i, da, gen }: ordine dei file, quale suona e l'istante (orologio della stanza)
+   in cui quel brano è cominciato. Ognuno calcola da lì il punto in cui essere, e ogni 4 secondi si corregge se è fuori di oltre 0,12 s.
+   ⏮ ⏭ e genere valgono per tutti e due; musica accesa/spenta e volume restano di ciascuno.
+   Vince lo stato con n più alto; a parità, quello di chi ha creato la sfida (capo).
+   insieme = { capo, ora(), stato(), manda(stato) }, lo dà sfida.js a duelStart */
+let insieme = null, ins = null, tAll = 0, saltato = 0, salti = 0, anticipo = 0;
+const puntoIns = () => (insieme.ora() - ins.da) / 1000;
+function cambiaInsieme(i, da, gen = ins ? ins.gen : '') {
+  const n = order.length; if (!n) return;
+  const s = { n: (ins ? ins.n : 0) + 1, capo: insieme.capo, brani: order.map(k => list[k].file), i: ((i % n) + n) % n, da: Math.round(da), gen };
+  insieme.manda(s); applicaIns(s);
+}
+/* stato arrivato dall'altro giocatore */
+export async function musicaInsieme(s) {
+  const mia = insieme; if (!mia || !s) return;
+  await playlist();
+  if (insieme !== mia || !list.length || (ins && !(s.n > ins.n || (s.n === ins.n && s.capo && !ins.capo)))) return;
+  applicaIns(s);
+}
+function applicaIns(s) {
+  const ora = idx >= 0 && list[order[idx]] ? list[order[idx]].file : '', nuovi = s.brani.map(f => list.findIndex(t => t.file === f)), k = nuovi[s.i];
+  ins = s; if (k === undefined || k < 0) return;   // brano che qui non c'è (sito aggiornato nel frattempo): si aspetta il prossimo
+  order = nuovi.filter(x => x >= 0); idx = order.indexOf(k);
+  ins = { ...s, brani: order.map(x => list[x].file), i: idx };
+  if ((set().musicGen || '') !== s.gen) M.setSettings({ musicGen: s.gen });
+  onTrack(); syncUI();
+  if (ora === list[k].file && !daCambiare && el && el.src) { allinea(); return; }   // stesso brano: basta mettersi nel punto giusto
+  clearTimeout(tCambio); daCambiare = true;
+  if (!musicOn() || !ensure()) return;
+  if (el && !el.paused) fadeTo(0, 0.3);
+  tCambio = setTimeout(() => { daCambiare = false; suona(); }, Math.max(el && !el.paused ? 320 : 0, menuZittoDal - performance.now(), -puntoIns() * 1000));
+}
+/* mette il brano nel punto in cui deve essere adesso */
+function allinea(subito = false) {
+  if (!insieme || !ins || daCambiare || !el || !(el.duration > 0) || (el.paused && !subito)) return;
+  const p = puntoIns();
+  if (p >= el.duration) { if (p > el.duration + 0.5) cambiaInsieme(ins.i + 1, ins.da + el.duration * 1000); return; }   // brano già finito mentre eri via
+  if (subito) { salti = 0; saltato = 0; if (p < 0.3) return; }
+  else {
+    const fuori = p - el.currentTime;
+    if (Math.abs(fuori) < (salti > 4 ? 0.5 : 0.12) || performance.now() - saltato < 2500) return;
+    if (saltato) anticipo = Math.max(0, Math.min(1.5, anticipo + fuori * 0.7));   // quanto ci mette questo dispositivo a ripartire dopo un salto
+    salti++;
+  }
+  saltato = performance.now();
+  try { el.currentTime = Math.min(el.duration - 0.1, Math.max(0, p + anticipo)); } catch {}
+}
+async function parteInsieme() {
+  const mia = insieme; await playlist();
+  if (insieme !== mia || !inDuel || !list.length) return;
+  const s = insieme.stato();   // rientro, o l'altro è partito prima
+  if (s) { if (!ins) applicaIns(s); }
+  else if (insieme.capo) { shuffle(); cambiaInsieme(0, insieme.ora() + ESCE * 1000 + 1000, ''); }   // il tempo di far sfumare la musica del menu a tutti e due
+}
+
 /* inizio del duello (o di un replay): parte una canzone a caso tra tutte, mai una già sentita finché ne restano di nuove.
    Entra in dissolvenza appena la musica precedente (menu o duello finito) ha finito di sfumare */
-export async function duelStart() {
+export async function duelStart(radio = null) {
   if (set().musicGen) M.setSettings({ musicGen: '' });   // ogni duello riparte da tutti i brani; il genere scelto col tasto 🔊 vale per quel duello
   inDuel = true; daCambiare = true; clearTimeout(tStop); tStop = 0; clearTimeout(tCambio); menuMusica();
+  insieme = radio; ins = null; clearInterval(tAll);
+  if (insieme) { idx = -1; order = []; tAll = setInterval(() => allinea(), 4000); return parteInsieme(); }
   if (!musicOn()) return;
   let attesa = menuZittoDal - performance.now();
   if (el && !el.paused) { fadeTo(0, 1); attesa = Math.max(attesa, 1050); }
@@ -148,7 +210,7 @@ export async function duelStart() {
 }
 /* fine o uscita: la musica sfuma e si ferma; quella del menu aspetta che abbia finito */
 export function duelStop(fade = ESCE) {
-  inDuel = false; clearTimeout(tCambio);
+  inDuel = false; insieme = ins = null; clearInterval(tAll); clearTimeout(tCambio);
   if (el && !el.paused && !tStop) {   // se sta già sfumando (fine duello → uscita) si lascia finire
     el.dataset.want = ''; fadeTo(0, fade); zittoDal = performance.now() + fade * 1000 + 100;
     const e = el; tStop = setTimeout(() => { tStop = 0; if (!inDuel) e.pause(); }, fade * 1000 + 60);
@@ -160,6 +222,7 @@ export const prevTrack = () => vai(-1, true);
 export function setMusic(on) {
   M.setSettings({ music: !!on });
   if (!on) { if (el) { el.dataset.want = ''; fadeTo(0, 0.6); const e = el; setTimeout(() => { if (!musicOn()) e.pause(); }, 700); } }
+  else if (inDuel && insieme) { if (ins) { if (el && el.src && !daCambiare) { el.dataset.want = '1'; el.play().catch(() => {}); fadeTo(mVol(), 1); } else applicaIns(ins); } }   // riparte dal punto in cui è l'altro
   else if (inDuel) { if (el && el.src && !daCambiare) { el.dataset.want = '1'; el.play().catch(() => {}); fadeTo(mVol(), 1); } else next(); }
 }
 export function setSfx(on) { M.setSettings({ sfx: !!on }); if (on) play('ui'); }
@@ -452,3 +515,6 @@ export function initUI() {
     syncUI();
   });
 }
+
+/* per le prove: brano del duello, punto in cui è e punto in cui dovrebbe essere */
+export const statoMusica = () => ({ file: idx >= 0 && list ? list[order[idx]].file : '', punto: el ? el.currentTime : 0, durata: el ? el.duration || 0 : 0, atteso: insieme && ins ? puntoIns() : null, suona: !!el && !el.paused, volume: musicGain ? musicGain.gain.value : 0 });
