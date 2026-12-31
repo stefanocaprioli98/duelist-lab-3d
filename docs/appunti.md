@@ -4,6 +4,19 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.104.0 · duello a due, fase 1
+- **Richiesto dall'utente:** sfidare gli amici. Piano in tre fasi: 1) due finestre in locale, 2) online con Firestore, 3) rifiniture. Questa è la 1.
+- **Come:** i due motori fanno girare lo stesso duello e si scambiano solo le scelte. In `core/motore.js` c'è la parte «DUELLO A DUE»: `setupRete`, `improntaDati`, `startDuel(cfg, { rete })`, `ricevi`, `resa`.
+- **Ordine dei deck:** con `cfg.rete` si caricano sempre giocatore 0 e poi 1. Prima era «il mio, poi l'altro», che sui due dispositivi avrebbe dato duelli diversi. I replay salvano `rete` per lo stesso motivo.
+- **Script:** con `cfg.rete` il motore vede solo gli script che servono ai due deck, anche se il dispositivo ne ha altri in memoria da duelli precedenti.
+- **Impronta:** ogni scelta porta il riassunto di tutti i messaggi del motore fino a lì. Sono esclusi i messaggi 160 e 165 (scritte su carte e giocatori): il motore può toglierle in ordine diverso senza che il duello cambi.
+- **Stanza:** `js/stanza-locale.js` usa localStorage e l'evento «storage». Le funzioni sono già asincrone: online cambierà solo quel file. Le stanze vecchie di 6 ore si cancellano.
+- **Uscita:** ✕ vuol dire arrendersi; se l'altro è scollegato si può chiudere senza vincitore.
+- **Provato nel motore:** `node tests/duello-a-due.mjs`: oltre 100 duelli tra due motori separati (Edison e Modern, tre deck), rientro, scelta alterata scoperta, resa, replay di chi è secondo. Nessuna divergenza; due duelli non finiti perché il giocatore automatico ripeteva la stessa mossa.
+- **Provato nel browser automatico:** `node tests/duello-a-due-3d.cjs`: due finestre, duello intero con ricarica a metà, resa, poi un duello contro la CPU. Anche `npm test` e `tests/edison.mjs`.
+- **Non provato:** due persone vere, telefono vero, due dispositivi diversi (in questa fase non è possibile).
+- **Limiti:** se una finestra è coperta del tutto il browser la ferma, e l'altra aspetta. Se il browser si chiude di colpo non arriva l'avviso «scollegato». Ogni dispositivo conosce tutto il duello: l'app nasconde le carte segrete, ma chi sa usare gli strumenti del browser può leggerle.
+
 ## 30/12/2026 · 0.103.0 · scena finale e finestra di fine duello
 - **Richiesto dall'utente:** i raggi dietro VITTORIA erano brutti e su PC sgranavano; interfaccia da sistemare.
 - **Causa:** i raggi erano spicchi dal bordo netto in un'immagine di 512 pixel, ingrandita circa 5 volte su PC. La scritta era deformata a colonne di 2 pixel, da qui i bordi a scalini.

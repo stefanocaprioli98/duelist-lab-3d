@@ -28,6 +28,8 @@ export const UI = {
   toast: noop,             // messaggio breve
   dismissSheet: noop,      // chiude una finestra aperta
   closeZoom: noop,         // chiude la carta ingrandita
+  attesa: noop,            // (on) duello a due: tocca all'altro giocatore
+  reteGuasto: noop,        // (testo) duello a due: non si può continuare
   cpuThinking: noop,       // (on) la CPU Difficile sta pensando
   cpuCaption: noop,        // didascalia della mossa della CPU
   drawPrompt: go => setTimeout(go, 0),  // pescata manuale: chiamare go() quando il giocatore pesca
@@ -795,6 +797,7 @@ function createDuel(cfg, first, setup) {
     return { drawCountPerTurn: 1, startingDrawCount: cfg.sandbox && hand.length ? Math.max(fill ? 5 : 1, Math.min(10, hand.length)) : 5, startingLP: lp };
   };
   const missing = new Set();
+  const soli = cfg.rete ? scriptDi([...cfg.mine.cards, ...cfg.opp.cards]) : null;   // duello a due: gli stessi script sui due dispositivi, anche se uno ne ha altri in memoria
   const h = core.createDuel({
     // Edison: regole del 2010 (Master Rule 1 di EDOPro), compresa la priorità degli effetti Ignizione dopo un'evocazione (0x100).
     // I replay salvati prima della v132 (senza cfg.rv) si rigiocano con le impostazioni di allora. Si pesca al primo turno, una sola Magia Terreno per i due campi,
@@ -805,7 +808,7 @@ function createDuel(cfg, first, setup) {
     cardReader: code => { const c = info(code); return c ? c.data : null; },
     scriptReader: name => {
       const key = name.replace(/^.*[\\/]/, '');
-      const v = scripts.get(key);
+      const v = soli && !soli.has(key) ? null : scripts.get(key);
       if (v == null) missing.add(key);
       return v != null && cfg.rules === 'edison' && cfg.rv >= 2 ? edisonScript(key, v, cfg.rv) : v ?? null;
     },
@@ -853,8 +856,8 @@ function createDuel(cfg, first, setup) {
     for (const code of main) core.duelNewCard(h, { team: p, duelist: 0, code, controller: p, location: L.DECK, sequence: 0, position: 8 });
     for (const code of extra) core.duelNewCard(h, { team: p, duelist: 0, code, controller: p, location: L.EXTRA, sequence: 0, position: 8 });
   };
-  addDeck(me, cfg.mine.cards);
-  addDeck(1 - me, cfg.opp.cards);
+  // l'ordine conta per il motore: nel duello a due è lo stesso sui due dispositivi (giocatore 0, poi 1), altrimenti prima il mio
+  for (const p of cfg.rete ? [0, 1] : [me, 1 - me]) addDeck(p, p === me ? cfg.mine.cards : cfg.opp.cards);
   // Modalità Sperimentale: carte già sul campo (mostri, Magie/Trappole, Terreno) e nel Cimitero
   for (const p of [0, 1]) {
     const b = boardOf(p);
@@ -938,7 +941,7 @@ function step(resumeSt) {
         else {
           const s2 = st, myD = D;
           render();
-          UI.drawPrompt(() => { if (D === myD) step(s2); });
+          UI.drawPrompt(() => { if (D === myD && !(D.over && D.over.reason === 'resa')) step(s2); });
           return;
         }
       }
@@ -980,6 +983,24 @@ function step(resumeSt) {
       render();
       later(() => { if (D === myD && !D.over) step(s2); }, Math.max(0, fxBusyUntil - vnow()) + 350);
       return;
+    }
+    // duello a due: la scelta arriva dall'altro giocatore; se non c'è ancora si aspetta
+    if (isCpu && D.rete) {
+      const x = D.rete.coda.get(D.history.length);
+      if (!x) {
+        const s2 = st, myD = D;
+        render();
+        D.silent = false;
+        UI.attesa(true);
+        D.rete.sveglia = () => { if (D === myD && !D.over) step(s2); };
+        return;
+      }
+      D.rete.coda.delete(D.history.length);
+      UI.attesa(false);
+      if (x.i !== D.impronta) return guasto('I due duelli non sono più uguali');
+      try { send(x.r); } catch (e) { console.error('[rete] scelta non valida', e); return guasto('È arrivata una scelta non valida'); }
+      if (D.fx.some(f => f.kind !== 'sound')) return afterCpuMove();
+      continue;
     }
     // CPU Difficile: regole scritte a mano (docs/cpu-istruzioni.md), prima di tutto il resto
     if (isCpu && D.cfg.ai === 'hard' && !D.sim && !askForOpp(req, true)) {
@@ -1117,7 +1138,7 @@ function afterCpuMove() {
 }
 /* guardiano (js/app.js): la CPU è ferma da troppo tempo senza animazioni né pausa → risponde con la scelta più semplice e si riparte */
 export function sblocca() {
-  if (!D || D.over || D.watch || D.paused || D.pendingDraw || D.stash || !D.req || D.req.player === D.me || D.askOpp === D.req) return false;
+  if (!D || D.over || D.rete || D.watch || D.paused || D.pendingDraw || D.stash || !D.req || D.req.player === D.me || D.askOpp === D.req) return false;
   const req = D.req;
   console.error('[motore] CPU ferma: si riparte, richiesta', req.type);
   UI.cpuThinking(false);
@@ -1189,8 +1210,10 @@ function send(resp) {
   // (es. Perfect Toon World che bandisce un Toon prima della risoluzione): così la scheda lo evidenzia
   if (D.req && D.req.type === 12 && resp && resp.yes && !D.sim && D.req.code)
     effUse(D, D.req.player, D.req.code, `${D.req.description ?? ''}@${D.req.location ?? 0}@yn`);
+  const mia = D.rete && !D.replay && D.req && D.req.player === D.me, n = D.history.length;
   D.history.push(resp);
   E.core.duelSetResponse(D.h, resp);
+  if (mia) D.rete.manda(n, { r: resp, i: D.impronta });   // duello a due: la mia scelta va all'altro giocatore
   D.lastReq = D.req; D.req = null;
 }
 /* risposta del giocatore */
@@ -1205,6 +1228,8 @@ function answer(resp) {
 
 /* ogni messaggio del motore: prima lo stato del duello, poi (fuori dalle simulazioni della CPU) la cronologia dettagliata */
 function onMsg(m) {
+  // 160 e 165 sono solo scritte (suggerimenti su carte e giocatori): il motore può toglierle in ordine diverso sui due dispositivi
+  if (D.rete && m.type !== 160 && m.type !== 165) D.impronta = fnv(JSON.stringify(m, grandi), D.impronta);
   onMsgCore(m);
   if ((!D.sim || D.logAll) && UI.story !== noop) try { UI.story(m, D); } catch (e) { console.warn('cronologia', e); }
 }
@@ -4306,10 +4331,10 @@ function saveReplay(asked = false) {
   const c = D.cfg;
   const side = x => ({ name: x.name, cards: x.cards, hand: x.hand || [], fill: !!x.fill, board: x.board || null, versions: x.versions || null, sleeve: x.sleeve || '', holo: !!x.holo });
   const r = {
-    v: 1, id: Date.now().toString(36), at: Date.now(), mine: c.mine.name || 'Tu', opp: c.opp.name || 'Avversario',
+    v: 1, id: Date.now().toString(36) + (c.rete ? '-' + D.me : ''), at: Date.now(), mine: c.mine.name || 'Tu', opp: c.opp.name || 'Avversario',
     result: !D.over ? 'stop' : D.over.winner === D.me ? 'won' : D.over.winner < 0 ? 'draw' : 'lost',
     turn: D.turn, lp: [D.lp[D.me], D.lp[1 - D.me]],
-    cfg: { rules: c.rules, rv: c.rv, steps: c.steps, sandbox: c.sandbox, test: c.test, ai: c.ai, speed: c.speed, arena: c.arena, gfx: c.gfx, fieldArena: c.fieldArena, first: c.first, mine: side(c.mine), opp: side(c.opp) },
+    cfg: { rules: c.rules, rv: c.rv, steps: c.steps, rete: c.rete, sandbox: c.sandbox, test: c.test, ai: c.ai, speed: c.speed, arena: c.arena, gfx: c.gfx, fieldArena: c.fieldArena, first: c.first, mine: side(c.mine), opp: side(c.opp) },
     setup: { me: D.setup.me, seed: D.setup.seed.map(String), orders: D.setup.orders },
     history: JSON.parse(JSON.stringify(D.history, (k, v) => typeof v === 'bigint' ? v.toString() : v))
   };
@@ -4416,19 +4441,89 @@ export async function prepareDuel(cfg, progress = noop) {
 }
 
 /* avvia un duello già preparato. first: 'me' | 'opp' | 'random'. replay: un replay salvato da rivedere */
-export function startDuel(cfg, { first = 'me', replay = null } = {}) {
+export function startDuel(cfg, { first = 'me', replay = null, rete = null } = {}) {
   setTimeScale(1);
   if (D) { try { E.core.destroyDuel(D.h); } catch {} D = null; }
   if (replay) {
     createDuel(cfg, null, { me: replay.setup.me, seed: replay.setup.seed.map(x => BigInt(x)), orders: replay.setup.orders });
     D.watch = { rep: replay, q: replay.history.slice(), n: 0, total: replay.history.length };
     setTimeScale(watchSpeedSaved());
+  } else if (rete) {
+    createDuel(cfg, null, { me: rete.setup.me, seed: rete.setup.seed.map(x => BigInt(x)), orders: rete.setup.orders });
+    D.rete = { manda: rete.manda, coda: new Map(), sveglia: null };
+    D.impronta = 2166136261;
+    // rientro a duello iniziato: si rigiocano in silenzio le scelte già fatte da tutti e due
+    if (rete.storia && rete.storia.length) { D.replay = rete.storia.slice(); D.state = readState(); }
   } else {
     createDuel(cfg, first === 'random' ? (Math.random() < 0.5 ? 'me' : 'opp') : first);
     if (cfg.ai === 'hard') simWorker();
   }
   step();
   return D;
+}
+
+/* ---------- DUELLO A DUE ----------
+   Il motore è deterministico: i due dispositivi fanno girare lo stesso duello (stesso seme, stessi deck mescolati) e si
+   scambiano solo le scelte. cfg.rete = true; ognuno ha cfg.mine = il suo deck e setup.me = il suo numero di giocatore.
+   Ogni scelta viaggia come { r: risposta, i: impronta }: l'impronta riassume tutti i messaggi del motore fino a quel momento,
+   quindi se i due duelli diventano diversi ce ne si accorge alla prima scelta e ci si ferma.
+   Chi trasporta le scelte (js/sfida.js) usa startDuel(cfg, { rete: { setup, storia, manda } }), ricevi() e resa(). */
+const grandi = (k, v) => typeof v === 'bigint' ? { $n: v.toString() } : v;
+export const scriviScelta = x => JSON.stringify(x, grandi);
+export const leggiScelta = t => JSON.parse(t, (k, v) => v && typeof v === 'object' && typeof v.$n === 'string' ? BigInt(v.$n) : v);
+function fnv(t, h = 2166136261) { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; }
+/* script che servono a queste carte: gli stessi passi di prepareScripts, ma solo a partire da loro */
+function scriptDi(codes) {
+  const out = new Set(ROOT_SCRIPTS), add = code => { const c = info(code); if (c && needsScript(c)) out.add(`c${c.data.code}.lua`); return c; };
+  for (const code of codes) { const c = add(code); if (c && c.data.alias) add(c.data.alias); }
+  for (const n of [...out]) {
+    const txt = /^c\d+\.lua$/.test(n) && scripts.get(n);
+    if (!txt) continue;
+    for (const m of txt.matchAll(/LoadScript\("([^"]+)"\)/g)) out.add(m[1].replace(/^.*[\\/]/, ''));
+    for (const m of txt.matchAll(/\b(\d{5,9})\b/g)) add(+m[1]);
+  }
+  return out;
+}
+/* impronta di regole, carte ed effetti usati dai due deck (cfg già passata da prepareDuel): deve essere uguale sui due dispositivi */
+export function improntaDati(cfg) {
+  const codes = [...new Set([...cfg.mine.cards, ...cfg.opp.cards])].sort((a, b) => a - b), nomi = [...scriptDi(codes)].sort();
+  let h = fnv(`${cfg.rules}|${cfg.rv}`);
+  for (const c of new Set([...codes, ...nomi.map(n => +(n.match(/^c(\d+)/) || [])[1] || 0)])) h = fnv(JSON.stringify([c, (info(c) || {}).data], grandi), h);
+  for (const n of nomi) h = fnv(n + (scripts.get(n) ?? '—'), h);
+  return h;
+}
+/* seme e deck mescolati per tutti e due: li prepara chi crea la sfida e l'altro li riceve. me = numero di giocatore di chi crea (0 inizia) */
+export function setupRete(cfg, me) {
+  const mazzo = codes => {
+    const main = [], extra = [];
+    for (const code of codes) { const c = info(code); if (c) (isExtraType(c.data.type) ? extra : main).push(c.data.code); }
+    return { main: shuffle(main), extra };
+  };
+  return { seed: [r64(), r64(), r64(), r64()].map(String), orders: { [me]: mazzo(cfg.mine.cards), [1 - me]: mazzo(cfg.opp.cards) } };
+}
+/* scelta numero n dell'altro giocatore: si tiene da parte finché il duello non arriva lì */
+export function ricevi(n, x) {
+  if (!D || !D.rete || D.over || n < D.history.length) return;
+  D.rete.coda.set(n, x);
+  const f = D.rete.sveglia;
+  if (f && n === D.history.length) { D.rete.sveglia = null; f(); }
+}
+/* il giocatore p si arrende (o ha lasciato il duello) */
+export function resa(p) {
+  if (!D || !D.rete || D.over || D.guasto) return;
+  D.over = { winner: 1 - p, reason: 'resa' };
+  D.req = null; D.mode = null; D.picks = []; D.pendingDraw = null;
+  log(p === D.me ? 'Ti sei arreso' : "L'avversario si è arreso", 'big');
+  UI.attesa(false);
+  UI.dismissSheet();
+  finish();
+}
+function guasto(testo) {
+  console.error('[rete]', testo, 'scelta', D.history.length);
+  D.guasto = true;
+  UI.attesa(false);
+  render();
+  UI.reteGuasto(testo);
 }
 
 /* replay: a che turno siamo a ogni scelta registrata (per la barra). Si rigioca tutto in un duello "ombra", senza grafica */

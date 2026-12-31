@@ -506,7 +506,7 @@ export function logText(duel, rep, ver) {
   const firstTurn = st.find(e => e.cls === 'turn');
   const lines = [
     'DUELIST LAB 3D · LOG COMPLETO DEL DUELLO',
-    `Tu: ${rep.mine}  contro  Avversario: ${rep.opp} (CPU ${AI_NAME[rep.cfg && rep.cfg.ai] || (rep.cfg && rep.cfg.ai) || '?'})`,
+    `Tu: ${rep.mine}  contro  Avversario: ${rep.opp} (${rep.cfg && rep.cfg.rete ? 'duello a due' : 'CPU ' + (AI_NAME[rep.cfg && rep.cfg.ai] || (rep.cfg && rep.cfg.ai) || '?')})`,
     `Giocato il ${when} · ${rep.cfg && rep.cfg.rules === 'modern' ? 'regole moderne' : `regole: ${rep.cfg && rep.cfg.rules || '?'}`}${rep.cfg && rep.cfg.sandbox ? ' · Modalità Sperimentale' : ''}`,
     `Inizia: ${firstTurn ? (firstTurn.mine ? 'Tu' : 'Avversario') : '?'} · Risultato: ${M.resultText(rep)} al turno ${rep.turn} · LP finali ${rep.lp[0]} – ${rep.lp[1]}`,
     `App ${ver} · scelte registrate: ${rep.history.length}`,

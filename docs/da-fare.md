@@ -2,9 +2,10 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 30/12/2026, versione 0.103.0.
+Aggiornato al 31/12/2026, versione 0.104.0.
 
 ## Da provare
+- [ ] Duello a due (0.104.0) giocato da due persone vere, con tutte le scelte fatte a mano
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
 - [ ] Amici su un telefono vero, compreso il menu di condivisione dell'iPhone
 - [ ] Amici, ultimo accesso (0.94.0): Firebase vero e telefono vero
@@ -33,4 +34,5 @@ Aggiornato al 30/12/2026, versione 0.103.0.
 - [ ] Regole Firebase: il file `firestore.rules` sta solo nella repo `combo-lab`, ormai non più usata: portarlo qui
 
 ## Non c'è ancora
-- Duello contro un amico: si vede chi è online, ma non si può giocare insieme
+- Duello contro un amico online (fase 2): c'è il duello a due tra due finestre (0.104.0); mancano inviti, stanza su Firestore (versione completa, non «lite») e regole Firebase
+- Duello a due, rifiniture (fase 3): rivincita, dadi per chi inizia, tempo per mossa, messaggi rapidi, segnale se l'altro sparisce di colpo

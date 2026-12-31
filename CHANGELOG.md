@@ -3,6 +3,12 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.104.0 · 2026-12-31
+- 👥 Duello a due, prima parte: si gioca contro un'altra persona invece che contro la CPU. Per ora solo tra due finestre dello stesso browser (Impostazioni › Duello a due); online arriverà dopo
+- Ognuno sceglie il suo deck e vede il campo dal proprio lato; mano e carte coperte dell'avversario restano nascoste
+- Se una finestra si chiude o si ricarica l'altra aspetta: rientrando si riprende da dove si era
+- ✕ durante il duello a due: ci si arrende. Il duello finito si salva nei replay
+
 ## 0.103.0 · 2026-12-30
 - VITTORIA / SCONFITTA / PAREGGIO: raggi di luce rifatti, morbidi e più discreti; non sgranano più, nemmeno su PC
 - Scritta con i bordi lisci, lettere più distanziate e meno deformate; meno puntini luminosi

@@ -21,6 +21,7 @@ import { initJukebox, apriJukebox, chiudiJukebox, jukeboxAperto } from './jukebo
 import { gestoIndietro, clicFuori } from './indietro.js';
 import * as C from './cloud.js';
 import { initAmici } from './amici.js';
+import * as SF from './sfida.js';
 import { openLab, extraCodes, extraNames } from './sperimentale.js';
 import * as A from './audio.js';
 import * as FPS from './fps.js';
@@ -44,12 +45,14 @@ function setOpt(name, v) { M.setSettings({ ['start_' + name]: v }); }
 /* ---------- ganci del motore ---------- */
 M.setUI({
   render: () => { V.render(); cpuCaption(); },
-  ask: req => { V.whenIdle().then(() => UIx.ask(req)); },
+  ask: req => { V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.req === req) UIx.ask(req); }); },   // (nel frattempo il duello può essere finito per resa)
   toast: UIx.toast,
   dismissSheet: UIx.dismissSheet,
   closeZoom: () => {},
-  cpuThinking: on => { $('thinking').hidden = !on; },
-  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(); if (!draw) A.play(won ? 'win' : 'lose'); UIx.showEnd(won, again, toMenu); } }),
+  cpuThinking: on => { if (SF.inCorso()) return; if (on) $('thinking').innerHTML = '<i class="spin"></i> La CPU ci pensa…'; $('thinking').hidden = !on; },
+  attesa: on => SF.attesa(on),                       // duello a due: tocca all'altro
+  reteGuasto: t => SF.guasto(t),
+  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(); if (!draw) A.play(won ? 'win' : 'lose'); const due = SF.inCorso(); if (due) SF.finita(); UIx.showEnd(won, due ? null : again, toMenu); } }),
   drawPrompt: cont => V.drawPrompt(cont),            // pescata a tocco: la carta parte quando tocchi il Deck
   bpUI: () => V.bpUI(),                              // Duella Enhanced: riquadro del passo della battaglia
   rectOfKey: () => null,
@@ -219,6 +222,7 @@ applyBlur();
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
 initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
 initAmici();
+const sfidaAperta = SF.initSfida({ parti: async (cfg, rete) => { await imagesReady; await preparaTerreno(cfg); start(cfg, rete); }, menu: s => toMenu(s) });   // duello a due
 /* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
 C.init(changed => {
   if (changed.includes('settings')) {
@@ -237,7 +241,7 @@ C.init(changed => {
   reloadPicks();
   if (homeTab === 'replay') renderReplays();
   if (homeTab === 'deck' && changed.some(c => c !== 'sandbox')) openBuilder();
-}).then(chiediAccesso);   // nessun account collegato: si apre subito «Accedi»
+}).then(() => { if (!sfidaAperta) chiediAccesso(); });   // nessun account collegato: si apre subito «Accedi»
 // qualità grafica: in automatico scende da sola se il telefono fatica (il livello scelto si vede accanto)
 S.setQuality(choices.quality);
 const qInfo = () => { const q = S.qualityInfo(); $('qinfo').textContent = q.mode === 'auto' ? `· ora ${q.level}` : ''; };
@@ -332,6 +336,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.tar
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
+const nomeOppo = cfg => { document.querySelector('.lp.opp>span').textContent = cfg.rete ? 'Oppo' : 'CPU'; };
 /* «Chi inizia?» dopo aver premuto DUELLA (in Sperimentale e Test mani: dopo aver preparato le carte).
    Risponde 'me' | 'opp' | 'random', oppure null se chiudi la finestra (si torna indietro). Il tasto acceso è l'ultima scelta */
 let firstNow = 'me';   // chi inizia questo duello (con 🎲 è l'esito dei dadi)
@@ -425,14 +430,15 @@ async function prepareOffline() {
   }
   $('back').onclick = toMenu;
 }
-function start(cfg) {
+function start(cfg, rete = null) {
   watching(false);
   $('loading').hidden = true;
   $('game').hidden = false;
   layout();
   M.endDuel();
   V.clearAll();
-  M.startDuel(cfg, { first: firstNow });   // il primo render() prepara il tavolo
+  nomeOppo(cfg);
+  M.startDuel(cfg, { first: firstNow, rete });   // il primo render() prepara il tavolo
   syncEye(false);
   $('undo').hidden = !cfg.sandbox;           // ↶ Annulla: solo nella Modalità Sperimentale
   A.duelStart();
@@ -453,6 +459,7 @@ async function again() {
   start(lastCfg);
 }
 function toMenu(save = false) {
+  SF.uscito();
   if (VR.recording()) VR.stop();                    // uscendo la registrazione si butta
   $('histp').hidden = true; clearInterval(histTimer);
   qInfo();
@@ -466,6 +473,7 @@ function toMenu(save = false) {
 }
 /* ✕ Esci: un duello lasciato a metà chiede se salvare il replay (quelli finiti si salvano da soli) */
 $('quit').addEventListener('click', () => {
+  if (SF.inCorso()) return SF.chiediUscita();
   const D = M.getDuel();
   const canSave = D && !D.over && !D.watch && D.history && D.history.length >= 1;   // anche appena iniziato
   if (!canSave) { if (confirm('Uscire dal duello?')) toMenu(); return; }
@@ -514,7 +522,7 @@ function cpuCaption() {
   // le righe nuove scritte dalla CPU: «Avversario: evoca …», «… (Avversario)»
   const last = fresh.filter(l => l.cls !== 'dmg' && !/LP$/.test(l.text) && /^Avversario: |\(Avversario\)$/.test(l.text)).map(l => l.text.replace(/^Avversario: /, '').replace(/ \(Avversario\)$/, '').trim());
   if (!last.length) return;
-  el.innerHTML = `<b>CPU</b> ${escH(last[last.length - 1])}`;
+  el.innerHTML = `<b>${D.cfg.rete ? 'Oppo' : 'CPU'}</b> ${escH(last[last.length - 1])}`;
   el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(capT); capT = setTimeout(() => { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 300); }, 3200);
 }
@@ -645,6 +653,7 @@ async function watchReplay(r) {
     watching(true);
     $('undo').hidden = true;
     A.duelStart();
+    nomeOppo(cfg);
     M.startDuel(cfg, { replay: r });
     syncEye(true);   // replay: mano e carte coperte dell'avversario visibili (si spengono col tasto 👁)
     replayBar();

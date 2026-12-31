@@ -519,8 +519,9 @@ export function showEnd(won, again, exit) {
   el.innerHTML = `<div class="end-box ${draw ? '' : won ? 'won' : 'lost'}"><b>${draw ? 'Pareggio' : won ? 'Hai vinto!' : 'Hai perso'}</b>
     ${D ? `<div class="end-lp"><span class="${won && !draw ? 'su' : ''}"><small>Tu</small><i>${Math.max(0, D.lp[D.me])}</i></span><em>LP</em><span class="${won || draw ? '' : 'su'}"><small>Oppo</small><i>${Math.max(0, D.lp[1 - D.me])}</i></span></div>
     <small>Duello finito al turno ${D.turn}</small>` : ''}
-    <div class="row"><button class="btn primary" data-again>Rigioca</button><button class="btn" data-exit>Menu</button></div></div>`;
+    ${D && D.over && D.over.reason === 'resa' ? `<small>· ${won ? "L'avversario si è arreso" : 'Ti sei arreso'}</small>` : ''}
+    <div class="row">${again ? '<button class="btn primary" data-again>Rigioca</button>' : ''}<button class="btn${again ? '' : ' primary'}" data-exit>Menu</button></div></div>`;
   el.hidden = false;
-  el.querySelector('[data-again]').onclick = () => { el.hidden = true; again(); };
+  if (again) el.querySelector('[data-again]').onclick = () => { el.hidden = true; again(); };   // nel duello a due non c'è
   el.querySelector('[data-exit]').onclick = () => { el.hidden = true; exit(); };
 }
