@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.110.0 · emote accanto al Deck, spunte di lettura
+- **Richiesto dall'utente:** emote di fianco al Deck e non in mezzo; la propria grande come la vede l'altro; spunta di lettura quando si apre la chat.
+- **Emote:** `postoDeck()` (`js/vista.js`) dà il rettangolo del Deck sullo schermo; `mostra()` (`js/emote.js`) mette l'emote verso il bordo se c'è posto (PC, telefono orizzontale), altrimenti verso il campo (telefono in piedi).
+  Senza tavolo (dadi, caricamento, Side) stanno in un angolo: la sua in alto, la mia in basso.
+- **Spunte:** campo `letti` nella propria parte della stanza = numero dell'ultimo messaggio visto. Si scrive solo a chat aperta e pagina visibile. Nessuna regola Firebase nuova. L'avviso in alto non conta come lettura.
+- **Limiti:** le spunte ✓✓ servono a tutti e due la 0.110.0. La misura dipende dallo schermo: è identica a parità di schermo. L'ENDBOARD, larga, copre per 2-3 secondi qualche zona o i Life Points.
+- **Provato (browser automatico, emulatore Firebase):** `sfida-online.cjs` tutte le parti, `formato-sfida.cjs`, `duello-a-due-3d.cjs`, `npm test`; posizione misurata su telefono in piedi, orizzontale e PC. Schermate guardate.
+- **Non provato:** Firebase vero, telefoni veri, persone vere.
+
 ## 31/12/2026 · 0.109.0 · emote sempre, scelta del formato, musica di ognuno
 - **Richiesto dall'utente:** emote in qualsiasi momento e da qualsiasi giocatore; musica scelta da ognuno, non più sincronizzata; «A cosa volete giocare? Edison/Modern» prima del duello, con le regole giuste.
 - **Emote e chat:** i tasti stanno in `#duetasti`, fuori dal tavolo e sopra a tutto; si accendono appena ci sono tutti e due (`insieme()` in `sfida.js`), prima dei dadi. La mia e la sua emote hanno posti separati.

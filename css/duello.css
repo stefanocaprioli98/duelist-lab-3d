@@ -1458,17 +1458,17 @@ body:has(#sheet.open:is(.tall,.zoom)) #duetasti,body:has(.histp:not([hidden])) #
 body:has(#game.wide) #emo{left:16px;right:auto;bottom:64px}body:has(#end:not([hidden])) #emo{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 @media (max-height:520px) and (orientation:landscape){#emo,body:has(#game.wide) #emo{left:auto;right:56px;bottom:8px}}
 #emvista{position:fixed;inset:0;z-index:410;pointer-events:none}
-#emvista>div{position:absolute;left:50%;width:max-content;display:grid;justify-items:center;gap:6px;translate:-50% 0;animation:emote 2.6s both}#emvista img{display:block;max-width:100%;object-fit:contain;border-radius:18px;filter:drop-shadow(0 8px 22px rgba(0,0,0,.6))}
-#emvista span{padding:3px 12px;border-radius:12px;background:rgba(6,10,26,.85);color:#fff;font:600 13px Inter,sans-serif}
-#emvista .sua{top:14%}#emvista .sua img{width:min(200px,46vw,40vh);height:min(200px,46vw,40vh)}#emvista .mia{bottom:calc(var(--bh,160px) + 16px)}#emvista .mia img{width:84px;height:84px}
-#emo [data-e=endboard]{grid-column:span 2;width:150px}#emvista .sua[data-e=endboard] img{width:min(420px,88vw,80vh);height:auto}#emvista .mia[data-e=endboard] img{width:150px;height:auto}   /* immagine larga con la scritta */
-@keyframes emote{0%{opacity:0;scale:.3;rotate:-14deg}10%{opacity:1;scale:1.14;rotate:5deg}17%{scale:1;rotate:0deg}28%{rotate:-4deg}38%{rotate:4deg}48%{rotate:0deg}88%{opacity:1;scale:1}100%{opacity:0;scale:.8}}
+#emvista>div{position:absolute;width:max-content;display:grid;justify-items:center;gap:4px;animation:emote 2.6s both}#emvista img{display:block;width:min(112px,27vw,27vh);height:min(112px,27vw,27vh);object-fit:contain;border-radius:14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.6))}
+#emvista span{padding:2px 10px;border-radius:10px;background:rgba(6,10,26,.85);color:#fff;font:600 12px Inter,sans-serif}
+#emvista .sua{left:12px;top:calc(64px + env(safe-area-inset-top,0px))}#emvista .mia{right:12px;bottom:72px}   /* senza tavolo; col tavolo il posto lo dà js/emote.js */
+#emo [data-e=endboard]{grid-column:span 2;width:150px}#emvista [data-e=endboard] img{width:min(210px,46vw,52vh);height:auto;aspect-ratio:560/278}   /* immagine larga con la scritta */
+@keyframes emote{0%{opacity:0;scale:.2;translate:var(--dx,0) var(--dy,0)}12%{opacity:1;scale:1.12;translate:0 0}19%{scale:1;rotate:0deg}30%{rotate:-4deg}40%{rotate:4deg}50%{rotate:0deg}88%{opacity:1;scale:1;translate:0 0}100%{opacity:0;scale:.3;translate:var(--dx,0) var(--dy,0)}}
 @media (prefers-reduced-motion:reduce){#emvista>div{animation:none}}
 #chat{--tast:0px;--alto:100dvh;position:fixed;z-index:403;left:8px;right:8px;bottom:calc(var(--tast) + max(8px,env(safe-area-inset-bottom,0px)));height:min(400px,var(--alto) - 24px);display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:var(--sheet-bg,#0b1026);color:var(--ink);box-shadow:0 10px 36px rgba(0,0,0,.5)}#chat[hidden]{display:none}
 #chat header{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 14px;font-size:15px}
 .ch-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 8px;display:flex;flex-direction:column;gap:6px}
 .ch-lista p{margin:0;max-width:82%;padding:7px 12px;border-radius:14px;font-size:15px;line-height:1.35;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.ch-lista p:first-child{margin-top:auto}
-.ch-lista .suo{align-self:flex-start;background:rgba(127,140,180,.2);border-bottom-left-radius:4px}.ch-lista .mio{align-self:flex-end;background:#2558c4;color:#fff;border-bottom-right-radius:4px}.ch-lista small{display:block;font-size:11px;opacity:.8}.ch-lista .vuota{align-self:center;margin-bottom:auto;opacity:.65}
+.ch-lista .suo{align-self:flex-start;background:rgba(127,140,180,.2);border-bottom-left-radius:4px}.ch-lista .mio{align-self:flex-end;background:#2558c4;color:#fff;border-bottom-right-radius:4px}.ch-lista small{display:block;margin-top:2px;font-size:11px;text-align:right;opacity:.8}.ch-lista .letto{opacity:1;color:#8fe3ff;font-weight:700}.ch-lista .vuota{align-self:center;margin-bottom:auto;opacity:.65}
 .ch-rapide{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none;flex:none}.ch-rapide::-webkit-scrollbar{display:none}
 .ch-rapide button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:rgba(127,140,180,.16);color:var(--ink);font:500 13.5px Inter,sans-serif;cursor:pointer}
 #chat form{display:flex;gap:8px;padding:0 12px 12px;flex:none}#chat .field{margin:0;min-width:0}#chat form .btn{flex:none}

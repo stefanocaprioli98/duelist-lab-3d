@@ -1,12 +1,13 @@
 /* ============================================================
    Duelist Lab 3D · EMOTE DEL DUELLO A DUE
-   😜 apre le emote: se ne tocca una e compare grande sullo schermo dell'altro (piccola sul proprio).
+   😜 apre le emote: se ne tocca una e esce di fianco al Deck di chi la manda, sullo schermo di tutti e due.
    - Viaggia come emote = { n, id } nella parte di stanza di chi la manda (n = ora del server): nessuna regola Firebase in più
    - In qualsiasi momento, dai dadi alla fine del match, e tutti e due insieme: la mia e la sua stanno in due posti diversi
    - Toccandone tante di fila ne parte una ogni ATTESA (l'ultima toccata); chi rientra non rivede quelle vecchie
    - Per aggiungerne una: immagine in assets/emote/, riga in ELENCO, file in SHELL di sw.js
    ============================================================ */
 import { play } from './audio.js';
+import { postoDeck } from './vista.js';
 
 const ELENCO = { risata: 'Risata', indica: 'Ti indico e rido', bambola: 'Disgusto', serio: 'Sguardo serio', gatto: 'Gatto soddisfatto',
   stupito: 'Senza parole', pensa: 'Bella pensata', sforzo: 'Mi trattengo', fissa: 'Ti fisso', endboard: 'Endboard' };
@@ -46,9 +47,16 @@ export function emoteArrivata(x) {
   if (!Object.hasOwn(ELENCO, x.id)) return;
   mostra(x.id, false); play('ui');
 }
+/* esce dal Deck di chi la manda e gli si ferma di fianco: verso il bordo dello schermo se c'è posto, altrimenti verso il campo.
+   Senza tavolo (dadi, caricamento, Side) sta nell'angolo: la sua in alto a sinistra, la mia in basso a destra */
 function mostra(id, mia) {
   const d = document.createElement('div'), i = new Image(), s = document.createElement('span');
   d.className = mia ? 'mia' : 'sua'; d.dataset.e = id; i.src = file(id); i.alt = ELENCO[id]; s.textContent = mia ? 'Tu' : E.nome || 'Oppo'; d.append(i, s);
   $('emvista').querySelectorAll('.' + d.className).forEach(x => x.remove()); $('emvista').append(d);
   setTimeout(() => d.remove(), DURA);
+  if ($('game').hidden || $('side')) return;
+  const r = postoDeck(mia), w = d.offsetWidth, h = d.offsetHeight, W = innerWidth, H = innerHeight, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  const sinistra = cx < W / 2, fuori = (sinistra ? r.left : W - r.right) >= w + 14, x = sinistra === fuori ? r.left - w - 8 : r.right + 8;
+  const X = Math.max(6, Math.min(W - w - 6, x)), Y = Math.max(6, Math.min(H - h - 6, cy - h / 2));
+  d.style.cssText = `left:${Math.round(X)}px;top:${Math.round(Y)}px;right:auto;bottom:auto;--dx:${Math.round(cx - X - w / 2)}px;--dy:${Math.round(cy - Y - h / 2)}px`;
 }

@@ -1421,6 +1421,13 @@ export function pickables() {
   return zonePlanes.concat(out, [...locks.values()]);
 }
 export const isBusy = () => pending > 0;
+/* dove si vede il Deck (mio o suo) sullo schermo, in pixel */
+export function postoDeck(mio) {
+  const s = mio ? 1 : -1, [x, z] = S.spot(s, L.DECK, 0), l = [];
+  for (const a of [-1, 1]) for (const b of [-1, 1]) l.push(S.toScreen(new THREE.Vector3(x + a * S.CW / 2, 0, z + b * S.CH / 2)));
+  const X = l.map(p => p.x), Y = l.map(p => p.y);
+  return { left: Math.min(...X), right: Math.max(...X), top: Math.min(...Y), bottom: Math.max(...Y) };
+}
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

@@ -280,7 +280,7 @@ function apri(stanza, oppo = '') {
     if (P !== mia) return;
     P.altro = t[P.lato === 'h' ? 'g' : 'h'];
     if (stanza.online && !t.h) P.altro = { ...P.altro, chiusa: true };   // stanza cancellata
-    if (P.insieme && P.altro) { chatArrivata(P.altro.chat); emoteArrivata(P.altro.emote); }
+    if (P.insieme && P.altro) { chatArrivata(P.altro.chat, P.altro.letti); emoteArrivata(P.altro.emote); }
     if (P.sveglia) P.sveglia();
     if (P.attivo) return novita();
     const a = P.altro;
@@ -414,7 +414,7 @@ function passaggio() {
         P.sez = z; P.pronto = { k, sez: z, cards: [...z.main, ...z.extra], primo: primo === 'io' ? lato : lato === 'h' ? 'g' : 'h', caso: Math.random() < 0.5 ? 'h' : 'g' };
         scrive(stanza, { pronto: P.pronto }); prontiTutti();
       }, lascia: chiediUscita, chat: apriChat, emote: apriEmote });
-    chatArrivata((P.altro || {}).chat); prontiTutti();
+    chatArrivata((P.altro || {}).chat, (P.altro || {}).letti); prontiTutti();
   }).catch(e => { console.error('[sfida]', e); if (P === mia) P.avanti = setTimeout(passaggio, 3000); });
 }
 function prontiTutti() {
