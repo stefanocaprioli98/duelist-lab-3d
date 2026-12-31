@@ -12,6 +12,7 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
   La chat non finisce nel replay né nel log, e sparisce quando la stanza viene cancellata.
 - **Provato (browser automatico, due account, emulatore Firebase):** `sfida-online.cjs` emote (tutte e 10, troppo in fretta, nome sconosciuto, fine partita), chat (ordine, codice HTML innocuo, da leggere, senza rete, Side, app chiusa e riaperta, fine match), match, rivincita, inviti, partita, rete;
   `duello-a-due-3d.cjs`; `musica-insieme.cjs`; `npm test`. Schermate guardate: telefono in verticale e in orizzontale, PC.
+- `duello-a-due-3d.cjs`: tre duelli casuali hanno superato gli 8 minuti di limite (i due dispositivi erano pari); limite alzato a circa 21 minuti, poi due duelli su due finiti identici.
 - **Non provato:** Firebase vero, telefoni veri, tastiera del telefono, persone vere.
 - Con una domanda del gioco aperta 💬 e 😜 si spostano in alto a sinistra, sopra al velo: prima restavano coperti. A fine partita stanno nell'angolo, sopra al risultato (il riquadro copriva 💬: trovato dalla prova `chat`).
 

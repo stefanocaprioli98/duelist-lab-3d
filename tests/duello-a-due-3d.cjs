@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), out = process.argv[2] || path.join(__dirname, '.cache', 'schermate');
 require('fs').mkdirSync(out, { recursive: true });
-const MAXT = +(process.env.MAXT || 480000), URL0 = 'http://127.0.0.1:8765/';
+const MAXT = +(process.env.MAXT || 1300000), URL0 = 'http://127.0.0.1:8765/';
 (async () => {
   const b = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] });
