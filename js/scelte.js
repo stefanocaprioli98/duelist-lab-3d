@@ -6,6 +6,7 @@
    Le scelte sul campo (bersagli e zone) si toccano direttamente sul tavolo 3D.
    ============================================================ */
 import * as M from '../core/motore.js';
+import { diversaHTML, diversaTag } from './formati.js';
 
 const L = M.L, T = M.T;
 const $ = id => document.getElementById(id);
@@ -116,6 +117,8 @@ function descHTML(code, ci, eff) {
   for (const { s, e } of rs) { if (s < at) continue; out += br(t.slice(at, s)) + `<mark class="effon">${br(t.slice(s, e))}</mark>`; at = e; }
   return out + br(t.slice(at));
 }
+/* formato in uso per questa carta: in Edison una carta con la versione originale che resta quella di oggi è stata scelta così nel deck */
+const regoleDi = code => { const D = M.getDuel(), r = D && D.cfg && D.cfg.rules; return !r ? '' : r === 'edison' && M.ED_VERSIONI[code] ? 'modern' : r === 'edison' ? 'edison' : 'modern'; };
 /* materiali Xyz attaccati: miniature che si toccano per leggerle */
 function matsHTML(c) {
   const ov = c && c.overlayCards;
@@ -132,7 +135,7 @@ function infoHTML(code, c, where, eff) {
     stats = `<div class="stats">${lvl} · ${M.statLine(c, ci, t)}</div>`;
   }
   return `<div class="cinfo"><img src="${M.imgL(code)}" alt="" onerror="this.src='${M.imgS(code)}'">
-    <div><h2>${esc(ci.name)}</h2>${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
+    <div><h2>${esc(M.nameOf(code))}</h2>${diversaTag(code)}${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${diversaHTML(code, regoleDi(code))}${matsHTML(c)}</div></div>`;
 }
 
 /* carta intera in grande. ATK e DEF attuali sotto l'immagine (verde = aumentato, rosso = diminuito); se sono cambiati una
@@ -151,8 +154,8 @@ function zoomHTML(code, c, where, eff) {
     nums = `<div class="znum">${both}</div>`;
     if (mod) { strip = `<div class="zstrip" aria-hidden="true">${both}</div>`; btn = '<button class="btn zorig" aria-pressed="false">Mostra originale</button>'; }
   }
-  return `<div class="zcard"><div class="zimg"><img src="${M.imgL(code)}" alt="${esc(ci.name)}" onerror="this.onerror=null;this.src='${M.imgS(code)}'">${strip}</div>
-    <div class="ztxt"><h2>${esc(ci.name)}</h2>${nomeTag(code)}${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
+  return `${diversaTag(code)}<div class="zcard"><div class="zimg"><img src="${M.imgL(code)}" alt="${esc(ci.name)}" onerror="this.onerror=null;this.src='${M.imgS(code)}'">${strip}</div>
+    <div class="ztxt"><h2>${esc(M.nameOf(code))}</h2>${nomeTag(code)}${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${diversaHTML(code, regoleDi(code))}${matsHTML(c)}</div></div>`;
 }
 
 /* ---------- carta toccata: scheda con le azioni ---------- */

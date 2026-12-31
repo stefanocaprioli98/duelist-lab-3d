@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.110.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.111.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -159,7 +159,8 @@ Copiato da **Duelist Lab v141** (commit `2e3c8c3`, 15/12/2026):
 - `engine/`: motore EDOPro per il browser (licenza MIT, vedi `engine/LICENSE.md`)
 - `core/motore.js`: la parte di `duel.js` senza grafica (dati delle carte, regole Edison, ciclo del motore,
   CPU Facile/Normale/Difficile, Battle Phase passo per passo, replay). Il codice di regole e CPU è identico all'originale
-- `errata.json`: testi e ruling corretti per il formato Edison
+- `js/formati.js`: riquadro «Edison / Modern» nella scheda delle carte che cambiano tra i due formati (elenco e differenze in italiano)
+- `errata.json`: testi originali delle carte: versioni Edison del motore, testo stampato entro aprile 2010 e testo di oggi (usati dal riquadro)
 
 Le correzioni fatte dopo in Duelist Lab **non arrivano da sole**: vanno riportate a mano.
 Per vedere cosa manca: le voci del `CHANGELOG.md` di Duelist Lab successive alla v141.
@@ -234,6 +235,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `tests/partita-3d.cjs`: duello intero nel browser, con deck, sleeve e replay a scelta (`MIO=sample CPU=sacred REPLAY=1`, elenco nel file)
 - `tests/duello-a-due.mjs`: due motori separati giocano lo stesso duello (`node tests/duello-a-due.mjs [quanti] [nome]`); `tests/duello-a-due-3d.cjs`: lo stesso con due finestre del browser
 - `tests/musica-a-due.cjs`: nel duello a due ognuno ha la sua musica
+- `tests/formati.mjs`: il riquadro «Edison / Modern» spiega tutte le carte che il motore tratta in modo diverso; `tests/formati-3d.cjs`: il riquadro nell'app vera
 - `tests/formato-sfida.cjs`: scelta Edison o Modern quando si crea la sfida
 - `tests/regole-sfide.mjs`, `tests/sfida-online.cjs`: regole e sfida online su un Firebase finto (`tests/LEGGIMI-emulatore.md`)
 - `tests/mazzi-prova.mjs`: i deck usati dalle prove

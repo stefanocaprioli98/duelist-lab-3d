@@ -4,6 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.111.0 · differenze tra Edison e Modern nella scheda della carta
+- **Richiesto dall'utente:** toccando una carta come Sangan, vedere come cambia tra Edison e Modern; mostrare sempre il testo originale dei due formati, in inglese se l'italiano non è sicuro.
+- **Quali carte (41):** solo quelle che il motore tratta davvero in modo diverso: 20 con la versione originale (`ED_VERSIONI`) e 21 con lo script ritoccato per i ruling (`EDISON_*`). Le differenze in italiano sono in `js/formati.js`: aggiungendo una carta al motore va spiegata anche lì, altrimenti `tests/formati.mjs` fallisce.
+- **Testo Edison:** `errata.json` → `edison`: l'ultima versione stampata entro aprile 2010 secondo le pagine «Card Errata» di Yugipedia e le date dei set di YGOPRODeck. Le ristampe tarde dello stesso set si riconoscono dalla scrittura coi due punti (dal 2011) e sono scartate. `modern` è una copia di riserva: se il motore è caricato vale il suo testo, che segue le errata nuove.
+- **Errata recente trovata dalle prove:** gli script e i testi si scaricano da ProjectIgnis, che ha aggiornato Dandylion, Level Eater, Fishborg Blaster e Cyber-Stein (e Chaos Ruler, uscito dopo Edison). In Edison ora si usano le versioni originali (`ED_ORIG13`, regole versione 13). Tra i numeri della versione vecchia e nuova ci sono 10 di differenza: `codiciBase` li scambiava per illustrazioni alternative, ora conta solo sotto 10.
+- **Fishborg Blaster:** a monte i due script sono invertiti (il limite è in quello vecchio); `fishborg` in `core/motore.js` li raddrizza e non fa più niente quando li correggeranno.
+- **Provato:** `formati.mjs`; `formati-3d.cjs` (telefono Edison e PC Modern, editor e duello); `edison.mjs` con 3 situazioni nuove; le stesse con `REG=modern`, dove i limiti di oggi scattano; `npm test`; un duello Edison intero nel browser.
+- **Non provato:** telefono vero; il riquadro dentro la schermata del Side (usa la stessa scheda del duello).
+- **Limiti:** i replay salvati prima con queste quattro carte possono non tornare, perché lo script a monte è cambiato. Le regole generali (priorità, Union, Terreno unico) non sono di una carta sola e non compaiono.
+
 ## 31/12/2026 · 0.110.0 · emote accanto al Deck, spunte di lettura
 - **Richiesto dall'utente:** emote di fianco al Deck e non in mezzo; la propria grande come la vede l'altro; spunta di lettura quando si apre la chat.
 - **Emote:** `postoDeck()` (`js/vista.js`) dà il rettangolo del Deck sullo schermo; `mostra()` (`js/emote.js`) mette l'emote verso il bordo se c'è posto (PC, telefono orizzontale), altrimenti verso il campo (telefono in piedi).

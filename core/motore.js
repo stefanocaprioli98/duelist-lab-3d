@@ -202,7 +202,7 @@ function idByName(name) {
   return 0;
 }
 const needsOriginals = (x, rules, rv) => !!(x.versions && Object.keys(x.versions).length)
-  || x.cards.some(c => c > 511000000 && c < 512000000 || (rules === 'edison' && edOrig(c, rv)));
+  || x.cards.some(c => c > 511000000 && c < 512000000 || VERSIONI_ED.has(+c) || (rules === 'edison' && edOrig(c, rv)));
 /* converte i codici del deck in quelli del motore; restituisce anche i nomi delle carte non trovate */
 function resolveDeck(deck, rules, rv) {
   const missing = [], map = new Map();
@@ -269,7 +269,7 @@ function info(code) {
   return v;
 }
 const UFFICIALI = new Map(NOMI_UFFICIALI.map(x => [x[0], x[1]]));   // nome ufficiale dove il database ha ancora quello provvisorio
-const nameOf = code => (UFFICIALI.get(+code) || (info(code) || {}).name || 'Carta coperta').replace(/ \(Pre-Errata\)$/, '');
+const nameOf = code => (UFFICIALI.get(+code) || (info(code) || {}).name || 'Carta coperta').replace(/ \(Pre-Errata\)$/i, '');
 const needsScript = c => !(c.data.type & T.TOKEN) && !((c.data.type & T.NORMAL) && !(c.data.type & T.PENDULUM));
 
 /* testo di una descrizione del motore: stringa di sistema o stringa dell'effetto di una carta */
@@ -382,7 +382,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 12;
+const RULES_V = 13;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -764,7 +764,12 @@ const EDISON_V7 = {
 };
 /* regole della v132 (replay salvati allora): Honest e Kalut solo durante il calcolo */
 const EDISON_CALC = new Set(['c37742478.lua', 'c85215458.lua']);
+/* Fishborg Blaster: nella raccolta degli script il limite «due volte per turno» è finito nella versione vecchia invece che in quella di oggi.
+   Quando lo sistemeranno queste due righe non cambieranno più niente */
+const fishborg = (key, txt) => key === 'c93369364.lua' ? txt.replace(/[ \t]*e1:SetCountLimit\(2,id\)\n/, '')
+  : key === 'c93369354.lua' && !/SetCountLimit/.test(txt) ? txt.replace('e1:SetRange(LOCATION_GRAVE)', 'e1:SetRange(LOCATION_GRAVE)\n\te1:SetCountLimit(2,id)') : txt;
 function edisonScript(key, txt, rv) {
+  if (rv >= 13) txt = fishborg(key, txt);
   if (rv >= 10 && EDISON_V10[key]) return EDISON_V10[key](txt);
   if (rv >= 9 && EDISON_V9[key]) return EDISON_V9[key](txt);
   if (rv >= 8 && EDISON_V8[key]) return EDISON_V8[key](txt);
@@ -781,7 +786,11 @@ const ED_ORIG = { 87910978: 511002995, 50321796: 511002993, 95727991: 511000228,
   47355498: 511002998, 14878871: 511002992, 21502796: 511003007, 26202165: 511002631, 80604091: 511003023 };
 /* dalle regole versione 7: Twin-Headed Behemoth, Ultimate Tyranno, Swords of Concealing Light, Gilasaurus, Cyber Blader */
 const ED_ORIG7 = { 43586926: 511000868, 15894048: 511003009, 12923641: 511003008, 45894482: 511003006, 10248389: 511002991 };
-const edOrig = (code, rv) => rv >= 3 && ED_ORIG[code] || rv >= 7 && ED_ORIG7[code] || 0;
+/* dalle regole versione 13: Dandylion, Level Eater, Fishborg Blaster e Cyber-Stein, cambiate da un'errata recente */
+const ED_ORIG13 = { 15341821: 15341831, 57421866: 57421876, 93369354: 93369364, 69015963: 69015973 };
+export const ED_VERSIONI = { ...ED_ORIG, ...ED_ORIG7, ...ED_ORIG13 };   // carta di oggi → versione originale usata in Edison (riquadro Edison / Modern, js/formati.js)
+const VERSIONI_ED = new Set(Object.values(ED_VERSIONI));
+const edOrig = (code, rv) => rv >= 3 && ED_ORIG[code] || rv >= 7 && ED_ORIG7[code] || rv >= 13 && ED_ORIG13[code] || 0;
 
 function createDuel(cfg, first, setup) {
   const { core } = E;
@@ -810,7 +819,7 @@ function createDuel(cfg, first, setup) {
       const key = name.replace(/^.*[\\/]/, '');
       const v = soli && !soli.has(key) ? null : scripts.get(key);
       if (v == null) missing.add(key);
-      return v != null && cfg.rules === 'edison' && cfg.rv >= 2 ? edisonScript(key, v, cfg.rv) : v ?? null;
+      return v != null && cfg.rules === 'edison' && cfg.rv >= 2 ? edisonScript(key, v, cfg.rv) : v != null && cfg.rv >= 13 ? fishborg(key, v) : v ?? null;
     },
     errorHandler: (type, text) => { if (String(text).startsWith('DL3D_LNG|')) lngOut.push(String(text).split('|').slice(1)); else console.warn('[motore]', text); }
   });
@@ -4420,7 +4429,7 @@ const arteCpu = new Set();
 function codiciBase(lato, mie) {
   for (const c of arteCpu) imgId.delete(c);
   arteCpu.clear();
-  const base = c => { const ci = info(c), a = ci && ci.data.alias; return a && Math.abs(a - c) < 20 && info(a) ? a : c; };
+  const base = c => { const ci = info(c), a = ci && ci.data.alias; return a && Math.abs(a - c) < 10 && info(a) ? a : c; };
   const usate = new Set([...lato.cards, ...mie, ...mie.map(base)]);
   const conv = c => { const b = base(c); if (b !== c && !usate.has(b) && !imgId.has(b)) { imgId.set(b, imgId.get(c) || c); arteCpu.add(b); } return b; };
   const z = x => (x ? Object.assign({}, x, { id: conv(x.id) }) : x), b = lato.board;

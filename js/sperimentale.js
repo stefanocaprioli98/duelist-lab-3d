@@ -30,7 +30,7 @@ function meta(id, names, eid) {
   const extra = !!c && M.isExtraType(t);
   const proc = kind === 'monster' && (extra || (t & M.T.RITUAL) || /cannot be normal summoned|must (first )?be special summoned/i.test(c.desc));
   const name = (c && c.name) || ((names && names[id]) || [])[0] || `Carta ${id}`;
-  return { id: +id, name: name.replace(/ \(Pre-Errata\)$/, ''), kind, extra, proc };
+  return { id: +id, name: name.replace(/ \(Pre-Errata\)$/i, ''), kind, extra, proc };
 }
 /* quali carte vanno in una zona */
 function fits(m, sec) {
