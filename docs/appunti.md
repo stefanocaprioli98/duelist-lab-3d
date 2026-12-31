@@ -4,6 +4,11 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · numeri di versione: dalla prossima si passa a 1.0.0
+- **Perché:** il numero in mezzo saliva a ogni pubblicazione, anche per i ritocchi, ed era arrivato a 111. La regola nuova è in `CLAUDE.md`.
+- **Controllato nel codice:** l'app confronta le versioni solo per uguaglianza (`js/sfida.js`, nomi della cache), mai per grandezza: il salto non rompe niente.
+- L'app non è cambiata, quindi nessuna versione nuova.
+
 ## 31/12/2026 · 0.111.0 · differenze tra Edison e Modern nella scheda della carta
 - **Richiesto dall'utente:** toccando una carta come Sangan, vedere come cambia tra Edison e Modern; mostrare sempre il testo originale dei due formati, in inglese se l'italiano non è sicuro.
 - **Quali carte (41):** solo quelle che il motore tratta davvero in modo diverso: 20 con la versione originale (`ED_VERSIONI`) e 21 con lo script ritoccato per i ruling (`EDISON_*`). Le differenze in italiano sono in `js/formati.js`: aggiungendo una carta al motore va spiegata anche lì, altrimenti `tests/formati.mjs` fallisce.
