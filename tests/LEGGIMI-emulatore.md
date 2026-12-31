@@ -11,5 +11,5 @@ In una cartella fuori dalla repo:
    `{"firestore":{"rules":"firestore.rules"},"emulators":{"auth":{"port":9099,"host":"127.0.0.1"},"firestore":{"port":8080,"host":"127.0.0.1"},"ui":{"enabled":false},"singleProjectMode":false}}`
 4. `npx firebase emulators:start --project combo--lab --only auth,firestore`
 
-Poi, dalla repo: `node tests/regole-sfide.mjs` e `node tests/sfida-online.cjs inviti|partita|rete`.
+Poi, dalla repo: `node tests/regole-sfide.mjs` e `node tests/sfida-online.cjs inviti|partita|rete|match|rivincita|chat|emote`.
 `regole-sfide.mjs` svuota l'emulatore: non lanciarla insieme alle altre.

@@ -336,7 +336,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.tar
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
-const nomeOppo = cfg => { document.querySelector('.lp.opp>span').textContent = (cfg.rete ? 'Oppo' : 'CPU') + (cfg.punti ? ` · ${cfg.punti[1]}` : ''); document.querySelector('.lp.me>span').textContent = 'Tu' + (cfg.punti ? ` · ${cfg.punti[0]}` : ''); $('msgb').hidden = !cfg.rete || !SF.inCorso(); };   // nel match: duelli vinti
+const nomeOppo = cfg => { document.querySelector('.lp.opp>span').textContent = (cfg.rete ? 'Oppo' : 'CPU') + (cfg.punti ? ` · ${cfg.punti[1]}` : ''); document.querySelector('.lp.me>span').textContent = 'Tu' + (cfg.punti ? ` · ${cfg.punti[0]}` : ''); $('msgb').hidden = $('emob').hidden = !cfg.rete || !SF.inCorso(); };   // nel match: duelli vinti
 /* «Chi inizia?» dopo aver premuto DUELLA (in Sperimentale e Test mani: dopo aver preparato le carte).
    Risponde 'me' | 'opp' | 'random', oppure null se chiudi la finestra (si torna indietro). Il tasto acceso è l'ultima scelta */
 let firstNow = 'me';   // chi inizia questo duello (con 🎲 è l'esito dei dadi)
@@ -467,7 +467,7 @@ function toMenu(save = false) {
   A.duelStop();
   M.endDuel({ save: save === true });
   V.clearAll();
-  $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true; $('msgb').hidden = true;
+  $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true; $('msgb').hidden = $('emob').hidden = true;
   watching(false);
   $('menu').hidden = false;
 }

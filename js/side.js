@@ -15,17 +15,18 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const NOMI = { main: 'Main Deck', extra: 'Extra Deck', side: 'Side Deck' }, SEZ = ['side', 'main', 'extra'];   // il Side in cima: è da lì che si parte
 const copia = s => ({ main: s.main.slice(), extra: s.extra.slice(), side: s.side.slice() });
 
-export function apriSide({ deck, sez, adesso, rules, rv, titolo, scegli, scade, stato, pronto, lascia }) {
+export function apriSide({ deck, sez, adesso, rules, rv, titolo, scegli, scade, stato, pronto, lascia, chat }) {
   const el = document.createElement('section'); el.id = 'side'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Side Deck');
   let ora = copia(adesso || sez), valido = copia(ora), primo = 'io', vero = null, chiusa = false, t = 0;
   const giusto = () => ora.main.length === sez.main.length && ora.extra.length === sez.extra.length;
-  el.innerHTML = `<header><div><h2>${esc(titolo)}</h2><p class="small muted" data-info></p></div><b data-t aria-label="Tempo rimasto"></b></header>
+  el.innerHTML = `<header><div><h2>${esc(titolo)}</h2><p class="small muted" data-info></p></div><button class="ico" data-chat aria-label="Chat" title="Chat">💬</button><b data-t aria-label="Tempo rimasto"></b></header>
     <div class="sd-corpo"></div>
     <footer>${scegli ? `<div class="sd-chi"><span>Hai perso: scegli tu</span><div class="seg"><button data-p="io" class="on">Inizio io</button><button data-p="altro">Vado secondo</button></div></div>` : ''}
       <p class="sd-stato" role="status" hidden></p>
       <div class="sd-tasti"><button class="btn ghost" data-a="lascia">Lascia il match</button><button class="btn" data-a="base">Deck iniziale</button><button class="btn primary" data-a="ok">Pronto</button></div></footer>`;
   ($('game').parentNode || document.body).appendChild(el);
   const q = s => el.querySelector(s), corpo = q('.sd-corpo');
+  q('[data-chat]').dataset.nuovi = ($('msgb') || { dataset: {} }).dataset.nuovi || ''; q('[data-chat]').onclick = chat;
 
   function disegna() {
     if (chiusa) return;

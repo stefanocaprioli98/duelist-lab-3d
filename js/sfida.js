@@ -11,7 +11,7 @@
      Stato nella stanza (ognuno il suo): serie = quale match (1, poi +1 a ogni rivincita) · esiti = { s, base, l: ['h','g','-'…] } duelli finiti di quel match
      pronto = { k, cards, primo } deck per il duello k · resa = k · abbandono = serie lasciata · uscito = andato via a match finito
      k conta i duelli di tutta la stanza: le scelte del duello k partono dal numero (k-1)*10000
-   - Messaggi rapidi: 💬, frasi pronte
+   - Chat: 💬 (chat.js); emote: 😜 (emote.js)
    - La musica è la stessa, nello stesso punto
    - Se una finestra si chiude o si ricarica, l'altra aspetta: rientrando, il duello si ricostruisce dalle scelte già fatte
    ============================================================ */
@@ -26,6 +26,8 @@ import { apriStanza, pulisci } from './stanza-locale.js';
 import * as O from './stanza-online.js';
 import { rollDice, lanci } from './dado.js';
 import { apriSide } from './side.js';
+import { initChat, iniziaChat, fineChat, arrivati as chatArrivata, apriChat } from './chat.js';
+import { initEmote, iniziaEmote, fineEmote, emoteArrivata } from './emote.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,7 +47,7 @@ export const inCorso = () => !!(P && P.attivo);
 export function initSfida(ganci) {
   app = ganci;
   $('sfidabtn').addEventListener('click', crea);
-  messaggi();
+  initChat(); initEmote();
   addEventListener('pagehide', () => { if (inCorso()) scrive(P.stanza, { via: true }); });
   addEventListener('pageshow', e => { if (e.persisted && inCorso()) scrive(P.stanza, { via: false }); });
   document.addEventListener('visibilitychange', () => { if (inCorso() && P.stanza.online) scrive(P.stanza, { via: document.hidden }); });
@@ -272,14 +274,14 @@ function apri(stanza, oppo = '') {
   });
   if (stanza.online) P.giro = setInterval(scritta, 8000);   // chi sparisce di colpo non avvisa: si guarda ogni tanto
 }
-function lascia() { if (P) { P.stanza.chiudi(); clearInterval(P.giro); clearTimeout(P.scade); clearTimeout(P.avanti); if (P.side) P.side.chiudi(); if (P.molla) P.molla(); P = null; avviaInviti(); } clearTimeout(tAtt); $('thinking').hidden = true; }
+function lascia() { fineChat(); fineEmote(); if (P) { P.stanza.chiudi(); clearInterval(P.giro); clearTimeout(P.scade); clearTimeout(P.avanti); if (P.side) P.side.chiudi(); if (P.molla) P.molla(); P = null; avviaInviti(); } clearTimeout(tAtt); $('thinking').hidden = true; }
 function arrivata(n, t) { const i = n - (P.k - 1) * PASSO; if (i < 0 || i >= PASSO) return; try { M.ricevi(i, M.leggiScelta(t)); } catch (e) { console.error('[sfida]', e); guasto('È arrivata una scelta illeggibile'); } }
 /* i dati dell'altro sono cambiati durante il duello */
 function novita() {
   const D = M.getDuel(), a = P.altro || {};
   scritta();
   musicaInsieme(a.musica);
-  messaggio(a.msg);
+  chatArrivata(a.chat); emoteArrivata(a.emote);
   if (P.finito) { if (P.fine) P.fine(); return; }
   const inGioco = P.gioca && D && !D.over;
   if (a.abbandono === P.m.s) {
@@ -358,7 +360,7 @@ async function prepara() {
 /* il match è cominciato (o ripreso): da qui si può rientrare dopo aver chiuso */
 function attiva() {
   const mia = P;
-  P.attivo = true; P.msgVisto = ((P.altro || {}).msg || {}).n || 0;
+  P.attivo = true; iniziaChat(P.stanza, P.lato, P.oppo); iniziaEmote(P.stanza, P.oppo);
   ricorda({ codice: P.stanza.codice, lato: P.lato, online: !!P.stanza.online, oppo: P.oppo });
   if (P.stanza.online) { fermaInviti(); if (navigator.locks) navigator.locks.request(MEM, () => new Promise(f => { if (P === mia) mia.molla = f; else f(); })).catch(() => {}); }
 }
@@ -385,15 +387,15 @@ function passaggio() {
   stanza.leggi().then(({ h, g }) => {
     if (P !== mia || P.side || P.finito || P.gioca) return;
     const mio = lato === 'h' ? h : g, sez = mio.deck.sez || { main: mio.deck.cards, extra: [], side: [] };
-    $('end').hidden = true; $('msgb').hidden = true; dismissSheet();
+    $('end').hidden = true; $('msgb').hidden = $('emob').hidden = $('emo').hidden = true; dismissSheet();
     P.side = apriSide({ deck: mio.deck, sez, adesso: P.sez, rules: h.rules, rv: h.rv, titolo: `Duello ${m.l.length + 1} · ${punti(m.l, lato).join(' – ')}`, scegli: v !== '-' && v !== lato, scade: P.scadeSide,
       stato: () => { const fatto = !!(P && P.pronto && P.pronto.k === k), a = P && P.altro, suo = !!(a && a.pronto && a.pronto.k === k);
         return { fatto, testo: !P ? '' : stanza.online && stanza.isolato() ? 'Sei senza connessione…' : assente() ? `${chiE()} si è scollegato: aspetto che rientri…` : fatto ? `Aspetto ${P.oppo || 'l\'altro giocatore'}…` : suo ? `${chiE()} è pronto.` : '' }; },
       pronto: (z, primo) => {
         P.sez = z; P.pronto = { k, sez: z, cards: [...z.main, ...z.extra], primo: primo === 'io' ? lato : lato === 'h' ? 'g' : 'h', caso: Math.random() < 0.5 ? 'h' : 'g' };
         scrive(stanza, { pronto: P.pronto }); prontiTutti();
-      }, lascia: chiediUscita });
-    prontiTutti();
+      }, lascia: chiediUscita, chat: apriChat });
+    chatArrivata((P.altro || {}).chat); prontiTutti();
   }).catch(e => { console.error('[sfida]', e); if (P === mia) P.avanti = setTimeout(passaggio, 3000); });
 }
 function prontiTutti() {
@@ -419,23 +421,6 @@ function fineAggiorna() {
   b.disabled = io || !!a.uscito;
   b.textContent = a.uscito ? `${chiE()} è uscito` : io ? 'Aspetto…' : lui ? 'Accetta la rivincita' : 'Rivincita';
 }
-
-/* ---------- messaggi rapidi ---------- */
-const FRASI = ['Buona fortuna! 🍀', 'Bella mossa! 👏', 'Un attimo, ci penso 🤔', 'Arrivo subito 🙏', 'Ci sei? 👀', 'Che sfortuna 😅', 'Ahah 😂', 'Bella partita! 🤝'];
-let msgAt = 0;
-function messaggi() {
-  const b = $('msgb'), p = $('msgp');
-  p.innerHTML = FRASI.map((f, i) => `<button role="menuitem" data-f="${i}">${f}</button>`).join('');
-  b.onclick = () => { p.hidden = !p.hidden; };
-  p.onclick = e => {
-    const x = e.target.closest('[data-f]'); if (!x || !inCorso()) return;
-    p.hidden = true;
-    if (Date.now() - msgAt < 2500) return toast('Un messaggio alla volta');
-    msgAt = Date.now(); scrive(P.stanza, { msg: { n: msgAt, i: +x.dataset.f } }); toast(`Tu: ${FRASI[+x.dataset.f]}`);
-  };
-  addEventListener('pointerdown', e => { if (!p.hidden && !e.target.closest('#msgp,#msgb')) p.hidden = true; });
-}
-function messaggio(m) { if (!m || m.n === P.msgVisto) return; P.msgVisto = m.n; if (FRASI[m.i]) { toast(`💬 ${chiE()}: ${FRASI[m.i]}`); play('ui'); } }
 
 /* ---------- durante il duello ---------- */
 let tAtt = 0;

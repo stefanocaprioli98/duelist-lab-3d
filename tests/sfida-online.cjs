@@ -1,6 +1,6 @@
 /* Sfida online tra due amici (js/sfida.js, js/stanza-online.js): due «dispositivi» separati, ognuno col suo account,
    su un Firebase finto in locale (emulatore ufficiale, tests/LEGGIMI-emulatore.md). Quello vero non viene mai toccato.
-   Uso: node tests/sfida-online.cjs inviti|partita|rete|match|rivincita [cartella-schermate]     (le tre parti possono girare insieme)
+   Uso: node tests/sfida-online.cjs inviti|partita|rete|match|rivincita|chat|emote [cartella-schermate]     (le tre parti possono girare insieme)
      inviti   rifiuta, annulla, occupato, versione diversa, sfide incrociate, accetta, resa
      partita  duello intero giocato da solo; a metà il secondo chiude l'app, la riapre e rientra (secondo duello di un match)
      match    al meglio di 3: Side, chi ha perso sceglie chi inizia, app chiusa durante il Side, punteggio, messaggi rapidi
@@ -47,7 +47,7 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
     x.deck = await x.p.evaluate(async ({ email, testo }) => { const K = await import('./js/mazzi.js'); window.__dl3d.M.setSettings({ theme: 'grafite', terrExp: false, anim: 'fast', start_anim: 'fast', start_quality: 'bassa', start_fps: '30' }); const d = K.addYdk(testo, 'Prova', 'modern').id; await K.loadAccount(email, 'prova123'); return d; }, { email: x.email, testo: testi[i] });
     await pronta(x.p); return x.p;
   };
-  const [a, g0] = await Promise.all([apri(A, 0), apri(B, 1)]); let g = g0;
+  let [a, g] = await Promise.all([apri(A, 0), apri(B, 1)]);
   const aspetta = (p, f, t = 30000) => p.waitForFunction(f, null, { timeout: t }).then(() => true, () => false);
   const testo = (p, r, t = 20000) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), r, { timeout: t }).then(() => true, () => false);
   let voluto = 0;   // chi deve iniziare: 0 = Anna, 1 = Bruno (lo sceglie chi vince i dadi)
@@ -104,9 +104,49 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
     }
     ok(x.fine && y.fine && x.imp === y.imp && x.n === y.n && x.over.winner === y.over.winner, `finiscono identici: ${x.n}/${y.n} scelte, ${Math.round((Date.now() - t0) / 1000)} s`); ok(/Match:? \d – \d/.test(x.fine), 'punteggio: ' + (/Match.*/.exec(x.fine) || [])[0]);
   }
+  if (PARTE === 'chat') {
+    const scrivi = async (p, t) => { await p.fill('#chat input', t); await p.press('#chat input', 'Enter'); };
+    const lista = p => p.evaluate(() => [...document.querySelectorAll('.ch-lista p')].map(x => (x.className === 'mio' ? 'io: ' : 'lui: ') + x.textContent));
+    const apri = p => p.click('#msgb');   // anche con una domanda del gioco aperta
+    const legge = (p, l) => p.waitForFunction(l => JSON.stringify([...document.querySelectorAll('.ch-lista p')].map(x => (x.className === 'mio' ? 'io: ' : 'lui: ') + x.textContent)) === l, JSON.stringify(l), { timeout: 15000 }).then(() => true, async () => (console.log(await lista(p)), false));
+    await manda(A, 'h', false, false, '3'); await accetta(B); await inGioco(); await a.waitForTimeout(1500);
+    const cattivo = '<img src=x onerror="window.bucato=1"> ciao & "tu"';
+    await apri(a); await scrivi(a, '   '); ok((await lista(a)).join() === 'lui: Ancora nessun messaggio.', 'messaggio vuoto: non parte');
+    await scrivi(a, cattivo); ok(await testo(g, 'Anna: <img src=x'), 'avviso in alto a chi ha la chat chiusa'); await scrivi(a, 'secondo'); await scrivi(a, 'terzo');
+    ok(await aspetta(g, () => document.getElementById('msgb').dataset.nuovi === '3'), 'tre da leggere su 💬'); await g.screenshot({ path: out + '/on-13-avviso.png' });
+    await apri(g); ok(await legge(g, ['lui: ' + cattivo, 'lui: secondo', 'lui: terzo']), 'arrivati in ordine, come testo'); ok(!(await g.evaluate(() => window.bucato)) && await g.locator('.ch-lista img').count() === 0, 'il codice scritto in un messaggio non parte');
+    ok(await g.evaluate(() => !document.getElementById('msgb').dataset.nuovi), 'letti: il numero sparisce');
+    await scrivi(g, 'x'.repeat(400)); const lungo = 'x'.repeat(200); await g.click('.ch-rapide button:nth-child(7)'); const tutti = ['io: ' + cattivo, 'io: secondo', 'io: terzo', 'lui: ' + lungo, 'lui: Ahah 😂'];
+    ok(await legge(a, tutti), 'risposta, tagliata a 200 lettere, e frase pronta'); await a.screenshot({ path: out + '/on-14-chat.png' }); await a.setViewportSize({ width: 844, height: 390 }); await a.waitForTimeout(800); await a.screenshot({ path: out + '/on-15-chat-o.png' }); await a.setViewportSize({ width: 1280, height: 720 }); await a.waitForTimeout(800); await a.screenshot({ path: out + '/on-16-chat-pc.png' }); await a.setViewportSize({ width: 420, height: 760 });
+    // senza rete: resta in attesa e parte da solo quando torna
+    await B.ctx.setOffline(true); await scrivi(g, 'offline'); await g.waitForTimeout(2500); ok(/offlineinvio…$/.test((await lista(g)).pop()), 'senza rete: «invio…»'); await B.ctx.setOffline(false); tutti.push('lui: offline'); ok(await legge(a, tutti), 'torna la rete: arriva');
+    // Side, app chiusa e riaperta, fine partita
+    await a.click('#chat [data-x]'); await g.click('#chat [data-x]'); await resa(g); await a.click('#avantib'); await g.click('#avantib'); await g.waitForSelector('#side img'); await a.waitForSelector('#side img');
+    await g.click('#side [data-chat]'); await scrivi(g, 'nel side'); tutti.push('lui: nel side'); ok(await aspetta(a, () => document.querySelector('#side [data-chat]').dataset.nuovi === '1'), 'da leggere anche nel Side'); await g.waitForTimeout(400); await g.screenshot({ path: out + '/on-17-side.png' });
+    await a.close(); await scrivi(g, 'mentre non c\'eri'); tutti.push('lui: mentre non c\'eri'); await g.waitForTimeout(1500); a = A.p = await A.ctx.newPage(); senti(a, 'Anna2'); await pronta(a); await a.waitForSelector('#sheet.open [data-si]', { timeout: 40000 }); await a.waitForTimeout(400); await a.click('#sheet [data-si]'); await a.waitForSelector('#side img', { timeout: 60000 });
+    ok(await aspetta(a, () => document.querySelector('#side [data-chat]').dataset.nuovi === '2'), 'rientro: i due non letti si vedono'); await a.click('#side [data-chat]'); ok(await legge(a, tutti), 'rientro: chat intera'); await scrivi(a, 'eccomi'); await a.click('#chat [data-x]');
+    ok(await legge(g, tutti.map(x => x.startsWith('io') ? 'lui' + x.slice(2) : 'io' + x.slice(3)).concat('lui: eccomi')), 'chi scrive dopo il rientro non perde i messaggi di prima'); await g.click('#chat [data-x]');
+    await a.click('#side [data-a=ok]'); await g.click('#side [data-a=ok]'); await inGioco(); await resa(g); await a.click('#msgb'); await scrivi(a, 'bella!'); ok(await testo(g, 'Anna: bella!'), 'chat a match finito'); await a.click('#chat [data-x]');
+    await a.click('#menub'); await g.click('#menub'); ok(await cancellata(), 'stanza cancellata, e la chat con lei'); ok(await a.evaluate(() => document.getElementById('chat').hidden && !document.getElementById('msgb').offsetParent), 'nel menu niente chat');
+  }
+  if (PARTE === 'emote') {
+    const vede = (p, dove, id) => p.waitForSelector(`#emvista .${dove}[data-e=${id}]`, { timeout: 15000 }).then(() => true, () => false);
+    await manda(A, 'h', false, false, '3'); await accetta(B); await inGioco(); await a.waitForTimeout(1500); console.log('     domanda aperta:', await Promise.all([a, g].map(p => p.evaluate(() => !!document.querySelector('#sheet.open')))));
+    await a.click('#emob'); await a.waitForTimeout(500); await a.screenshot({ path: out + '/on-18-emote.png' }); await a.click('#emo [data-e=risata]');
+    const [x, y] = await Promise.all([vede(g, 'sua', 'risata'), vede(a, 'mia', 'risata')]); ok(x && y, 'la vedono tutti e due'); await g.waitForTimeout(500); await g.screenshot({ path: out + '/on-19-emote.png' }); ok(/Anna/.test(await g.innerText('#emvista').catch(() => '')), 'col nome di chi la manda');
+    ok(await a.isHidden('#emo'), 'il pannello si chiude'); await a.click('#emob'); await a.click('#emo [data-e=serio]'); ok(await testo(a, 'alla volta'), 'troppo in fretta: non parte'); await a.click('#emob');
+    await a.waitForTimeout(3200); ok(await g.locator('#emvista > div').count() === 0, 'dopo un po\' sparisce');
+    for (const id of ['indica', 'bambola', 'serio', 'gatto', 'stupito', 'pensa', 'sforzo', 'fissa', 'endboard']) { await g.click('#emob'); await g.click(`#emo [data-e=${id}]`); ok(await vede(a, 'sua', id) && await a.evaluate(() => document.querySelector('#emvista img').decode().then(() => true, () => false)), 'arriva: ' + id); if (id === 'endboard') { await a.waitForTimeout(500); await a.screenshot({ path: out + '/on-23-endboard.png' }); } await g.waitForTimeout(3200); }
+    await a.setViewportSize({ width: 844, height: 390 }); await a.waitForTimeout(800); await a.click('#emob'); await a.waitForTimeout(400); await a.screenshot({ path: out + '/on-20-emote-o.png' }); await a.click('#emob');
+    await a.setViewportSize({ width: 1280, height: 720 }); await a.waitForTimeout(800); await a.click('#emob'); await a.waitForTimeout(400); await a.screenshot({ path: out + '/on-21-emote-pc.png' }); await a.click('#emob'); await a.setViewportSize({ width: 420, height: 760 }); await a.waitForTimeout(500);
+    // un nome che non è nell'elenco non mostra niente
+    const s = (await stanze(A.uid))[0]; await fetch(`${FB}/v1/${s.name}?updateMask.fieldPaths=g.emote`, { method: 'PATCH', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { g: { mapValue: { fields: { emote: S('json:' + JSON.stringify({ n: Date.now() + 5000, id: '../../x' })) } } } } }) }); await a.waitForTimeout(2500); ok(await a.locator('#emvista > div').count() === 0, 'nome sconosciuto: niente');
+    await resa(g); await a.waitForTimeout(700); await a.click('#emob'); await a.waitForTimeout(300); await a.screenshot({ path: out + '/on-22-emote-fine.png' }); await a.click('#emo [data-e=indica]'); ok(await vede(g, 'sua', 'indica'), 'anche a fine partita');
+    await a.click('#lasciab'); await a.waitForSelector('#sheet.open'); ok(await a.evaluate(() => document.getElementById('emob').getBoundingClientRect().top < 120), 'con una finestra aperta 😜 va in alto'); await a.click('#emob'); await a.waitForTimeout(400); await a.screenshot({ path: out + '/on-24-domanda.png' }); ok(await a.isVisible('#emo'), 'e si può usare'); await a.click('#emob'); await a.click('#sheet [data-q=lascia]'); await a.waitForSelector('#menu:not([hidden])'); ok(!(await a.evaluate(() => document.getElementById('emob').offsetParent)), 'nel menu niente emote');
+  }
   if (PARTE === 'match') {
     await manda(A, 'h', false, false, '3'); await accetta(B); await inGioco();
-    await a.click('#msgb'); await a.waitForTimeout(300); await a.screenshot({ path: out + '/on-7-messaggi.png' }); await a.click('#msgp [data-f="1"]'); ok(await testo(g, 'Anna: Bella mossa'), 'messaggio rapido arrivato');
+    await a.click('#msgb'); await a.waitForTimeout(300); await a.screenshot({ path: out + '/on-7-messaggi.png' }); await a.click('.ch-rapide button:nth-child(2)'); ok(await testo(g, 'Anna: Bella mossa'), 'frase pronta arrivata'); await a.click('#chat [data-x]');
     await resa(g); ok(/Match: 1 – 0/.test(await a.innerText('#end')) && /Match: 0 – 1/.test(await g.innerText('#end')), 'punteggio dopo il primo duello'); await a.waitForTimeout(600); await a.screenshot({ path: out + '/on-8-fine1.png' });
     await a.click('#avantib'); await g.click('#avantib'); await g.waitForSelector('#side img'); await a.waitForSelector('#side img');
     ok(await g.isVisible('.sd-chi') && !(await a.isVisible('.sd-chi')), 'sceglie chi inizia solo chi ha perso');

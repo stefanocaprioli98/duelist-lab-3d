@@ -4,6 +4,17 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.108.0 · chat ed emote nel duello a due
+- **Richiesto dall'utente:** mandare messaggi durante il duello.
+- **Come (`js/chat.js`):** ognuno tiene i suoi ultimi 40 messaggi nella sua parte della stanza (`chat`), quindi nessuna regola Firebase nuova. L'ordine lo dà l'ora del server. Sostituisce i messaggi rapidi: le frasi pronte sono ora nella chat.
+- **Emote (`js/emote.js`):** immagini scelte dall'utente (meme già in giro online), ridotte a 256 punti in WebP. Viaggia solo il nome, mai l'immagine; un nome fuori elenco non mostra niente. Una ogni 3 secondi; chi rientra non rivede quelle di più di 20 secondi prima.
+- **Scelte:** 200 lettere a messaggio; al massimo una scrittura al secondo (quelli di fila partono insieme); il testo dell'altro è sempre testo semplice, mai HTML; sul telefono la tastiera si apre solo toccando il campo.
+  La chat non finisce nel replay né nel log, e sparisce quando la stanza viene cancellata.
+- **Provato (browser automatico, due account, emulatore Firebase):** `sfida-online.cjs` emote (tutte e 10, troppo in fretta, nome sconosciuto, fine partita), chat (ordine, codice HTML innocuo, da leggere, senza rete, Side, app chiusa e riaperta, fine match), match, rivincita, inviti, partita, rete;
+  `duello-a-due-3d.cjs`; `musica-insieme.cjs`; `npm test`. Schermate guardate: telefono in verticale e in orizzontale, PC.
+- **Non provato:** Firebase vero, telefoni veri, tastiera del telefono, persone vere.
+- Con una domanda del gioco aperta 💬 e 😜 si spostano in alto a sinistra, sopra al velo: prima restavano coperti. A fine partita stanno nell'angolo, sopra al risultato (il riquadro copriva 💬: trovato dalla prova `chat`).
+
 ## 31/12/2026 · 0.107.0 · match al meglio di 3, Side, dadi, rivincita, messaggi (fase 3)
 - **Richiesto dall'utente:** scegliere tra match unico e al meglio di 3, con il Side; più le rifiniture della fase 3.
 - **Come:** la stanza resta la stessa per tutto il match e per le rivincite. Le scelte del duello k partono dal numero (k-1)*10000, così non servono regole Firebase nuove.

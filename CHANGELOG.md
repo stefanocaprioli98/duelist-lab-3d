@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.108.0 · 2026-12-31
+- Chat nei duelli contro un amico: 💬 apre la conversazione, si scrivono messaggi liberi fino a 200 lettere o si manda una frase pronta
+- Emote: 😜 ne apre 10, un tocco e compare grande sullo schermo dell'oppo; una ogni 3 secondi
+- Chat ed emote si possono usare anche mentre il gioco ti fa una domanda
+- Avviso in alto quando arriva un messaggio e numero dei messaggi da leggere su 💬
+- La chat c'è anche durante il Side e a fine partita, e si ritrova rientrando dopo aver chiuso l'app
+- Senza rete il messaggio resta su «invio…» e parte da solo quando torna
+
 ## 0.107.0 · 2026-12-31
 - Sfida: si sceglie tra duello singolo e match al meglio di 3
 - Side Deck tra un duello e l'altro del match: un tocco sposta la carta, 3 minuti di tempo, il deck salvato non cambia

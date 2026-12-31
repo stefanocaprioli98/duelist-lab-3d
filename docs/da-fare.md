@@ -2,11 +2,13 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 31/12/2026, versione 0.107.0.
+Aggiornato al 31/12/2026, versione 0.108.0.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
 - [ ] Sfida online (0.106.0): regole pubblicate dall'utente; da provare con due persone vere su due telefoni, anche iPhone
+- [ ] Emote (0.108.0): telefono vero
+- [ ] Chat in duello (0.108.0): telefono vero, soprattutto la tastiera (su iPhone il pannello deve starle sopra)
 - [ ] Match con Side, rivincita e messaggi rapidi (0.107.0): persone vere, telefono vero
 - [ ] Amici su un telefono vero, compreso il menu di condivisione dell'iPhone
 - [ ] Amici, ultimo accesso (0.94.0): Firebase vero e telefono vero
