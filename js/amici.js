@@ -2,13 +2,14 @@
    Duelist Lab 3D · AMICI
    Pulsante «Amici» accanto all'account: apre un piccolo pannello con chi è online e chi no, più le richieste da accettare.
    Tutto il resto sta nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso», il tuo codice, invito, aggiungi, nome, togli un amico.
-   Le amicizie sono le stesse di Duelist Lab (stesso account, stesse raccolte Firestore; regole in combo-lab/firestore.rules):
+   Le amicizie sono le stesse di Duelist Lab (stesso account, stesse raccolte Firestore; regole in firestore.rules):
      social/{uid}       { name, code, hide }                 solo tuo, vale su tutti i tuoi dispositivi
      codes/{codice}     { uid, name }                        si legge solo conoscendo il codice
      friendships/{a_b}  { users, from, status, names, at }   a_b = i due id in ordine alfabetico
      presence/{uid}     { name, on, seen }                   leggibile solo dagli amici accettati
    Ultimo accesso: chi lo mostra, andando OFF lascia nella presenza l'orario dell'ultima conferma; chi non lo mostra (o è nascosto) lo cancella.
    La scelta sta nelle impostazioni dell'app (amUltimo, seguono l'account): le regole Firestore non ammettono altri campi.
+   «⚔ Sfida» accanto a chi è ON: duello online (sfida.js, stanza-online.js).
    Firestore «lite» non avvisa dei cambiamenti: si rilegge ogni 20 secondi a pannello aperto,
    ogni 2 minuti a pannello chiuso (solo le richieste, per il numero sul pulsante), mai durante un duello.
    ============================================================ */
@@ -17,6 +18,7 @@ import * as K from './mazzi.js';
 import * as C from './cloud.js';
 import * as M from '../core/motore.js';
 import { toast } from './scelte.js';
+import * as SF from './sfida.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +53,7 @@ function account() {
   const u = C.info().user;
   if ((u ? u.uid : null) === st.uid) return;
   st = vuoto(); st.uid = u ? u.uid : null;
-  if (!u) chiudi();
+  if (!u) { chiudi(); SF.amici(null, []); }
   disegna();
   if (u) leggi();
 }
@@ -80,9 +82,12 @@ function leggi() {
         }));
       } catch (e) { s.err = (e && e.code) || 'errore'; console.warn('amici', e); }
     } while (s.ancora && s === st);
-  })().finally(() => { s.giro = null; if (s === st) { disegna(); usaInvito(); if (s.on === null) colpo(); } });   // primo amico appena scoperto: online subito
+  })().finally(() => { s.giro = null; if (s === st) { disegna(); perSfida(); usaInvito(); if (s.on === null) colpo(); } });   // primo amico appena scoperto: online subito
   return s.giro;
 }
+
+/* chi può sfidarti e come si chiama (sfida.js) */
+const perSfida = () => { if (st.letto) SF.amici(st.uid, amici().map(l => [altro(l), nome(l)])); };
 
 /* ---------- il tuo stato ---------- */
 /* scrive online / offline. Da nascosto scrive offline, identico a chi ha chiuso l'app. Senza amici non scrive niente. */
@@ -116,6 +121,7 @@ async function saluta() {
 /* prima di uscire dall'account (menu.js): poi non si avrebbe più il permesso di scrivere */
 export async function esci() {
   st.chiuso = true;
+  SF.amici(null, []);
   await Promise.race([saluta(), new Promise(r => setTimeout(r, 1500))]);
 }
 
@@ -217,9 +223,9 @@ function disegna() {
   else if (!navigator.onLine) h = '<p class="small muted">Sei offline: lo stato degli amici si vede con la connessione.</p>';
   else if (!st.letto) h = '<p class="small muted">Carico gli amici…</p>';
   else {
-    const ls = amici().map(l => ({ n: nome(l), on: online(l), u: ultimo(l) })).sort((a, z) => (z.on - a.on) || a.n.localeCompare(z.n));
+    const ls = amici().map(l => ({ id: l.id, n: nome(l), on: online(l), u: ultimo(l) })).sort((a, z) => (z.on - a.on) || a.n.localeCompare(z.n));
     h = gruppo('Richieste', arrivate(), [['accetta', 'Accetta', 'primary'], ['rifiuta', 'Rifiuta', 'ghost']])
-      + (ls.length ? ls.map(f => `<div class="am-riga am-${f.on ? 'on' : 'off'}"><i></i><b>${esc(f.n)}</b>${!f.on && f.u ? `<small>${f.u}</small>` : ''}<span>${f.on ? 'ON' : 'OFF'}</span></div>`).join('')
+      + (ls.length ? ls.map(f => `<div class="am-riga am-${f.on ? 'on' : 'off'}"><i></i><b>${esc(f.n)}</b>${!f.on && f.u ? `<small>${f.u}</small>` : ''}<span>${f.on ? 'ON' : 'OFF'}</span>${f.on ? `<button class="btn" data-am="sfida" data-id="${esc(f.id)}" aria-label="Sfida ${esc(f.n)}">⚔ Sfida</button>` : ''}</div>`).join('')
         : arrivate().length ? '' : '<p class="small muted">Ancora nessun amico.</p><button class="btn primary" data-am="opzioni">Invita un amico</button>');
   }
   metti($('amlista'), h);
@@ -260,6 +266,7 @@ async function fai(btn, f) {                          // un tocco alla volta, er
 }
 const AZIONI = {
   opzioni: () => apriOpzioni(),
+  sfida: (b, l) => { chiudi(); SF.sfidaAmico(altro(l)); },
   copia: () => copia(mostra(st.prof.code), 'Codice copiato'),
   invita: () => invita(),
   stato: b => fai(b, async () => {

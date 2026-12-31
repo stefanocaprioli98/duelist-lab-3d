@@ -92,6 +92,14 @@ export async function firebase() {
   fb = { A, F, auth, db: F.getFirestore(app) };
   return fb;
 }
+/* Firestore in versione completa: avvisa subito quando un dato cambia (stanza-online.js). Pesa molto, quindi si carica solo quando serve */
+let vivo = null;
+export function firestoreVivo() {
+  return vivo = vivo || (async () => {
+    const { auth } = await firebase(), F = await import('../vendor/firebase/firebase-firestore.js');
+    return { F, auth, db: F.initializeFirestore(auth.app, { ignoreUndefinedProperties: true }) };
+  })().catch(e => { vivo = null; throw e; });
+}
 /* utente collegato adesso (null se nessuno), quando Firebase ha finito di controllare */
 export async function authUser() {
   const { A, auth } = await firebase();

@@ -18,7 +18,9 @@ export function onRefresh(fn) { refresh = fn; }
 
 /* ---------- foglio che sale dal basso ---------- */
 let sheetOnClose = null, chiusura = 0;
+let apertura = 0;   // una finestra chiusa nell'istante in cui si apre non deve riaprirsi da sola
 export function openSheet(html, opts = {}) {
+  const n = ++apertura;
   const s = $('sheet'), b = $('backdrop');
   clearTimeout(chiusura);   // la finestra di prima si stava chiudendo: il suo timer non deve cancellare questa (il duello restava senza scelta)
   s.className = 'sheet' + (opts.tall ? ' tall' : '');
@@ -26,12 +28,13 @@ export function openSheet(html, opts = {}) {
   s.hidden = false; b.hidden = false;
   sheetOnClose = opts.onClose || null;
   s.querySelector('.sheet-x').onclick = closeSheet;
-  requestAnimationFrame(() => requestAnimationFrame(() => { s.classList.add('open'); b.classList.add('open'); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (n !== apertura) return; s.classList.add('open'); b.classList.add('open'); }));
   return s;
 }
 export function closeSheet() {
   const s = $('sheet'), b = $('backdrop');
   if (s.hidden) return;
+  apertura++;
   s.classList.remove('open'); b.classList.remove('open');
   const cb = sheetOnClose; sheetOnClose = null;
   clearTimeout(chiusura);

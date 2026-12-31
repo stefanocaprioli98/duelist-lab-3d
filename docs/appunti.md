@@ -4,6 +4,22 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.106.0 · sfida online tra amici (fase 2)
+- **Richiesto dall'utente:** duello vero, in diretta, ognuno da casa sua, solo tra amici.
+- **Come:** stessa logica della prova a due finestre; cambia la stanza (`js/stanza-online.js`, Firestore completo, stesse funzioni di `stanza-locale.js`).
+  Firestore completo (440 KB) si carica solo per chi ha fatto l'accesso e ha almeno un amico.
+- **Regole Firebase:** in `firestore.rules` c'è il file di `combo-lab` più il blocco «sfide tra amici». Nella console va aggiunto solo quel blocco, così
+  non si toccano le altre app che usano lo stesso progetto. Il nome della stanza contiene i due id: le regole capiscono chi può entrare senza letture in più.
+- **Scelte:** una scelta fatta non si può cambiare; mentre una viaggia le altre si raccolgono e partono insieme; battito ogni 25 s con l'ora del server (chi è sparito, orologio comune);
+  chi guarda un messaggio per qualche secondo non rischia il duello: l'altro può chiuderlo solo dopo un minuto; stanze cancellate a fine duello, quelle abbandonate dopo 6 ore.
+- **Sfide incrociate** nello stesso momento: resta quella di chi ha l'id più basso, all'altro compare l'invito.
+- **Consumo:** circa una scrittura per scelta più 5 al minuto di battito. Un duello automatico di 438 scelte sta sotto le 500 scritture (piano gratuito: 20.000 al giorno, anche le cancellazioni hanno lo stesso tetto).
+- **Difetti trovati dalle prove e corretti:** chi accettava rileggeva i propri dati prima della risposta del server; una finestra chiusa nell'istante di apertura si riapriva.
+- **Provato (browser automatico, due dispositivi separati con due account, emulatore Firebase ufficiale):** `regole-sfide.mjs` 24 casi; `sfida-online.cjs` inviti, partita (438 scelte identiche,
+  app chiusa e riaperta a metà), rete (connessione persa per oltre un minuto e tornata), musica; regole nuove mancanti: l'app lo dice. Anche `duello-a-due-3d.cjs`.
+- **Non provato:** Firebase vero, telefoni veri, iPhone, persone vere.
+- **Limiti:** ogni dispositivo conosce tutto il duello; nessuna notifica ad app chiusa; se finisce la quota giornaliera di Firebase il duello resta fermo.
+
 ## 31/12/2026 · 0.105.0 · duello a due: musica insieme
 - **Richiesto dall'utente:** nel multiplayer la stessa musica per tutti e due, sincronizzata.
 - **Come:** ci si scambia solo ordine dei brani, quale suona e quando è cominciato; ognuno calcola il punto e ogni 4 secondi si corregge se è fuori di oltre 0,12 s.

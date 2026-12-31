@@ -3,6 +3,16 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.106.0 · 2026-12-31
+- Sfida online tra amici: tasto «⚔ Sfida» accanto a chi è ON, ognuno gioca dal suo dispositivo
+- L'invito compare in alto su qualunque schermata: si accetta scegliendo un deck dello stesso formato, o si rifiuta
+- Se l'amico sta già giocando, rifiuta, non risponde entro 3 minuti o ha un'altra versione dell'app, chi sfida lo legge
+- Se cade la rete il duello aspetta; chi chiude l'app può rientrare quando la riapre
+- Dopo un minuto che l'altro è assente si può chiudere il duello senza vincitore
+- Musica allineata sull'ora del server
+- Servono le regole nuove su Firebase (`firestore.rules`, ora in questa repo)
+- Corretto: una finestra chiusa nell'istante in cui si apriva poteva riaprirsi da sola
+
 ## 0.105.0 · 2026-12-31
 - Duello a due: la musica è la stessa per tutti e due, nello stesso punto
 - ⏮ ⏭ e genere cambiano la musica a tutti e due; musica accesa o spenta e volume restano di ciascuno

@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.105.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.106.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -104,7 +104,11 @@ nell'ingranaggio: interruttori «Visibile» e «Mostra ultimo accesso» (acceso 
 (raccolte Firestore `social`, `codes`, `friendships`, `presence`; regole in `firestore.rules` della repo `combo-lab`).
 Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertura dell'app (non offline); si può continuare senza account.
 
-**Duello a due, prova** (`js/sfida.js`, Impostazioni): due persone si sfidano da due finestre dello stesso browser; online non c'è ancora. I due motori fanno girare lo stesso duello
+**Sfida online** (`js/sfida.js`, `js/stanza-online.js`): in Amici, «⚔ Sfida» accanto a chi è ON. L'amico vede l'invito in alto, accetta con un deck dello stesso formato e il duello parte.
+Ognuno gioca dal suo dispositivo; i due motori fanno girare lo stesso duello e passano da Firestore solo le scelte. Senza rete il duello aspetta, chi chiude l'app rientra riaprendola.
+Servono le regole di `firestore.rules` («sfide tra amici»). Limite: ogni dispositivo conosce tutto il duello; l'app nasconde le carte coperte, ma chi sa programmare potrebbe leggerle.
+
+**Duello a due, prova** (`js/sfida.js`, Impostazioni): due persone si sfidano da due finestre dello stesso browser, senza account. I due motori fanno girare lo stesso duello
 (stesso seme, stessi deck mescolati) e si scambiano solo le scelte, con un'impronta che si accorge subito se i due duelli diventano diversi. Se una finestra si ricarica può rientrare. Niente «Rigioca», Annulla o 👁.
 La musica è la stessa per tutti e due, nello stesso punto (`js/audio.js`, «MUSICA INSIEME»): ⏮ ⏭ e genere valgono per entrambi, accesa/spenta e volume no.
 
@@ -181,7 +185,9 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, trascinamento delle carte)
 - `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
 - `js/amici.js`: amici, richieste e stato online
-- `js/sfida.js`: duello a due (creare, entrare, rientrare, arrendersi); `js/stanza-locale.js`: lo scambio tra due finestre, da sostituire con quello online
+- `js/sfida.js`: duello a due (creare, entrare, rientrare, arrendersi); `js/stanza-locale.js`: lo scambio tra due finestre
+- `js/stanza-online.js`: lo scambio tra due dispositivi (Firestore), inviti, battito e ora del server
+- `firestore.rules`: regole Firebase (account, amici, sfide); si incollano a mano nella console Firebase
 - `js/cronaca.js`: cronologia dettagliata del duello (🕒; blu = tu, rosso = avversario) e log completo in testo dei replay (📝)
 - `js/lingering.js`: finestra ⏳ «Effetti ancora attivi» nel duello; i dati li dà `lingering()` in `core/motore.js` (script Lua `LNG_LUA`)
 - `js/sperimentale.js`: modalità Sperimentale e Test mani
@@ -223,6 +229,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `tests/partita-3d.cjs`: duello intero nel browser, con deck, sleeve e replay a scelta (`MIO=sample CPU=sacred REPLAY=1`, elenco nel file)
 - `tests/duello-a-due.mjs`: due motori separati giocano lo stesso duello (`node tests/duello-a-due.mjs [quanti] [nome]`); `tests/duello-a-due-3d.cjs`: lo stesso con due finestre del browser
 - `tests/musica-insieme.cjs`: musica uguale nelle due finestre del duello a due
+- `tests/regole-sfide.mjs`, `tests/sfida-online.cjs`: regole e sfida online su un Firebase finto (`tests/LEGGIMI-emulatore.md`)
 - `tests/mazzi-prova.mjs`: i deck usati dalle prove
 - `tests/mazzi-3d.cjs`: prova della fase 4 (deck dal dispositivo, `.ydk`, errore di accesso, duello, offline)
 - `js/scena.js`: scena 3D (tavolo, telecamera con inquadratura automatica, particelle, effetti)

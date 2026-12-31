@@ -2,10 +2,11 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 31/12/2026, versione 0.105.0.
+Aggiornato al 31/12/2026, versione 0.106.0.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
+- [ ] Sfida online (0.106.0): incollare le regole su Firebase, poi due persone vere su due telefoni, anche iPhone
 - [ ] Amici su un telefono vero, compreso il menu di condivisione dell'iPhone
 - [ ] Amici, ultimo accesso (0.94.0): Firebase vero e telefono vero
 - [ ] Amici: stato ON mentre si gioca un duello
@@ -30,8 +31,7 @@ Aggiornato al 31/12/2026, versione 0.105.0.
 - [ ] CPU Destiny HERO: andando per prima perde più spesso di quanto vince contro il deck Sacred Beast (campione piccolo)
 
 ## Da sistemare
-- [ ] Regole Firebase: il file `firestore.rules` sta solo nella repo `combo-lab`, ormai non più usata: portarlo qui
+- [ ] Regole Firebase: ora `firestore.rules` è qui; se Duelist Lab torna in uso, la sua copia non ha le sfide
 
 ## Non c'è ancora
-- Duello contro un amico online (fase 2): c'è il duello a due tra due finestre (0.104.0); mancano inviti, orologio comune del server per la musica (`ora()` della stanza), stanza su Firestore (versione completa, non «lite») e regole Firebase
-- Duello a due, rifiniture (fase 3): rivincita, dadi per chi inizia, tempo per mossa, messaggi rapidi, segnale se l'altro sparisce di colpo
+- Sfida online, rifiniture (fase 3): rivincita, dadi per chi inizia, tempo per mossa, messaggi rapidi
