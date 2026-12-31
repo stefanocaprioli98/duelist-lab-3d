@@ -7,6 +7,7 @@ Aggiornato al 31/12/2026, versione 0.110.0.
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
 - [ ] Sfida online (0.106.0): regole pubblicate dall'utente; da provare con due persone vere su due telefoni, anche iPhone
+- [ ] Sfida online: capire i due blocchi visti una volta sola nelle prove (vedi appunti 0.110.0, cercare «BLOCCO»)
 - [ ] Emote accanto al Deck e spunte di lettura (0.110.0): telefono vero
 - [ ] Chat in duello (0.108.0): telefono vero, soprattutto la tastiera (su iPhone il pannello deve starle sopra)
 - [ ] Match con Side, rivincita e messaggi rapidi (0.107.0): persone vere, telefono vero

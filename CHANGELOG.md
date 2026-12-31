@@ -7,6 +7,7 @@ Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `
 - Le emote escono dal Deck di chi le manda e si fermano lì di fianco, non più in mezzo allo schermo
 - L'emote che mandi la vedi grande come la vede l'altro
 - Spunte di lettura nella chat del duello: ✓ inviato, ✓✓ letto (quando l'altro apre la chat)
+- Corretto: un messaggio scritto appena rientrati nel duello poteva finire in mezzo a quelli vecchi
 
 ## 0.109.0 · 2026-12-31
 - Emote e chat in qualsiasi momento, da tutti e due: anche durante caricamento, dadi, Side, scene a schermo intero e con carte, cronologia o domande aperte

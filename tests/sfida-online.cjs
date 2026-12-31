@@ -25,11 +25,12 @@ const srv = http.createServer((q, r) => {
   r.writeHead(m ? 206 : 200, { 'content-type': TIPI[path.extname(f)] || 'application/octet-stream', 'accept-ranges': 'bytes', 'content-length': z - a + 1, ...(m && { 'content-range': `bytes ${a}-${z}/${n}` }) });
   if (buf) r.end(buf); else fs.createReadStream(f, { start: a, end: z }).pipe(r);
 });
+const scritto = p => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 600)).catch(e => e.message);   // cosa c'è sullo schermo quando la prova si blocca
 const S = v => ({ stringValue: v }), scrivi = (p, fields) => fetch(`${FB}/v1/${DOC}${p}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
 const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=300`, { headers: { Authorization: 'Bearer owner' } })).json()).documents || []).filter(d => d.name.includes(uid));
 (async () => {
   await new Promise(s => srv.listen(0, '127.0.0.1', s));
-  const URL0 = `http://127.0.0.1:${srv.address().port}/`, sigla = Date.now().toString(36) + PARTE;
+  const URL0 = `http://127.0.0.1:${srv.address().port}/`, sigla = Date.now().toString(36) + process.pid + PARTE;
   const errs = []; let male = 0; const ok = (v, t) => { console.log(v ? 'OK  ' : 'MALE', t); if (!v) male++; };
   const chi = []; for (const [n, x] of [['Anna', 'a'], ['Bruno', 'b']]) {
     const email = `${x}-${sigla}@prova.test`, j = await (await fetch(`${AU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: 'prova123', returnSecureToken: true }) })).json();
@@ -59,7 +60,7 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
   const accetta = async (x, foto) => {
     await x.p.waitForSelector('#invito', { timeout: 20000 }); if (foto) await x.p.screenshot({ path: out + '/on-3-invito.png' });
     await x.p.click('#invito [data-i=si]'); await x.p.waitForSelector('#sheet.open [data-deck]'); await x.p.selectOption('#sheet [data-deck]', x.deck); await x.p.waitForTimeout(400); if (foto) await x.p.screenshot({ path: out + '/on-4-accetta.png' });
-    await x.p.click('#sheet [data-via]'); await dadi([A.p, B.p], voluto, null, x.durante); for (const p of [A.p, B.p]) await p.waitForFunction(() => !document.getElementById('game').hidden && window.__dl3d.M.getDuel(), null, { timeout: 120000 });
+    await x.p.click('#sheet [data-via]').catch(async e => { console.log('BLOCCO accetta:', await scritto(A.p), '||', await scritto(B.p)); throw e; }); await dadi([A.p, B.p], voluto, null, x.durante); for (const p of [A.p, B.p]) await p.waitForFunction(() => !document.getElementById('game').hidden && window.__dl3d.M.getDuel(), null, { timeout: 120000 });
   };
   const chiuso = async p => { try { await p.waitForSelector('#sheet', { state: 'hidden', timeout: 10000 }); } catch { ok(false, 'finestra rimasta aperta: ' + (p === a ? 'Anna' : 'Bruno') + ' ' + (await p.innerText('body')).slice(-300)); } };
   const stato = p => p.evaluate(() => { const D = window.__dl3d.M.getDuel(), t = document.getElementById('thinking'); return D && { me: D.me, n: D.history.length, lp: D.lp, over: D.over, imp: D.impronta, fine: !document.getElementById('end').hidden && document.getElementById('end').innerText, attesa: !t.hidden && t.innerText }; });
@@ -67,7 +68,7 @@ const stanze = async uid => ((await (await fetch(`${FB}/v1/${DOC}sfide?pageSize=
   const uguali = async (t = 25000) => { let x, y; for (const z = Date.now(); Date.now() - z < t; await a.waitForTimeout(300)) { [x, y] = [await stato(a), await stato(g)]; if (x && y && x.n === y.n && x.imp === y.imp) return x; } return null; };
   const cancellata = async () => { for (let i = 0; i < 30; i++) { if (!(await stanze(A.uid)).length) return true; await a.waitForTimeout(500); } return false; };
 
-  const inGioco = t => Promise.all([a, g].map(p => p.waitForFunction(() => { const D = window.__dl3d.M.getDuel(); return !document.getElementById('game').hidden && document.getElementById('end').hidden && D && !D.over; }, null, { timeout: t || 60000 })));
+  const inGioco = t => Promise.all([a, g].map(p => p.waitForFunction(() => { const D = window.__dl3d.M.getDuel(); return !document.getElementById('game').hidden && document.getElementById('end').hidden && D && !D.over; }, null, { timeout: t || 60000 }))).catch(async e => { console.log('BLOCCO duello:', await scritto(a), '||', await scritto(g)); throw e; });
   const resa = async p => { await p.waitForTimeout(1500); if (await p.$('#sheet.open')) { await p.click('#sheet .sheet-x'); await p.waitForTimeout(400); } await p.click('#quit'); await p.click('#sheet [data-q=resa]'); await Promise.all([a, g].map(p => p.waitForSelector('#end:not([hidden])', { timeout: 30000 }))); };
   const lati = () => Promise.all([a, g].map(p => p.evaluate(() => { const D = window.__dl3d.M.getDuel(); return { me: D.me, io: document.querySelector('.lp.me>span').textContent, oppo: document.querySelector('.lp.opp>span').textContent, carte: D.cfg.mine.cards }; })));
   if (PARTE === 'inviti') {

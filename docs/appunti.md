@@ -9,6 +9,8 @@ Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 - **Emote:** `postoDeck()` (`js/vista.js`) dà il rettangolo del Deck sullo schermo; `mostra()` (`js/emote.js`) mette l'emote verso il bordo se c'è posto (PC, telefono orizzontale), altrimenti verso il campo (telefono in piedi).
   Senza tavolo (dadi, caricamento, Side) stanno in un angolo: la sua in alto, la mia in basso.
 - **Spunte:** campo `letti` nella propria parte della stanza = numero dell'ultimo messaggio visto. Si scrive solo a chat aperta e pagina visibile. Nessuna regola Firebase nuova. L'avviso in alto non conta come lettura.
+- **Ordine dei messaggi:** appena rientrati l'ora della stanza può non essere allineata: il messaggio nuovo prende sempre un numero più alto di quelli già visti (`dopoTutti` in `js/chat.js`).
+- **Aperto:** in due giri di prova l'app si è bloccata una volta sulla finestra per accettare (sparita) e una volta sul secondo duello del match (non partito in 60 s). Mai più riprodotto: 37 avvii di sfida e 12 prove complete della chat a posto, anche con tre partite insieme. Causa non trovata; ora la prova scrive «BLOCCO» con cosa c'è sullo schermo.
 - **Limiti:** le spunte ✓✓ servono a tutti e due la 0.110.0. La misura dipende dallo schermo: è identica a parità di schermo. L'ENDBOARD, larga, copre per 2-3 secondi qualche zona o i Life Points.
 - **Provato (browser automatico, emulatore Firebase):** `sfida-online.cjs` tutte le parti, `formato-sfida.cjs`, `duello-a-due-3d.cjs`, `npm test`; posizione misurata su telefono in piedi, orizzontale e PC. Schermate guardate.
 - **Non provato:** Firebase vero, telefoni veri, persone vere.
