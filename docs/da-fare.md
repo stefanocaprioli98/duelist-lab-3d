@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 31/12/2026, versione 1.0.0.
+Aggiornato al 31/12/2026, versione 1.0.1.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto

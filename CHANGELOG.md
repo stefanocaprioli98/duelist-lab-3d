@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.1 · 2026-12-31
+- Modificando un deck Edison, o cercando le carte col formato Edison, la scheda delle carte cambiate mostra subito in alto l'«Effetto Edison» invece di quello di oggi
+
 ## 1.0.0 · 2026-12-31
 - L'app esce dalla numerazione «0.»: da qui il numero in mezzo sale per le funzioni nuove, l'ultimo per correzioni e ritocchi. Nessun'altra modifica rispetto alla 0.111.0
 

@@ -79,6 +79,8 @@ export function diversaHTML(code, regole = '') {
     <h4>Cosa cambia</h4>
     <div class="fd-righe"><b>Edison${uso('edison')}</b><b>Modern${uso('modern')}</b>${DIVERSE[o].map(([e, m]) => `<p class="${ora('edison').trim()}">${esc(e)}</p><p class="${ora('modern').trim()}">${esc(m)}</p>`).join('')}</div></section>`;
 }
+/* testo stampato all'epoca di Edison ('' se la carta non cambia): nei deck Edison la scheda apre con questo */
+export const testoEdison = code => edison.get(base(code)) || '';
 /* etichetta: porta al riquadro */
 export const diversaTag = code => base(code) ? '<button type="button" class="fd-tag" data-fd>⚖ Diversa tra Edison e Modern</button>' : '';
 document.addEventListener('click', e => { const b = e.target.closest('[data-fd]'), r = b && b.closest('.sheet-body,.sheet'), s = r && r.querySelector('.fmtdiff'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });

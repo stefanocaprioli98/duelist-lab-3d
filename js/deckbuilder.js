@@ -12,7 +12,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
-import { diversaHTML, diversaTag } from './formati.js';
+import { diversaHTML, diversaTag, testoEdison } from './formati.js';
 import { home3dTempio, home3dScrigno, home3dDeck, home3dVelo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
@@ -883,11 +883,12 @@ function cardHTML(id, rules) {
   } else sub.push(`${kind === 'spell' ? 'Magia' : 'Trappola'} ${it(kind === 'spell' ? SPELL_IT : TRAP_IT, c.r) || ''}`.trim());
   const stats = kind === 'monster' ? `ATK ${c.atk ?? '?'}${c.lk ? '' : ` / DEF ${c.def ?? '?'}`}${c.sc != null ? ` · Scala ${c.sc}` : ''}` : '';
   const b = r => { const l = limit(id, r); return `<span class="banst b${l}">${RULES[r]}: ${BAN_TXT[l]}</span>`; };
+  const ted = rules === 'edison' && testoEdison(id);   // deck o ricerca Edison: in alto l'effetto di allora, non quello di oggi
   return `<div class="db-card"><img src="${bigImg(id)}" alt="" onerror="this.src='${IMG(imgId(id))}'">
     <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${diversaTag(id)}${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
     <p class="small"><b>${esc(sub.join(' · '))}</b>${stats ? '<br>' + stats : ''}</p>
     <p class="db-bans">${b(rules || 'modern')} ${b(rules === 'edison' ? 'modern' : 'edison')}</p></div></div>
-    <p class="db-desc">${esc(c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>${diversaHTML(id, rules || 'modern')}`;
+    ${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc"${ted ? ' lang="en"' : ''}>${esc(ted || c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>${diversaHTML(id, rules || 'modern')}`;
 }
 /* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
 /* scelte possibili: gli artwork di YGOPRODeck e, se esistono, la extended art ('ea') e la stamp art coi kanji ('st') */

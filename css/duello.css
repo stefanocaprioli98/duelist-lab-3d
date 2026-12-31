@@ -1086,7 +1086,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 .fmtdiff h3{margin:0 0 10px;font-size:15px;color:#ffd68a}.fmtdiff h4{margin:12px 0 4px;font-size:13px}
 .fd-righe{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fd-righe b{font-size:14px}.fmtdiff small{margin-left:4px;padding:1px 7px;border-radius:8px;background:#ffd68a;color:#1b1404;font-size:11px}
 .fd-righe p{margin:0;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.05);font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}.fd-righe p.ora{border-color:rgba(255,214,138,.6)}
-.fd-testo{margin:0;padding:9px 11px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.05);font-size:13.5px;line-height:1.45}.fd-testo.ora{border-color:rgba(255,214,138,.6)}.fd-nota{margin:10px 0 0;font-size:12.5px;color:var(--dim)}
+.fd-testo{margin:0;padding:9px 11px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.05);font-size:13.5px;line-height:1.45}.fd-testo.ora{border-color:rgba(255,214,138,.6)}.db-ted{margin:12px 0 4px;font-size:13px;font-weight:700;color:#ffd68a}.db-ted+.db-desc{margin-top:0}.fd-nota{margin:10px 0 0;font-size:12.5px;color:var(--dim)}
 
 /* ---------- telefono in orizzontale: schermo basso ----------
    campo al centro; a sinistra LP e fasi, a destra strumenti e tasti; la mano avversaria sporge dal bordo alto.

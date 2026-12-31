@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.0.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.0.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -159,7 +159,7 @@ Copiato da **Duelist Lab v141** (commit `2e3c8c3`, 15/12/2026):
 - `engine/`: motore EDOPro per il browser (licenza MIT, vedi `engine/LICENSE.md`)
 - `core/motore.js`: la parte di `duel.js` senza grafica (dati delle carte, regole Edison, ciclo del motore,
   CPU Facile/Normale/Difficile, Battle Phase passo per passo, replay). Il codice di regole e CPU è identico all'originale
-- `js/formati.js`: riquadro «Edison / Modern» nella scheda delle carte che cambiano tra i due formati (elenco e differenze in italiano)
+- `js/formati.js`: riquadro «Edison / Modern» nella scheda delle carte che cambiano tra i due formati (elenco e differenze in italiano); nei deck Edison la scheda apre con l'effetto Edison
 - `errata.json`: testi originali delle carte: versioni Edison del motore, testo stampato entro aprile 2010 e testo di oggi (usati dal riquadro)
 
 Le correzioni fatte dopo in Duelist Lab **non arrivano da sole**: vanno riportate a mano.

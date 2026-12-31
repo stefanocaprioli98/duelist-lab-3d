@@ -4,6 +4,12 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 1.0.1 · nei deck Edison si vede subito l'effetto Edison
+- **Richiesto dall'utente.** Prima in alto c'era sempre il testo di oggi in italiano, anche in un deck Edison. Ora per le 41 carte del riquadro c'è il testo stampato all'epoca (`testoEdison` in `js/formati.js`), con l'etichetta «Effetto Edison». Vale per il deck, per «Aggiungi carte» e per la scheda Carte col filtro Edison.
+- **Scelta:** testo in inglese, perché una versione italiana di allora non c'è nei dati. Le carte che non cambiano restano in italiano. I deck Modern sono come prima.
+- **Provato:** `formati-3d.cjs` (telefono Edison, PC Modern): deck, ricerca nella scheda Carte e duello; `formati.mjs`; `npm test`. Non provati: telefono vero; «Aggiungi carte» dentro il deck (stessa scheda).
+- **Limite:** l'immagine della carta è quella di oggi, col testo di oggi stampato sopra.
+
 ## 31/12/2026 · 1.0.0 · numeri di versione
 - **Perché:** il numero in mezzo saliva a ogni pubblicazione, anche per i ritocchi, ed era arrivato a 111. La regola nuova è in `CLAUDE.md`.
 - **Controllato nel codice:** l'app confronta le versioni solo per uguaglianza (`js/sfida.js`, nomi della cache), mai per grandezza: il salto non rompe niente.
