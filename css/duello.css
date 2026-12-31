@@ -1443,5 +1443,20 @@ canvas.esito{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-ev
 .sf-r{display:block;margin:10px 0}.sf-r>span{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}.sf-r .field{margin:0}.sf-r option{color:#111;background:#fff}
 #invito{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(10px + var(--safe-t));width:min(440px,calc(100vw - 20px));display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--acc);background:var(--panel);color:var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.45)}
 #invito span{flex:1;overflow-wrap:anywhere;font-size:15px}#invito .btn{flex:none;min-height:42px;margin:0}
+#msgb{position:absolute;z-index:3;right:8px;bottom:calc(var(--bh,160px) + 6px)}#game:has(#end:not([hidden])) :is(#msgb,#msgp){z-index:10}
+#msgp{position:absolute;z-index:4;right:8px;bottom:calc(var(--bh,160px) + 54px);display:grid;gap:4px;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--panel);box-shadow:0 8px 28px rgba(0,0,0,.45)}#msgp[hidden]{display:none}
+#msgp button{min-height:40px;padding:4px 14px;border:0;border-radius:9px;background:rgba(127,140,180,.14);color:var(--ink);font:500 14.5px Inter,sans-serif;text-align:left;cursor:pointer}
+#game.wide #msgb{right:auto;left:16px;bottom:16px}#game.wide #msgp{right:auto;left:16px;bottom:70px}   /* PC: a destra c'è la barra dei tasti */
+@media (max-height:520px) and (orientation:landscape){#msgp,#game.wide #msgp{grid-template-columns:1fr 1fr;right:60px;left:auto;bottom:8px}}
+.end-match{display:block;margin-top:8px;font-weight:700;font-size:16px;color:var(--ink)}
+body:has(#end:not([hidden])) .sheet.open{z-index:12}body:has(#end:not([hidden])) #backdrop.open{z-index:11}
+#side{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding:var(--safe-t) 0 var(--safe-b)}
+#side>header{display:flex;align-items:center;gap:12px;padding:12px 16px 8px}#side>header>div{flex:1}#side h2{margin:0;font:700 20px "Chakra Petch",sans-serif}#side p{margin:4px 0 0}
+#side [data-t]{font:700 24px "Chakra Petch",sans-serif}#side .poco{color:#ff5a6a}
+.sd-corpo{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 12px}.sd-corpo h3{margin:12px 0 6px;font:600 14px Inter,sans-serif;color:var(--dim)}.sd-corpo h3 em{font-style:normal;color:var(--ink)}.sd-corpo h3 .no{color:#ff7a5a}
+.sd-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(52px,14vw,84px),1fr));gap:5px;min-height:48px}
+.sd-griglia button{padding:0;border:0;background:none;border-radius:4px;cursor:pointer;aspect-ratio:59/86;touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.sd-griglia img{width:100%;height:100%;border-radius:4px;display:block;pointer-events:none}.sd-griglia .nuova{outline:3px solid var(--acc);outline-offset:-1px}
+#side.fatto .sd-corpo{opacity:.5}#side>footer{padding:10px 16px 14px;border-top:1px solid var(--line)}
+.sd-chi{display:flex;align-items:center;gap:10px;margin-bottom:10px}.sd-chi[hidden]{display:none}.sd-chi span{flex:1;font-size:14px}.sd-chi .seg{flex:1.6}.sd-stato{margin:0 0 10px!important;text-align:center}.sd-tasti{display:flex;gap:8px}.sd-tasti .btn{flex:1;min-height:48px;margin:0;padding:4px 8px}
 .sf-link{word-break:break-all;font-size:13px}.sf-link a{color:var(--acc)}
 #menu.home #sfidabtn{margin-top:6px}

@@ -111,7 +111,7 @@ function suona() {
   if (!inDuel || !musicOn()) { daCambiare = true; return; }   // duello finito o musica spenta nel frattempo: si cambia alla ripresa
   if (!el) {
     el = new Audio(); el.preload = 'auto'; el.crossOrigin = 'anonymous';
-    el.addEventListener('ended', () => { if (insieme && ins) cambiaInsieme(ins.i + 1, ins.da + el.duration * 1000); else next(); });
+    el.addEventListener('ended', () => { if (insieme && ins) { if (!daCambiare) cambiaInsieme(ins.i + 1, ins.da + el.duration * 1000); } else next(); });   // daCambiare: l'altro ha già passato al prossimo, non si salta due volte
     el.addEventListener('playing', () => { guasti = 0; allinea(); });
     el.addEventListener('loadedmetadata', () => allinea(true));
     el.addEventListener('error', () => { if (insieme) { if (++guasti < 6) { clearTimeout(tCambio); tCambio = setTimeout(suona, 3000); } } else if (++guasti <= order.length) { clearTimeout(tCambio); tCambio = setTimeout(next, 800); } });   // file rotto o mancante: si passa alla prossima

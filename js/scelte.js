@@ -515,7 +515,8 @@ function askAnnounce(req, onClose) {
 }
 
 /* ---------- fine del duello ---------- */
-export function showEnd(won, again, exit) {
+/* due: duello a due (sfida.js) → { riga: punteggio, tasti: [[testo, funzione, id]] } al posto di «Rigioca» e «Menu» */
+export function showEnd(won, again, exit, due = null) {
   const D = M.getDuel();
   const draw = D && D.over && D.over.winner < 0;
   const el = $('end');
@@ -523,8 +524,10 @@ export function showEnd(won, again, exit) {
     ${D ? `<div class="end-lp"><span class="${won && !draw ? 'su' : ''}"><small>Tu</small><i>${Math.max(0, D.lp[D.me])}</i></span><em>LP</em><span class="${won || draw ? '' : 'su'}"><small>Oppo</small><i>${Math.max(0, D.lp[1 - D.me])}</i></span></div>
     <small>Duello finito al turno ${D.turn}</small>` : ''}
     ${D && D.over && D.over.reason === 'resa' ? `<small>· ${won ? "L'avversario si è arreso" : 'Ti sei arreso'}</small>` : ''}
-    <div class="row">${again ? '<button class="btn primary" data-again>Rigioca</button>' : ''}<button class="btn${again ? '' : ' primary'}" data-exit>Menu</button></div></div>`;
+    ${due && due.riga ? `<small class="end-match">${esc(due.riga)}</small>` : ''}
+    <div class="row">${due ? due.tasti.map(([t, , id], i) => `<button class="btn${i ? '' : ' primary'}" data-due="${i}" id="${id}">${esc(t)}</button>`).join('') + '</div></div>' : `${again ? '<button class="btn primary" data-again>Rigioca</button>' : ''}<button class="btn${again ? '' : ' primary'}" data-exit>Menu</button></div></div>`}`;
   el.hidden = false;
+  if (due) { el.querySelectorAll('[data-due]').forEach(b => { b.onclick = () => due.tasti[+b.dataset.due][1](); }); return; }
   if (again) el.querySelector('[data-again]').onclick = () => { el.hidden = true; again(); };   // nel duello a due non c'è
   el.querySelector('[data-exit]').onclick = () => { el.hidden = true; exit(); };
 }

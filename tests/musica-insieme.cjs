@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => {
   await a.evaluate(() => window.__dl3d.UIx.dismissSheet()); await a.waitForTimeout(400);
   await a.click('.tabbar [data-tab=opts]'); await a.click('#sfidabtn');
   const [g] = await Promise.all([ctx.waitForEvent('page'), a.click('#sheet [data-via]')]); senti(g); await g.setViewportSize({ width: 420, height: 640 });
-  await g.waitForSelector('#sheet.open [data-deck]'); await g.waitForTimeout(400); await g.click('#sheet [data-via]');
+  await g.waitForSelector('#sheet.open [data-deck]'); await g.waitForTimeout(400); await g.click('#sheet [data-via]'); await require('./dadi.cjs')([a, g], 0);
   const st = p => p.evaluate(async () => { const A = await import('./js/audio.js'), m = A.statoMusica(); return { ...m, fuori: m.atteso === null ? null : m.punto - m.atteso }; });
   const fai = (p, f) => p.evaluate(async f => { const A = await import('./js/audio.js'); return A[f[0]](...f.slice(1)); }, f);
   const pari = async (nome, tempo = 15000) => {   // aspetta che suonino tutti e due lo stesso brano a meno di 0,2 s

@@ -52,7 +52,7 @@ M.setUI({
   cpuThinking: on => { if (SF.inCorso()) return; if (on) $('thinking').innerHTML = '<i class="spin"></i> La CPU ci pensa…'; $('thinking').hidden = !on; },
   attesa: on => SF.attesa(on),                       // duello a due: tocca all'altro
   reteGuasto: t => SF.guasto(t),
-  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(); if (!draw) A.play(won ? 'win' : 'lose'); const due = SF.inCorso(); if (due) SF.finita(); UIx.showEnd(won, due ? null : again, toMenu); } }),
+  showEnd: won => V.whenIdle().then(() => { const D = M.getDuel(); if (D && D.watch) replayEnd(); else { const draw = D && D.over && D.over.winner < 0; A.duelStop(); if (!draw) A.play(won ? 'win' : 'lose'); UIx.showEnd(won, again, toMenu, SF.inCorso() ? SF.finita() : null); } }),
   drawPrompt: cont => V.drawPrompt(cont),            // pescata a tocco: la carta parte quando tocchi il Deck
   bpUI: () => V.bpUI(),                              // Duella Enhanced: riquadro del passo della battaglia
   rectOfKey: () => null,
@@ -336,7 +336,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.tar
 $('offline').addEventListener('click', () => prepareOffline());
 
 let lastCfg = null;
-const nomeOppo = cfg => { document.querySelector('.lp.opp>span').textContent = cfg.rete ? 'Oppo' : 'CPU'; };
+const nomeOppo = cfg => { document.querySelector('.lp.opp>span').textContent = (cfg.rete ? 'Oppo' : 'CPU') + (cfg.punti ? ` · ${cfg.punti[1]}` : ''); document.querySelector('.lp.me>span').textContent = 'Tu' + (cfg.punti ? ` · ${cfg.punti[0]}` : ''); $('msgb').hidden = !cfg.rete || !SF.inCorso(); };   // nel match: duelli vinti
 /* «Chi inizia?» dopo aver premuto DUELLA (in Sperimentale e Test mani: dopo aver preparato le carte).
    Risponde 'me' | 'opp' | 'random', oppure null se chiudi la finestra (si torna indietro). Il tasto acceso è l'ultima scelta */
 let firstNow = 'me';   // chi inizia questo duello (con 🎲 è l'esito dei dadi)
@@ -467,7 +467,7 @@ function toMenu(save = false) {
   A.duelStop();
   M.endDuel({ save: save === true });
   V.clearAll();
-  $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true;
+  $('end').hidden = true; $('loading').hidden = true; $('game').hidden = true; $('msgb').hidden = true;
   watching(false);
   $('menu').hidden = false;
 }

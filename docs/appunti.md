@@ -4,6 +4,19 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 0.107.0 · match al meglio di 3, Side, dadi, rivincita, messaggi (fase 3)
+- **Richiesto dall'utente:** scegliere tra match unico e al meglio di 3, con il Side; più le rifiniture della fase 3.
+- **Come:** la stanza resta la stessa per tutto il match e per le rivincite. Le scelte del duello k partono dal numero (k-1)*10000, così non servono regole Firebase nuove.
+  Punteggio, deck dopo il Side e scelta di chi inizia stanno nei dati di ciascuno: se uno resta indietro di un duello, al rientro vale l'elenco più lungo.
+- **Scelte:** Main ed Extra devono tornare allo stesso numero di carte. Tempo per il Side 3 minuti, poi parte col deck di quel momento o con l'ultimo valido. Pareggio: nessun punto, si rigioca.
+  Resa = un duello, «Lascia il match» = tutto. La rivincita usa lo stesso deck salvato e i dadi. Il Side in cima alla schermata, per non scorrere 40 carte.
+- **Dadi (richiesta dell'utente):** sempre, a giocatori collegati; chi vince sceglie primo o secondo, l'altro legge «Inizi tu» o «Inizia l'oppo». Niente scelta di chi inizia quando si manda la sfida. Nel match, dal secondo duello sceglie chi ha perso. I numeri li decide chi crea la sfida e viaggiano nella stanza; chi vince sceglie (dopo 30 secondi inizia da solo). Un esperto potrebbe truccarli: tra amici va bene.
+- **Provato (browser automatico, due account, emulatore Firebase):** `sfida-online.cjs` match, rivincita, inviti, partita (duello intero dentro un match, con app chiusa e riaperta), rete; `duello-a-due-3d.cjs`; `musica-insieme.cjs`.
+  Schermate guardate: telefono in verticale e in orizzontale, PC.
+- **Non provato:** Firebase vero, telefoni veri, persone vere; pareggio e tempo del Side scaduto.
+- **Difetto trovato e corretto (c'era dalla 0.105.0):** a fine brano, se i due dispositivi finivano quasi insieme, uno saltava due canzoni e restava muto fino a fine brano. Dopo la correzione `musica-insieme.cjs` 4 volte su 4.
+- **Non fatto:** tempo per mossa, da decidere con l'utente.
+
 ## 31/12/2026 · 0.106.0 · sfida online tra amici (fase 2)
 - **Richiesto dall'utente:** duello vero, in diretta, ognuno da casa sua, solo tra amici.
 - **Come:** stessa logica della prova a due finestre; cambia la stanza (`js/stanza-online.js`, Firestore completo, stesse funzioni di `stanza-locale.js`).

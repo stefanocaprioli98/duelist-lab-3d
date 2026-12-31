@@ -2,11 +2,12 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 31/12/2026, versione 0.106.0.
+Aggiornato al 31/12/2026, versione 0.107.0.
 
 ## Da provare
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
-- [ ] Sfida online (0.106.0): incollare le regole su Firebase, poi due persone vere su due telefoni, anche iPhone
+- [ ] Sfida online (0.106.0): regole pubblicate dall'utente; da provare con due persone vere su due telefoni, anche iPhone
+- [ ] Match con Side, rivincita e messaggi rapidi (0.107.0): persone vere, telefono vero
 - [ ] Amici su un telefono vero, compreso il menu di condivisione dell'iPhone
 - [ ] Amici, ultimo accesso (0.94.0): Firebase vero e telefono vero
 - [ ] Amici: stato ON mentre si gioca un duello
@@ -34,4 +35,4 @@ Aggiornato al 31/12/2026, versione 0.106.0.
 - [ ] Regole Firebase: ora `firestore.rules` è qui; se Duelist Lab torna in uso, la sua copia non ha le sfide
 
 ## Non c'è ancora
-- Sfida online, rifiniture (fase 3): rivincita, dadi per chi inizia, tempo per mossa, messaggi rapidi
+- Sfida online: tempo per mossa (da decidere quanto e cosa succede quando scade)

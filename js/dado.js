@@ -7,7 +7,9 @@
    - Suono del lancio e dell'atterraggio; più veloce con «Animazioni veloci»; con «riduci movimento» niente volo
    - Chi vince il dado sceglie chi inizia: se vinci tu compaiono «Inizio io» / «Inizia la CPU»; se vince la CPU, inizia lei
    - Un tocco sulla schermata salta l'attesa finale (quando ha vinto la CPU)
+   - Duello a due (sfida.js): i numeri arrivano già decisi, uguali sui due dispositivi; chi vince sceglie, l'altro aspetta la sua scelta
    rollDice() → Promise<'me' | 'opp'>
+   rollDice({ lanci: [[io, altro], …], nome, attendi }) → come sopra; attendi() = promessa con la scelta dell'altro
    ============================================================ */
 import * as A from './audio.js';
 
@@ -51,13 +53,17 @@ function throwDie(box, n, fromLeft, T) {
   return a.finished;
 }
 
-export async function rollDice() {
+/* lanci già decisi: si rilancia a ogni pareggio, l'ultimo ha un vincitore */
+export function lanci() { const l = []; do l.push([d6(), d6()]); while (l[l.length - 1][0] === l[l.length - 1][1]); return l; }
+
+export async function rollDice(rete = null) {
+  const oppo = rete ? String(rete.nome).replace(/[&<>"']/g, '') : 'CPU';
   const ov = document.createElement('div');
   ov.id = 'dice';
   ov.innerHTML = `<div class="dc-box"><h2>🎲 Roll The Dice</h2>
     <div class="dc-table">
       <div class="dc-col me"><div class="dc-stage"><div class="dc-shadow"></div>${dieHTML()}</div><b>Tu</b><span class="dc-n"></span></div>
-      <div class="dc-col opp"><div class="dc-stage"><div class="dc-shadow"></div>${dieHTML()}</div><b>CPU</b><span class="dc-n"></span></div>
+      <div class="dc-col opp"><div class="dc-stage"><div class="dc-shadow"></div>${dieHTML()}</div><b>${oppo}</b><span class="dc-n"></span></div>
     </div><p class="dc-res" aria-live="polite">&nbsp;</p><p class="dc-log"></p></div>`;
   document.body.appendChild(ov);
   let skip = null;
@@ -67,7 +73,7 @@ export async function rollDice() {
   let me, opp;
   const hist = [], log = ov.querySelector('.dc-log');
   for (let round = 0; ; round++) {
-    me = d6(); opp = d6();
+    [me, opp] = rete ? rete.lanci[round] : [d6(), d6()];
     cols.forEach(c => { c.classList.remove('win', 'lose'); c.querySelector('.dc-n').textContent = ''; });
     A.play('diceRoll');
     await Promise.all([throwDie(cols[0], me, true, T), sleep(still() ? 0 : 90).then(() => throwDie(cols[1], opp, false, T))]);
@@ -85,14 +91,22 @@ export async function rollDice() {
   let first;
   if (won) {
     // hai vinto il dado: scegli tu chi inizia (come nei tornei)
-    res.textContent = `${me} contro ${opp}: hai vinto! Chi inizia?`;
+    res.textContent = `${me} contro ${opp}: hai vinto! ${rete ? 'Primo o secondo?' : 'Chi inizia?'}`;
     res.classList.add('show');
     const pick = document.createElement('div');
     pick.className = 'dc-pick';
-    pick.innerHTML = `<button class="btn primary" data-f="me">🙋 Inizio io</button><button class="btn" data-f="opp">🤖 Inizia la CPU</button>`;
+    pick.innerHTML = `<button class="btn primary" data-f="me">${rete ? 'Inizio primo' : '🙋 Inizio io'}</button><button class="btn" data-f="opp">${rete ? 'Vado secondo' : '🤖 Inizia la CPU'}</button>`;
     res.after(pick);
-    first = await new Promise(r => pick.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { A.play('tap'); r(b.dataset.f); } }));
+    first = await new Promise(r => { pick.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { A.play('tap'); r(b.dataset.f); } }); if (rete) setTimeout(r, 30000, 'me'); });   // online l'altro aspetta: dopo 30 secondi inizi tu
     await sleep(150);
+  } else if (rete) {
+    res.textContent = `${me} contro ${opp}: vince ${oppo} e sceglie se iniziare…`;
+    res.classList.add('show');
+    try { first = await rete.attendi(); } catch (e) { ov.remove(); throw e; }
+    res.textContent = first === 'me' ? 'Inizi tu' : 'Inizia l\'oppo';
+    res.classList.remove('show'); void res.offsetWidth; res.classList.add('show');
+    A.play('phase');
+    await sleep(2000);
   } else {
     // ha vinto la CPU: sceglie lei, e sceglie di iniziare
     first = 'opp';

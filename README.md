@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 0.106.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 0.107.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -106,6 +106,8 @@ Senza un account collegato la finestra «Accedi» si apre da sola a ogni apertur
 
 **Sfida online** (`js/sfida.js`, `js/stanza-online.js`): in Amici, «⚔ Sfida» accanto a chi è ON. L'amico vede l'invito in alto, accetta con un deck dello stesso formato e il duello parte.
 Ognuno gioca dal suo dispositivo; i due motori fanno girare lo stesso duello e passano da Firestore solo le scelte. Senza rete il duello aspetta, chi chiude l'app rientra riaprendola.
+Si gioca un duello singolo o un match al meglio di 3: tra un duello e l'altro c'è il Side (`js/side.js`), e chi ha perso sceglie chi inizia. Chi inizia il primo duello lo decidono i dadi, a giocatori collegati: chi vince sceglie se andare primo o secondo.
+A fine partita c'è la rivincita; durante il duello, 💬 manda frasi pronte.
 Servono le regole di `firestore.rules` («sfide tra amici»). Limite: ogni dispositivo conosce tutto il duello; l'app nasconde le carte coperte, ma chi sa programmare potrebbe leggerle.
 
 **Duello a due, prova** (`js/sfida.js`, Impostazioni): due persone si sfidano da due finestre dello stesso browser, senza account. I due motori fanno girare lo stesso duello
@@ -186,6 +188,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
 - `js/amici.js`: amici, richieste e stato online
 - `js/sfida.js`: duello a due (creare, entrare, rientrare, arrendersi); `js/stanza-locale.js`: lo scambio tra due finestre
+- `js/side.js`: schermata del Side tra un duello e l'altro del match
 - `js/stanza-online.js`: lo scambio tra due dispositivi (Firestore), inviti, battito e ora del server
 - `firestore.rules`: regole Firebase (account, amici, sfide); si incollano a mano nella console Firebase
 - `js/cronaca.js`: cronologia dettagliata del duello (🕒; blu = tu, rosso = avversario) e log completo in testo dei replay (📝)

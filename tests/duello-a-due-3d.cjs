@@ -30,7 +30,7 @@ const MAXT = +(process.env.MAXT || 480000), URL0 = 'http://127.0.0.1:8765/';
   /* apre la sfida e porta le due finestre nel duello */
   async function sfida(primo, foto) {
     await a.click('.tabbar [data-tab=opts]'); await a.click('#sfidabtn');
-    await a.selectOption('#sheet [data-deck]', nomi[0]); await a.selectOption('#sheet [data-primo]', primo);
+    await a.selectOption('#sheet [data-deck]', nomi[0]);
     await a.waitForTimeout(400); if (foto) await a.screenshot({ path: out + '/due-1-crea.png' });
     const [g] = await Promise.all([ctx.waitForEvent('page'), a.click('#sheet [data-via]')]);
     ascolta(g, 'B'); await g.setViewportSize({ width: 700, height: 800 });
@@ -38,6 +38,7 @@ const MAXT = +(process.env.MAXT || 480000), URL0 = 'http://127.0.0.1:8765/';
     await g.selectOption('#sheet [data-deck]', nomi[1]);
     await g.waitForTimeout(400); if (foto) { await a.screenshot({ path: out + '/due-2-aspetta.png' }); await g.screenshot({ path: out + '/due-3-entra.png' }); }
     await g.click('#sheet [data-via]');
+    await require('./dadi.cjs')([a, g], primo === 'h' ? 0 : 1);
     for (const p of [a, g]) await p.waitForFunction(() => !document.getElementById('game').hidden && window.__dl3d.M.getDuel(), null, { timeout: 180000 });
     return g;
   }
@@ -56,7 +57,9 @@ const MAXT = +(process.env.MAXT || 480000), URL0 = 'http://127.0.0.1:8765/';
   await a.screenshot({ path: out + '/due-4-a.png' }); await g.screenshot({ path: out + '/due-5-b.png' });
   let [sa, sg] = [await stato(a), await stato(g)];
   ok(sa.me === 0 && sg.me === 1 && sa.oppo === 'Oppo', 'inizia chi ha creato la sfida');
-  ok(/sta scegliendo/.test(sg.attesa || ''), 'chi aspetta legge «L\'avversario sta scegliendo…»');
+  // tocca a uno dei due (chi aspetta può avere subito una risposta da dare): l'altro deve leggere che si sta scegliendo
+  const tocca = await Promise.all([a, g].map(p => p.evaluate(() => { const D = window.__dl3d.M.getDuel(); return !!(D.req && D.req.player === D.me); })));
+  ok(tocca[0] !== tocca[1] && /sta scegliendo/.test((tocca[0] ? sg : sa).attesa || ''), `chi aspetta legge «L'avversario sta scegliendo…» (tocca a chi ha ${tocca[0] ? 'creato la sfida' : 'accettato'})`);
   ok(await g.evaluate(() => document.getElementById('oppeye').hidden && !document.querySelector('#ohand .pub')), 'la mano dell\'avversario resta coperta');
   await robot(a); await robot(g);
   const t0 = Date.now(); let ricaricata = false;
@@ -86,7 +89,7 @@ const MAXT = +(process.env.MAXT || 480000), URL0 = 'http://127.0.0.1:8765/';
   ok(await a.evaluate(() => !document.querySelector('#end [data-again]')), 'niente «Rigioca»');
   const rep = await a.evaluate(() => window.__dl3d.M.loadReplays().map(r => ({ res: r.result, rete: r.cfg.rete, id: r.id })));
   ok(rep.length === 2 && rep[0].rete && rep[0].id !== rep[1].id, 'un replay per giocatore ' + JSON.stringify(rep));
-  await a.click('#end [data-exit]'); await g.click('#end [data-exit]'); await g.close();
+  await a.click('#menub'); await g.click('#menub'); await g.waitForTimeout(300); await g.close();
   await a.waitForTimeout(500);
   ok(await a.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('dl3d-stanza-'))), 'stanza cancellata alla fine');
   await a.evaluate(() => clearInterval(window.__robot));
@@ -102,7 +105,7 @@ const MAXT = +(process.env.MAXT || 480000), URL0 = 'http://127.0.0.1:8765/';
   ok(/Hai vinto[\s\S]*si è arreso/i.test(sa.fine) && /Hai perso[\s\S]*Ti sei arreso/i.test(sg.fine), 'resa vista da tutti e due');
   await a.waitForTimeout(500); await a.screenshot({ path: out + '/due-11-resa-a.png' });
   // dopo, un duello normale contro la CPU deve funzionare come prima
-  await a.click('#end [data-exit]'); await a.click('.tabbar [data-tab=play]'); await a.click('#play'); await a.click('.firstpick [data-f=me]');
+  await a.click('#menub'); await a.click('.tabbar [data-tab=play]'); await a.click('#play'); await a.click('.firstpick [data-f=me]');
   await a.waitForFunction(() => { const D = window.__dl3d.M.getDuel(); return !document.getElementById('game').hidden && D && !D.rete && D.req; }, null, { timeout: 60000 });
   ok((await stato(a)).oppo === 'CPU', 'poi il duello contro la CPU parte normale');
   console.log(errs.length ? errs.join('\n') : 'nessun errore');

@@ -3,6 +3,17 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 0.107.0 · 2026-12-31
+- Sfida: si sceglie tra duello singolo e match al meglio di 3
+- Side Deck tra un duello e l'altro del match: un tocco sposta la carta, 3 minuti di tempo, il deck salvato non cambia
+- Nel match chi ha perso sceglie chi inizia; il punteggio si vede accanto ai LP e a fine duello
+- Chi inizia lo decidono sempre i dadi, quando sono collegati tutti e due: chi vince sceglie se andare primo o secondo, all'altro compare «Inizi tu» o «Inizia l'oppo»
+- Rivincita a fine partita, quando la vogliono tutti e due
+- Messaggi rapidi 💬 durante il duello
+- Nel match la resa vale per un solo duello; «Lascia il match» lo chiude
+- Chi chiude l'app durante il Side rientra con punteggio e Side
+- Corretto: a fine brano la musica del duello a due poteva saltare una canzone e restare muta su un dispositivo
+
 ## 0.106.0 · 2026-12-31
 - Sfida online tra amici: tasto «⚔ Sfida» accanto a chi è ON, ognuno gioca dal suo dispositivo
 - L'invito compare in alto su qualunque schermata: si accetta scegliendo un deck dello stesso formato, o si rifiuta

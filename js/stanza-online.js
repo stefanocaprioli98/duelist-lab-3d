@@ -68,7 +68,8 @@ export async function apriStanza(codice, lato) {
   };
   const spedisci = async () => {
     while (coda.length) {
-      const l = coda; coda = [];
+      let k = 1; while (k < coda.length && k < 500 && coda[k].n === coda[k - 1].n + 1) k++;   // insieme solo quelle di fila (il duello dopo riparte da un altro numero)
+      const l = coda.splice(0, k);
       await F.setDoc(F.doc(ref, 'mosse', String(l[0].n)), { u: io, t: l.map(x => x.t) });
     }
   };
