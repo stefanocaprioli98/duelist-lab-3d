@@ -48,7 +48,8 @@ export function iniziaChat(stanza, lato, nome) {
   c.pronta = stanza.leggi().then(t => {
     if (C !== c) return;
     const l = valida((t[lato] || {}).chat);
-    c.miei = [...l, ...c.miei]; c.spediti = Math.max(c.spediti, l.length ? l[l.length - 1].n : 0);
+    const scritti = c.miei, base = Math.max(0, ...[...l, ...valida((t[lato === 'h' ? 'g' : 'h'] || {}).chat)].map(m => m.n));   // scritti prima di ritrovare gli altri: vanno in fondo
+    scritti.forEach((s, i) => { s.n = Math.max(s.n, base + 1 + i, i ? scritti[i - 1].n + 1 : 0); }); c.miei = [...l, ...scritti]; c.spediti = Math.max(c.spediti, l.length ? l[l.length - 1].n : 0);
     c.detto = +(t[lato] || {}).letti || 0;
     const suo = t[lato === 'h' ? 'g' : 'h'] || {}; arrivati(suo.chat, suo.letti); disegna();
   }).catch(e => console.warn('[chat]', e));
@@ -71,10 +72,11 @@ export function arrivati(lista, letti) {
   disegna();
 }
 
+/* un messaggio nuovo va sempre dopo quelli già visti: appena rientrati l'ora della stanza può essere ancora sbagliata */
+const dopoTutti = () => Math.max(0, ...C.suoi.keys(), ...C.miei.map(m => m.n)) + 1;
 function manda(testo) {
   const t = pulito(testo); if (!t || !C) return false;
-  const u = C.miei[C.miei.length - 1];
-  C.miei.push({ n: Math.max(Math.round(C.stanza.ora()), u ? u.n + 1 : 0), t });
+  C.miei.push({ n: Math.max(Math.round(C.stanza.ora()), dopoTutti()), t });
   disegna(); spedisci(); return true;
 }
 function spedisci() {
