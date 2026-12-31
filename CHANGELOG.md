@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.2 · 2026-12-31
+- L'effetto delle carte lo decide solo il formato: nei duelli Edison sempre quello di allora, in quelli Modern sempre quello di oggi, anche se un deck importato chiede un'altra versione
+- In Edison effetto originale anche per 11 carte vietate, usabili nei deck fuori lista: Chaos Emperor Dragon, Crush Card Virus, Dark Magician of Chaos, Dark Strike Fighter, Destiny HERO - Disk Commander, Exchange of the Spirit, Imperial Order, Makyura the Destructor, Ring of Destruction, Sinister Serpent, Witch of the Black Forest. Hanno anche il riquadro Edison / Modern (52 carte in tutto)
+- Duello Edison: la scheda mostra in alto il testo Edison anche per le carte in cui cambia solo un limite o il ruling
+
 ## 1.0.1 · 2026-12-31
 - Modificando un deck Edison, o cercando le carte col formato Edison, la scheda delle carte cambiate mostra subito in alto l'«Effetto Edison» invece di quello di oggi
 

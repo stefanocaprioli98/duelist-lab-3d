@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 1.0.2 · l'effetto lo decide solo il formato
+- **Regola dell'utente:** i deck Edison devono avere per forza gli effetti Edison, i deck Modern quelli recenti.
+- **Versioni scelte nel deck (`versions`):** i deck importati da Duelist Lab potevano chiedere una versione diversa. Dalle regole versione 14 `resolveDeck` le ignora e guarda solo il formato; in Modern una carta col numero della versione Edison diventa quella di oggi. I replay vecchi restano com'erano.
+- **Controllo delle errata:** delle carte di `errata.json` uscite entro aprile 2010 e non ancora gestite, 11 hanno un effetto davvero diverso e sono tutte vietate in Edison: aggiunte in `ED_ORIG14`. Le altre (Dragon Seeker, Emissary, Toon World, Splendid Venus, Wulf…) nel testo TCG stampato allora fanno la stessa cosa: non toccate.
+- **Scheda in duello:** `testoDuello` in `js/formati.js`. Se cambia solo il ruling e c'è un effetto da colorare resta il testo del motore.
+- **Provato:** `versioni.mjs` (anche per la CPU Difficile); `edison.mjs` 181 situazioni, 11 nuove (con `REG=modern` ne falliscono 10: Crush Card Virus passa anche lì perché il risultato controllato è lo stesso); `cpu-edison.mjs`; `duello-a-due.mjs`; `npm test`; `formati-3d.cjs`; un duello Edison intero nel browser. Telefono vero no.
+- **Limiti:** in uno stesso duello le regole sono una sola e seguono il tuo deck (o la scelta fatta a mano nel menu): contro una CPU con un deck dell'altro formato, anche il suo segue le tue. Per le errata si dipende dalle versioni originali presenti in ProjectIgnis.
+
 ## 31/12/2026 · 1.0.1 · nei deck Edison si vede subito l'effetto Edison
 - **Richiesto dall'utente.** Prima in alto c'era sempre il testo di oggi in italiano, anche in un deck Edison. Ora per le 41 carte del riquadro c'è il testo stampato all'epoca (`testoEdison` in `js/formati.js`), con l'etichetta «Effetto Edison». Vale per il deck, per «Aggiungi carte» e per la scheda Carte col filtro Edison.
 - **Scelta:** testo in inglese, perché una versione italiana di allora non c'è nei dati. Le carte che non cambiano restano in italiano. I deck Modern sono come prima.

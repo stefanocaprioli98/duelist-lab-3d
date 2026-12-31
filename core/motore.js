@@ -209,7 +209,8 @@ function resolveDeck(deck, rules, rv) {
   const versions = deck.versions || {};
   const conv = code => {
     // versione scelta nel deck (per esempio l'effetto originale, pre-errata)
-    const ver = +versions[code] || (rules === 'edison' && edOrig(code, rv));
+    // Dalle regole versione 14 decide solo il formato: Edison = effetto di allora, Modern = effetto di oggi (deciso con l'utente)
+    const ver = rv >= 14 ? (rules === 'edison' ? edOrig(code, rv) : DI_OGGI[code]) : +versions[code] || (rules === 'edison' && edOrig(code, rv));
     if (ver && info(ver)) { imgId.set(ver, +code); return ver; }
     if (map.has(code)) return map.get(code);
     let out = code;
@@ -382,7 +383,7 @@ const who = p => p === D.me ? 'Tu' : 'Avversario';
    cfg.rv = versione delle regole con cui è stato giocato un duello: i replay vecchi si rigiocano con le loro.
    Fonti: regolamento Konami 7.0, documenti ufficiali dei ruling 2009-2010, edisonformat.com, edisonformat.net.
    ============================================================ */
-const RULES_V = 13;
+const RULES_V = 14;
 const ED = {
   MARK: 1n << 50n,               // bit che il motore ignora: serve solo a ritrovare gli interruttori in memoria
   ZERO_ATK: 0x10000000n,         // due mostri con 0 ATK in Attacco si distruggono a vicenda
@@ -788,9 +789,14 @@ const ED_ORIG = { 87910978: 511002995, 50321796: 511002993, 95727991: 511000228,
 const ED_ORIG7 = { 43586926: 511000868, 15894048: 511003009, 12923641: 511003008, 45894482: 511003006, 10248389: 511002991 };
 /* dalle regole versione 13: Dandylion, Level Eater, Fishborg Blaster e Cyber-Stein, cambiate da un'errata recente */
 const ED_ORIG13 = { 15341821: 15341831, 57421866: 57421876, 93369354: 93369364, 69015963: 69015973 };
-export const ED_VERSIONI = { ...ED_ORIG, ...ED_ORIG7, ...ED_ORIG13 };   // carta di oggi → versione originale usata in Edison (riquadro Edison / Modern, js/formati.js)
+/* dalle regole versione 14: carte vietate in Edison ma cambiate dopo, per i deck fuori lista: Chaos Emperor Dragon, Crush Card Virus,
+   Dark Magician of Chaos, Dark Strike Fighter, Disk Commander, Exchange of the Spirit, Imperial Order, Makyura, Ring of Destruction, Sinister Serpent, Witch */
+const ED_ORIG14 = { 82301904: 511000819, 57728570: 511000822, 40737112: 511001039, 32646477: 511000229, 56570271: 511003116, 17484499: 511000820, 61740673: 511002996, 21593977: 21593987, 83555666: 511000824, 8131171: 511000818, 78010363: 511003012 };
+export const ED_VERSIONI = { ...ED_ORIG, ...ED_ORIG7, ...ED_ORIG13, ...ED_ORIG14 };   // carta di oggi → versione originale usata in Edison (riquadro Edison / Modern, js/formati.js)
 const VERSIONI_ED = new Set(Object.values(ED_VERSIONI));
-const edOrig = (code, rv) => rv >= 3 && ED_ORIG[code] || rv >= 7 && ED_ORIG7[code] || rv >= 13 && ED_ORIG13[code] || 0;
+const edOrig = (code, rv) => rv >= 3 && ED_ORIG[code] || rv >= 7 && ED_ORIG7[code] || rv >= 13 && ED_ORIG13[code] || rv >= 14 && ED_ORIG14[code] || 0;
+/* versione originale → carta di oggi: nei deck Modern si usa sempre l'effetto recente */
+const DI_OGGI = Object.fromEntries(Object.entries(ED_VERSIONI).map(([o, e]) => [e, +o]));
 
 function createDuel(cfg, first, setup) {
   const { core } = E;

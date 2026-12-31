@@ -6,7 +6,7 @@
    Le scelte sul campo (bersagli e zone) si toccano direttamente sul tavolo 3D.
    ============================================================ */
 import * as M from '../core/motore.js';
-import { diversaHTML, diversaTag } from './formati.js';
+import { diversaHTML, diversaTag, testoDuello } from './formati.js';
 
 const L = M.L, T = M.T;
 const $ = id => document.getElementById(id);
@@ -106,7 +106,8 @@ function activeEff(code, k, desc) {
 }
 /* testo della carta con la parte dell'effetto attivato colorata */
 function descHTML(code, ci, eff) {
-  const br = t => esc(t).replace(/\n/g, '<br>');
+  const br = t => esc(t).replace(/\n/g, '<br>'), te = testoDuello(code, regoleDi(code), eff);
+  if (te) return br(te);
   if (!eff) return br(ci.desc);
   // uno o più effetti usati: ogni parte in giallo (in ordine nel testo, senza sovrapposizioni)
   const rs = [];
@@ -117,7 +118,7 @@ function descHTML(code, ci, eff) {
   for (const { s, e } of rs) { if (s < at) continue; out += br(t.slice(at, s)) + `<mark class="effon">${br(t.slice(s, e))}</mark>`; at = e; }
   return out + br(t.slice(at));
 }
-/* formato in uso per questa carta: in Edison una carta con la versione originale che resta quella di oggi è stata scelta così nel deck */
+/* formato in uso per questa carta: in Edison una carta con la versione originale che resta quella di oggi viene da un replay vecchio */
 const regoleDi = code => { const D = M.getDuel(), r = D && D.cfg && D.cfg.rules; return !r ? '' : r === 'edison' && M.ED_VERSIONI[code] ? 'modern' : r === 'edison' ? 'edison' : 'modern'; };
 /* materiali Xyz attaccati: miniature che si toccano per leggerle */
 function matsHTML(c) {

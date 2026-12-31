@@ -2,7 +2,7 @@
    Uso: node tests/formati.mjs */
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../core/motore.js', import.meta.url), 'utf8'), js = fs.readFileSync(new URL('../js/formati.js', import.meta.url), 'utf8'), err = JSON.parse(fs.readFileSync(new URL('../errata.json', import.meta.url), 'utf8'));
-const pezzo = src.slice(src.indexOf('const EDISON_SCRIPT'), src.indexOf('function edisonScript') > 0 ? src.indexOf('function edisonScript') : src.indexOf('const ED_ORIG =')), orig = Object.assign({}, ...['ED_ORIG', 'ED_ORIG7', 'ED_ORIG13'].map(n => eval('(' + new RegExp(`const ${n} = (\\{[\\s\\S]*?\\});`).exec(src)[1] + ')')));
+const pezzo = src.slice(src.indexOf('const EDISON_SCRIPT'), src.indexOf('function edisonScript') > 0 ? src.indexOf('function edisonScript') : src.indexOf('const ED_ORIG =')), orig = Object.assign({}, ...['ED_ORIG', 'ED_ORIG7', 'ED_ORIG13', 'ED_ORIG14'].map(n => eval('(' + new RegExp(`const ${n} = (\\{[\\s\\S]*?\\});`).exec(src)[1] + ')')));
 const motore = new Set([...[...pezzo.matchAll(/'c(\d+)\.lua'/g)].map(m => +m[1]).filter(n => n < 500000000 && !Object.values(orig).includes(n)), ...Object.keys(orig).map(Number)]);
 const blocco = js.slice(js.indexOf('DIVERSE = {'), js.indexOf('/* testi originali')), spiegate = new Set([...blocco.matchAll(/(?:^|[ ,])(\d{6,9}): \[/gm)].map(m => +m[1]));
 let male = 0; const ok = (v, t) => { console.log(v ? 'OK  ' : 'MALE', t); if (!v) male++; };
