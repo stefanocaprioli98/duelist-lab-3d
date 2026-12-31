@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.3 · 2026-12-31
+- Importa un deck: su iPhone il file .ydk scelto poteva essere ignorato. Ora c'è una finestra dove si tocca direttamente «Scegli il file .ydk»
+- Si può anche incollare il contenuto del file o un codice ydke://, e dare il nome al deck prima di salvarlo
+- Accetta anche i file finiti in .ydk.txt; se un file non va, lo dice nella finestra
+
 ## 1.0.2 · 2026-12-31
 - L'effetto delle carte lo decide solo il formato: nei duelli Edison sempre quello di allora, in quelli Modern sempre quello di oggi, anche se un deck importato chiede un'altra versione
 - In Edison effetto originale anche per 11 carte vietate, usabili nei deck fuori lista: Chaos Emperor Dragon, Crush Card Virus, Dark Magician of Chaos, Dark Strike Fighter, Destiny HERO - Disk Commander, Exchange of the Spirit, Imperial Order, Makyura the Destructor, Ring of Destruction, Sinister Serpent, Witch of the Black Forest. Hanno anche il riquadro Edison / Modern (52 carte in tutto)

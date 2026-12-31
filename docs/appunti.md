@@ -4,6 +4,12 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 1.0.3 · importare i .ydk da iPhone
+- **Segnalato dall'utente:** da iOS l'import dei .ydk non va.
+- **Causa probabile, non confermata:** il campo del file era creato al volo e mai messo nella pagina; su iOS può perdere il file scelto. Ora sta nella finestra e si tocca lui, senza `click()` dal codice. Nessun filtro sul tipo, come prima.
+- **Via di riserva:** testo incollato o codice `ydke://` (`testoYdk` in `js/mazzi.js`). Un pezzo solo, `js/importa.js`, per la sezione Deck e per la scelta del deck.
+- **Provato:** `importa.cjs` in Chromium con schermo e tocco da iPhone 13 (file, `.ydk.txt`, a capo di ogni tipo, file sbagliato, testo, ydke, dalla scelta del deck); `npm test`. **Non provato:** Safari e iPhone veri.
+
 ## 31/12/2026 · 1.0.2 · l'effetto lo decide solo il formato
 - **Regola dell'utente:** i deck Edison devono avere per forza gli effetti Edison, i deck Modern quelli recenti.
 - **Versioni scelte nel deck (`versions`):** i deck importati da Duelist Lab potevano chiedere una versione diversa. Dalle regole versione 14 `resolveDeck` le ignora e guarda solo il formato; in Modern una carta col numero della versione Edison diventa quella di oggi. I replay vecchi restano com'erano.

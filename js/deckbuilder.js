@@ -12,6 +12,7 @@ import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
+import { importaDeck } from './importa.js';
 import { diversaHTML, diversaTag, testoEdison } from './formati.js';
 import { home3dTempio, home3dScrigno, home3dDeck, home3dVelo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
@@ -519,23 +520,7 @@ function newDeck() {
     closeSheet(); cur = d.id; renderDeck();
   };
 }
-function importYdk() {
-  const inp = document.createElement('input');
-  inp.type = 'file';   // niente filtro: su iPhone i .ydk altrimenti non si possono scegliere
-  inp.onchange = async () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    const text = await f.text().catch(() => '');
-    if (!K.parseYdk(text).main.length) return toast('Il file non sembra un .ydk valido');
-    const s = openSheet(`<h2 class="q">${esc(f.name)}</h2><p class="small muted">Con quali regole si gioca questo deck?</p>
-      <div class="row"><button class="btn" data-r="edison">Edison (2010)</button><button class="btn" data-r="modern">Modern</button></div>`);
-    s.querySelector('.row').onclick = e => {
-      const b = e.target.closest('[data-r]'); if (!b) return;
-      try { const d = K.addYdk(text, f.name, b.dataset.r); closeSheet(); toast('Deck importato'); cur = d.id; renderDeck(); }
-      catch (err) { toast(err.message); }
-    };
-  };
-  inp.click();
-}
+const importYdk = () => importaDeck(d => { cur = d.id; renderDeck(); });
 
 /* ---------- un deck ---------- */
 const deckById = id => K.findDeck(id);

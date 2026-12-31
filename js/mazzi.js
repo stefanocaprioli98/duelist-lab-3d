@@ -160,7 +160,7 @@ export function forgetAccount() { try { localStorage.removeItem(KEY.deckAccount)
 export function parseYdk(text) {
   const sec = { main: [], extra: [], side: [] };
   let cur = 'main';
-  for (const raw of String(text).split(/\r?\n/)) {
+  for (const raw of String(text).split(/\r\n|\r|\n/)) {
     const l = raw.trim();
     if (/^#main/i.test(l)) cur = 'main';
     else if (/^#extra/i.test(l)) cur = 'extra';
@@ -168,6 +168,14 @@ export function parseYdk(text) {
     else if (/^\d+$/.test(l)) sec[cur].push(+l);
   }
   return sec;
+}
+/* codice ydke:// (YGOPRODeck, EDOPro: tre elenchi di numeri a 32 bit in base64) → testo .ydk; il resto resta com'è */
+export function testoYdk(text) {
+  const m = /ydke:\/\/([\w+/=-]*)!([\w+/=-]*)!([\w+/=-]*)!?/.exec(String(text)); if (!m) return String(text);
+  try {
+    const l = b => { const s = atob(b.replace(/-/g, '+').replace(/_/g, '/')), o = []; for (let i = 0; i + 3 < s.length; i += 4) o.push((s.charCodeAt(i) | s.charCodeAt(i + 1) << 8 | s.charCodeAt(i + 2) << 16 | s.charCodeAt(i + 3) << 24) >>> 0); return o; };
+    return ['#main', ...l(m[1]), '#extra', ...l(m[2]), '!side', ...l(m[3])].join('\n');
+  } catch { return ''; }
 }
 export function ydkDecks() { return readJSON(KEY.deckYdk, []); }
 export function addYdk(text, fileName, rules = 'modern') {

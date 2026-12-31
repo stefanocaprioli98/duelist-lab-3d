@@ -2,9 +2,10 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 31/12/2026, versione 1.0.2.
+Aggiornato al 31/12/2026, versione 1.0.3.
 
 ## Da provare
+- [ ] Importa .ydk (1.0.3) su un iPhone vero: scelta del file e testo incollato
 - [ ] Amici (0.91.0) sul Firebase vero: invito, richiesta, ON/OFF, stato nascosto
 - [ ] Sfida online (0.106.0): regole pubblicate dall'utente; da provare con due persone vere su due telefoni, anche iPhone
 - [ ] Sfida online: capire i due blocchi visti una volta sola nelle prove (vedi appunti 0.110.0, cercare «BLOCCO»)
