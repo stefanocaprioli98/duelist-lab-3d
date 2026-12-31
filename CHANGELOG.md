@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.0 · 2026-12-31
+- L'app esce dalla numerazione «0.»: da qui il numero in mezzo sale per le funzioni nuove, l'ultimo per correzioni e ritocchi. Nessun'altra modifica rispetto alla 0.111.0
+
 ## 0.111.0 · 2026-12-31
 - Scheda della carta: se tra Edison e Modern la carta funziona in modo diverso (Sangan, Brionac, Necrovalley…) c'è l'etichetta «⚖ Diversa tra Edison e Modern». Porta a un riquadro con i due testi originali in inglese, quello stampato all'epoca di Edison e quello di oggi, il formato in uso e le differenze in italiano. 41 carte, in duello, nel Side e nell'editor dei deck
 - Dandylion, Level Eater, Fishborg Blaster e Cyber-Stein: un'errata recente ne ha cambiato l'effetto anche nei duelli Edison. In Edison tornano alla versione originale; in Modern seguono quella nuova
