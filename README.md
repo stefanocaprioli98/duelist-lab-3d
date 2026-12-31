@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.0.3.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.0.4.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -236,6 +236,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `tests/partita-3d.cjs`: duello intero nel browser, con deck, sleeve e replay a scelta (`MIO=sample CPU=sacred REPLAY=1`, elenco nel file)
 - `tests/duello-a-due.mjs`: due motori separati giocano lo stesso duello (`node tests/duello-a-due.mjs [quanti] [nome]`); `tests/duello-a-due-3d.cjs`: lo stesso con due finestre del browser
 - `tests/musica-a-due.cjs`: nel duello a due ognuno ha la sua musica
+- `tests/tasto-duello.cjs`: il tasto che inizia il duello ha la scritta in ogni tema
 - `tests/importa.cjs`: importare un deck con schermo e tocco da iPhone
 - `tests/versioni.mjs`: l'effetto delle carte dipende solo dal formato (Edison = di allora, Modern = di oggi)
 - `tests/formati.mjs`: il riquadro «Edison / Modern» spiega tutte le carte che il motore tratta in modo diverso; `tests/formati-3d.cjs`: il riquadro nell'app vera

@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.4 · 2026-12-31
+- Tema Tempio: su iPhone il tasto giallo «Inizia il duello» poteva apparire senza scritta
+
 ## 1.0.3 · 2026-12-31
 - Importa un deck: su iPhone il file .ydk scelto poteva essere ignorato. Ora c'è una finestra dove si tocca direttamente «Scegli il file .ydk»
 - Si può anche incollare il contenuto del file o un codice ydke://, e dare il nome al deck prima di salvarlo

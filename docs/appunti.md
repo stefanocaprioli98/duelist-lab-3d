@@ -4,6 +4,11 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 31/12/2026 · 1.0.4 · tasto giallo senza scritta su iPhone
+- **Segnalato dall'utente** con una schermata di Safari su iPhone (1.0.2, tema Tempio): tasto «Inizia il duello» vuoto.
+- **Causa probabile, non riprodotta:** la scritta era aggiunta dallo stile (`::after`) dentro un testo a grandezza zero. Ora ci sono due scritte vere in `index.html` e il tema mostra la sua.
+- **Provato:** Chromium con schermo da iPhone, telefono in orizzontale e PC, temi Tempio e grafite; il tocco avvia il duello. **Non provato:** Safari e iPhone veri.
+
 ## 31/12/2026 · 1.0.3 · importare i .ydk da iPhone
 - **Segnalato dall'utente:** da iOS l'import dei .ydk non va.
 - **Causa probabile, non confermata:** il campo del file era creato al volo e mai messo nella pagina; su iOS può perdere il file scelto. Ora sta nella finestra e si tocca lui, senza `click()` dal codice. Nessun filtro sul tipo, come prima.

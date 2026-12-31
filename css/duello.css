@@ -724,7 +724,7 @@ html[data-light] .am-on span{color:#1b7f45}
 .duel-btn{position:relative;display:block;overflow:hidden;margin:14px auto 6px!important;min-height:62px!important;border:0!important;border-radius:16px!important;font:800 22px "Chakra Petch",sans-serif!important;letter-spacing:.14em;
   background:var(--h-duel)!important;background-size:250% 100%!important;animation:duel 4s ease-in-out infinite alternate,pulse 2.2s ease-in-out infinite;
   box-shadow:0 10px 30px rgba(var(--h-duelglow),.35),0 0 0 1px rgba(255,255,255,.15) inset;text-shadow:0 2px 8px rgba(0,0,0,.45)}
-.duel-btn span{position:relative;z-index:1}
+.duel-btn span{position:relative;z-index:1}.duel-btn .du-b{display:none}   /* due scritte vere, una per tema: col testo aggiunto da ::after su iPhone il tasto poteva restare vuoto */
 .duel-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-120%);animation:sweep 2.8s ease-in-out infinite}
 .duel-btn:active{transform:scale(.97)}
 @keyframes duel{to{background-position:100% 0}}
@@ -1164,9 +1164,9 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 [data-theme=tempio] #menu.home [data-page=play] .mopt .seg button{display:none}
 [data-theme=tempio] #menu.home [data-page=play] .mopt .seg button.on{display:block;min-height:42px;padding:0;background:none;box-shadow:none;color:#d2c9ba;font:500 14px "Chakra Petch",sans-serif}
 [data-theme=tempio] #menu.home [data-page=play] .mopt p{flex-basis:100%;margin:0 0 8px}[data-theme=tempio] #menu.home [data-page=play] .mopt p:empty{display:none}
-[data-theme=tempio] #menu.home .duel-btn{min-height:50px!important;margin:10px auto 0!important;border-radius:12px!important;background:var(--acc)!important;animation:none;box-shadow:none;text-shadow:none;letter-spacing:0;color:#140d05!important;font-size:0!important}
+[data-theme=tempio] #menu.home .duel-btn{min-height:50px!important;margin:10px auto 0!important;border-radius:12px!important;background:var(--acc)!important;animation:none;box-shadow:none;text-shadow:none;letter-spacing:0;color:#140d05!important;font-size:17px!important;font-weight:700!important}
 [data-theme=tempio] #menu.home .duel-btn::after{display:none}
-[data-theme=tempio] #menu.home .duel-btn span::after{content:"Inizia il duello";font:700 17px "Chakra Petch",sans-serif}
+[data-theme=tempio] #menu.home .duel-btn .du-a{display:none}[data-theme=tempio] #menu.home .duel-btn .du-b{display:inline}
 /* pulsanti a scelta e barra in basso: tinte piene, niente sfumature */
 [data-theme=tempio] #menu.home .hpage:not([data-page=play]) .seg button.on{background:var(--acc);color:#140d05;box-shadow:none;font-weight:700}
 [data-theme=tempio] #menu.home .tabbar{margin-left:12px;margin-right:12px;border-radius:18px;border-color:rgba(255,255,255,.14);background:color-mix(in srgb,var(--h-bg) 90%,transparent)}
