@@ -2,7 +2,7 @@
 
 Le cose rimaste aperte in Duelist Lab 3D, raccolte dagli appunti. Quando una è fatta si toglie da qui e si scrive in
 [`appunti.md`](appunti.md) (e in [`CHANGELOG.md`](../CHANGELOG.md) se cambia l'app).
-Aggiornato al 31/12/2026, versione 1.0.4.
+Aggiornato al 01/01/2027, versione 1.0.5.
 
 ## Da provare
 - [ ] Tasto «Inizia il duello» (1.0.4) su un iPhone vero: era vuoto su Safari

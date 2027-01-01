@@ -6,7 +6,7 @@
    Le scelte sul campo (bersagli e zone) si toccano direttamente sul tavolo 3D.
    ============================================================ */
 import * as M from '../core/motore.js';
-import { diversaHTML, diversaTag, testoDuello } from './formati.js';
+import { testoDuello } from './formati.js';   // in duello solo il testo del formato in uso: il confronto Edison / Modern sta nell'editor dei deck
 
 const L = M.L, T = M.T;
 const $ = id => document.getElementById(id);
@@ -136,7 +136,7 @@ function infoHTML(code, c, where, eff) {
     stats = `<div class="stats">${lvl} · ${M.statLine(c, ci, t)}</div>`;
   }
   return `<div class="cinfo"><img src="${M.imgL(code)}" alt="" onerror="this.src='${M.imgS(code)}'">
-    <div><h2>${esc(M.nameOf(code))}</h2>${diversaTag(code)}${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${diversaHTML(code, regoleDi(code))}${matsHTML(c)}</div></div>`;
+    <div><h2>${esc(M.nameOf(code))}</h2>${stats}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
 }
 
 /* carta intera in grande. ATK e DEF attuali sotto l'immagine (verde = aumentato, rosso = diminuito); se sono cambiati una
@@ -155,8 +155,8 @@ function zoomHTML(code, c, where, eff) {
     nums = `<div class="znum">${both}</div>`;
     if (mod) { strip = `<div class="zstrip" aria-hidden="true">${both}</div>`; btn = '<button class="btn zorig" aria-pressed="false">Mostra originale</button>'; }
   }
-  return `${diversaTag(code)}<div class="zcard"><div class="zimg"><img src="${M.imgL(code)}" alt="${esc(ci.name)}" onerror="this.onerror=null;this.src='${M.imgS(code)}'">${strip}</div>
-    <div class="ztxt"><h2>${esc(M.nameOf(code))}</h2>${nomeTag(code)}${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${diversaHTML(code, regoleDi(code))}${matsHTML(c)}</div></div>`;
+  return `<div class="zcard"><div class="zimg"><img src="${M.imgL(code)}" alt="${esc(ci.name)}" onerror="this.onerror=null;this.src='${M.imgS(code)}'">${strip}</div>
+    <div class="ztxt"><h2>${esc(M.nameOf(code))}</h2>${nomeTag(code)}${nums}${btn}${lvl}${where ? `<div class="where">${esc(where)}</div>` : ''}${eff && eff.desc !== undefined ? `<div class="effon-tag">⚡ ${esc(eff.label)}</div>` : ''}<p class="desc">${descHTML(code, ci, eff)}</p>${matsHTML(c)}</div></div>`;
 }
 
 /* ---------- carta toccata: scheda con le azioni ---------- */

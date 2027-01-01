@@ -1081,7 +1081,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 
 /* ---------- differenze tra Edison e Modern (js/formati.js) ---------- */
 .fd-tag{display:block;margin:0 auto 8px;min-height:32px;padding:4px 12px;border:1px solid rgba(255,196,92,.6);border-radius:10px;background:rgba(255,196,92,.12);color:#ffd68a;font:600 13px Inter,sans-serif;cursor:pointer}
-.db-card .fd-tag,.cinfo .fd-tag{margin:0 0 8px;text-align:left}
+.db-card .fd-tag{margin:0 0 8px;text-align:left}
 .fmtdiff{margin:16px 0 10px;padding:12px;border:1px solid rgba(255,196,92,.45);border-radius:12px;background:rgba(255,196,92,.06);text-align:left;scroll-margin-top:12px}
 .fmtdiff h3{margin:0 0 10px;font-size:15px;color:#ffd68a}.fmtdiff h4{margin:12px 0 4px;font-size:13px}
 .fd-righe{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fd-righe b{font-size:14px}.fmtdiff small{margin-left:4px;padding:1px 7px;border-radius:8px;background:#ffd68a;color:#1b1404;font-size:11px}

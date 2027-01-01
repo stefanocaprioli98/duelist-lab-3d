@@ -1,6 +1,6 @@
 /* ============================================================
    Duelist Lab 3D · CARTE DIVERSE TRA EDISON E MODERN
-   Riquadro «Edison / Modern» nella scheda della carta (duello, Side, editor dei deck).
+   Riquadro «Edison / Modern» nella scheda della carta, solo nell'editor dei deck e nella ricerca: in duello ingombrava troppo.
    - Ci sono solo le carte che il motore tratta davvero in modo diverso nei due formati: quelle con la versione originale
      (ED_VERSIONI in core/motore.js) e quelle con lo script ritoccato per i ruling del 2010 (EDISON_*).
      tests/formati.mjs controlla che i due elenchi coincidano: aggiungendo una carta là va spiegata anche qui
@@ -78,10 +78,9 @@ const dalMotore = code => { try { return M.info(code); } catch { return null; } 
 const DI_OGGI = new Map(Object.entries(M.ED_VERSIONI).map(([o, e]) => [e, +o]));   // versione Edison → carta di oggi
 const base = code => { code = +code; if (DIVERSE[code]) return code; if (DI_OGGI.has(code)) return DI_OGGI.get(code); const a = ((dalMotore(code) || {}).data || {}).alias; return DIVERSE[a] ? +a : 0; };
 
-/* riquadro per la scheda: sempre il testo originale di tutti e due i formati, poi le differenze. regole: formato del duello o del deck ('' = non si sa) */
+/* riquadro per la scheda: sempre il testo originale di tutti e due i formati, poi le differenze. regole: formato del deck o della ricerca */
 export function diversaHTML(code, regole = '') {
   const o = base(code); if (!o) return '';
-  // nel duello conta la versione che c'è davvero (nei replay vecchi può essere quella di oggi anche in Edison)
   const usa = DI_OGGI.has(+code) ? 'edison' : regole, te = edison.get(o) || '', tm = (dalMotore(o) || {}).desc || modern.get(o) || '';
   const uso = f => usa === f ? ' <small>in uso</small>' : '', ora = f => usa === f ? ' ora' : '', br = t => esc(t.trim()).replace(/\r?\n/g, '<br>');
   const testo = (f, n, t) => `<h4>${n}${uso(f)}</h4><p class="fd-testo${ora(f)}" lang="en">${br(t)}</p>`;

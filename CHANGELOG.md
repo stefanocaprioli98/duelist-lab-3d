@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.5 · 2027-01-01
+- In duello la scheda della carta mostra solo il testo del formato in uso: il confronto tra Edison e Modern resta nell'editor dei deck e nella ricerca delle carte
+
 ## 1.0.4 · 2026-12-31
 - Tema Tempio: su iPhone il tasto giallo «Inizia il duello» poteva apparire senza scritta
 

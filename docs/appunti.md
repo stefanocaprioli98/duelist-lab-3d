@@ -4,6 +4,10 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.0.5 · confronto Edison / Modern solo nel deck building
+- **Richiesto dall'utente:** sul telefono, in duello, la scheda era troppo piena. Tolti etichetta e riquadro da `js/scelte.js` (duello, replay e Side usano la stessa scheda). Resta il testo giusto per il formato (`testoDuello`).
+- **Provato:** `formati-3d.cjs` (telefono Edison, PC Modern): in duello nessun confronto e testo giusto, nell'editor e nella ricerca il riquadro c'è ancora; `npm test`. Telefono vero no; Side e replay non provati a parte.
+
 ## 31/12/2026 · 1.0.4 · tasto giallo senza scritta su iPhone
 - **Segnalato dall'utente** con una schermata di Safari su iPhone (1.0.2, tema Tempio): tasto «Inizia il duello» vuoto.
 - **Causa probabile, non riprodotta:** la scritta era aggiunta dallo stile (`::after`) dentro un testo a grandezza zero. Ora ci sono due scritte vere in `index.html` e il tema mostra la sua.
