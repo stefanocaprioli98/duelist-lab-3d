@@ -4,6 +4,18 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.1.1 · Edison: «Non utilizzabile» per le carte uscite dopo
+- **Segnalato dall'utente** su Ame no Habakiri no Mitsurugi: «Edison: Libera». Si guardava solo la banlist di marzo 2010, quindi tutto il resto risultava libero.
+- **Scelta:** elenco fisso in `js/carte-edison.js`, non un controllo sulla data. Le date di YGOPRODeck sono sbagliate per alcune promo (Thunder King Rai-Oh, Genesis Dragon, Exodius), e il secondo Hidden Arsenal risulta di gennaio 2010 ma in America è uscito a luglio. La lista Edison di YGOPRODeck è quella a cui rimanda edisonformat.com. Le carte premio dei tornei ne sono fuori.
+- **Provato:** `tests/carte-edison.mjs`; nel browser scheda di cinque carte, avviso e segni su un deck Edison con una carta di oggi; `npm test`, `formati.mjs`. L'aggiunta rifiutata non è stata provata a parte (usa lo stesso limite delle carte proibite).
+- **Limiti:** l'avviso non blocca il duello: un deck Edison non valido si può giocare come prima. In Modern le carte mai uscite in America restano «Libera».
+
+## 01/01/2027 · 1.1.1 · teste di Anubi sui vasi (tema Tempio)
+- **Segnalato dall'utente:** «quei cosi neri» non si capivano. Erano un cono, una palla per naso e due coni per orecchie.
+- **Come:** modello scolpito da `tools/anubi.py` (volumi fusi, 11.000 triangoli, 127 KB) in `assets/modelli/anubi.bin`, stesso formato di `teschio.bin`; il caricatore di `js/tempio-arredi.js` ora serve per tutti e due. Colori, occhi e righe li disegna il materiale (`anubiMat`) sulla forma. L'apertura del copricapo è scritta uguale nei due file: se si cambia in uno va cambiata nell'altro.
+- **Vasi girati di più verso il centro:** visto di fronte il muso nero spariva.
+- **Provato:** Chromium, PC (anche col jukebox aperto) e schermo da telefono, nessun errore. **Non provato:** telefono vero e fluidità.
+
 ## 01/01/2027 · 1.1.0 · «Grafica enhanced» per i terreni epici, scheda della carta in orizzontale su PC
 - **Richiesto dall'utente:** sugli schermi piccoli lava, effetti e dettagli distraevano. Prima preparata come 1.0.6 automatica sui telefoni (mai pubblicata), poi trasformata in un interruttore acceso di base: chi vuole lo spegne.
 - **Interruttore:** impostazione `terrRicca` (manca = accesa). `js/app.js` → `preparaTerreno(..., ricca)` in `js/scena.js` → opzione `sobrio` di `crea()` in `js/terreni.js`. `js/cloud.js` non la salva nell'account (`senzaLocali`): così si può spegnere sul telefono e tenere accesa sul PC.

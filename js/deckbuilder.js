@@ -14,6 +14,7 @@ import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { importaDeck } from './importa.js';
 import { diversaHTML, diversaTag, testoEdison } from './formati.js';
+import { CARTE_EDISON } from './carte-edison.js';
 import { home3dTempio, home3dScrigno, home3dDeck, home3dVelo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
 import * as Combo from './combo.js';
@@ -221,15 +222,19 @@ async function refreshBan() {
     return true;
   } catch { return false; }
 }
-const limit = (id, rules) => rules === 'edison' ? (EDISON_BAN[id] ?? 3) : (ban && ban.m[id] != null ? ban.m[id] : 3);
+/* Edison: le carte uscite dopo non si possono usare (js/carte-edison.js); le versioni originali del motore valgono come la carta di oggi */
+const VERS_ED = new Set(Object.values(M.ED_VERSIONI));
+const fuoriEdison = id => !CARTE_EDISON.has(+id) && !VERS_ED.has(+id) && !CARTE_EDISON.has(+((card(id) || {}).alt || 0));
+const limit = (id, rules) => rules === 'edison' ? (fuoriEdison(id) ? 0 : EDISON_BAN[id] ?? 3) : (ban && ban.m[id] != null ? ban.m[id] : 3);
 const BAN_TXT = ['Proibita', 'Limitata', 'Semi-Limitata', 'Libera'];
-const banBadge = (id, rules) => { const l = limit(id, rules); return l < 3 ? `<i class="ban b${l}" title="${BAN_TXT[l]}">${l === 0 ? '✕' : l}</i>` : ''; };
+const banTxt = (id, rules) => rules === 'edison' && fuoriEdison(id) ? 'Non utilizzabile' : BAN_TXT[limit(id, rules)];
+const banBadge = (id, rules) => { const l = limit(id, rules); return l < 3 ? `<i class="ban b${l}" title="${banTxt(id, rules)}">${l === 0 ? '✕' : l}</i>` : ''; };
 
 /* ---------- controlli del deck ---------- */
 function issues(d) {
   const S = K.sections(d), out = [], tot = new Map();
   for (const [s] of SECS) for (const id of S[s]) tot.set(id, (tot.get(id) || 0) + 1);
-  for (const [id, n] of tot) { const l = limit(id, d.rules); if (n > l) out.push(`${nameOf(id)}: ${n} ${n === 1 ? 'copia' : 'copie'} — ${l === 0 ? 'Proibita' : 'max ' + l}`); }
+  for (const [id, n] of tot) { const l = limit(id, d.rules); if (n > l) out.push(`${nameOf(id)}: ${n} ${n === 1 ? 'copia' : 'copie'} — ${l === 0 ? banTxt(id, d.rules) : 'max ' + l}`); }
   const m = S.main.length;
   if (m < 40) out.push(`Main Deck: ${m} carte (servono almeno 40)`);
   if (m > 60) out.push(`Main Deck: ${m} carte (massimo 60)`);
@@ -849,7 +854,7 @@ function addCard(id, s) {
   const d = deckById(cur), c = card(id);
   if (!d) return;
   const S = K.sections(d), lim = limit(id, d.rules), n = copies(S, id);
-  if (n >= lim) { toast(lim === 0 ? `${nameOf(id)} è Proibita in ${RULES[d.rules]}` : `${nameOf(id)}: massimo ${lim} ${lim === 1 ? 'copia' : 'copie'}`); return false; }
+  if (n >= lim) { toast(lim === 0 ? `${nameOf(id)}: ${banTxt(id, d.rules)} in ${RULES[d.rules]}` : `${nameOf(id)}: massimo ${lim} ${lim === 1 ? 'copia' : 'copie'}`); return false; }
   let where = s;
   if (s !== 'side') where = isExtra(c) ? 'extra' : 'main';   // i mostri Fusione/Synchro/Xyz/Link vanno nell'Extra
   change(S2 => { S2[where].push(id); return `+1 ${nameOf(id)}${where !== s ? ' → Extra Deck' : ''}`; });
@@ -867,7 +872,7 @@ function cardHTML(id, rules) {
     if (c.lk) sub.push('Link ' + c.lk); else if (c.lv) sub.push((/xyz/.test(c.f) ? 'Rango ' : 'Livello ') + c.lv);
   } else sub.push(`${kind === 'spell' ? 'Magia' : 'Trappola'} ${it(kind === 'spell' ? SPELL_IT : TRAP_IT, c.r) || ''}`.trim());
   const stats = kind === 'monster' ? `ATK ${c.atk ?? '?'}${c.lk ? '' : ` / DEF ${c.def ?? '?'}`}${c.sc != null ? ` · Scala ${c.sc}` : ''}` : '';
-  const b = r => { const l = limit(id, r); return `<span class="banst b${l}">${RULES[r]}: ${BAN_TXT[l]}</span>`; };
+  const b = r => { const l = limit(id, r), no = r === 'edison' && fuoriEdison(id); return `<span class="banst b${no ? 'no' : l}"${no ? ' title="Uscita dopo aprile 2010"' : ''}>${RULES[r]}: ${banTxt(id, r)}</span>`; };
   const ted = rules === 'edison' && testoEdison(id);   // deck o ricerca Edison: in alto l'effetto di allora, non quello di oggi
   return `<div class="db-card"><img src="${bigImg(id)}" alt="" onerror="this.src='${IMG(imgId(id))}'">
     <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${diversaTag(id)}${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
@@ -989,7 +994,7 @@ function addSheet(s) {
   const label = SECS.find(x => x[0] === s)[1];
   const st = addState[d.rules + s] || (addState[d.rules + s] = { q: '', f: {}, ids: [] });
   st.rules = d.rules; st.fixedRules = true;
-  st.hint = d.rules === 'edison' ? 'Formato Edison: solo carte uscite fino al 2010. Tocca una carta per leggerla e aggiungerla.' : 'Tocca una carta per leggerla e aggiungerla.';
+  st.hint = d.rules === 'edison' ? 'Formato Edison: solo carte uscite entro aprile 2010. Tocca una carta per leggerla e aggiungerla.' : 'Tocca una carta per leggerla e aggiungerla.';
   const sh = openSheet(`<h2 class="q">Aggiungi al ${label}</h2><div id="dbadd"></div>`, { tall: true });
   const count = id => { const n = copies(K.sections(deckById(cur)), id); return n ? `<i class="db-n">×${n}</i>` : ''; };
   searchUI(st, sh.querySelector('#dbadd'), (id, show) => {

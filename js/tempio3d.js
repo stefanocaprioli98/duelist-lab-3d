@@ -415,7 +415,7 @@ gl_FragColor=vec4(c,1.);
     ingr.posa(0, 0.01); }
     ingr.juke = jukebox(g, { E, std, box, add, cil, tornio, schiera, luceM, alone, tela, TX, anim, env, pietra });
     box(g, pietra(0.8), 4.3, 0.3, 0.8, 0, 0.15, 0.2); box(g, pietra(0.95), 4.36, 0.05, 0.86, 0, 0.285, 0.2);
-    arredi(g, { tela, TX, std, box, add, cil, tornio, schiera, teschi, candele, alone, K, pietra, P, a, anim, env });
+    arredi(g, { tela, TX, std, box, add, cil, tornio, schiera, teschi, candele, alone, K, pietra, P, a, anim, env, ridisegna: () => { R.shadowMap.needsUpdate = true; ridisegna(); } });
     candele(g, [[-1.6, 0.3, 0.42, 0.42], [-1.42, 0.3, 0.5, 0.26], [-1.74, 0.3, 0.52, 0.18], [1.6, 0.3, 0.42, 0.4], [1.42, 0.3, 0.5, 0.22], [1.76, 0.3, 0.52, 0.3], [-0.4, 0.3, 0.46, 0.14], [-0.28, 0.3, 0.52, 0.09], [0.78, 0.3, 0.42, 0.2], [-1.44, 0, 1.12, 0.5], [-0.5, 0, 1.06, 0.22], [1.5, 0, 1.2, 0.36], [0.62, 0, 1.12, 0.16]]);
     const caduta = ruota(g, K3, 0.24, 10, 0.05, 0.6, 0.06, 1.62); caduta.rotation.set(-1.45, 0, 0.3); const cad2 = ruota(g, K2, 0.17, 8, 0.04, -0.36, 0.16, 0.72); cad2.rotation.set(-0.35, 0.2, 0);
     return g;

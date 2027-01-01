@@ -3,6 +3,10 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.1.1 · 2027-01-01
+- Edison: le carte uscite dopo aprile 2010 sono segnate «Non utilizzabile» invece di «Libera» (scheda della carta, ricerca e deck). Non si possono aggiungere a un deck Edison, e un deck Edison che le contiene è segnato come non valido
+- Tema Tempio, stanza delle Impostazioni: le teste nere sui vasi sono rifatte da zero e ora si riconosce Anubi (muso, orecchie cave, occhi d'oro, copricapo a righe)
+
 ## 1.1.0 · 2027-01-01
 - Terreni epici: nuovo interruttore «💎 Grafica enhanced» nelle Impostazioni, acceso di base. Spento: campi più puliti, con caselle lisce, sfondo calmo, pochissime particelle e senza cascate, crateri, rocce, fulmini, nebbia e fasci di luce. Vale anche su PC, e si sceglie per ogni dispositivo
 - «Ambiente animato» diventa «🧼 Campo Clean, no scene» e funziona al contrario: acceso si gioca sul campo blu di base senza effetti, spento sul terreno scelto. Chi aveva spento l'ambiente animato ora trova il campo blu
