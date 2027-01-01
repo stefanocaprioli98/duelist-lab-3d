@@ -4,6 +4,13 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.5.0 · deck per formato in Gioca
+- **Richiesto dall'utente:** con «Formato» Modern l'elenco mostra solo i deck Modern e sul tavolo vanno gli ultimi due usati in Modern; idem per Edison.
+- **Dati:** `dl3d-deck-pick` ora è `{ mine, opp, modern: {mine, opp}, edison: {mine, opp} }` (viaggia con le impostazioni dell'account; le versioni vecchie leggono solo `mine`/`opp`).
+- **Da dove arrivano i due deck** (`ultimi()` in `js/menu.js`): quelli ricordati; la prima volta quelli dell'ultimo replay di quel formato, riconosciuti dalle carte (i replay non hanno il nome del deck); altrimenti i primi due dell'elenco, col deck di prova in fondo.
+- **Nessun deck di un formato:** il formato cambia lo stesso, i deck sul tavolo restano e un avviso lo dice.
+- **Provato (browser automatico, tema Tempio, telefono e PC col tavolo 3D):** tocco su «Formato», elenchi filtrati, ultimi deck dal replay e ricordati dopo la ricarica, Inverti, «Gioca con questo deck» di un altro formato, deck eliminati, nessun deck; `npm test`, `importa.cjs`, `formato-sfida.cjs`, `mazzi-3d.cjs` (aggiornata: cercava la vecchia finestra d'importazione). **Non provato:** telefono e PC veri, passaggio tra dispositivi con l'account.
+
 ## 01/01/2027 · 1.4.0 · volume generale
 - **Richiesto dall'utente:** un volume unico per tutto. Impostazione `volume` (0–1, manca = 1), salvata nell'account come gli altri volumi.
 - **Come:** in `js/audio.js` un ultimo regolatore (`generale`) prima delle casse: ci passano le due musiche e gli effetti. Un suono nuovo va collegato lì, non a `ctx.destination`.

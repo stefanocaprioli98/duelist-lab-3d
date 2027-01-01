@@ -766,9 +766,7 @@ function deleteDeck(d) {
 function restoreOriginal(d) {
   const o = K.labOriginal(d.of); if (!o) return;
   if (!confirm(`Buttare le modifiche e tornare al "${o.name}" di Duelist Lab?`)) return;
-  const pk = K.lastPick(), np = {};   // se era il deck scelto nel menu, resta scelto l'originale
-  for (const k of Object.keys(pk)) np[k] = pk[k] === d.id ? o.id : pk[k];
-  K.savePick(np);
+  K.savePick(JSON.parse(JSON.stringify(K.lastPick()), (k, v) => v === d.id ? o.id : v));   // se era un deck scelto nel menu, resta scelto l'originale
   K.removeYdk(d.id); cur = o.id; renderDeck(); toast('Tornato all\'originale di Duelist Lab');
 }
 function copyDeck(d) {

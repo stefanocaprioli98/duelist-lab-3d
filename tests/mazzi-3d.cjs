@@ -44,9 +44,11 @@ const DL = { combos: [], decks: [
   await p.waitForSelector('#sheet', { state: 'hidden' });
   await shot('0-menu');
   // 1) deck di Duelist Lab sul dispositivo
+  await p.evaluate(() => document.querySelector('#menu [data-opt=rules] [data-v=modern]').click());   // l'elenco mostra solo i deck del formato scelto
   await p.click('#decks .dk.mine');
   await p.waitForSelector('#sheet.open .dkrow');
   res.elenco = await p.$$eval('#sheet .dkrow b', l => l.map(x => x.textContent));
+  res.soloModern = res.elenco.includes('Blue-Eyes moderno') && !res.elenco.includes('Classico Edison');
   await shot('1-elenco');
   await p.click('#sheet [data-id="device:a1"]');
   await p.waitForTimeout(400);
@@ -56,13 +58,15 @@ const DL = { combos: [], decks: [
   fs.writeFileSync(ydk, '#created by test\n#main\n' + Array(20).fill('46986419\n89631139').join('\n') + '\n#extra\n44508094\n!side\n');
   await p.click('#decks .dk.opp');
   await p.waitForSelector('#sheet.open [data-a=ydk]');
-  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#sheet [data-a=ydk]')]);
+  await p.click('#sheet [data-a=ydk]'); await p.waitForSelector('#sheet .imp-f');
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#sheet .imp-f')]);
   await fc.setFiles(ydk);
   await p.waitForSelector('#sheet.open [data-r=edison]');
   await p.click('#sheet [data-r=edison]');
   await p.waitForTimeout(400);
   res.riquadri = await p.$$eval('#decks .dk b', l => l.map(x => x.textContent));
   res.regoleDopoYdk = await p.$eval('#menu [data-opt=rules] .on', x => x.dataset.v);
+  res.tuttiEdison = res.riquadri.join() === 'Classico Edison,prova' && res.regoleDopoYdk === 'edison';   // importato un deck Edison per la CPU: anche il tuo diventa Edison
   // 3) account con credenziali finte: errore chiaro, niente salvato
   if (!process.env.NO_ACCOUNT) {
     await p.click('#decks .dk.mine');
@@ -118,7 +122,7 @@ const DL = { combos: [], decks: [
   await shot('4-offline');
   console.log(JSON.stringify(res, null, 1));
   console.log(errs.length ? errs.join('\n') : 'nessun errore');
-  const ok2 = res.swAttivo && res.duelloOffline && res.carteInManoOffline > 0 && res.sleeveOffline.every(Boolean) && /Pronto/.test(res.preparazione) && !errs.length;
+  const ok2 = res.soloModern && res.tuttiEdison && res.swAttivo && res.duelloOffline && res.carteInManoOffline > 0 && res.sleeveOffline.every(Boolean) && /Pronto/.test(res.preparazione) && !errs.length;
   console.log(ok2 ? 'OK' : 'ERRORE');
   await b.close();
   process.exit(ok2 ? 0 : 1);

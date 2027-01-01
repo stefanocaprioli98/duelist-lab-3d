@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.5.0 · 2027-01-01
+- Gioca: cambiando «Formato» vanno subito sul tavolo gli ultimi due deck usati in quel formato (il tuo e quello della CPU), anche dopo aver chiuso l'app
+- L'elenco dei deck mostra solo quelli del formato scelto
+- I due deck sul tavolo sono sempre dello stesso formato: scegliendo o importando un deck dell'altro formato cambiano anche «Formato» e il secondo deck
+
 ## 1.4.0 · 2027-01-01
 - Audio: nuovo «🔊 Volume generale» nelle Impostazioni e nel pannello 🔊 del duello. Alza e abbassa tutto insieme (musica nei duelli, musica del menu, effetti) senza spostare gli altri volumi; a zero è muto
 

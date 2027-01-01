@@ -257,6 +257,7 @@ export function findDeck(id) {   // un deck di Duelist Lab modificato porta alla
   const all = allDecks();
   return all.find(d => d.id === id) || all.find(d => d.of && rawId(d.of) === rawId(id)) || all.find(d => isLab(d) && rawId(d.id) === rawId(id)) || (id === SAMPLE.id && fallbackDeck() === SAMPLE ? SAMPLE : null);   // il deck di prova nascosto vale solo se non c'è nient'altro
 }
+/* { mine, opp, modern: { mine, opp }, edison: { mine, opp } }: deck sul tavolo e ultimi due usati in ogni formato */
 export function lastPick() { return readJSON(KEY.deckPick, {}); }
 export function savePick(p) { if (JSON.stringify(p) !== JSON.stringify(lastPick())) writeJSON(KEY.deckPick, p); }   // solo se cambia (conta come modifica per l'account)
 /* configurazione per il motore (come la passa Duelist Lab) */

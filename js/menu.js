@@ -19,19 +19,43 @@ const artImg = (code, o = '') => `<img${eaCover(code) ? ' class="ea"' : ''} src=
 const RULES_IT = { edison: 'Edison', modern: 'Modern' };
 
 let pick = { mine: K.SAMPLE, opp: K.SAMPLE };
-let onRules = () => {};
+let onRules = () => {}, formato = () => 'edison';   // formato() = quello scelto in Gioca
 export function picked() { return pick; }
 /* dalla sezione Deck: «Gioca con questo deck» */
-export function setPick(side, d) { pick[side] = d; save(); draw(); if (side === 'mine') onRules(d.rules); }
+export function setPick(side, d) { metti(side, d); save(); draw(); onRules(d.rules); }
+/* i due deck sul tavolo sono sempre dello stesso formato: se ne arriva uno dell'altro, il secondo diventa l'ultimo usato in quel formato */
+function metti(side, d) {
+  const altro = side === 'mine' ? 'opp' : 'mine';
+  if (pick[altro].rules !== d.rules) pick = { ...pick, [altro]: ultimi(d.rules)[altro] || d };
+  pick[side] = d;
+}
+/* deck di un formato, nell'ordine scelto in Deck → ⇅ Ordina (gli altri dopo, in ordine alfabetico); quello di prova in fondo */
+const delFormato = r => K.allDecks().filter(d => d.rules === r).sort((a, b) => (a.src === 'sample') - (b.src === 'sample') || ordIdx(a) - ordIdx(b) || a.name.localeCompare(b.name, 'it'));
+/* ultimi due deck usati in un formato: quelli ricordati, altrimenti quelli dell'ultimo duello salvato, altrimenti i primi dell'elenco.
+   { } se di quel formato non c'è nessun deck */
+function ultimi(r) {
+  const last = K.lastPick(), l = delFormato(r), out = {}; if (!l.length) return out;
+  // (i replay non hanno il nome del deck: si riconosce dalle carte; la Sperimentale ne aggiunge in fondo)
+  const diRp = x => { const c = (x && x.cards || []).join() + ','; return l.find(d => d.cards.length && c.startsWith(d.cards.join() + ',')); };
+  const rp = ((last[r] ? [] : M.loadReplays()).find(x => x.cfg && !x.cfg.rete && x.cfg.rules === r && diRp(x.cfg.mine)) || {}).cfg || {};
+  const trova = id => { const d = id && K.findDeck(id); return d && d.rules === r ? d : null; };
+  for (const side of ['mine', 'opp']) out[side] = trova((last[r] || {})[side]) || trova(last[side]) || diRp(rp[side]);
+  out.mine = out.mine || l.find(d => d !== out.opp) || l[0];
+  out.opp = out.opp || l.find(d => d !== out.mine) || l[0];
+  return out;
+}
+/* formato cambiato in Gioca: sul tavolo vanno gli ultimi due deck usati in quel formato */
+export function cambiaFormato(r) {
+  const u = ultimi(r);
+  if (!u.mine) return toast(`Non hai ancora deck ${RULES_IT[r]}: creane o importane uno`);
+  if (pick.mine.id === u.mine.id && pick.opp.id === u.opp.id) return;
+  pick = u; save(); draw();
+}
 
-/* rules(regole) viene chiamato quando cambia il tuo deck: le regole seguono il formato del deck */
-export function initDecks(rulesCb) {
-  onRules = rulesCb;
-  const last = K.lastPick();
-  pick.mine = K.findDeck(last.mine) || K.fallbackDeck();
-  pick.opp = K.findDeck(last.opp) || pick.mine;
-  draw();
-  accBtn();
+/* rules(regole) viene chiamato quando cambia il formato dei deck sul tavolo; ora() dice quello scelto in Gioca */
+export function initDecks(rulesCb, ora) {
+  onRules = rulesCb; formato = ora;
+  reloadPicks();
   $('accbtn').addEventListener('click', accountPanel);
   $('decks').addEventListener('click', e => {
     const b = e.target.closest('[data-side]');
@@ -59,12 +83,16 @@ function swapAnim(swap) {
   fly(box.querySelector('.dk.opp'), was.mine, false);   // l'altro va a destra, passando sotto
   box.querySelector('#swap')?.animate([{ rotate: '0deg', scale: '1' }, { rotate: '90deg', scale: '1.25', offset: .5 }, { rotate: '180deg', scale: '1' }], { duration: 520, easing: 'ease-in-out' });
 }
-function save() { K.savePick({ mine: pick.mine.id, opp: pick.opp.id }); }
+/* si salvano i due deck sul tavolo e, a parte, gli ultimi due di ogni formato */
+function save() {
+  const p = { mine: pick.mine.id, opp: pick.opp.id }, { modern, edison } = K.lastPick(), t = { ...(modern && { modern }), ...(edison && { edison }) };
+  if (pick.mine.rules === pick.opp.rules) t[pick.mine.rules] = p;
+  K.savePick({ ...p, ...t });
+}
 /* deck scelti arrivati dall'account (un altro dispositivo): si rileggono e si ridisegnano */
 export function reloadPicks() {
-  const last = K.lastPick();
-  pick.mine = K.findDeck(last.mine) || K.fallbackDeck();
-  pick.opp = K.findDeck(last.opp) || pick.mine;
+  const last = K.lastPick(), u = ultimi(formato());
+  pick = u.mine ? u : { mine: K.findDeck(last.mine) || K.fallbackDeck(), opp: K.findDeck(last.opp) || K.findDeck(last.mine) || K.fallbackDeck() };
   draw(); accBtn();
 }
 
@@ -98,13 +126,11 @@ const SRC_SHORT = { sample: 'deck di prova', device: 'Duelist Lab (questo dispos
 /* ordine scelto in Deck → ⇅ Ordina (gli altri dopo, in ordine alfabetico) */
 const ordIdx = d => { const o = M.getSettings().deckOrder || [], i = o.indexOf(d.id); return i < 0 ? 1e6 : i; };
 export function chooser(side) {
-  // deck divisi per formato: prima tutti i Modern, poi gli Edison (in ordine alfabetico)
-  const all = K.allDecks();
-  const groups = [['modern', 'Modern'], ['edison', 'Edison (2010)']].map(([r, t]) => [t, all.filter(d => d.rules === r).sort((a, b) => ordIdx(a) - ordIdx(b) || a.name.localeCompare(b.name, 'it'))]);
+  const r = formato(), l = delFormato(r);   // solo i deck del formato scelto in Gioca
   const acc = K.accountInfo();
-  const html = `<h2 class="q">${side === 'mine' ? 'Il tuo deck' : 'Deck della CPU'}</h2>
-    ${groups.filter(([, l]) => l.length).map(([t, l]) => `<p class="dk-grp">${t} · ${l.length}</p>
-      <div class="list">${l.map(d => row(d, side)).join('')}</div>`).join('')}
+  const html = `<h2 class="q">${side === 'mine' ? 'Il tuo deck' : 'Deck della CPU'} · ${RULES_IT[r]}</h2>
+    ${l.length ? `<div class="list">${l.map(d => row(d, side)).join('')}</div>` : `<p class="muted">Non hai ancora deck ${RULES_IT[r]}: creane uno nella sezione Deck o importalo qui sotto.</p>`}
+    <p class="small muted">Per vedere i deck ${RULES_IT[r === 'modern' ? 'edison' : 'modern']} cambia «Formato» in Gioca.</p>
     ${acc ? `<p class="small muted">Account collegato: ${esc(maskEmail(acc.email))}</p>` : ''}
     ${K.deviceDecks().length ? '' : '<p class="small muted">Nessun deck di Duelist Lab su questo dispositivo (si vedono solo se usi Duelist Lab nello stesso browser).</p>'}
     <div class="row">
@@ -124,8 +150,7 @@ export function chooser(side) {
     if (o) {
       const d = K.findDeck(o.dataset.id);
       if (!d) return;
-      pick[side] = d; save(); draw();
-      if (side === 'mine') onRules(d.rules);
+      setPick(side, d);
       closeSheet();
       return;
     }
@@ -141,10 +166,10 @@ export function chooser(side) {
     }
   });
 }
-/* un deck scelto che non c'è più torna quello di prova */
+/* un deck scelto che non c'è più lascia il posto a un altro dello stesso formato */
 function fixPicks() {
   let gone = false;   // si salva solo se un deck scelto è sparito davvero (sennò conterebbe come una tua modifica)
-  for (const side of ['mine', 'opp']) if (!K.findDeck(pick[side].id)) { pick[side] = K.fallbackDeck(); gone = true; }
+  for (const side of ['mine', 'opp']) if (!K.findDeck(pick[side].id)) { pick[side] = ultimi(formato())[side] || K.fallbackDeck(); gone = true; }
   if (gone) save();
   draw();
 }
@@ -261,4 +286,4 @@ function accountForm(side, avvio = false) {
 }
 
 /* ---------- import di un file .ydk ---------- */
-const importYdk = side => importaDeck(d => { pick[side] = d; save(); draw(); if (side === 'mine') onRules(d.rules); });
+const importYdk = side => importaDeck(d => setPick(side, d));

@@ -13,7 +13,7 @@ import { ready as imagesReady, cardUrlOf, artCheck } from './carte.js';
 import { KEY, APP_VERSION } from '../config.js';
 import * as K from './mazzi.js';
 import { sleeveDi, sleeveUrl } from './sleeve.js';
-import { initDecks, picked, reloadPicks, setPick, chooser, chiediAccesso } from './menu.js';
+import { initDecks, picked, reloadPicks, setPick, cambiaFormato, chooser, chiediAccesso } from './menu.js';
 import { openBuilder, apriCombo, scrignoChiuso } from './deckbuilder.js';
 import { initHome, themeFx } from './home.js';
 import { initHome3d, home3dTheme, home3dQuality, home3dTab, home3dOnPick, home3dTempio, home3dBacheca, home3dIngranaggi, home3dToccaJuke } from './home3d.js';
@@ -177,6 +177,7 @@ document.querySelectorAll('#menu [data-opt]').forEach(group => {
     else if (name === 'chain') M.setSettings({ chainMode: b.dataset.v });
     else if (name === 'anim') { V.setAnimFast(b.dataset.v === 'fast'); syncFast(); }
     else setOpt(name, b.dataset.v);
+    if (name === 'rules') cambiaFormato(b.dataset.v);
     if (name === 'fps') FPS.setLimite(b.dataset.v);
     sync(); infos();
   });
@@ -219,9 +220,9 @@ function applyBlur() {
 }
 $('bgblur').addEventListener('input', e => { M.setSettings({ bgBlur: +e.target.value }); applyBlur(); });
 applyBlur();
-// il formato del tuo deck sceglie le regole (si possono sempre cambiare a mano)
+// formato e deck vanno insieme: cambiando formato arrivano i suoi ultimi due deck, scegliendo un deck dell'altro formato cambia anche quello
 const syncSeg = name => document.querySelectorAll(`#menu [data-opt=${name}] button`).forEach(b => b.classList.toggle('on', b.dataset.v === choices[name]));
-initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); });
+initDecks(rules => { choices.rules = rules; setOpt('rules', rules); syncSeg('rules'); }, () => choices.rules);
 initAmici();
 const sfidaAperta = SF.initSfida({ parti: async (cfg, rete) => { await imagesReady; await preparaTerreno(cfg); start(cfg, rete); }, menu: s => toMenu(s) });   // duello a due
 /* dati arrivati dall'account (impostazioni o deck cambiati su un altro dispositivo): il menu si rimette in pari */
