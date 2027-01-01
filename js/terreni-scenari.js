@@ -176,7 +176,7 @@ void main(){ float r = length(u), a = atan(u.y, u.x), px = fwidth(r) * 1.3, l = 
   ghiaccio({ K, C, F, V, mCri, leggero, sobrio }) {
     const nev = K.mRoccia({ tinta: 1.1, sopra: ['#e6f5fb', 1], kSotto: 0.35, ruvida: 0.4 }), gh = mCri; let i = 0;
     for (const [x, z, h] of [[-7.6, -3.6, 4], [7.6, -3.6, 4.3], [-7.9, 3.4, 2.9], [7.9, 3.4, 3.1], [0, -6.3, 3], [-4.4, -6.3, 3.5], [4.5, -6.4, 3.3], [-3.5, 5.4, 1], [3.4, 5.5, 1.1], [-6.4, 5.7, 1.6], [6.4, 5.6, 1.5], [-9.7, -0.2, 3], [9.8, -0.4, 3.1]]) {   // alti dietro e agli angoli, bassi davanti per non coprire le carte
-      if (sobrio && (Math.abs(x) < 7 || z > 5)) { i++; continue; }   // telefoni: solo agli angoli e ai lati
+      if (sobrio && (Math.abs(x) < 7 || z > 5)) { i++; continue; }   // sobrio: solo agli angoli e ai lati
       C.metti(gh, [[K.grappolo(++i * 7, { h, r: h * 0.2 + 0.12, medi: 6, piccoli: leggero ? 8 : 18, spess: 0.12 }), mat(x, LIV + 0.02, z, 0, i)]]); for (let k = 0; k < 3; k++) { const a = i + k * 2.1, r = h * 0.2 + 0.35; const s = sassoGeo(i * 3 + k, leggero ? 2 : 4); s.scale(1.2, 0.55, 1); C.metti(nev, [[s, mat(x + Math.cos(a) * r, LIV, z + Math.sin(a) * r, 0, a, 0, 0.28 + h * 0.1)]]); } K.alone(V, x, LIV + h * 0.4, z + 0.3, h * 0.95, 0.15); K.alone(V, x, LIV + 0.2, z + 0.5, h * 0.6, 0.18);
     }
     // lastroni di banchisa rotta, con la neve sopra

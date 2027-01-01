@@ -4,13 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
-## 01/01/2027 · 1.0.6 · terreni epici più sgombri sui telefoni
-- **Richiesto dall'utente:** sugli schermi piccoli lava, effetti e dettagli distraevano; grafica più pulita, non più brutta.
-- **Come:** opzione `sobrio` di `crea()` in `js/terreni.js`, accesa da `js/scena.js` (e da `js/finali/regia.js`) se il lato corto è sotto 700 px, come `leggero`. Nessuna impostazione nuova.
-- **Cosa toglie:** disegni e tacche nelle caselle, punte della cornice, scogli, cascate, crateri, nebbia, aurora, fulmini, fasci di luce, riflessi, oggetti vicino al campo. Lago e pavimenti hanno uno shader più calmo (`SOBRIO`). Restano colori del tema, cornice, medaglione, piedistalli e architettura ai lati.
-- **Provato (browser automatico):** gli 8 terreni su telefono in piedi e in orizzontale con Grafica Alta; quattro con Grafica Bassa; gli 8 su PC a vista; avvio dei quattro colpi finali; `npm test`.
-- **Non provato:** telefono vero, fluidità e batteria; regole Edison; Grafica Media.
-- **Limite:** le anteprime nelle Impostazioni mostrano ancora la versione completa.
+## 01/01/2027 · 1.1.0 · «Grafica enhanced» per i terreni epici, scheda della carta in orizzontale su PC
+- **Richiesto dall'utente:** sugli schermi piccoli lava, effetti e dettagli distraevano. Prima preparata come 1.0.6 automatica sui telefoni (mai pubblicata), poi trasformata in un interruttore acceso di base: chi vuole lo spegne.
+- **Interruttore:** impostazione `terrRicca` (manca = accesa). `js/app.js` → `preparaTerreno(..., ricca)` in `js/scena.js` → opzione `sobrio` di `crea()` in `js/terreni.js`. `js/cloud.js` non la salva nell'account (`senzaLocali`): così si può spegnere sul telefono e tenere accesa sul PC.
+- **«Campo Clean, no scene»** (era «Ambiente animato», al contrario): acceso = tavolo blu di base. Prima, spento l'ambiente, restavano pietra, colonne e colori del tema: non era il «campo basic blu» chiesto. Usa ancora `terrFx` (falso = Clean acceso). Con Clean acceso la scelta del terreno e «Grafica enhanced» sono bloccate.
+- **Scene dei colpi finali tolte** («al momento non mi interessa»): via interruttore, richiami in `js/vista.js` e file dal service worker. I file `js/finali.js` e `js/finali/` restano nella repo, scollegati, se un giorno si rivogliono.
+- **Cosa toglie Grafica enhanced spenta:** disegni e tacche nelle caselle, punte della cornice, scogli, cascate, crateri, nebbia, aurora, fulmini, fasci di luce, riflessi, oggetti vicino al campo. Lago e pavimenti hanno uno shader più calmo (`SOBRIO`). Restano colori del tema, cornice, medaglione, piedistalli e architettura ai lati.
+- **Scheda della carta (`#dbpeek`):** solo stile, griglia da 900 px in su con schermo orizzontale e alto più di 520 px; da 1200 px il confronto diventa la terza colonna. Su telefoni e schermi verticali resta com'era. La scheda del duello (`.sheet.zoom`) era già orizzontale.
+- **Provato (browser automatico):** tre duelli veri su telefono partendo dagli interruttori (ricco, meno effetti, Clean); gli 8 terreni con meno effetti anche su PC; Clean acceso blocca le altre scelte e resta dopo la ricarica; scheda con e senza confronto a sette misure di schermo; `formati-3d.cjs`; `npm test`; un duello intero fino al colpo finale e alla schermata di fine (`partita-3d.cjs`).
+- **Non provato:** telefono e PC veri, fluidità e batteria; l'account vero (che l'interruttore non passi da un dispositivo all'altro è controllato solo nel codice).
+- **Limite:** le anteprime nelle Impostazioni mostrano sempre la versione completa.
 
 ## 01/01/2027 · 1.0.5 · confronto Edison / Modern solo nel deck building
 - **Richiesto dall'utente:** sul telefono, in duello, la scheda era troppo piena. Tolti etichetta e riquadro da `js/scelte.js` (duello, replay e Side usano la stessa scheda). Resta il testo giusto per il formato (`testoDuello`).

@@ -23,7 +23,9 @@ import * as M from '../core/motore.js';
 const REPLAY_MAX = 20;
 /* impostazioni salvate prima della 0.88: se nell'account queste voci mancano, chi lo usa aveva i valori di allora
    (non quelli di partenza di un dispositivo nuovo) */
-const PRIMA_088 = { terrExp: false, terreno: 'acciaio', terrFx: true, terrMagia: true, terrFinale: true };
+/* «Grafica enhanced» vale solo per questo dispositivo: si può tenere spenta sul telefono e accesa sul PC */
+const senzaLocali = ({ terrRicca, ...s }) => s;
+const PRIMA_088 = { terrExp: false, terreno: 'acciaio', terrFx: true, terrMagia: true };
 const readJSON = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
 const writeRaw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -141,12 +143,12 @@ async function doSync() {
       // 1) impostazioni e deck scelti: vince la modifica più recente
       const rs = remote.settings, la = meta.at.settings || 0;
       if (rs && rs.at > la) {
-        if (rs.v.settings) M.setSettings({ ...PRIMA_088, ...rs.v.settings });
+        if (rs.v.settings) M.setSettings({ ...PRIMA_088, ...senzaLocali(rs.v.settings) });
         if (rs.v.pick) writeRaw(KEY.deckPick, rs.v.pick);
         meta.at.settings = rs.at; changed.push('settings');
       } else if (!rs || la > rs.at) {
         const at = la || 1;                           // mai cambiate qui: valgono meno di qualsiasi modifica vera
-        batch.set(ref('settings'), { json: JSON.stringify({ settings: M.getSettings(), pick: K.lastPick() }), at }); writes++;
+        batch.set(ref('settings'), { json: JSON.stringify({ settings: senzaLocali(M.getSettings()), pick: K.lastPick() }), at }); writes++;
         meta.at.settings = at;
       }
       // 2) deck .ydk: unione, meno quelli tolti

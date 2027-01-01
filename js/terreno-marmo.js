@@ -190,7 +190,7 @@ export function tempio(t, sobrio = false) {
   spargi(G, new THREE.CircleGeometry(0.36, 20).rotateX(-PI / 2), M.brace, [...qui(c => c[4]).map(([x, z, h]) => mat(x, LIV + 1.09 + h + 0.345, z)), ...BRACIERI.map(([x, z, s]) => mat(x, LIV + 1.065 * s, z, 0, 0, 0, s))]);
   spargi(G, unisci([[lathe([[0.36, 0], [0.36, 0.1], [0.3, 0.12], [0.3, 0.2], [0.0001, 0.2]], 8)], [fusto(12, 0.2, 0.7, 0.17, 0.13, 0.12, 2)]]), M.avorio, BRACIERI.map(([x, z, s]) => mat(x, LIV, z, 0, 0, 0, s)));
   spargi(G, unisci([[lathe([[0.31, 0.1], [0.38, 0.11], [0.38, 0.135], [0.31, 0.14]], 8)], [lathe([[0.16, 0.2], [0.22, 0.22], [0.22, 0.25], [0.16, 0.27]], 20)], [lathe([[0.12, 0.66], [0.18, 0.68], [0.18, 0.71], [0.12, 0.73]], 20)]]), M.oro, BRACIERI.map(([x, z, s]) => mat(x, LIV, z, 0, 0, 0, s)));
-  if (!sobrio) {   // telefoni: niente colonne cadute, anfore e monete
+  if (!sobrio) {   // sobrio: niente colonne cadute, anfore e monete
   // colonne cadute, mezze nella sabbia, e rocchi spezzati
   const caduti = [[-8.9, 5.5, 2.3, 0.7, 0.15], [9, 5.9, 2, -0.8, 0.12], [8.7, -5.6, 1.8, 0.5, 0.15]], pezzo = unisci([[fusto(20, 0, 1, 0.42, 0.39, 0.085, 1)], [new THREE.CircleGeometry(0.4, 40).rotateX(-PI / 2), mat(0, 0.999)], [new THREE.CircleGeometry(0.42, 40).rotateX(PI / 2), mat(0, 0.001)]]);
   spargi(G, pezzo, M.avorio, [...caduti.map(([x, z, l, a, y]) => { O.position.set(x, LIV + y, z); O.rotation.set(0, a, PI / 2 - 0.05, 'YXZ'); O.scale.set(1, l, 1); O.updateMatrix(); return O.matrix.clone(); }), ...[[-6.9, 5.3, 0.5, 0.1], [7.1, 5.2, 0.35, -0.12], [-8.6, -5.7, 0.6, 0.08]].map(([x, z, h, r]) => { O.position.set(x, LIV - 0.03, z); O.rotation.set(r, 0, r); O.scale.set(1, h, 1); O.updateMatrix(); return O.matrix.clone(); })]);

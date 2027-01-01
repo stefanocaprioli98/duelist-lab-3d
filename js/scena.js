@@ -309,10 +309,10 @@ vec3 holoTinta(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1., 0.
 /* ---------- tavolo (le Zone Mostri Extra solo con le regole moderne) ---------- */
 let table = null;
 /* terreno epico (js/terreni.js): si prepara prima del duello, perché il file si carica solo se serve.
-   nome null = tavolo normale. Resta pronto tra un duello e l'altro finché non cambia la scelta */
+   ricca = «Grafica enhanced» (spenta: campi più sgombri). nome null = tavolo normale. Resta pronto tra un duello e l'altro finché non cambia la scelta */
 let terr = null, polvere = null;
-export async function preparaTerreno(nome, modern, effetti = true) {
-  const key = nome ? `${nome}|${modern}|${effetti}` : '';
+export async function preparaTerreno(nome, modern, effetti = true, ricca = true) {
+  const key = nome ? `${nome}|${modern}|${effetti}|${ricca}` : '';
   if (terr && terr.key === key) return;
   if (terr) { scene.remove(terr.group); terr.dispose(); terr = null; }
   if (!nome) return;
@@ -320,12 +320,12 @@ export async function preparaTerreno(nome, modern, effetti = true) {
     const T3 = await import('./terreni.js'), stretto = Math.min(innerWidth, innerHeight) < 700;
     if (!T3.TEMI[nome]) return;
     if (T3.TEMI[nome].marmo && document.fonts) await Promise.race([document.fonts.load('700 24px Cinzel', 'Deck'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});   // le scritte incise nel marmo
-    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto, sobrio: stretto }); terr.leggero = stretto;
-    Object.assign(terr, { key, modern, passo: T3.PASSO });
+    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto, sobrio: !ricca }); terr.leggero = stretto;
+    Object.assign(terr, { key, modern, sobrio: !ricca, passo: T3.PASSO });
   } catch (e) { console.error('terreno epico non riuscito: resta il tavolo normale', e); terr = null; }
 }
-/* terreno epico in uso adesso: { nome, modern } oppure null */
-export const terrenoInUso = () => terr && terr.group.parent ? { nome: terr.key.split('|')[0], modern: terr.modern } : null;
+/* terreno epico in uso adesso: { nome, modern, sobrio } oppure null */
+export const terrenoInUso = () => terr && terr.group.parent ? { nome: terr.key.split('|')[0], modern: terr.modern, sobrio: terr.sobrio } : null;
 /* retro delle carte di un giocatore (1 = tu, -1 = avversario) come immagine (tela), sleeve compresa */
 export const retroImg = s => retri[s].tex.image;
 /* ombre portate dei terreni epici: calcolate una volta sola quando il campo compare (le cose che le fanno sono ferme).

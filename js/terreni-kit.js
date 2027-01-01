@@ -135,7 +135,7 @@ void main(){ float k = T * .21 + fase, g = floor(k), f = fract(k), al = smoothst
 const PIANO_V = 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
 /* ---------- il kit di un terreno ---------- */
-/* sobrio = versione sgombra per i telefoni: pochi puntini, niente stelle, fiocchi, scintille, fulmini e fasci di luce, aloni tenui */
+/* sobrio = versione sgombra (Grafica enhanced spenta): pochi puntini, niente stelle, fiocchi, scintille, fulmini e fasci di luce, aloni tenui */
 export function creaKit(tema, t, { rumoreTex, leggero, sobrio = false }) {
   const S = SUPERFICIE[tema], C = h => new THREE.Color(h), T = { value: 0 }, H = { value: 800 }, n = rumoreTex(), butta = [], parti = [], tieni = o => { butta.push(o); return o; };
   /* cielo riflesso: alto chiaro, orizzonte acceso del colore del tema, sotto buio; finestre di luce per i lampi sul metallo */

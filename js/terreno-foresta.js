@@ -43,7 +43,7 @@ function foglieTex() {
 /* aggiunge la foresta al gruppo G. LIV = quota del suolo; restituisce il movimento e cosa buttare alla fine */
 export function foresta(G, { LIV, K, tenda, leggero }) {
   // [x, z, altezza]: fitti e alti sul fondo e ai lati, davanti solo piante basse, per non coprire le carte
-  const POSTI = [[-7.4, -3.7, 6.2], [7.5, -3.9, 6.6], [-4.3, -6.3, 6], [4.5, -6.5, 6.3], [-1.4, -7.6, 6.8], [1.9, -7.9, 6.4], [-9.3, -0.9, 6], [9.4, -1.2, 6.2], [-8.7, 3.2, 4.6], [8.8, 3, 4.8], [-6.4, -8.4, 7.4], [6.7, -8.7, 7.2], [-10.6, -5.2, 7], [10.7, -5.6, 7.2], [0.2, -10.4, 8], [-3.4, -10.9, 7.8], [3.8, -11, 8], [-11.6, 1.8, 6], [11.6, 1.5, 6], [-8.6, -11.5, 8.4], [8.9, -11.6, 8.4]].filter(([x, z]) => !K.sobrio || Math.abs(x) > 7 || z < -8);   // telefoni: niente rami dietro la mano dell'avversario
+  const POSTI = [[-7.4, -3.7, 6.2], [7.5, -3.9, 6.6], [-4.3, -6.3, 6], [4.5, -6.5, 6.3], [-1.4, -7.6, 6.8], [1.9, -7.9, 6.4], [-9.3, -0.9, 6], [9.4, -1.2, 6.2], [-8.7, 3.2, 4.6], [8.8, 3, 4.8], [-6.4, -8.4, 7.4], [6.7, -8.7, 7.2], [-10.6, -5.2, 7], [10.7, -5.6, 7.2], [0.2, -10.4, 8], [-3.4, -10.9, 7.8], [3.8, -11, 8], [-11.6, 1.8, 6], [11.6, 1.5, 6], [-8.6, -11.5, 8.4], [8.9, -11.6, 8.4]].filter(([x, z]) => !K.sobrio || Math.abs(x) > 7 || z < -8);   // sobrio: niente rami dietro la mano dell'avversario
   const forme = [3, 29, 71].map(albero), O = new THREE.Object3D(), tex = foglieTex(), tinta = new THREE.Color();
   const mTronco = K.mRoccia({ pietra: 'fondo', tinta: K.sobrio ? 1.2 : 1.9, sopra: [K.sobrio ? '#2c4520' : '#4a7029', 0.8], scala: 0.9, rilievo: 3, kSotto: 0.5, sotto: '#3f8a5a', ruvida: 0.9 }), mFoglie = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8, emissive: '#0a2214', emissiveIntensity: 0.6 });
   const F = [];
@@ -58,7 +58,7 @@ export function foresta(G, { LIV, K, tenda, leggero }) {
   const fo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mFoglie, F.length);
   F.forEach(([x, y, z, s, l], i) => { O.position.set(x, y, z); O.rotation.set(rnd() * 1.2 - 0.6, rnd() * 6.28, rnd() * 6.28); O.scale.setScalar(s); O.updateMatrix(); fo.setMatrixAt(i, O.matrix); fo.setColorAt(i, tinta.setScalar(l)); }); fo.frustumCulled = false; G.add(fo);
 
-  if (K.sobrio) { K.punti(G, K.sparse(230, LIV + 0.4, 1), { tipo: 2, taglia: 0.07, b: '#8dff6a', c: '#ffef9a' }); return { anim() {}, dispose() { tex.dispose(); } }; }   // telefoni: alberi e poche lucciole
+  if (K.sobrio) { K.punti(G, K.sparse(230, LIV + 0.4, 1), { tipo: 2, taglia: 0.07, b: '#8dff6a', c: '#ffef9a' }); return { anim() {}, dispose() { tex.dispose(); } }; }   // sobrio: alberi e poche lucciole
 
   // funghi luminosi: un materiale per colore, tre forme per gruppo
   const CO = ['#5dffc0', '#7dff5a', '#58c8ff'], std = o => new THREE.MeshStandardMaterial({ roughness: 0.4, ...o }), luci = [], spore = []; sd = 91; const gambo = std({ color: '#c6d6bd', emissive: '#28503a', emissiveIntensity: 0.9 }), P = CO.map(() => ({ H: [], L: [] })), g0 = [], n0 = [];

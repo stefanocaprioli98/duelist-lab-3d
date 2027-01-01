@@ -3,8 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
-## 1.0.6 · 2027-01-01
-- Terreni epici più sgombri sui telefoni: caselle senza disegni, sfondo scuro e calmo, pochissime particelle; via cascate, crateri, rocce, fulmini, nebbia e fasci di luce. Su PC e tablet non cambia niente
+## 1.1.0 · 2027-01-01
+- Terreni epici: nuovo interruttore «💎 Grafica enhanced» nelle Impostazioni, acceso di base. Spento: campi più puliti, con caselle lisce, sfondo calmo, pochissime particelle e senza cascate, crateri, rocce, fulmini, nebbia e fasci di luce. Vale anche su PC, e si sceglie per ogni dispositivo
+- «Ambiente animato» diventa «🧼 Campo Clean, no scene» e funziona al contrario: acceso si gioca sul campo blu di base senza effetti, spento sul terreno scelto. Chi aveva spento l'ambiente animato ora trova il campo blu
+- Tolte le scene dei colpi finali: resta la cinematica normale
+- Su PC la scheda della carta (ricerca ed editor dei deck) si apre in orizzontale: carta grande a sinistra, effetto accanto e confronto Edison / Modern in una terza colonna; le misure seguono lo schermo. Più larga anche la carta letta durante una scelta del duello
 
 ## 1.0.5 · 2027-01-01
 - In duello la scheda della carta mostra solo il testo del formato in uso: il confronto tra Edison e Modern resta nell'editor dei deck e nella ricerca delle carte

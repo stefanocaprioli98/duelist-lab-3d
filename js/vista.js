@@ -10,10 +10,9 @@
 import * as S from './scena.js';
 import { sleeveUrl } from './sleeve.js';
 import * as M from '../core/motore.js';
-import { faceTex, artTex, fieldTex, tintOf, artUrlOf } from './carte.js';
+import { faceTex, artTex, fieldTex, tintOf } from './carte.js';
 import * as UIx from './scelte.js';
 import * as A from './audio.js';
-import * as Finali from './finali.js';
 import { creaEsito, DURATA, ZERO, SCOPPIO, SALDA } from './esito.js';
 
 const { THREE, CT, CH, spot } = S;
@@ -100,7 +99,7 @@ export function clearAll() {
   fieldCode = { 1: 0, '-1': 0 }; atk = null; chainShown = []; busyUntil = 0; stopMarks(() => true);
   queue = Promise.resolve(); pending = 0; begunFor = null;
   const ch = $('chain'); if (ch) ch.innerHTML = '';
-  Finali.ferma(); fin = null; cine(false); $('stage').classList.remove('ko'); S.camFree(0.01); S.screenFx(0, 0);
+  fin = null; cine(false); $('stage').classList.remove('ko'); S.camFree(0.01); S.screenFx(0, 0);
   document.querySelectorAll('.lp.gone,.lp.show').forEach(e => e.classList.remove('gone', 'show', 'krack'));
   for (const m of locks.values()) { S.get().scene.remove(m); m.material.dispose(); }
   locks.clear();
@@ -796,14 +795,13 @@ async function atkBack() {
 async function lpChange(lp) {
   const jobs = [];
   let ko = -1, koDa = 0;
-  const visto = !!(fin && fin.visto);
   for (const p of [0, 1]) {
     const from = lpShown[p], to = lp[p];
     if (from === to) continue;
     lpShown[p] = to;
     if (to <= 0 && from > 0) {   // a zero: conto e parola sono un'unica sequenza (finalKO)
-      koDa = from; ko = ko >= 0 ? 2 : p; $(p === me ? 'lpMe' : 'lpOpp').textContent = visto ? 0 : from;
-      if (!visto) { hurt(1); if (rpSpeed <= 2) A.play('damage', { big: 1 }); }
+      koDa = from; ko = ko >= 0 ? 2 : p; $(p === me ? 'lpMe' : 'lpOpp').textContent = from;
+      hurt(1); if (rpSpeed <= 2) A.play('damage', { big: 1 });
       continue;
     }
     const s = side(p), at = S.toScreen(new THREE.Vector3(0, 0.6, s * 1.6)), dmg = from - to, heal = to > from;
@@ -827,7 +825,7 @@ async function lpChange(lp) {
     jobs.push(S.tween(to <= 0 ? 1.1 : 0.7, k => { lpEl.textContent = Math.round(from + (to - from) * S.easeOut(k)); }));
   }
   await Promise.all(jobs);
-  if (ko >= 0) await finalKO(ko, koDa, visto);
+  if (ko >= 0) await finalKO(ko, koDa);
   else if (fin && fin.struck && jobs.length) endFin();   // danno arrivato ma non letale: si chiude la scena
 }
 /* ---------- colpo finale: una "mossa finale" da cinema ----------
@@ -854,7 +852,6 @@ function finisherArm(o, h, f) {
   const mine = f.attacker === me;
   fin = { mine, h, f, code: o.code, atk: (() => { const c = D.state && D.state[f.attacker] && D.state[f.attacker].m[parseKey(f.key)[2]]; return c && c.attack; })() };
   new Image().src = artHD(o.code);   // l'illustrazione grande arriva prima dello stacco
-  if (conScena()) Finali.prepara(artUrlOf(o.code));
   overlay('beat' + (mine ? ' mine' : ' opp'), '', 1600);
   const [x, z] = posOf(f.key);
   S.punch(x, z, 0.75, 0.5);
@@ -906,41 +903,14 @@ function impactFrames() {
   seq.forEach((f, i) => setTimeout(() => { c.style.filter = f; if (i === seq.length - 1) setTimeout(() => { c.style.transition = ''; }, 50); }, i * 65));
 }
 function screenAt(v) { const p = S.toScreen(v), st = $('stage').getBoundingClientRect(); return [p.x / st.width, 1 - p.y / st.height]; }
-/* scene dei colpi finali (js/finali.js): ognuna solo sul suo terreno epico. Si spengono dalle Impostazioni (terrFinale).
-   Mentre si registra il video del replay resta il finale normale, perché il video copia la tela del campo */
-function conScena() { const t = S.terrenoInUso(); return t && Finali.CAMPI.includes(t.nome) && M.getSettings().terrFinale !== false && !S.registra() ? t : null; }
 /* l'attacco è ancora letale? tra la dichiarazione e il colpo gli ATK possono essere cambiati */
 function ancoraLetale(f) {
   if (D.over || D.lp[1 - f.attacker] <= 0) return true;
   const c = k => { const [p, , seq] = parseKey(k); return { controller: p, sequence: seq }; };
   return M.predictLethal({ card: c(f.key), target: f.tkey ? c(f.tkey) : null });
 }
-/* le carte sul campo, viste da chi attacca (se vince la CPU il campo si gira): { x, z, ry, img } senza la carta che attacca */
-function carteInCampo(att) {
-  const v = side(att), l = [], metti = (x, z, ry, img, s) => l.push({ x: x * v, z: z * v, ry: ry + (v < 0 ? Math.PI : 0), img, dorso: S.retroImg(s) });
-  for (const o of shown.values()) {
-    if (o.key === fin.f.key) continue;
-    const [x, z] = posOf(o.key), su = o.pos & 0x5, def = o.loc === L.MZONE && (o.pos & 0xC), t = su && o.code ? faceTex(o.code) : null;
-    metti(x, z, (side(o.p) < 0 ? Math.PI : 0) + (def ? Math.PI / 2 : 0), t && t.image, o.card.userData.lato);
-  }
-  for (const [k, q] of piles) { const [p, loc] = parseKey(k); if (q.count > 0 && (loc === L.DECK || loc === L.EXTRA)) metti(...spot(side(p), loc, 0), side(p) < 0 ? Math.PI : 0, null, side(p)); }
-  return l;
-}
-async function scenaFinale() {
-  const t = conScena(), f = fin.f, d0 = D;
-  if (!t) return false;
-  const ok = await Finali.gioca({ campo: t.nome, modern: t.modern, lp: lpShown[1 - f.attacker], faccia: faceTex(fin.code).image, dorso: S.retroImg(side(f.attacker)), tipo: fin.mine ? 'won' : 'lost', certo: () => d0.over || d0.lp[1 - f.attacker] <= 0, art: artUrlOf(fin.code), riserva: artTex(fin.code).image,
-    carte: carteInCampo(f.attacker), bassa: S.qualityInfo().level === 'bassa', suono: n => { if (rpSpeed <= 2) A.play(n, { big: 1 }); }, copri: S.copri });
-  if (D !== d0 || !fin) return true;   // duello chiuso nel frattempo
-  if (!ok) return false;
-  if (ok === 'esito') fin.visto = true;   // VITTORIA/SCONFITTA già mostrata dentro la scena
-  const f0 = fin; setTimeout(() => { if (fin === f0 && !fin.ko) endFin(); }, 6000);   // danno annullato all'ultimo: si torna al duello
-  await atkBack();
-  return true;
-}
 async function ultimate() {
   fin.struck = true;
-  if (await scenaFinale()) return;
   const { h, to } = atk, tint = h.tint, s = atk.s, P = h.base.clone(), white = S.mixWhite(tint, 0.5);
   const dirXZ = V3(to.x - P.x, 0, to.z - P.z).normalize();
   cine(true);
@@ -1029,37 +999,35 @@ function shatterLP(el) {
   });
   el.classList.add('gone');
 }
-/* perdente: 0/1, 2 = tutti e due. da = Life Points che c'erano. visto = la scena del colpo finale ha già mostrato tutto */
-async function finalKO(loser, da, visto) {
+/* perdente: 0/1, 2 = tutti e due. da = Life Points che c'erano. */
+async function finalKO(loser, da) {
   const pari = loser === 2, won = !pari && loser !== me, myD = D;
   if (fin) fin.ko = true; else fin = { ko: true };
   $('stage').classList.add('ko');
-  if (!visto) {
-    cine(true, false);
-    const chi = pari ? [0, 1] : [loser], el = chi.map(p => $(p === me ? 'lpMe' : 'lpOpp')), box = el.map(e => e.parentElement);
-    box.forEach(b => b.classList.add('show'));
-    // la telecamera gira lenta attorno al tavolo dall'alto
-    const sd = pari ? 1 : side(loser) * -1, R0 = 8.5, at = a => V3(Math.sin(a) * R0, 6.2, sd * Math.cos(a) * R0);
-    S.camTo(at(-0.35), V3(0, 0.3, 0), 1.3, 1.0).then(() => S.camTo(at(0.35), V3(0, 0.3, 0), DURATA - 1.4, 1.0, k => k));
-    const cv = document.createElement('canvas'); cv.className = 'esito'; document.body.appendChild(cv);
-    const es = creaEsito(cv, { tipo: pari ? 'pari' : won ? 'won' : 'lost', lp: da, calmo: S.reduce }), giro = () => es.misura();
-    es.misura(); addEventListener('resize', giro);
-    const suono = n => { if (rpSpeed <= 2) A.play(n, { big: 1 }); };
-    const eventi = [[ZERO, () => { box.forEach(b => b.classList.add('krack')); suono('destroy'); }],
-      [SCOPPIO, () => { impactFrames(); S.shake(0.6); box.forEach(shatterLP); suono('strike'); }],
-      [SALDA, () => { S.shake(0.5); suono('strike'); if (won && !S.reduce) for (let i = 0; i < 6; i++) setTimeout(() => S.burst((Math.random() - 0.5) * 6, 0.4, (Math.random() - 0.5) * 4, 80, [[1, 0.85, 0.35], [1, 1, 1], [1, 0.65, 0.2]][i % 3], 3.4, 1.7), i * 260); }]];
-    try {
-      await S.tween(DURATA, k => {
-        const t = k * DURATA;
-        if (D !== myD || M.getDuel() !== myD) { cv.style.display = 'none'; return; }
-        while (eventi.length && t >= eventi[0][0]) eventi.shift()[1]();
-        const c = Math.min(1, Math.max(0, (t - 0.3) / (ZERO - 0.3))); el.forEach(e => { e.textContent = Math.round(da * (1 - c * c * (3 - 2 * c))); });
-        es.disegna(t);
-      });
-    } finally { removeEventListener('resize', giro); cv.remove(); }
-    if (M.getDuel() !== myD) return;
-    box.forEach(b => b.classList.remove('show', 'krack'));
-  }
+  cine(true, false);
+  const chi = pari ? [0, 1] : [loser], el = chi.map(p => $(p === me ? 'lpMe' : 'lpOpp')), box = el.map(e => e.parentElement);
+  box.forEach(b => b.classList.add('show'));
+  // la telecamera gira lenta attorno al tavolo dall'alto
+  const sd = pari ? 1 : side(loser) * -1, R0 = 8.5, at = a => V3(Math.sin(a) * R0, 6.2, sd * Math.cos(a) * R0);
+  S.camTo(at(-0.35), V3(0, 0.3, 0), 1.3, 1.0).then(() => S.camTo(at(0.35), V3(0, 0.3, 0), DURATA - 1.4, 1.0, k => k));
+  const cv = document.createElement('canvas'); cv.className = 'esito'; document.body.appendChild(cv);
+  const es = creaEsito(cv, { tipo: pari ? 'pari' : won ? 'won' : 'lost', lp: da, calmo: S.reduce }), giro = () => es.misura();
+  es.misura(); addEventListener('resize', giro);
+  const suono = n => { if (rpSpeed <= 2) A.play(n, { big: 1 }); };
+  const eventi = [[ZERO, () => { box.forEach(b => b.classList.add('krack')); suono('destroy'); }],
+    [SCOPPIO, () => { impactFrames(); S.shake(0.6); box.forEach(shatterLP); suono('strike'); }],
+    [SALDA, () => { S.shake(0.5); suono('strike'); if (won && !S.reduce) for (let i = 0; i < 6; i++) setTimeout(() => S.burst((Math.random() - 0.5) * 6, 0.4, (Math.random() - 0.5) * 4, 80, [[1, 0.85, 0.35], [1, 1, 1], [1, 0.65, 0.2]][i % 3], 3.4, 1.7), i * 260); }]];
+  try {
+    await S.tween(DURATA, k => {
+      const t = k * DURATA;
+      if (D !== myD || M.getDuel() !== myD) { cv.style.display = 'none'; return; }
+      while (eventi.length && t >= eventi[0][0]) eventi.shift()[1]();
+      const c = Math.min(1, Math.max(0, (t - 0.3) / (ZERO - 0.3))); el.forEach(e => { e.textContent = Math.round(da * (1 - c * c * (3 - 2 * c))); });
+      es.disegna(t);
+    });
+  } finally { removeEventListener('resize', giro); cv.remove(); }
+  if (M.getDuel() !== myD) return;
+  box.forEach(b => b.classList.remove('show', 'krack'));
   fin = null;
   cine(false);
   S.camFree(1.2);

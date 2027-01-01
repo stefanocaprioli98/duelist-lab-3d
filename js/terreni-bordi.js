@@ -117,7 +117,7 @@ export function bordo({ tema, t, G, K, add, std, mPietra, mMet, mLuce, alone, La
     const o = new THREE.Group(); o.position.y = 0.22; p.add(o); ANGOLI[tema](o, { add, mMet, mPietra, mLuce, mGemma, alone, K, v: v * w });
   }
 
-  if (sobrio) return;   // telefoni: cornice liscia, senza punte né rampicanti
+  if (sobrio) return;   // sobrio: cornice liscia, senza punte né rampicanti
   /* fuori dalla cornice: punte, schegge, ghiaccioli, rampicanti */
   // tre per ogni campata, simmetriche tra una staffa e l'altra
   const tra = []; for (const v of [-1, 1]) { for (const z of [-1.575, -0.525, 0.525, 1.575]) for (const d of [-0.26, 0, 0.26]) { const w = z + d, a = Math.atan2(arco(w + 0.05) - arco(w - 0.05), 0.1), r = v > 0 ? a : PI - a; tra.push({ x: v * (arco(w) - 0.03), z: w, nx: Math.cos(r), nz: -Math.sin(r), a: -r + PI / 2 }); } for (const x of [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75]) for (const d of Math.abs(x) > 3 ? [-0.2, 0.05] : [-0.4, 0, 0.4]) tra.push({ x: x + d, z: v * Z, nx: 0, nz: v, a: 0 }); }

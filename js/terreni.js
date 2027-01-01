@@ -344,7 +344,7 @@ void main(){
   vec2 q = abs(p) - vec2(4.62 + .42 * (1. - min(1., p.y * p.y / 11.5)), 3.45); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.); q = vec2(abs(p.x) - 5.72, p.y - (p.x < 0. ? .9 : -.1)); d = min(d, length(q) - 1.02);
   vec3 col, V = normalize(cameraPosition - vec3(p.x, LIV, p.y)); float far = length(p);
 #ifdef SOBRIO
-  // telefoni: la stessa materia, ma calma: due tinte sfumate, un solo segno tenue per tema, niente riflessi
+  // Grafica enhanced spenta: la stessa materia, ma calma: due tinte sfumate, un solo segno tenue per tema, niente riflessi
   float w = S(p * .04 + T * .0015), k = S(p * .11 - T * .002 + w * .2);
 #if MODO == 0
   float ve = abs(R(p * .075 + w * .35 - T * .001) - .5); col = mix(vec3(.045, .026, .022), vec3(.105, .058, .046), smoothstep(.3, .75, w * .5 + k * .5)) + b * (smoothstep(.022, 0., ve) * .30 + smoothstep(.10, 0., ve) * .07) * smoothstep(.42, .62, w);
@@ -496,7 +496,7 @@ function fondi(G) {
 const ombre = G => G && G.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { o.castShadow = !(o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry'); o.receiveShadow = true; } });
 
 /* crea il terreno. modern: con le Zone Mostri Extra; U: punti di disegno per unità; effetti: ambiente acceso; specchi: riflessi veri (con Grafica Alta);
-   sobrio: versione sgombra per i telefoni (caselle lisce, attorno solo la materia del tema e l'architettura lontana) */
+   sobrio: versione sgombra (Grafica enhanced spenta) (caselle lisce, attorno solo la materia del tema e l'architettura lontana) */
 export function crea(tema, { modern = true, U = 240, effetti = true, leggero = false, specchi = true, sobrio = false } = {}) {
   const t = TEMI[tema], K = t.marmo ? null : creaKit(tema, t, { rumoreTex, leggero, sobrio }), chiuso = () => { if (K) K.dispose(); }; if (K) K.cri = K.mCristallo(CRISTALLI[tema]);
   if (tema === 'vetta') { const V = creaVetta({ arena, Lastra, rett, cuoci, fondi, rumoreTex, LAGO_V, TEMI, K }, { modern, U, effetti, leggero, sobrio }), via = V.dispose; ombre(V.group); V.dispose = () => { via(); chiuso(); }; return V; }

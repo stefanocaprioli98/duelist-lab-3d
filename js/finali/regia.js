@@ -22,7 +22,7 @@ export const creaRegia = (cv, ov, dati) => {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 400);
   const emi = new THREE.HemisphereLight(0xbfd0ff, 0x201418, 0.7), sole = new THREE.DirectionalLight(0xffffff, 1.1), p1 = new THREE.PointLight(0xffffff, 0, 30, 1.6), p2 = new THREE.PointLight(0xffffff, 0, 60, 1.4);
   sole.position.set(4, 9, 6); scene.add(emi, sole, p1, p2);
-  let W = 1280, H = 720, leggero = false, calmo = false, scala = 1;
+  let W = 1280, H = 720, leggero = false, sobrio = false, calmo = false, scala = 1;
 
   /* ---------- passata finale: alone, sfocatura radiale, inchiostro da anime, taglio dello schermo ---------- */
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad); quad.frustumCulled = false;
@@ -143,7 +143,7 @@ export const creaRegia = (cv, ov, dati) => {
   const voronoi = semiP => semiP.map(([x, z], i) => { let p = RETT; semiP.forEach(([u, w], j) => { if (i !== j && p.length) { const nx = u - x, nz = w - z; p = ritaglia(p, nx, nz, (u * u + w * w - x * x - z * z) / 2); } }); return p; }).filter(p => p.length > 2);
   const fette = tagli => { let l = [RETT]; for (const [ang, d] of tagli) { const nx = -Math.sin(ang), nz = Math.cos(ang); l = l.flatMap(p => [ritaglia(p, nx, nz, d), ritaglia(p, -nx, -nz, -d)]).filter(p => p.length > 2); } return l; };
   function terreno(tema, pezzi, caldo) {
-    const T = Terreni.crea(tema, { modern: dati.modern, U: leggero ? 150 : 220, effetti: true, leggero, sobrio: Math.min(innerWidth, innerHeight) < 700, specchi: false }), [arena, amb] = T.group.children; T.group.remove(arena); arena.updateMatrixWorld(true);
+    const T = Terreni.crea(tema, { modern: dati.modern, U: leggero ? 150 : 220, effetti: true, leggero, sobrio, specchi: false }), [arena, amb] = T.group.children; T.group.remove(arena); arena.updateMatrixWorld(true);
     // le luci della scena sono più forti di quelle del duello: pietra e riflessi si abbassano, se no il campo sbianca
     if (!Terreni.TEMI[tema].marmo) { const visti = new Set(); T.group.add(arena); T.group.traverse(o => { const m = o.material; if (!m || !m.isMeshStandardMaterial || visti.has(m)) return; visti.add(m); m.color.multiplyScalar(0.62); m.envMapIntensity *= 0.45; }); T.group.remove(arena); }
     const celle = pezzi.map((p, i) => { let x = 0, z = 0; p.forEach(q => { x += q[0]; z += q[1]; }); return { i, p, c: V(x / p.length, 0, z / p.length), r: semi(i * 71 + 5)() }; });
@@ -204,7 +204,7 @@ export const creaRegia = (cv, ov, dati) => {
   const bande = k => { const h = H * (W > H ? 0.095 : 0.05) * io(cl(k)); g.fillStyle = '#000'; g.fillRect(0, 0, W, h); g.fillRect(0, H - h + 0.5, W, h + 1); };
   const testo = (s, x, y, px, colore, o = {}) => { g.save(); g.translate(x, y); if (o.r) g.rotate(o.r); if (o.sk) g.transform(1, 0, o.sk, 1, 0, 0); if (o.sc) g.scale(o.sc, o.sc); g.globalAlpha = o.a ?? 1; g.font = `${o.p || 800} ${px}px ${o.f || FT}`; g.textAlign = o.al || 'center'; g.textBaseline = 'middle'; const w = g.measureText(s).width, mx = o.max || W * 0.92; if (w > mx) g.scale(mx / w, mx / w); if (o.b) { g.lineWidth = o.b; g.strokeStyle = o.bc || '#000'; g.lineJoin = 'round'; g.strokeText(s, 0, 0); } g.fillStyle = colore; g.fillText(s, 0, 0); g.restore(); };
   return { V, cl, sg, lin, out, inn, io, back, mix, colpo, semi, lento, scene, cam, U, emi, sole, p1, p2, azzera, disegna, misura, lampo, shot, orologio, reale, sospeso, film, chiusura, radiale, proietta, polveri, magia, col, bagliore, onda, figura, terreno, voronoi, fette, carte, sassi, bande, testo,
-    get W() { return W; }, get H() { return H; }, set leggero(v) { leggero = v; }, get leggero() { return leggero; }, set scala(v) { scala = v; }, get scala() { return scala; }, get calmo() { return calmo; }, set calmo(v) { calmo = v; }, PX, PZ, R,
+    get W() { return W; }, get H() { return H; }, set leggero(v) { leggero = v; }, get leggero() { return leggero; }, set sobrio(v) { sobrio = v; }, set scala(v) { scala = v; }, get scala() { return scala; }, get calmo() { return calmo; }, set calmo(v) { calmo = v; }, PX, PZ, R,
     prepara() { R.compile(scene, cam); },
     /* a scena finita si libera tutta la memoria della scheda grafica */
     chiudi() { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); R.dispose(); R.forceContextLoss(); } };

@@ -39,7 +39,7 @@ function apparizione(img) {
 
 export function ferma() { if (corrente) corrente(); }
 
-export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, carte, bassa, tipo = 'won', certo = () => true, suono = () => {}, copri = () => {} }) {
+export async function gioca({ campo, modern, sobrio = false, lp, faccia, dorso, art, riserva, carte, bassa, tipo = 'won', certo = () => true, suono = () => {}, copri = () => {} }) {
   const tela = document.createElement('div');
   tela.className = 'finale'; tela.innerHTML = '<div class="fi-box"><canvas></canvas><canvas></canvas><canvas></canvas></div><small>Tocca per saltare</small>';
   document.body.appendChild(tela);
@@ -60,7 +60,7 @@ export async function gioca({ campo, modern, lp, faccia, dorso, art, riserva, ca
       const [cv, ov, ev] = tela.querySelectorAll('canvas');
       R = creaRegia(cv, ov, { faccia, dorso, campo: carte, modern, buio: () => buio });
       cv.addEventListener('webglcontextlost', () => { if (!chiusa) basta(false); });
-      R.leggero = bassa || Math.min(innerWidth, innerHeight) < 700; R.misura();
+      R.sobrio = sobrio; R.leggero = bassa || Math.min(innerWidth, innerHeight) < 700; R.misura();
       const m = campo === 'avorio' ? creaMilleLame(R) : creaMosse(R)[campo];
       const scena = m.monta(apparizione(img || riserva)); R.scene.add(scena.G);
       const quadro = t => { const p = R.cam.position.clone(); R.azzera(); scena.su(t); if (p.distanceTo(R.cam.position) > 0.8) { R.azzera(); scena.su(t); } R.disegna(t); };

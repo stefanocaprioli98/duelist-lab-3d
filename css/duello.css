@@ -1056,6 +1056,7 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 .terr img{width:100%;height:auto;aspect-ratio:15/8;object-fit:cover;display:block;margin-bottom:5px}
 .terr b,.terr small{padding:0 10px}.terr b{font:600 13px Inter,sans-serif}.terr small{font-size:11.5px;color:var(--dim)}
 .terr button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#terrbox.clean :is(.terr,label:has(#terrricca)){opacity:.4}#terrbox.clean :is(button,label:has(#terrricca)){cursor:default}
 .terr button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* sopra lava e acqua le fasi hanno uno sfondo scuro, se no si leggono male */
 #game.terr-on #phase{background:rgba(5,8,18,.72);border-radius:14px;padding:4px 10px;width:fit-content;margin-inline:auto}
@@ -1087,6 +1088,31 @@ html[data-light] #menu.home .decks .vs{color:var(--acc)}
 .fd-righe{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fd-righe b{font-size:14px}.fmtdiff small{margin-left:4px;padding:1px 7px;border-radius:8px;background:#ffd68a;color:#1b1404;font-size:11px}
 .fd-righe p{margin:0;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.05);font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}.fd-righe p.ora{border-color:rgba(255,214,138,.6)}
 .fd-testo{margin:0;padding:9px 11px;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.05);font-size:13.5px;line-height:1.45}.fd-testo.ora{border-color:rgba(255,214,138,.6)}.db-ted{margin:12px 0 4px;font-size:13px;font-weight:700;color:#ffd68a}.db-ted+.db-desc{margin-top:0}.fd-nota{margin:10px 0 0;font-size:12.5px;color:var(--dim)}
+
+/* ---------- scheda della carta su PC: in orizzontale ----------
+   immagine grande a sinistra, dati ed effetto accanto; il confronto Edison / Modern è una terza colonna (sotto l'effetto se la finestra è stretta).
+   Le misure seguono larghezza e altezza dello schermo */
+@media (min-width:900px) and (min-height:521px) and (min-aspect-ratio:1/1){
+  #dbpeek .peekbox{width:min(900px,94vw)}
+  #dbpeek .sheet-body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(max-content,1fr);gap:0 24px;align-items:start;padding:4px 24px 20px}
+  #dbpeek .db-card{display:contents}
+  #dbpeek .peekbox{--via:150px}#dbpeek .peekbox:has(.art-pick){--via:220px}   /* spazio sotto la carta: tasti e, se ci sono, frecce degli artwork */
+  #dbpeek .db-card img{grid-column:1;grid-row:1/4;width:min(30vw,400px,(90dvh - var(--via)) * 59 / 86);max-width:none}
+  #dbpeek .db-card>div{grid-column:2;grid-row:1}
+  #dbpeek .db-card h3{font-size:22px}
+  #dbpeek .db-testi{grid-column:2;grid-row:2}#dbpeek .db-desc{font-size:15px;line-height:1.5}
+  #dbpeek .fmtdiff{grid-column:2;grid-row:3;margin:8px 0 0}
+  #dbpeek .art-pick{grid-column:1;grid-row:4}
+  #peek .peekbox{width:min(900px,94vw)}#peek .cinfo{gap:24px}#peek .cinfo>img{width:min(28vw,340px,(90dvh - 190px) * 59 / 86)}   /* carta letta durante una scelta del duello */
+}
+@media (min-width:1200px) and (min-height:521px) and (min-aspect-ratio:1/1){
+  #dbpeek .peekbox:has(.fmtdiff){width:min(1500px,94vw)}
+  #dbpeek .sheet-body:has(.fmtdiff){grid-template-columns:auto minmax(0,1fr) minmax(0,1.7fr);grid-template-rows:auto minmax(max-content,1fr)}
+  #dbpeek .sheet-body:has(.fmtdiff) .db-card img{grid-row:1/3;width:min(24vw,400px,(90dvh - var(--via)) * 59 / 86)}
+  #dbpeek .fmtdiff{grid-column:3;grid-row:1/3;margin:0}
+  #dbpeek .sheet-body:has(.fmtdiff) .art-pick{grid-row:3}
+  #dbpeek .fd-testi{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dbpeek .fd-testi>div{display:flex;flex-direction:column}#dbpeek .fd-testi .fd-testo{flex:1}#dbpeek .fd-testi h4{margin-top:0}
+}
 
 /* ---------- telefono in orizzontale: schermo basso ----------
    campo al centro; a sinistra LP e fasi, a destra strumenti e tasti; la mano avversaria sporge dal bordo alto.

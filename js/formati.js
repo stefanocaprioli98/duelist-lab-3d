@@ -83,9 +83,9 @@ export function diversaHTML(code, regole = '') {
   const o = base(code); if (!o) return '';
   const usa = DI_OGGI.has(+code) ? 'edison' : regole, te = edison.get(o) || '', tm = (dalMotore(o) || {}).desc || modern.get(o) || '';
   const uso = f => usa === f ? ' <small>in uso</small>' : '', ora = f => usa === f ? ' ora' : '', br = t => esc(t.trim()).replace(/\r?\n/g, '<br>');
-  const testo = (f, n, t) => `<h4>${n}${uso(f)}</h4><p class="fd-testo${ora(f)}" lang="en">${br(t)}</p>`;
+  const testo = (f, n, t) => `<div><h4>${n}${uso(f)}</h4><p class="fd-testo${ora(f)}" lang="en">${br(t)}</p></div>`;
   return `<section class="fmtdiff" aria-label="Differenze tra Edison e Modern"><h3>⚖ Edison e Modern</h3>
-    ${te ? testo('edison', 'Testo Edison', te) : ''}${tm ? testo('modern', 'Testo Modern', tm) : ''}
+    <div class="fd-testi">${te ? testo('edison', 'Testo Edison', te) : ''}${tm ? testo('modern', 'Testo Modern', tm) : ''}</div>
     ${SOLO_RULING.has(o) ? '<p class="fd-nota">L\'effetto è lo stesso: cambia solo il ruling.</p>' : ''}
     <h4>Cosa cambia</h4>
     <div class="fd-righe"><b>Edison${uso('edison')}</b><b>Modern${uso('modern')}</b>${DIVERSE[o].map(([e, m]) => `<p class="${ora('edison').trim()}">${esc(e)}</p><p class="${ora('modern').trim()}">${esc(m)}</p>`).join('')}</div></section>`;

@@ -873,7 +873,7 @@ function cardHTML(id, rules) {
     <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${diversaTag(id)}${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
     <p class="small"><b>${esc(sub.join(' · '))}</b>${stats ? '<br>' + stats : ''}</p>
     <p class="db-bans">${b(rules || 'modern')} ${b(rules === 'edison' ? 'modern' : 'edison')}</p></div></div>
-    ${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc"${ted ? ' lang="en"' : ''}>${esc(ted || c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p>${diversaHTML(id, rules || 'modern')}`;
+    <div class="db-testi">${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc"${ted ? ' lang="en"' : ''}>${esc(ted || c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p></div>${diversaHTML(id, rules || 'modern')}`;
 }
 /* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
 /* scelte possibili: gli artwork di YGOPRODeck e, se esistono, la extended art ('ea') e la stamp art coi kanji ('st') */

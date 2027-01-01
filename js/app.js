@@ -38,7 +38,7 @@ if (navigator.storage?.persist) addEventListener('pointerup', () => navigator.st
 /* primo avvio su questo dispositivo (manualDraw si scrive a ogni primo avvio, quindi manca solo lì): impostazioni di partenza.
    Chi usava già l'app tiene le sue; con l'accesso fatto valgono quelle dell'account (cloud.js) */
 if (prefs.manualDraw === undefined) M.setSettings({ manualDraw: false,   // pescata automatica
-  theme: 'tempio', terrExp: true, terreno: 'ghiaccio', terrFx: true, terrMagia: false, terrFinale: false, ...prefs });
+  theme: 'tempio', terrExp: true, terreno: 'ghiaccio', terrFx: true, terrMagia: false, ...prefs });
 const opt = (name, def) => prefs['start_' + name] || def;
 function setOpt(name, v) { M.setSettings({ ['start_' + name]: v }); }
 
@@ -192,24 +192,25 @@ document.querySelectorAll('#menu [data-pref]').forEach(i => i.addEventListener('
 syncPrefs();
 const applyFps = () => { FPS.setLimite(choices.fps); FPS.mostra(M.getSettings().fpsShow === true); };
 applyFps();
-/* terreni epici: al primo avvio acceso col Ghiacciaio (vedi in alto); acceso, si sceglie il campo (o «Casuale») e se tenere l'ambiente animato */
+/* terreni epici: al primo avvio acceso col Ghiacciaio (vedi in alto); acceso, si sceglie il campo (o «Casuale») oppure «Campo Clean» */
 const TERRENI = ['acciaio', 'ossidiana', 'giada', 'brace', 'ghiaccio', 'avorio', 'foresta', 'vetta'];
-function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: s.terreno === 'caso' || TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', fx: s.terrFx !== false, mt: s.terrMagia !== false, fine: s.terrFinale !== false }; }
+function terrNow() { const s = M.getSettings(); return { on: s.terrExp === true, nome: s.terreno === 'caso' || TERRENI.includes(s.terreno) ? s.terreno : 'acciaio', clean: s.terrFx === false, ricca: s.terrRicca !== false, mt: s.terrMagia !== false }; }
 function applyTerr() {
   const t = terrNow();
-  $('terrbox').hidden = !t.on; $('terrfx').checked = t.fx; $('terrmagia').checked = t.mt; $('terrfinale').checked = t.fine;
+  $('terrbox').hidden = !t.on; $('terrclean').checked = t.clean; $('terrbox').classList.toggle('clean', t.clean); document.querySelectorAll('#terreni button,#terrricca').forEach(e => { e.disabled = t.clean; }); $('terrricca').checked = t.ricca; $('terrmagia').checked = t.mt;
   document.querySelectorAll('#terreni button').forEach(b => { const on = b.dataset.v === t.nome; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 $('terreni').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; M.setSettings({ terreno: b.dataset.v }); applyTerr(); });
-$('terrfx').addEventListener('change', e => M.setSettings({ terrFx: e.target.checked }));
+$('terrricca').addEventListener('change', e => M.setSettings({ terrRicca: e.target.checked }));
+/* «Campo Clean»: il tavolo blu di base al posto del terreno (terrFx falso = Clean acceso) */
+$('terrclean').addEventListener('change', e => { M.setSettings({ terrFx: !e.target.checked }); applyTerr(); });
 $('terrmagia').addEventListener('change', e => M.setSettings({ terrMagia: e.target.checked }));
-$('terrfinale').addEventListener('change', e => M.setSettings({ terrFinale: e.target.checked }));
 applyTerr();
 /* «🎲 Casuale»: un terreno a caso a ogni duello, rivincita o replay, mai due volte di fila lo stesso */
 let ultimoCaso = null;
 function terrACaso() { const l = TERRENI.filter(t => t !== ultimoCaso); return ultimoCaso = l[Math.random() * l.length | 0]; }
 /* prima di ogni duello o replay: carica e disegna il terreno scelto (se è già pronto non fa niente) */
-const preparaTerreno = cfg => { const t = terrNow(); $('game').classList.toggle('terr-on', t.on); return S.preparaTerreno(!t.on ? null : t.nome === 'caso' ? terrACaso() : t.nome, cfg.rules !== 'edison', t.fx); };
+const preparaTerreno = cfg => { const t = terrNow(), su = t.on && !t.clean; $('game').classList.toggle('terr-on', su); return S.preparaTerreno(!su ? null : t.nome === 'caso' ? terrACaso() : t.nome, cfg.rules !== 'edison', true, t.ricca); };
 /* sfocatura dello sfondo della home (0 = nitido, predefinito; fino a 12 px) */
 function applyBlur() {
   const n = Math.max(0, Math.min(12, Math.round(+M.getSettings().bgBlur || 0))), h = document.documentElement;
