@@ -22,7 +22,7 @@
   <section id="menu" class="screen home">
     <div class="home-bg" aria-hidden="true"><i class="aur a1"></i><i class="aur a2"></i><i class="aur a3"></i><div class="grid3d"></div><canvas id="homefx"></canvas></div>
     <header class="home-top">
-      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v1.3.0</small></div>
+      <div class="brand"><b class="logo">DUELIST LAB <em>3D</em></b><small class="kicker">v1.4.0</small></div>
       <div class="home-acts">
         <button id="amicibtn" class="accbtn amicibtn" aria-expanded="false" aria-controls="amici" hidden></button>
         <button id="accbtn" class="accbtn" aria-label="Account di Duelist Lab"></button>
@@ -64,6 +64,8 @@
           <div class="snd-opt bl-opt"><label for="bgblur">🌫 Sfocatura dello sfondo <b id="bgblurv"></b></label><input id="bgblur" type="range" min="0" max="12" step="1" aria-label="Sfocatura dello sfondo"></div></div>
         <div class="mopt"><span>Velocità della CPU</span><div class="seg" data-opt="speed"><button data-v="slow">Lenta</button><button data-v="normal">Normale</button><button data-v="fast">Veloce</button></div></div>
         <div class="mopt"><span>Audio</span>
+          <div class="snd-opt snd-tot"><label for="voltot">🔊 Volume generale <b class="snd-pct"></b></label><input id="voltot" type="range" min="0" max="1" step="0.05" data-snd="volume" aria-label="Volume generale"></div>
+          <p class="small muted">Alza e abbassa tutto insieme: musica nei duelli, musica del menu ed effetti.</p>
           <div class="snd-opt"><label><input type="checkbox" data-snd="music"> 🎵 Musica nei duelli</label><input type="range" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica"></div>
           <p class="small muted">🎲 Ogni duello parte con un brano a caso tra tutti. Il genere si cambia durante il duello, dal tasto 🔊.</p>
           <div class="snd-opt"><label><input type="checkbox" data-snd="menuMusic"> 🎼 Musica del menu</label><input type="range" min="0" max="1" step="0.05" data-snd="menuVol" aria-label="Volume della musica del menu"></div>
@@ -143,6 +145,8 @@
     <div id="thinking" hidden><i class="spin"></i> La CPU ci pensa…</div>
     <div class="tools"><button id="zin" class="ico" aria-label="Ingrandisci il campo" title="Ingrandisci">+</button><button id="zout" class="ico" aria-label="Rimpicciolisci il campo" title="Rimpicciolisci">−</button><button id="view" class="ico" aria-label="Rimetti la visuale" title="Rimetti la visuale">⟲</button><button id="fast" class="ico" aria-label="Animazioni veloci" title="Animazioni veloci" aria-pressed="false">⏩</button><button id="snd" class="ico" aria-label="Musica ed effetti sonori" title="Audio" aria-expanded="false">🔊</button><button id="undo" class="ico" aria-label="Annulla l'ultima mossa" title="Annulla l'ultima mossa (Sperimentale)" hidden>↶</button><button id="lng" class="ico" aria-label="Effetti ancora attivi" title="Effetti ancora attivi">⏳</button><button id="hist" class="ico" aria-label="Cronologia del duello" title="Cronologia">🕒</button><button id="quit" class="ico" aria-label="Esci dal duello" title="Esci">✕</button></div>
     <div id="sndp" hidden role="dialog" aria-label="Audio">
+      <label class="snd-row" for="voltotd">🔊 Volume generale <b class="snd-pct"></b></label>
+      <input id="voltotd" type="range" class="snd-vol" min="0" max="1" step="0.05" data-snd="volume" aria-label="Volume generale">
       <label class="snd-row"><input type="checkbox" data-snd="music"> 🎵 Musica</label>
       <input type="range" class="snd-vol" min="0" max="1" step="0.05" data-snd="musicVol" aria-label="Volume della musica">
       <div class="seg snd-gen" role="group" aria-label="Genere della musica"></div>

@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.4.0 · 2027-01-01
+- Audio: nuovo «🔊 Volume generale» nelle Impostazioni e nel pannello 🔊 del duello. Alza e abbassa tutto insieme (musica nei duelli, musica del menu, effetti) senza spostare gli altri volumi; a zero è muto
+
 ## 1.3.0 · 2027-01-01
 - Deck › Banlist: nuovo «Ordina per». Oltre allo stato: uscita della carta (un blocco per anno, con la data sotto ogni carta), entrata in banlist (un blocco per ogni lista, con la data davanti) e tipo di carta (Normali, Effetto, Rituale, Fusione, Synchro, Xyz, Link, Pendulum, poi Magie e Trappole divise). Le date si possono girare, e l'ordine scelto resta
 - Scheda della carta nel deck building: l'effetto è sempre e solo in inglese. Prima poteva essere metà in inglese e metà in italiano

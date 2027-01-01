@@ -4,6 +4,11 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.4.0 · volume generale
+- **Richiesto dall'utente:** un volume unico per tutto. Impostazione `volume` (0–1, manca = 1), salvata nell'account come gli altri volumi.
+- **Come:** in `js/audio.js` un ultimo regolatore (`generale`) prima delle casse: ci passano le due musiche e gli effetti. Un suono nuovo va collegato lì, non a `ctx.destination`.
+- **Provato (browser automatico, file audio finto):** misurato il segnale in uscita: metà al 50%, zero da muto anche con un effetto, 30% dopo la ricarica, su telefono e PC; comandi nelle Impostazioni e nel duello; `npm test`. **Non provato:** ascolto su telefono e PC veri, passaggio tra dispositivi con l'account.
+
 ## 01/01/2027 · 1.3.0 · ordini della banlist, effetti solo in inglese
 - **Richiesto dall'utente:** ordinare la banlist per data di uscita, a blocchi con la data davanti, o per tipo. «Data di uscita» si poteva leggere in due modi (uscita della carta o della lista che l'ha colpita): ci sono tutti e due.
 - **«Entrata in banlist»** = la lista da cui la carta ha lo stato di oggi senza interruzioni, ricavata confrontando tutte le liste (83 TCG dal 2002, 89 OCG dal 1999) in `tools/banlist.mjs`. Le liste nuove la ereditano (`daQuando` in `js/banlist.js`).

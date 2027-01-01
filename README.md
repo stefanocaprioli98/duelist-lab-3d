@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.3.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.4.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -113,6 +113,8 @@ Servono le regole di `firestore.rules` («sfide tra amici»). Limite: ogni dispo
 **Duello a due, prova** (`js/sfida.js`, Impostazioni): due persone si sfidano da due finestre dello stesso browser, senza account. I due motori fanno girare lo stesso duello
 (stesso seme, stessi deck mescolati) e si scambiano solo le scelte, con un'impronta che si accorge subito se i due duelli diventano diversi. Se una finestra si ricarica può rientrare. Niente «Rigioca», Annulla o 👁.
 La musica se la sceglie ognuno per conto suo (🔊).
+
+**Volume generale** (Impostazioni › Audio e tasto 🔊 del duello): regola insieme musica dei duelli, musica del menu ed effetti.
 
 **Banlist** (Deck › Banlist): liste ufficiali Modern, Edison e OCG con data, cambi, ricerca, carte dei tuoi deck e ordine per stato, uscita, entrata in lista o tipo; ci si arriva anche toccando «Edison: …» o «Modern: …» nella scheda di una carta. **News** (quinta scheda): in lavorazione.
 

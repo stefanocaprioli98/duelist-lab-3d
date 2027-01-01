@@ -8,25 +8,29 @@
    - Musica del menu: i file di music/ il cui nome comincia per «menu» (menu.mp3, menu-2.mp3…). Suona nella schermata principale,
      sfuma quando inizia il duello e riprende dallo stesso punto quando si torna. A fine brano sfuma, 10 secondi di silenzio e riparte in dissolvenza: il brano scelto nel jukebox (jukebox.js) o, in «Casuale», un altro.
    - Effetti: sintetizzati qui con Web Audio (niente file da scaricare, funzionano anche offline).
-   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), menuBrano (brano del menu scelto, '' = casuale), musicVol, sfxVol, menuVol (0..1), musicGen ('' = tutte).
+   - Impostazioni (sincronizzate con l'account): music, sfx, menuMusic (true/false), menuBrano (brano del menu scelto, '' = casuale), musicVol, sfxVol, menuVol (0..1), volume (0..1, generale: moltiplica gli altri tre), musicGen ('' = tutte).
    iPhone/Safari: l'audio parte solo dopo un tocco; il primo tocco sulla pagina "sblocca" il contesto audio.
    ============================================================ */
 import * as M from '../core/motore.js';
 
-let ctx = null, musicGain = null, sfxGain = null, bus = null, el = null, src = null;
+let ctx = null, generale = null, musicGain = null, sfxGain = null, bus = null, el = null, src = null;
 const set = () => M.getSettings();
 export const musicOn = () => set().music !== false;
 export const sfxOn = () => set().sfx !== false;
 const mVol = () => (set().musicVol ?? 0.55);
 const sVol = () => (set().sfxVol ?? 0.75);
+const gVol = () => (set().volume ?? 1);
+/* volume generale: l'ultimo passaggio prima delle casse, ci passano musica dei duelli, musica del menu ed effetti */
+const setGenerale = v => { if (generale) generale.gain.setTargetAtTime(+v, ctx.currentTime, 0.03); };
 
 function ensure() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
-  musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(ctx.destination);
-  sfxGain = ctx.createGain(); sfxGain.gain.value = sVol(); sfxGain.connect(ctx.destination);
+  generale = ctx.createGain(); generale.gain.value = gVol(); generale.connect(ctx.destination);
+  musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(generale);
+  sfxGain = ctx.createGain(); sfxGain.gain.value = sVol(); sfxGain.connect(generale);
   // un'eco leggera per i suoni "magici" (catene, evocazioni): più profondità senza file di riverbero
   const d = ctx.createDelay(1); d.delayTime.value = 0.16;
   const fb = ctx.createGain(); fb.gain.value = 0.28;
@@ -199,7 +203,7 @@ async function menuMusica() {
   if (!list) await playlist();   // già caricata: si prosegue subito, dentro al tocco
   if (!tuttiM().length || !vuoleM()) return;
   if (!elM) {
-    elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(ctx.destination); const fonte = ctx.createMediaElementSource(elM); fonte.connect(gM);
+    elM = new Audio(); elM.preload = 'auto'; elM.crossOrigin = 'anonymous'; gM = ctx.createGain(); gM.gain.value = 0; gM.connect(generale); const fonte = ctx.createMediaElementSource(elM); fonte.connect(gM);
     anM = ctx.createAnalyser(); anM.fftSize = 2048; anM.smoothingTimeConstant = 0; fonte.connect(anM);   // prima del volume: i bassi si leggono uguali anche a volume basso
     let guasti = 0; elM.addEventListener('playing', () => { guasti = 0; inCoda = false; dilloM(); }); elM.addEventListener('pause', dilloM);
     elM.addEventListener('timeupdate', () => { 
@@ -399,18 +403,21 @@ export function fx(f, extra = {}) {
 }
 
 /* ---------- comandi: tasto 🔊 nel duello e sezione «Audio» nelle impostazioni ---------- */
+const scriviGenerale = v => { for (const x of document.querySelectorAll('.snd-pct')) x.textContent = +v ? Math.round(v * 100) + '%' : 'muto'; };
 export function syncUI() {
   for (const i of document.querySelectorAll('input[data-snd]')) {
     const k = i.dataset.snd;
     if (k === 'music') i.checked = musicOn();
     else if (k === 'sfx') i.checked = sfxOn();
     else if (k === 'menuMusic') i.checked = menuOn();
+    else if (k === 'volume') i.value = gVol();
     else if (k === 'menuVol') { i.value = menuV(); i.disabled = !menuOn(); }
     else if (k === 'musicVol') { i.value = mVol(); i.disabled = !musicOn(); }
     else if (k === 'sfxVol') { i.value = sVol(); i.disabled = !sfxOn(); }
   }
+  setGenerale(gVol()); scriviGenerale(gVol());
   const b = document.getElementById('snd');
-  if (b) b.textContent = musicOn() || sfxOn() ? '🔊' : '🔇';
+  if (b) b.textContent = gVol() > 0 && (musicOn() || sfxOn()) ? '🔊' : '🔇';
   const now = document.querySelector('#sndp .snd-now'), n = list ? list.length : 0;
   if (now) now.textContent = !n ? (list ? 'Nessuna canzone caricata' : '…') : !musicOn() ? 'Musica spenta' : nowPlaying() || '…';
   for (const x of document.querySelectorAll('#sndp [data-snd=prev],#sndp [data-snd=next]')) x.disabled = !musicOn() || n < 2;
@@ -435,6 +442,7 @@ export function initUI() {
   for (const i of document.querySelectorAll('input[data-snd]')) {
     const k = i.dataset.snd;
     if (k === 'menuMusic') i.addEventListener('change', () => { M.setSettings({ menuMusic: i.checked }); syncUI(); menuMusica(); dilloM(); });
+    else if (k === 'volume') { i.addEventListener('input', () => { setGenerale(i.value); scriviGenerale(i.value); }); i.addEventListener('change', () => { M.setSettings({ volume: +i.value }); syncUI(); play('chain', { n: 2 }); }); }
     else if (k === 'menuVol') { i.addEventListener('input', () => { if (gM && !elM.paused) sfumaM(+i.value, 0.1); }); i.addEventListener('change', () => { M.setSettings({ menuVol: +i.value }); syncUI(); }); }
     else if (k === 'music') i.addEventListener('change', () => { setMusic(i.checked); syncUI(); });
     else if (k === 'sfx') i.addEventListener('change', () => { setSfx(i.checked); syncUI(); });
