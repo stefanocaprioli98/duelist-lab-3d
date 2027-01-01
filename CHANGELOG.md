@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.3.0 · 2027-01-01
+- Deck › Banlist: nuovo «Ordina per». Oltre allo stato: uscita della carta (un blocco per anno, con la data sotto ogni carta), entrata in banlist (un blocco per ogni lista, con la data davanti) e tipo di carta (Normali, Effetto, Rituale, Fusione, Synchro, Xyz, Link, Pendulum, poi Magie e Trappole divise). Le date si possono girare, e l'ordine scelto resta
+- Scheda della carta nel deck building: l'effetto è sempre e solo in inglese. Prima poteva essere metà in inglese e metà in italiano
+- Banlist: «Cosa è cambiato» trova anche i cambi non segnati dalla fonte (Perfectron Hydradrive Dragon), e le liste senza «(TCG)» nel titolo non vengono più saltate
+
 ## 1.2.0 · 2027-01-01
 - Deck: nuova categoria «🚫 Banlist» con le liste ufficiali Modern (TCG), Edison (marzo 2010) e OCG (Giappone, solo da consultare): data di entrata in vigore, carte proibite, limitate e semi-limitate con la foto, cosa è cambiato rispetto alla lista precedente, ricerca per nome e filtro «★ Nei tuoi deck»
 - Le liste TCG e OCG si ricontrollano da sole ogni 12 ore (o col tasto «Ricontrolla»); una lista annunciata si vede prima ed entra in vigore da sola nel giorno giusto. Un pallino rosso su «Banlist» segnala una lista mai vista. Una copia è dentro l'app: funziona anche senza internet

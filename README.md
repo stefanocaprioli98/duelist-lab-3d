@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.2.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.3.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -114,7 +114,7 @@ Servono le regole di `firestore.rules` («sfide tra amici»). Limite: ogni dispo
 (stesso seme, stessi deck mescolati) e si scambiano solo le scelte, con un'impronta che si accorge subito se i due duelli diventano diversi. Se una finestra si ricarica può rientrare. Niente «Rigioca», Annulla o 👁.
 La musica se la sceglie ognuno per conto suo (🔊).
 
-**Banlist** (Deck › Banlist): liste ufficiali Modern, Edison e OCG con data, cambi, ricerca e carte dei tuoi deck; ci si arriva anche toccando «Edison: …» o «Modern: …» nella scheda di una carta. **News** (quinta scheda): in lavorazione.
+**Banlist** (Deck › Banlist): liste ufficiali Modern, Edison e OCG con data, cambi, ricerca, carte dei tuoi deck e ordine per stato, uscita, entrata in lista o tipo; ci si arriva anche toccando «Edison: …» o «Modern: …» nella scheda di una carta. **News** (quinta scheda): in lavorazione.
 
 **Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
 copertina del deck; artwork alternativo, extended art e versione coi kanji (stamp art, 58 carte di Rarity Collection 5) dove esistono (anche sulla copertina del deck); sleeve per ogni deck, con effetto holo; i deck di Duelist Lab si modificano come «versione tua».

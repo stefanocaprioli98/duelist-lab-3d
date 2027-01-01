@@ -1545,7 +1545,9 @@ body:has(#end:not([hidden])) .sheet.open{z-index:12}body:has(#end:not([hidden]))
 .nw-agg{font:inherit;color:inherit;background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
 .nw-pross{width:100%;margin-bottom:10px;border-color:#e0a63a}
 .nw-filtri{display:flex;gap:8px;margin:0 0 10px}.nw-filtri .field{flex:1;min-width:0;margin:0;font-size:16px}.nw-filtri .btn{flex:none}
-@media (max-width:420px){.nw-filtri{flex-wrap:wrap}.nw-filtri .field{flex-basis:100%}.nw-filtri .btn{flex:1}}
+.nw-filtri{flex-wrap:wrap}.nw-filtri .field[data-q]{flex:1 1 220px}.nw-ord{display:flex;align-items:center;gap:8px;flex:none}.nw-ord span{color:var(--dim);font-size:14px;white-space:nowrap}.nw-filtri .nw-ord .field{width:auto;flex:1}
+@media (max-width:620px){.nw-filtri .field[data-q],.nw-ord{flex:1 1 100%}.nw-filtri .btn{flex:1 1 auto}}
+.nw-gr .dcard small{font-size:11px;text-align:center;color:var(--dim)}
 .nw-gr h3{margin:16px 2px 8px;font-size:17px}.nw-gr h3 small{font-weight:500;color:var(--dim);font-size:13px}
 .nw-gr .ban{min-width:22px;height:22px;font-size:13px;line-height:22px;top:3px;left:3px}
 .nw-gr .dcard span{font-size:12px!important}.nw-gr .dcard[hidden],.nw-riga[hidden],.nw-camb[hidden]{display:none}

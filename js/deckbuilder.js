@@ -4,7 +4,7 @@
      quelli di Duelist Lab e il deck di prova si guardano e basta, con «Copia e modifica».
    - «Carte»: ricerca in tutto il database (nome in italiano o inglese, filtri per tipo, attributo,
      livello, ATK…), con la scheda della carta e il suo stato nelle banlist Modern ed Edison.
-   Carte e testi in italiano arrivano da YGOPRODeck; le carte già viste restano nel browser (dl3d-cards).
+   Carte (nomi in italiano, effetti in inglese) arrivano da YGOPRODeck; le carte già viste restano nel browser (dl3d-cards).
    Le banlist stanno in banlist.js (le mostra la categoria «Banlist», banlist-vista.js).
    I tuoi deck stanno in dl3d-deck-ydk: con l'accesso fatto si salvano anche nell'account (cloud.js).
    ============================================================ */
@@ -70,14 +70,15 @@ function saveCards() {
       writeJSON(KEY.cards, Object.fromEntries(list.slice(-1000)));
   }, 800);
 }
-/* forma breve di una carta di YGOPRODeck (n/d inglese, ni/di italiano) */
+/* forma breve di una carta di YGOPRODeck: n nome e d testo in inglese, ni nome in italiano.
+   Il testo italiano non si usa: in YGOPRODeck a volte è tradotto solo a metà (Amorphage Goliath) */
 function keep(raw, lang) {
   const id = +raw.id, o = cards.get(id) || {};
   const im = (raw.card_images || [])[0];
   Object.assign(o, { f: raw.frameType || o.f || '', t: raw.type || o.t || '', r: raw.race ?? o.r, a: raw.attribute ?? o.a,
     atk: raw.atk ?? o.atk, def: raw.def ?? o.def, lv: raw.level ?? o.lv, lk: raw.linkval ?? o.lk, sc: raw.scale ?? o.sc,
     img: im && +im.id !== id ? +im.id : o.img });
-  if (lang === 'it') { o.ni = raw.name; o.di = raw.desc; } else { o.n = raw.name; o.d = raw.desc; }
+  if (lang === 'it') o.ni = raw.name; else { o.n = raw.name; o.d = raw.desc; }
   cards.delete(id); cards.set(id, o);              // in fondo: le più usate restano
   return id;
 }
@@ -876,7 +877,7 @@ function cardHTML(id, rules) {
     <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${diversaTag(id)}${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
     <p class="small"><b>${esc(sub.join(' · '))}</b>${stats ? '<br>' + stats : ''}</p>
     <p class="db-bans">${b(rules || 'modern')} ${['modern', 'edison'].filter(r => r !== (rules || 'modern')).map(b).join(' ')}</p></div></div>
-    <div class="db-testi">${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc"${ted ? ' lang="en"' : ''}>${esc(ted || c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p></div>${diversaHTML(id, rules === 'edison' ? 'edison' : 'modern')}`;
+    <div class="db-testi">${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc" lang="en">${esc(ted || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p></div>${diversaHTML(id, rules === 'edison' ? 'edison' : 'modern')}`;
 }
 /* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
 /* scelte possibili: gli artwork di YGOPRODeck e, se esistono, la extended art ('ea') e la stamp art coi kanji ('st') */
@@ -913,7 +914,8 @@ function peek(id, rules, acts) {
   el.onclick = e => { if (e.target === el) closePeek(); };
   draw();
   document.body.appendChild(el);
-  if (!card(id) || !card(id).d && !card(id).di) ensureCards([id]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
+  if (!card(id)) ensureCards([id]).then(() => { if (el.isConnected) draw(); }).catch(() => {});
+  else if (!card(id).d) api('id=' + id).then(l => { l.forEach(c => keep(c, 'en')); saveCards(); if (el.isConnected) draw(); }).catch(() => {});   // trovata solo in italiano: si chiede il testo inglese
   // elenco degli artwork: si chiede una volta a YGOPRODeck (poi resta salvato con la carta)
   if (!card(id) || !card(id).ims) (card(id) ? Promise.resolve() : ensureCards([id])).then(() => loadArts(id)).then(ims => { if (artOpts(id).length > 1 && el.isConnected) draw(); }).catch(() => {});
 }

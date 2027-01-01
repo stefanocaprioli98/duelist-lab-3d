@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.3.0 · ordini della banlist, effetti solo in inglese
+- **Richiesto dall'utente:** ordinare la banlist per data di uscita, a blocchi con la data davanti, o per tipo. «Data di uscita» si poteva leggere in due modi (uscita della carta o della lista che l'ha colpita): ci sono tutti e due.
+- **«Entrata in banlist»** = la lista da cui la carta ha lo stato di oggi senza interruzioni, ricavata confrontando tutte le liste (83 TCG dal 2002, 89 OCG dal 1999) in `tools/banlist.mjs`. Le liste nuove la ereditano (`daQuando` in `js/banlist.js`).
+- **Uscita della carta:** da YGOPRODeck; per il TCG vale la più vecchia tra la sua data e quella dei set (Dark Magician of Chaos risultava del 2005, è del 2004).
+- **Yugipedia blocca chi fa troppe richieste di fila:** lo strumento chiede 50 pagine per volta con una pausa. L'app ne fa 4 ogni 12 ore.
+- **Effetti:** il testo italiano di YGOPRODeck a volte è tradotto a metà (Amorphage Goliath). Ora si tiene solo quello inglese; i nomi restano in italiano con l'inglese sotto.
+- **Provato (browser automatico):** i quattro ordini sulle tre liste, telefono e PC; verso, ricerca, ordine ricordato dopo la ricarica; aggiornamento vero da Yugipedia e senza; effetto inglese anche per una carta salvata prima solo in italiano; `tests/banlist.mjs`, `carte-edison.mjs`, `formati.mjs`, `npm test`. **Non provato:** telefono e PC veri.
+- **Limiti:** Mitsurugi Prayers non ha la data OCG nella fonte («Data non disponibile»).
+
 ## 01/01/2027 · 1.2.0 · Deck › Banlist e scheda News vuota
 - **Richiesto dall'utente:** banlist Modern, Edison e OCG con la data, prima in una sezione News, poi spostate dentro Deck come quarta categoria; News resta come quinta scheda con «Work in progress». Dalla scheda della carta, «Edison: …» e «Modern: …» portano alla banlist.
 - **Fonte: Yugipedia**, non YGOPRODeck: ha una pagina per lista con data e stato precedente (`{{Limitation list}}`), e accetta le richieste dal browser. Il 1º gennaio YGOPRODeck aveva ancora l'OCG di ottobre e non segnava tre Maliss nel TCG. È un wiki: una pagina con meno di 50 carte o senza data viene scartata.
