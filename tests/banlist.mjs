@@ -1,0 +1,15 @@
+/* Banlist (js/banlist.js): lettura delle pagine di Yugipedia e copia dentro l'app. Uso: node tests/banlist.mjs (senza internet) */
+import * as B from '../js/banlist.js';
+import { DATI } from '../js/banlist-dati.js';
+let ko = 0; const ok = (v, t) => { console.log(v ? 'OK  ' : 'KO  ', t); if (!v) ko++; };
+const righe = (n, p) => Array.from({ length: n }, (_, i) => `${p} ${i}`).join('\n');
+const pag = n => `testo\n{{Limitation list\n| start_date   = October 19, 2026\n| end_date     = \n| medium = TCG\n| forbidden    = \nMaliss P Dormouse // force-smw\nAerial Eater // prev::Unlimited\n${righe(n, 'Uno')}\n| limited      = \nVaso (card) // prev::Semi-Limited\n| semi_limited = \nDue\n| no_longer_on_list = \nTre // prev::Forbidden\n}}\n== Note ==\nAltro`;
+const l = B.leggiPagina('x', pag(60)), r = n => (l.c.find(c => c[3] === n) || []).slice(1, 3).join();
+ok(l.dal === '2026-10-19' && l.al === '' && l.c.length === 65, 'date e numero di carte');
+ok(r('Maliss P Dormouse') === '0,' && r('Aerial Eater') === '0,3' && r('Vaso') === '1,2' && r('Due') === '2,' && r('Tre') === '3,0', 'stato e stato precedente');
+ok(!B.leggiPagina('x', pag(5)) && !B.leggiPagina('x', 'niente'), 'pagina a metà o senza lista: scartata');
+for (const [q, v] of Object.entries(DATI)) if (q !== 't') for (const x of v) ok(x.c.length > 100 && x.c.every(c => c[0] > 0 && c[1] >= 0 && c[1] <= 3) && /^\d{4}-\d\d-\d\d$/.test(x.dal), `${q} · ${x.pagina}: ${x.c.length} carte, tutte con id`);
+const n = s => B.inVigore('edison').c.filter(c => c[1] === s).length;
+ok(n(0) === 43 && n(1) === 70 && n(2) === 19, 'Edison: 43 proibite, 70 limitate, 19 semi-limitate');
+ok(B.copie('edison', 26202165) === 1 && B.copie('edison', 46986414) === 3 && B.copie('edison', 18144507) === 0, 'Sangan 1, Mago Nero 3, Piumino dell\'Arpia 0 (anche con l\'altra illustrazione)');
+process.exit(ko ? 1 : 0);

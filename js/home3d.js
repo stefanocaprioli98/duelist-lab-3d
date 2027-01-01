@@ -69,7 +69,7 @@ export function initHome3d(menu, quality) {
   const arrivo = () => menu.classList.toggle('cammina', !still && !!R.stanza && !R.stanza.arrivata());
   // velo sopra la stanza quando nella scheda Deck non si guarda lo scrigno; da coperta la stanza dopo un attimo smette di disegnarsi
   let velata = 0;
-  const velare = () => { const on = velo && R.tab === 1 && !!R.stanza; if (on !== !!velata) { velata = on ? performance.now() : 0; host.classList.toggle('velata', on); } };
+  const velare = () => { const on = (velo && R.tab === 1 || R.tab < 0) && !!R.stanza; if (on !== !!velata) { velata = on ? performance.now() : 0; host.classList.toggle('velata', on); } };
   let st = 0, lastT = 0;
   function draw(t) {
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
@@ -117,9 +117,9 @@ export function initHome3d(menu, quality) {
 /* impostazione Grafica cambiata: la luce RTX la segue (Auto riparte accesa) */
 export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
 /* i deck stanno nella stanza dello scrigno (2) e i replay in quella della bacheca (1): schede e stanze sono scambiate, vale nei due sensi */
-const stanzaDi = i => i === 1 || i === 2 ? 3 - i : i;
-/* la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni) */
-export function home3dTab(i) { if (R) { R.tab = i; R.velo(); if (R.stanza) { R.stanza.go(stanzaDi(i)); R.arrivo(); if (R.fermo) R.fermo(); } } }
+const stanzaDi = i => i === 1 || i === 2 ? 3 - i : Math.max(i, 0);
+/* la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni; -1 News: senza stanza, si resta dove si è dietro al velo) */
+export function home3dTab(i) { if (R) { R.tab = i; R.velo(); if (R.stanza) { if (i >= 0) R.stanza.go(stanzaDi(i)); R.arrivo(); if (R.fermo) R.fermo(); } } }
 /* il Tempio è acceso? · replay appesi alla bacheca · macchina di ingranaggi e scrigno dei deck aperti o chiusi */
 export const home3dTempio = () => !!(R && R.stanza);
 export function home3dBacheca(...a) { appesi = a; if (home3dTempio()) R.stanza.bacheca(...a); }

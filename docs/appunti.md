@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.2.0 · Deck › Banlist e scheda News vuota
+- **Richiesto dall'utente:** banlist Modern, Edison e OCG con la data, prima in una sezione News, poi spostate dentro Deck come quarta categoria; News resta come quinta scheda con «Work in progress». Dalla scheda della carta, «Edison: …» e «Modern: …» portano alla banlist.
+- **Fonte: Yugipedia**, non YGOPRODeck: ha una pagina per lista con data e stato precedente (`{{Limitation list}}`), e accetta le richieste dal browser. Il 1º gennaio YGOPRODeck aveva ancora l'OCG di ottobre e non segnava tre Maliss nel TCG. È un wiki: una pagina con meno di 50 carte o senza data viene scartata.
+- **File:** `js/banlist.js` (lettura, aggiornamento, `copie(formato, id)` usata anche dai controlli dei deck), `js/banlist-dati.js` (copia nell'app, creata da `tools/banlist.mjs`), `js/banlist-vista.js` (pagina). L'elenco `EDISON_BAN` in `deckbuilder.js` è stato tolto dopo aver controllato che i limiti fossero identici.
+- **Chiavi:** `dl3d-banlist` ha una forma nuova (`v: 2`; quella vecchia si ignora), `dl3d-ban-vista` serve per il pallino.
+- **News:** nel tema Tempio non ha una stanza. Si resta dove si è, dietro al velo (`home3dTab(-1)`). L'animazione d'ingresso è da decidere con l'utente.
+- **Provato (browser automatico):** PC e telefono, temi Tempio (anche con le stanze 3D), grafite e perla; i tre formati, ricerca, filtro, cambi, scheda → banlist → ritorno (dalla ricerca e da un deck); senza internet; data finta di dicembre 2026 con la lista OCG annunciata. `tests/banlist.mjs`, `carte-edison.mjs`, `formati.mjs`, `npm test`. **Non provato:** telefono e PC veri, account vero.
+- **Limiti:** in OCG la data di controllo è quella di Yugipedia, aggiornata dai suoi volontari. L'OCG non vale per i deck.
+
 ## 01/01/2027 · 1.1.1 · Edison: «Non utilizzabile» per le carte uscite dopo
 - **Segnalato dall'utente** su Ame no Habakiri no Mitsurugi: «Edison: Libera». Si guardava solo la banlist di marzo 2010, quindi tutto il resto risultava libero.
 - **Scelta:** elenco fisso in `js/carte-edison.js`, non un controllo sulla data. Le date di YGOPRODeck sono sbagliate per alcune promo (Thunder King Rai-Oh, Genesis Dragon, Exodius), e il secondo Hidden Arsenal risulta di gennaio 2010 ma in America è uscito a luglio. La lista Edison di YGOPRODeck è quella a cui rimanda edisonformat.com. Le carte premio dei tornei ne sono fuori.

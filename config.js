@@ -6,7 +6,7 @@
    quindi qui si usa SEMPRE il prefisso "dl3d-" e non si scrive mai nelle chiavi di Duelist Lab.
    ============================================================ */
 
-export const APP_VERSION = '1.1.1';   // uguale a VERSION in sw.js
+export const APP_VERSION = '1.2.0';   // uguale a VERSION in sw.js
 export const PREFIX = 'dl3d-';
 
 /* chiavi di localStorage */
@@ -19,7 +19,8 @@ export const KEY = {
   deckPick: PREFIX + 'deck-pick',         // ultimi deck scelti (tuo e avversario)
   sandbox: PREFIX + 'sandbox',            // situazioni della Modalità Sperimentale e di Test mani, per coppia di deck
   cards: PREFIX + 'cards',                // carte già viste nella sezione Deck (nomi e testi da YGOPRODeck)
-  banlist: PREFIX + 'banlist',            // banlist Modern (YGOPRODeck), aggiornata ogni 3 giorni
+  banlist: PREFIX + 'banlist',            // banlist TCG e OCG (Yugipedia), ricontrollate ogni 12 ore
+  banVista: PREFIX + 'ban-vista',         // ultime banlist viste in Deck › Banlist (per il pallino)
   combo: PREFIX + 'combo',                // schemi delle combo (Deck › Combo): testo caricato, nome e scelte
   cloud: PREFIX + 'cloud'                 // stato del salvataggio nell'account (quando è cambiato cosa, deck .ydk tolti)
 };

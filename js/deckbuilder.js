@@ -4,8 +4,8 @@
      quelli di Duelist Lab e il deck di prova si guardano e basta, con «Copia e modifica».
    - «Carte»: ricerca in tutto il database (nome in italiano o inglese, filtri per tipo, attributo,
      livello, ATK…), con la scheda della carta e il suo stato nelle banlist Modern ed Edison.
-   Carte, testi in italiano e banlist arrivano da YGOPRODeck; le carte già viste restano nel browser
-   (dl3d-cards) e la banlist si aggiorna ogni 3 giorni (dl3d-banlist).
+   Carte e testi in italiano arrivano da YGOPRODeck; le carte già viste restano nel browser (dl3d-cards).
+   Le banlist stanno in banlist.js (le mostra la categoria «Banlist», banlist-vista.js).
    I tuoi deck stanno in dl3d-deck-ydk: con l'accesso fatto si salvano anche nell'account (cloud.js).
    ============================================================ */
 import { KEY } from '../config.js';
@@ -14,6 +14,8 @@ import * as M from '../core/motore.js';
 import { openSheet, closeSheet, toast, LOADING } from './scelte.js';
 import { importaDeck } from './importa.js';
 import { diversaHTML, diversaTag, testoEdison } from './formati.js';
+import * as Ban from './banlist.js';
+import { mostraBanlist, banPallino } from './banlist-vista.js';
 import { CARTE_EDISON } from './carte-edison.js';
 import { home3dTempio, home3dScrigno, home3dDeck, home3dVelo } from './home3d.js';
 import { apriAnalisi } from './analisi.js';
@@ -205,27 +207,11 @@ export async function search(q, f, rules, offset = 0) {
   return ids;
 }
 
-/* ---------- banlist: Modern da YGOPRODeck (ogni 3 giorni), Edison fissa (marzo 2010) ---------- */
-const EDISON_BAN = {3078576:0,4031928:0,8131171:0,12580477:0,17375316:0,17484499:0,18144506:0,18144507:0,21593977:0,23557835:0,28566710:0,31560081:0,32646477:0,33184167:0,34124316:0,34206604:0,34853266:0,35316708:0,40737112:0,41482598:0,42829885:0,44763025:0,44910027:0,45986603:0,46411259:0,53129443:0,55144522:0,56570271:0,57728570:0,57728571:0,57953380:0,61740673:0,63519819:0,69015963:0,69243953:0,70828912:0,72989439:0,74191942:0,78010363:0,78706415:0,79571449:0,82301904:0,83555666:0,83555667:0,83764718:0,83764719:0,85602018:0,423585:1,1475311:1,2009101:1,2295440:1,3136426:1,3659803:1,4906301:1,5318639:1,7391448:1,7902349:1,8124921:1,9596126:1,14878871:1,14878872:1,15800838:1,16226786:1,17078030:1,19613556:1,22046459:1,23171610:1,23205979:1,26202165:1,27174286:1,28297833:1,29843091:1,31305911:1,32723153:1,32807846:1,33396948:1,33420078:1,33508719:1,36468556:1,37520316:1,40044918:1,40044919:1,41420027:1,41470137:1,42703248:1,43040603:1,44095762:1,44330098:1,44519536:1,45809008:1,46052429:1,46652477:1,48976825:1,50321796:1,53582587:1,58577036:1,60682203:1,62279055:1,64697231:1,65192027:1,67723438:1,70903634:1,72302403:1,72892473:1,73580471:1,73580472:1,73915051:1,77565204:1,80344569:1,81439173:1,81439174:1,84290642:1,85087012:1,85742772:1,87910978:1,92826944:1,94886282:1,95503687:1,96782886:1,97077563:1,98777036:1,9411399:2,12538374:2,15341821:2,29401950:2,37742478:2,48686504:2,51452091:2,56747793:2,57774843:2,63665875:2,70095154:2,70095155:2,72426662:2,75500286:2,80604091:2,80604092:2,82732705:2,91351370:2,91623717:2,93016201:2,98494543:2};
-let ban = readJSON(KEY.banlist, null);
-async function refreshBan() {
-  if (ban && Date.now() - ban.t < 3 * 864e5) return false;
-  try {
-    const m = {};
-    for (const c of await api('banlist=tcg')) {
-      const st = c.banlist_info && c.banlist_info.ban_tcg, n = st === 'Forbidden' ? 0 : st === 'Limited' ? 1 : st === 'Semi-Limited' ? 2 : null;
-      if (n == null) continue;
-      m[c.id] = n; for (const im of c.card_images || []) m[im.id] = n;
-    }
-    if (!Object.keys(m).length) return false;
-    ban = { t: Date.now(), m }; writeJSON(KEY.banlist, ban);
-    return true;
-  } catch { return false; }
-}
+/* ---------- banlist (banlist.js): le stesse della categoria «Banlist» ---------- */
 /* Edison: le carte uscite dopo non si possono usare (js/carte-edison.js); le versioni originali del motore valgono come la carta di oggi */
 const VERS_ED = new Set(Object.values(M.ED_VERSIONI));
 const fuoriEdison = id => !CARTE_EDISON.has(+id) && !VERS_ED.has(+id) && !CARTE_EDISON.has(+((card(id) || {}).alt || 0));
-const limit = (id, rules) => rules === 'edison' ? (fuoriEdison(id) ? 0 : EDISON_BAN[id] ?? 3) : (ban && ban.m[id] != null ? ban.m[id] : 3);
+const limit = (id, rules) => rules === 'edison' ? (fuoriEdison(id) ? 0 : Ban.copie('edison', id)) : Ban.copie(rules === 'ocg' ? 'ocg' : 'tcg', id);
 const BAN_TXT = ['Proibita', 'Limitata', 'Semi-Limitata', 'Libera'];
 const banTxt = (id, rules) => rules === 'edison' && fuoriEdison(id) ? 'Non utilizzabile' : BAN_TXT[limit(id, rules)];
 const banBadge = (id, rules) => { const l = limit(id, rules); return l < 3 ? `<i class="ban b${l}" title="${banTxt(id, rules)}">${l === 0 ? '✕' : l}</i>` : ''; };
@@ -257,7 +243,7 @@ export function openBuilder(play) {
   const el = $('dbx');
   if (el.firstChild) return render();
   el.innerHTML = `<div class="db-box">
-    <header class="db-head"><div class="seg db-tabs"><button data-tab="decks">🃏 I deck</button><button data-tab="cards">🔎 Carte</button><button data-tab="combo">🧩 Combo</button></div></header>
+    <header class="db-head"><div class="seg db-tabs"><button data-tab="decks">🃏 I deck</button><button data-tab="cards">🔎 Carte</button><button data-tab="combo">🧩 Combo</button><button data-tab="ban">🚫 Banlist</button></div></header>
     <div id="dbbody"></div></div>`;
   el.querySelector('.db-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b || inVolo) return; if (b.dataset.tab === 'decks' && tab === 'decks' && !cur && !ordering && home3dTempio()) return aperto ? chiudiScrigno() : apriScrigno(); tab = b.dataset.tab; cur = null; render(); };   // «I deck» già aperto: apre e chiude lo scrigno
   edgeBack(el);
@@ -265,7 +251,8 @@ export function openBuilder(play) {
   clicFuori({ attivo: () => !pagina().hidden && !jig && !inVolo && (tab === 'decks' && cur || home3dTempio() && !chiuso()), riquadro: () => el,
     torna() { if (tab === 'combo' && Combo.aperta()) return Combo.chiudi(); if (tab === 'decks' && cur) return chiudiDeck(); if (tab === 'decks' && !ordering) return chiudiScrigno(); tab = 'decks'; cur = null; ordering = false; render(); } });
   render();
-  refreshBan().then(ch => { if (ch) render(); });
+  banPallino();
+  Ban.aggiorna().then(ch => { banPallino(); if (ch && !cur) render(); }).catch(() => {});   // un deck aperto non si ridisegna sotto le mani
 }
 /* gesto «indietro» sul telefono (indietro.js) con un deck aperto: di solito la pagina scivola a destra;
    nel tema Tempio si rimpicciolisce sotto il dito; dall'elenco dei deck si torna allo scrigno chiuso */
@@ -385,9 +372,20 @@ function render() {
   bd.classList.toggle('db-wall', tab === 'decks' && !cur && !ordering && (ch || !home3dTempio())); bd.classList.toggle('db-chiuso', ch); if (ch || tab !== 'decks' || cur) bd.classList.remove('db-casse');
   if (tab !== 'combo') Combo.lascia();
   if (tab === 'combo') { $('dbbody').onclick = null; return Combo.mostraCombo($('dbbody')); }
+  if (tab === 'ban') return mostraBanlist($('dbbody'), DATI_BAN);
   if (tab === 'cards') return renderCardsTab();
   if (cur) return renderDeck();
   renderDeckList();
+}
+
+/* ---------- categoria Banlist: si apre anche da «Edison: Limitata ›» nella scheda di una carta, e poi si torna dov'eri ---------- */
+const DATI_BAN = { card, ensureCards, thumb, nome: nameOf, peek: (id, rules) => peek(id, rules, []) };
+function vaiBanlist(rules, id) {
+  const da = { tab, cur, d: cur && deckById(cur), y: pagina().scrollTop };
+  const torna = da.tab === 'ban' || da.tab === 'combo' ? null : da.d ? { testo: `Torna a «${da.d.name}»` } : da.tab === 'cards' ? { testo: 'Torna alla ricerca' } : null;
+  if (torna) torna.vai = () => { tab = da.tab; cur = da.cur && deckById(da.cur) ? da.cur : null; render(); pagina().scrollTop = da.y; };
+  closePeek(); closeSheet(); hoverHide(); tab = 'ban'; cur = null; jig = null;
+  render(); mostraBanlist($('dbbody'), DATI_BAN, { rules, id: +id, torna });
 }
 
 /* ---------- elenco dei deck ---------- */
@@ -872,13 +870,13 @@ function cardHTML(id, rules) {
     if (c.lk) sub.push('Link ' + c.lk); else if (c.lv) sub.push((/xyz/.test(c.f) ? 'Rango ' : 'Livello ') + c.lv);
   } else sub.push(`${kind === 'spell' ? 'Magia' : 'Trappola'} ${it(kind === 'spell' ? SPELL_IT : TRAP_IT, c.r) || ''}`.trim());
   const stats = kind === 'monster' ? `ATK ${c.atk ?? '?'}${c.lk ? '' : ` / DEF ${c.def ?? '?'}`}${c.sc != null ? ` · Scala ${c.sc}` : ''}` : '';
-  const b = r => { const l = limit(id, r), no = r === 'edison' && fuoriEdison(id); return `<span class="banst b${no ? 'no' : l}"${no ? ' title="Uscita dopo aprile 2010"' : ''}>${RULES[r]}: ${banTxt(id, r)}</span>`; };
+  const b = r => { const l = limit(id, r), no = r === 'edison' && fuoriEdison(id); return `<button class="banst b${no ? 'no' : l}" data-ban="${r}" title="${no ? 'Uscita dopo aprile 2010 · a' : 'A'}pri la banlist">${RULES[r] || 'OCG'}: ${banTxt(id, r)} ›</button>`; };
   const ted = rules === 'edison' && testoEdison(id);   // deck o ricerca Edison: in alto l'effetto di allora, non quello di oggi
   return `<div class="db-card"><img src="${bigImg(id)}" alt="" onerror="this.src='${IMG(imgId(id))}'">
     <div><h3>${esc(c.ni || c.n || '#' + id)}</h3>${diversaTag(id)}${c.ni && c.n && c.ni !== c.n ? `<p class="small muted">${esc(c.n)}</p>` : ''}
     <p class="small"><b>${esc(sub.join(' · '))}</b>${stats ? '<br>' + stats : ''}</p>
-    <p class="db-bans">${b(rules || 'modern')} ${b(rules === 'edison' ? 'modern' : 'edison')}</p></div></div>
-    <div class="db-testi">${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc"${ted ? ' lang="en"' : ''}>${esc(ted || c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p></div>${diversaHTML(id, rules || 'modern')}`;
+    <p class="db-bans">${b(rules || 'modern')} ${['modern', 'edison'].filter(r => r !== (rules || 'modern')).map(b).join(' ')}</p></div></div>
+    <div class="db-testi">${ted ? '<p class="db-ted">Effetto Edison</p>' : ''}<p class="db-desc"${ted ? ' lang="en"' : ''}>${esc(ted || c.di || c.d || 'Testo non disponibile (serve internet).').replace(/\n/g, '<br>')}</p></div>${diversaHTML(id, rules === 'edison' ? 'edison' : 'modern')}`;
 }
 /* frecce per sfogliare gli artwork della carta (solo se ne ha più d'uno) */
 /* scelte possibili: gli artwork di YGOPRODeck e, se esistono, la extended art ('ea') e la stamp art coi kanji ('st') */
@@ -904,6 +902,8 @@ function peek(id, rules, acts) {
       <div class="row peek-acts">${(acts || []).map((a, i) => `<button class="btn${a.primary ? ' primary' : ''}" data-i="${i}"${a.off ? ' disabled' : ''}>${esc(a.label)}</button>`).join('')}<button class="btn" data-x>Chiudi</button></div></div>`;
     el.querySelector('.sheet-x').onclick = closePeek;
     el.querySelector('[data-x]').onclick = closePeek;
+    // «Edison: Limitata ›» porta alla banlist di quel formato
+    el.querySelectorAll('[data-ban]').forEach(b => { b.onclick = () => vaiBanlist(b.dataset.ban, id); });
     el.querySelectorAll('[data-ap]').forEach(b => { b.onclick = () => {
       const ims = artOpts(id), k = Math.max(0, ims.indexOf(artNow(id)));
       setArt(id, ims[(k + +b.dataset.ap + ims.length) % ims.length]); draw();

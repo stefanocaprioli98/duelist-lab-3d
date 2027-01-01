@@ -259,7 +259,7 @@ $('play').addEventListener('click', () => play());
 /* ---------- schermata principale: 4 schede con la barra in basso ---------- */
 let homeTab = 'play', optAperto = false, optVolo = false;   // tema Tempio: optAperto = impostazioni aperte
 function homeTabOra() { try { return homeTab; } catch { return ''; } }   // all'avvio applyTheme gira prima che la scheda esista
-const TABS = ['play', 'deck', 'replay', 'opts'];
+const TABS = ['play', 'deck', 'replay', 'opts'];   // le schede con una stanza 3D, nell'ordine delle stanze (News non ce l'ha ancora: -1)
 export function showTab(t) {
   const prev = homeTab;
   homeTab = t;

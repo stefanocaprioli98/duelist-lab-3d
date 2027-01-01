@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.2.0 · 2027-01-01
+- Deck: nuova categoria «🚫 Banlist» con le liste ufficiali Modern (TCG), Edison (marzo 2010) e OCG (Giappone, solo da consultare): data di entrata in vigore, carte proibite, limitate e semi-limitate con la foto, cosa è cambiato rispetto alla lista precedente, ricerca per nome e filtro «★ Nei tuoi deck»
+- Le liste TCG e OCG si ricontrollano da sole ogni 12 ore (o col tasto «Ricontrolla»); una lista annunciata si vede prima ed entra in vigore da sola nel giorno giusto. Un pallino rosso su «Banlist» segnala una lista mai vista. Una copia è dentro l'app: funziona anche senza internet
+- Scheda della carta nel deck building: «Edison: Limitata» e «Modern: …» ora si toccano e portano alla banlist di quel formato, sulla carta; un tasto riporta alla ricerca o al deck di partenza
+- I limiti Modern dei deck usano la stessa lista ufficiale: prima tre carte Maliss limitate risultavano libere
+- Nuova scheda «📰 News» nella barra, tra Replay e Impostazioni: per ora solo «Work in progress»
+
 ## 1.1.1 · 2027-01-01
 - Edison: le carte uscite dopo aprile 2010 sono segnate «Non utilizzabile» invece di «Libera» (scheda della carta, ricerca e deck). Non si possono aggiungere a un deck Edison, e un deck Edison che le contiene è segnato come non valido
 - Tema Tempio, stanza delle Impostazioni: le teste nere sui vasi sono rifatte da zero e ora si riconosce Anubi (muso, orecchie cave, occhi d'oro, copricapo a righe)
