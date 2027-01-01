@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 01/01/2027 · 1.0.6 · terreni epici più sgombri sui telefoni
+- **Richiesto dall'utente:** sugli schermi piccoli lava, effetti e dettagli distraevano; grafica più pulita, non più brutta.
+- **Come:** opzione `sobrio` di `crea()` in `js/terreni.js`, accesa da `js/scena.js` (e da `js/finali/regia.js`) se il lato corto è sotto 700 px, come `leggero`. Nessuna impostazione nuova.
+- **Cosa toglie:** disegni e tacche nelle caselle, punte della cornice, scogli, cascate, crateri, nebbia, aurora, fulmini, fasci di luce, riflessi, oggetti vicino al campo. Lago e pavimenti hanno uno shader più calmo (`SOBRIO`). Restano colori del tema, cornice, medaglione, piedistalli e architettura ai lati.
+- **Provato (browser automatico):** gli 8 terreni su telefono in piedi e in orizzontale con Grafica Alta; quattro con Grafica Bassa; gli 8 su PC a vista; avvio dei quattro colpi finali; `npm test`.
+- **Non provato:** telefono vero, fluidità e batteria; regole Edison; Grafica Media.
+- **Limite:** le anteprime nelle Impostazioni mostrano ancora la versione completa.
+
 ## 01/01/2027 · 1.0.5 · confronto Edison / Modern solo nel deck building
 - **Richiesto dall'utente:** sul telefono, in duello, la scheda era troppo piena. Tolti etichetta e riquadro da `js/scelte.js` (duello, replay e Side usano la stessa scheda). Resta il testo giusto per il formato (`testoDuello`).
 - **Provato:** `formati-3d.cjs` (telefono Edison, PC Modern): in duello nessun confronto e testo giusto, nell'editor e nella ricerca il riquadro c'è ancora; `npm test`. Telefono vero no; Side e replay non provati a parte.

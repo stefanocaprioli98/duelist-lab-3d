@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.0.6 · 2027-01-01
+- Terreni epici più sgombri sui telefoni: caselle senza disegni, sfondo scuro e calmo, pochissime particelle; via cascate, crateri, rocce, fulmini, nebbia e fasci di luce. Su PC e tablet non cambia niente
+
 ## 1.0.5 · 2027-01-01
 - In duello la scheda della carta mostra solo il testo del formato in uso: il confronto tra Edison e Modern resta nell'editor dei deck e nella ricerca delle carte
 

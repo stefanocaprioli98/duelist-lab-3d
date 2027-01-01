@@ -66,16 +66,16 @@ export function fascia(L, tema, x0, x1, y, h) {
 /* disegna f girata di a radianti attorno a x, y */
 export function girata(L, x, y, a, f) { for (const g of L.tele) { g.save(); g.translate(x, y); g.rotate(a); } f(); for (const g of L.tele) g.restore(); }
 
-export function bordo({ tema, t, G, K, add, std, mPietra, mMet, mLuce, alone, Lastra, cuoci, arco, fine = true }) {
+export function bordo({ tema, t, G, K, add, std, mPietra, mMet, mLuce, alone, Lastra, cuoci, arco, fine = true, sobrio = false }) {
   const usa = r => { for (const k in r) { r[k].wrapS = r[k].wrapT = THREE.RepeatWrapping; } return r; };
   /* fregio: 16 celle = 1024 × 128; si ripete lungo tutto il giro */
   const L = new Lastra(1024, 128, 220, t); L.h.fillStyle = g3(38); L.h.fillRect(0, 0, 1024, 128); L.a.fillStyle = t.fondo; L.a.fillRect(0, 0, 1024, 128);
   for (let i = -1; i <= 8; i++) FREGI[tema](L, i * 128 + 64, 64, 60, (i + 8) % 8);
-  const rf = usa(cuoci(L, 4)), mFregio = std({ ...rf, emissive: 0xffffff, emissiveIntensity: 1.1, normalScale: new THREE.Vector2(1.2, 1.2) }, 0.5, 0.3);
+  const rf = usa(cuoci(L, 4)), mFregio = std({ ...rf, emissive: 0xffffff, emissiveIntensity: sobrio ? 0.5 : 1.1, normalScale: new THREE.Vector2(1.2, 1.2) }, 0.5, 0.3);
   /* fianco: pannelli incassati e triglifi */
   const F = new Lastra(512, 128, 220, t); F.h.fillStyle = g3(95); F.h.fillRect(0, 0, 512, 128); F.a.fillStyle = t.lastra; F.a.fillRect(0, 0, 512, 128);
   for (let i = 0; i < 2; i++) { const x = i * 256; F.smusso(barra(x + 96, 64, 168, 96, 5), 40, 165, 8, t.cornice); F.smusso(barra(x + 96, 64, 144, 72, 3), 165, 55, 7, t.fondo); F.smusso(rombo(x + 96, 64, 52, 26), 55, 200, 14, t.cornice); F.luce(rombo(x + 96, 64, 22, 10), 0.5); for (const d of [198, 218, 238]) F.smusso(barra(x + d, 64, 14, 112, 6), 40, 200, 6, t.cornice); }
-  const rs = usa(cuoci(F, 3.4)), mFianco = std({ ...rs, emissive: 0xffffff, emissiveIntensity: 0.9 }, 0.6, 0.25);
+  const rs = usa(cuoci(F, 3.4)), mFianco = std({ ...rs, emissive: 0xffffff, emissiveIntensity: sobrio ? 0.45 : 0.9 }, 0.6, 0.25);
 
   /* giro del campo: fianchi ad arco, davanti e dietro dritti */
   const Z = 3.17, P = []; for (let i = 0; i <= 26; i++) { const z = -Z + i / 26 * 2 * Z; P.push([arco(z) - 0.03, z]); } for (let i = 1; i < 10; i++) P.push([(arco(Z) - 0.03) * (1 - i / 5), Z]); for (let i = 0; i <= 26; i++) { const z = Z - i / 26 * 2 * Z; P.push([-arco(z) + 0.03, z]); } for (let i = 1; i < 10; i++) P.push([-(arco(Z) - 0.03) * (1 - i / 5), -Z]);
@@ -96,7 +96,7 @@ export function bordo({ tema, t, G, K, add, std, mPietra, mMet, mLuce, alone, La
   const su = d => { d = (d % tot + tot) % tot; let i = 0; while (lung[i + 1] < d) i++; const k = (d - lung[i]) / (lung[i + 1] - lung[i]), A = P[i], B = P[(i + 1) % n], x = A[0] + (B[0] - A[0]) * k, z = A[1] + (B[1] - A[1]) * k, a = Math.atan2(B[1] - A[1], B[0] - A[0]); return { x, z, nx: Math.sin(a), nz: -Math.cos(a), a }; };
   const O = new THREE.Object3D(), tanti = (g, m, l) => { const q = new THREE.InstancedMesh(g, m, l.length); l.forEach(([x, y, z, ry = 0, s = 1, rx = 0, rz = 0], i) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz, 'YXZ'); O.scale.setScalar(s); O.updateMatrix(); q.setMatrixAt(i, O.matrix); }); q.frustumCulled = false; G.add(q); return q; };
   // perle sul cordone di fuori
-  { const passo = fine ? 0.1 : 0.15, m = Math.round(tot / passo), l = []; for (let i = 0; i < m; i++) { const q = su(i / m * tot); l.push([q.x + q.nx * 0.276, 0.163, q.z + q.nz * 0.276, 0, i % 5 ? 1 : 1.55]); } tanti(new THREE.SphereGeometry(0.02, 8, 5, 0, 6.2832, 0, 1.7), mMet, l); }
+  if (!sobrio) { const passo = fine ? 0.1 : 0.15, m = Math.round(tot / passo), l = []; for (let i = 0; i < m; i++) { const q = su(i / m * tot); l.push([q.x + q.nx * 0.276, 0.163, q.z + q.nz * 0.276, 0, i % 5 ? 1 : 1.55]); } tanti(new THREE.SphereGeometry(0.02, 8, 5, 0, 6.2832, 0, 1.7), mMet, l); }
 
   /* staffe: abbracciano la cornice, con la gemma del tema */
   const posti = [], giroX = arco(Z) - 0.03; for (const v of [-1, 1]) { for (const z of [-2.1, -1.05, 0, 1.05, 2.1]) { const a = Math.atan2(arco(z + 0.05) - arco(z - 0.05), 0.1); posti.push([v * (arco(z) - 0.03), z, v > 0 ? a : PI - a, z === 0]); } for (const x of [-3, -1.5, 0, 1.5, 3]) posti.push([x, v * Z, v > 0 ? -PI / 2 : PI / 2, x === 0]); }
@@ -117,6 +117,7 @@ export function bordo({ tema, t, G, K, add, std, mPietra, mMet, mLuce, alone, La
     const o = new THREE.Group(); o.position.y = 0.22; p.add(o); ANGOLI[tema](o, { add, mMet, mPietra, mLuce, mGemma, alone, K, v: v * w });
   }
 
+  if (sobrio) return;   // telefoni: cornice liscia, senza punte né rampicanti
   /* fuori dalla cornice: punte, schegge, ghiaccioli, rampicanti */
   // tre per ogni campata, simmetriche tra una staffa e l'altra
   const tra = []; for (const v of [-1, 1]) { for (const z of [-1.575, -0.525, 0.525, 1.575]) for (const d of [-0.26, 0, 0.26]) { const w = z + d, a = Math.atan2(arco(w + 0.05) - arco(w - 0.05), 0.1), r = v > 0 ? a : PI - a; tra.push({ x: v * (arco(w) - 0.03), z: w, nx: Math.cos(r), nz: -Math.sin(r), a: -r + PI / 2 }); } for (const x of [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75]) for (const d of Math.abs(x) > 3 ? [-0.2, 0.05] : [-0.4, 0, 0.4]) tra.push({ x: x + d, z: v * Z, nx: 0, nz: v, a: 0 }); }

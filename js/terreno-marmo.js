@@ -60,7 +60,7 @@ export function riflessi() {
 }
 
 /* ---------- il piano del campo ---------- */
-export function campoMarmo(t, U, modern, { Lastra, rett, cerchio, otto, poli, cuoci, fascia, girata, PX, PZ, COL, ROW_M, ROW_S, SIDE_X }) {
+export function campoMarmo(t, U, modern, { Lastra, rett, cerchio, otto, poli, cuoci, fascia, girata, PX, PZ, COL, ROW_M, ROW_S, SIDE_X, sobrio }) {
   const W = Math.round(PX * U), H = Math.round(PZ * U), L = new Lastra(W, H, U, t), X = x => W / 2 + x * U, Z = z => H / 2 + z * U; sd = 91;
   L.h.fillStyle = 'rgb(62,62,62)'; L.h.fillRect(0, 0, W, H); L.a.fillStyle = '#0b0a0c'; L.a.fillRect(0, 0, W, H);
   /* intarsio d'oro lungo una linea, a filo della pietra col bordo appena rialzato */
@@ -113,7 +113,7 @@ export function campoMarmo(t, U, modern, { Lastra, rett, cerchio, otto, poli, cu
   };
   const vassoio = (cx, cz, lato, nome) => { const x = X(cx), y = Z(cz); lastra(x, y, pw, ph, t.lastra, 0.085); for (const v of [-1, 1]) { filo(linea(x - 0.16 * U, y + v * 0.11 * U, x + 0.16 * U, y + v * 0.11 * U), 0.007 * U); for (let i = 0; i < 5; i++) oro(petalo(x, y + v * 0.15 * U, v * PI / 2 + (i - 2) * 0.55, 0.015 * U, (0.13 - Math.abs(i - 2) * 0.02) * U, 0.013 * U), 2); } scritta(nome, x, y, lato, true); };
   for (const s of [1, -1]) {
-    for (let i = 0; i < 5; i++) { lastra(X(COL(i)), Z(s * ROW_M), w, h, t.lastra); sole(X(COL(i)), Z(s * ROW_M), U); lastra(X(COL(i)), Z(s * ROW_S), w, h, t.fondo); rosone(X(COL(i)), Z(s * ROW_S), U); }
+    for (let i = 0; i < 5; i++) { lastra(X(COL(i)), Z(s * ROW_M), w, h, t.lastra); if (!sobrio) sole(X(COL(i)), Z(s * ROW_M), U); lastra(X(COL(i)), Z(s * ROW_S), w, h, t.fondo); if (!sobrio) rosone(X(COL(i)), Z(s * ROW_S), U); }
     vassoio(-SIDE_X * s, s * ROW_M, s, 'Terreno'); vassoio(-SIDE_X * s, s * ROW_S, s, 'Extra'); vassoio(SIDE_X * s, s * ROW_S, s, 'Deck');
     pozzo(SIDE_X * s, s * ROW_M, s, 'Cimitero'); pozzo(SIDE_X * s, 0, s, 'Bandite');
   }
@@ -163,7 +163,7 @@ const BRACIERI = [[-6.45, -2.1, 0.8], [6.5, -2.4, 0.8], [-6.7, 3.1, 0.8], [6.45,
 const FUOCHI = [...COLONNE.filter(c => c[4]).map(([x, z, h]) => [x, LIV + 0.5 + h + 0.98, z, 1.25]), ...BRACIERI.map(([x, z, s]) => [x, LIV + 1.13 * s, z, 0.85])];
 
 /* architettura ferma: resta anche con la Grafica Bassa e nei colpi finali */
-export function tempio(t) {
+export function tempio(t, sobrio = false) {
   const G = new THREE.Group(), M = materiali(t), lathe = (l, n = 32) => new THREE.LatheGeometry(V2(l), n);
   const qui = (f = () => true) => COLONNE.filter(f), base = ([x, z, , s]) => mat(x, LIV, z, 0, 0, 0, s);
   // base: due plinti, toro, gola e toro
@@ -190,6 +190,7 @@ export function tempio(t) {
   spargi(G, new THREE.CircleGeometry(0.36, 20).rotateX(-PI / 2), M.brace, [...qui(c => c[4]).map(([x, z, h]) => mat(x, LIV + 1.09 + h + 0.345, z)), ...BRACIERI.map(([x, z, s]) => mat(x, LIV + 1.065 * s, z, 0, 0, 0, s))]);
   spargi(G, unisci([[lathe([[0.36, 0], [0.36, 0.1], [0.3, 0.12], [0.3, 0.2], [0.0001, 0.2]], 8)], [fusto(12, 0.2, 0.7, 0.17, 0.13, 0.12, 2)]]), M.avorio, BRACIERI.map(([x, z, s]) => mat(x, LIV, z, 0, 0, 0, s)));
   spargi(G, unisci([[lathe([[0.31, 0.1], [0.38, 0.11], [0.38, 0.135], [0.31, 0.14]], 8)], [lathe([[0.16, 0.2], [0.22, 0.22], [0.22, 0.25], [0.16, 0.27]], 20)], [lathe([[0.12, 0.66], [0.18, 0.68], [0.18, 0.71], [0.12, 0.73]], 20)]]), M.oro, BRACIERI.map(([x, z, s]) => mat(x, LIV, z, 0, 0, 0, s)));
+  if (!sobrio) {   // telefoni: niente colonne cadute, anfore e monete
   // colonne cadute, mezze nella sabbia, e rocchi spezzati
   const caduti = [[-8.9, 5.5, 2.3, 0.7, 0.15], [9, 5.9, 2, -0.8, 0.12], [8.7, -5.6, 1.8, 0.5, 0.15]], pezzo = unisci([[fusto(20, 0, 1, 0.42, 0.39, 0.085, 1)], [new THREE.CircleGeometry(0.4, 40).rotateX(-PI / 2), mat(0, 0.999)], [new THREE.CircleGeometry(0.42, 40).rotateX(PI / 2), mat(0, 0.001)]]);
   spargi(G, pezzo, M.avorio, [...caduti.map(([x, z, l, a, y]) => { O.position.set(x, LIV + y, z); O.rotation.set(0, a, PI / 2 - 0.05, 'YXZ'); O.scale.set(1, l, 1); O.updateMatrix(); return O.matrix.clone(); }), ...[[-6.9, 5.3, 0.5, 0.1], [7.1, 5.2, 0.35, -0.12], [-8.6, -5.7, 0.6, 0.08]].map(([x, z, h, r]) => { O.position.set(x, LIV - 0.03, z); O.rotation.set(r, 0, r); O.scale.set(1, h, 1); O.updateMatrix(); return O.matrix.clone(); })]);
@@ -198,6 +199,7 @@ export function tempio(t) {
   const VASI = [[-6.55, -3.9, 1, 0], [-6.15, -3.45, 0.75, 1], [6.5, -3.95, 1, 1], [6.95, -4.6, 0.8, 0], [-6.9, 4.35, 0.9, 1], [6.85, 4.2, 1, 0], [7.3, 4.6, 0.7, 1], [-1.2, -5.7, 0.9, 0], [1.25, -5.65, 0.9, 0]], posa = ([x, z, s]) => mat(x, LIV - 0.02, z, 0, x * 3, 0, s);
   spargi(G, anf, M.oro, VASI.filter(v => !v[3]).map(posa)); spargi(G, anf.clone(), M.nero, VASI.filter(v => v[3]).map(posa)); spargi(G, unisci([...manici, [lathe([[0.2, 0.44], [0.232, 0.45], [0.232, 0.47], [0.2, 0.48]], 26)], [lathe([[0.11, 0.765], [0.15, 0.77], [0.15, 0.785], [0.11, 0.8]], 26)]]), M.oro, VASI.map(posa));
   sd = 5; const mon = []; for (const [x, z, s] of VASI) for (let i = 0; i < 16; i++) { const a = rnd() * TAU, r = (0.2 + rnd() ** 1.5 * 0.55) * s; mon.push(mat(x + Math.cos(a) * r, LIV + 0.012 + (0.75 - r) * 0.05 * rnd(), z + Math.sin(a) * r, (rnd() - 0.5) * 0.5, rnd() * 6, (rnd() - 0.5) * 0.5)); } spargi(G, new THREE.CylinderGeometry(0.055, 0.055, 0.014, 14), M.oro, mon);
+  }
   // piramidi lontane di marmo, con la punta d'oro
   const pir = [[-3.4, -11.5, 2.6], [3.6, -12.5, 3.2], [-13.6, -4, 2.4], [14, -3.4, 2.6]].map(([x, z, s]) => mat(x, LIV + s * 0.55, z, 0, PI / 4, 0, s)); const pg = new THREE.CylinderGeometry(0.22, 1, 0.98, 4).toNonIndexed(); pg.computeVertexNormals(); spargi(G, pg, M.avorio, pir); spargi(G, new THREE.ConeGeometry(0.22, 0.27, 4).translate(0, 0.625, 0), M.oro, pir);
   // gradini attorno all'arena: marmo col filo d'oro (nei colpi finali spariscono quando il campo si rompe)
@@ -236,14 +238,14 @@ void main(){
   vec2 q = abs(p) - vec2(5.25 + .42 * (1. - min(1., p.y * p.y / 11.5)), 3.95); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.), px = length(fwidth(p)) * .8;
   vec2 g = mat2(.7071, -.7071, .7071, .7071) * p / 1.15, c = floor(g), f = g - c; vec2 dx = dFdx(p) * .42, dy = dFdy(p) * .42;
   float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); vec2 uv = p * .42 + vec2(h * 7.3, h * 3.1); if (h > .5) uv = uv.yx;
-  float sc = mod(c.x + c.y, 2.); vec3 A = texture2DGradEXT(av, uv, dx, dy).rgb * vec3(.92, .86, .76), N = texture2DGradEXT(ne, uv, dx, dy).rgb * 1.15, col = mix(N, A, sc);
+  float sc = mod(c.x + c.y, 2.) * SCACCHI; vec3 A = texture2DGradEXT(av, uv, dx, dy).rgb * vec3(.92, .86, .76), N = texture2DGradEXT(ne, uv, dx, dy).rgb * 1.15, col = mix(N, A, sc);
   // giunti d'oro e piccoli rombi agli incroci
   vec2 e = min(f, 1. - f); float gi = min(e.x, e.y) * 1.15, ro = (e.x + e.y) * 1.15; float lum = .55 + .5 * R(p * .35 + 3.) + .5 * pow(.5 + .5 * sin(p.x * .7 - p.y * .5 + T * .35), 12.); vec3 oro = vec3(.80, .58, .20) * lum;
-  float mo = max(1. - smoothstep(.012, .012 + px, gi), 1. - smoothstep(.13, .13 + px, ro)); col = mix(col, oro, mo); col = mix(col, N * .8, 1. - smoothstep(.085, .085 + px, ro)); 
+  float mo = ORI * max(1. - smoothstep(.012, .012 + px, gi), 1. - smoothstep(.13, .13 + px, ro)); col = mix(col, oro, mo); col = mix(col, N * .8, 1. - smoothstep(.085, .085 + px, ro)); 
   // cornice attorno ai gradini: fascia nera con losanghe fra due fili d'oro
   float fa = smoothstep(1.02 + px, 1.02, d); col = mix(col, texture2D(ne, p * .42).rgb * 1.1, fa); float la = q.x > q.y ? p.y : p.x, m = abs(fract(la / .42) - .5) * .42, lo = abs(m - .0) + abs(d - .72) * .9;
   float lz = max((1. - smoothstep(.13, .13 + px, lo)) * smoothstep(.085, .085 + px, lo), 1. - smoothstep(.035, .035 + px, lo)); lz *= step(abs((floor(la / .42) + .5) * .42), q.x > q.y ? 3.75 : 5.1);   // agli angoli niente losanga tagliata
-  float fi = 1. - smoothstep(.014, .014 + px, min(abs(d - 1.02), min(abs(d - .96), abs(d - .48)))); col = mix(col, oro, fa * lz); col = mix(col, oro, fi);
+  float fi = 1. - smoothstep(.014, .014 + px, min(abs(d - 1.02), min(abs(d - .96), abs(d - .48)))); col = mix(col, oro, fa * lz * ORI); col = mix(col, oro, fi);
   // marmo lucidato: colonne, fuochi e ori si riflettono (più di striscio che dall'alto); la sabbia sopra copre
   if (kS > .01) { vec4 s = mS * vec4(p.x, -.95, p.y, 1.); vec2 sq = s.xy / s.w + (R(p * .5) - .5) * .006; vec3 V = normalize(cameraPosition - vec3(p.x, -.95, p.y)); vec3 r = texture2D(spec, sq).rgb * .5 + (texture2D(spec, sq + vec2(.004, .003)).rgb + texture2D(spec, sq - vec2(.004, .003)).rgb) * .25; col = col * .92 + r * kS * (.16 + .6 * pow(1. - V.y, 2.)); }
   // sabbia a chiazze, sempre più fitta lontano
@@ -251,9 +253,11 @@ void main(){
   // increspature: onde lunghe e morbide, piegate dal vento, più dolci dove la sabbia è alta
   float w = S(p * .032) * 5. + S(p * .1 + .4) * .9, fi2 = (p.y * .95 + p.x * .38) * 7. + w * 3.2, on = sin(fi2 + .55 * sin(fi2)), du = S(p * .05 + .6) - S(p * .05 + vec2(.612, .625)); float lu = .86 + on * .13 * (.45 + .55 * R(p * .13)) + du * 1.5;
   vec3 sab = vec3(.86, .65, .37) * lu * (.90 + .2 * R(p * 2.3)); sab += vec3(1., .85, .5) * smoothstep(.80, .92, R(p * 3.1 + T * .002)) * .35; float om = smoothstep(.0, .11, b - .66 + smoothstep(6.5, 13., far) * .5 - smoothstep(1.3, .2, d) * .3);
+  #ifndef SOBRIO
   col = mix(col * (1. - om * .45), sab, co);
   // velo di sabbia portato dal vento
   float ve = R(vec2(p.x * .05 - T * .02, p.y * .16 + S(p * .05) * .3)) * R(vec2(p.x * .09 - T * .034, p.y * .3)); col += vec3(.75, .55, .28) * smoothstep(.3, .55, ve) * .22;
+  #endif
   // ombra dei gradini e luce dei fuochi
   col *= mix(.38, 1., smoothstep(-.1, .9, d)) * .8; vec3 lf = vec3(0.); for (int i = 0; i < 8; i++) { vec2 v = p - fuochi[i].xz; lf += vec3(1., .58, .2) * fuochi[i].w * (.88 + .12 * sin(T * 7. + float(i) * 2.4) * sin(T * 4.3 + float(i))) / (1. + dot(v, v) * 1.1); } col += col * lf * 1.7 + lf * .035;
   gl_FragColor = vec4(mix(col, cielo, smoothstep(7.5, 17., length(p))), 1.);
@@ -264,12 +268,12 @@ void main(){ vec2 q = vec2((u.x - .5) * 2., u.y); float a = texture2D(n, vec2(q.
   q.x += r * 1.1 * q.y; float w = .62 * pow(max(0., 1. - q.y), .75) * smoothstep(-.12, .16, q.y); float k = 1. - smoothstep(w * .25, w + .001, abs(q.x) + max(0., r) * q.y * .9); k *= smoothstep(1., .55, q.y + r * .5);
   vec3 c = mix(vec3(1., .28, .03), vec3(1., .66, .16), k); c = mix(c, vec3(1., .95, .72), smoothstep(.55, 1., k) * (1. - q.y * .7)); gl_FragColor = vec4(c * k * 1.15, 1.); }`;
 
-export function ambienteMarmo(t, P, { LAGO_V, PART_V, PART_F, rumoreTex, morbido, leggero, specchi, SPECCHIO_U, specchio }) {
-  const G = new THREE.Group(), T0 = { value: 0 }, H0 = { value: 800 }, butta = [], q = leggero ? 0.55 : 1, C = h => new THREE.Color(h);
+export function ambienteMarmo(t, P, { LAGO_V, PART_V, PART_F, rumoreTex, morbido, leggero, sobrio = false, specchi, SPECCHIO_U, specchio }) {
+  const G = new THREE.Group(), T0 = { value: 0 }, H0 = { value: 800 }, butta = [], q = sobrio ? 0.15 : leggero ? 0.55 : 1, C = h => new THREE.Color(h);
   const uni = o => ({ n: { value: rumoreTex() }, T: T0, H: H0, b: { value: C(P.b) }, c: { value: C(P.c) }, cielo: { value: C(t.cielo) }, ...o });
   const add = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); G.add(o); return o; };
-  marmi(); const pav = add(new THREE.PlaneGeometry(44, 44).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: uni({ ...SPECCHIO_U(), av: { value: MARMI.avorioT }, ne: { value: MARMI.neroT }, fuochi: { value: FUOCHI.map(([x, y, z, s]) => new THREE.Vector4(x, y, z, s * 0.8)) } }), vertexShader: LAGO_V, fragmentShader: PAV_F, extensions: { derivatives: true, shaderTextureLOD: true } }), 0, LIV, 0);
-  const sp = specchi ? specchio(pav, LIV, leggero) : null;
+  marmi(); const pav = add(new THREE.PlaneGeometry(44, 44).rotateX(-PI / 2), new THREE.ShaderMaterial({ defines: sobrio ? { SOBRIO: 1, SCACCHI: '.3', ORI: '.35' } : { SCACCHI: '1.', ORI: '1.' }, uniforms: uni({ ...SPECCHIO_U(), av: { value: MARMI.avorioT }, ne: { value: MARMI.neroT }, fuochi: { value: FUOCHI.map(([x, y, z, s]) => new THREE.Vector4(x, y, z, s * 0.8)) } }), vertexShader: LAGO_V, fragmentShader: PAV_F, extensions: { derivatives: true, shaderTextureLOD: true } }), 0, LIV, 0);
+  const sp = specchi && !sobrio ? specchio(pav, LIV, leggero) : null;
   // ombre morbide sotto le cose
   const [cv, g2] = tela(64, 64), gr = g2.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(4,3,2,.8)'); gr.addColorStop(0.6, 'rgba(4,3,2,.45)'); gr.addColorStop(1, 'rgba(4,3,2,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); const ot = new THREE.CanvasTexture(cv); butta.push(ot);
   spargi(G, new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: ot, transparent: true, depthWrite: false }), [...COLONNE.map(([x, z, , s]) => [x, z, 2.5 * s]), ...BRACIERI.map(([x, z, s]) => [x, z, 1.35 * s])].map(([x, z, s], i) => mat(x - 0.12, LIV + 0.006 + i * 0.0004, z - 0.2, 0, 0, 0, s))).renderOrder = 1;
@@ -278,12 +282,12 @@ export function ambienteMarmo(t, P, { LAGO_V, PART_V, PART_F, rumoreTex, morbido
   const fu = add(pf, new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: FUOCO_V, fragmentShader: FUOCO_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); fu.frustumCulled = false; fu.renderOrder = 4;
   const aloni = FUOCHI.map(([x, y, z, s]) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: morbido(), color: '#ff9a3a', opacity: 0.3, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); o.position.set(x, y + 0.2 * s, z); o.scale.setScalar(2.3 * s); G.add(o); return o; });
   // fasci di luce dall'alto
-  for (const [x, z, r] of [[-6, -3, -0.35], [-1.8, -5.6, -0.3], [6.4, 1.6, -0.35], [3.6, -5.8, -0.3]]) { const m = add(new THREE.PlaneGeometry(1.7, 7), new THREE.ShaderMaterial({ uniforms: uni(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float T; uniform vec3 c; varying vec2 u; void main(){ float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .35, u.y) * smoothstep(1., .5, u.y); gl_FragColor = vec4(c * al * (.15 + .04 * sin(T * .6 + u.x * 9.)), 1.); }' }), x, 2, z); m.rotation.z = r; m.renderOrder = 4; }
+  if (!sobrio) for (const [x, z, r] of [[-6, -3, -0.35], [-1.8, -5.6, -0.3], [6.4, 1.6, -0.35], [3.6, -5.8, -0.3]]) { const m = add(new THREE.PlaneGeometry(1.7, 7), new THREE.ShaderMaterial({ uniforms: uni(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float T; uniform vec3 c; varying vec2 u; void main(){ float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .35, u.y) * smoothstep(1., .5, u.y); gl_FragColor = vec4(c * al * (.15 + .04 * sin(T * .6 + u.x * 9.)), 1.); }' }), x, 2, z); m.rotation.z = r; m.renderOrder = 4; }
   // pulviscolo d'oro nell'aria e scintille dai fuochi
   const parti = []; sd = 31;
   const punti = (l, tipo, taglia, forza, grav = 0, u = {}) => { const N = l.length, a = new Float32Array(N * 4), b = new Float32Array(N * 4); l.forEach((v, i) => { a.set(v.slice(0, 4), i * 4); b.set(v.slice(4), i * 4); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('seme', new THREE.BufferAttribute(a, 4)); g.setAttribute('moto', new THREE.BufferAttribute(b, 4)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uni({ taglia: { value: taglia }, TIPO: { value: tipo }, forza: { value: forza }, grav: { value: grav }, ...u }), vertexShader: PART_V, fragmentShader: PART_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 5; G.add(m); parti.push([g, N]); };
   punti(Array.from({ length: P.parti * q | 0 }, () => [(rnd() - 0.5) * 17, LIV, (rnd() - 0.5) * 14, rnd(), (rnd() - 0.5) * 1.5, 0, 0, 6 + rnd() * 7]), P.aria, P.taglia, 0.9);
   punti(Array.from({ length: 96 * q | 0 }, (_, i) => { const [x, y, z, s] = FUOCHI[i % FUOCHI.length], a = rnd() * TAU; return [x + Math.cos(a) * 0.2 * s, y, z + Math.sin(a) * 0.2 * s, rnd(), Math.cos(a) * 0.25, 0.7 + rnd() * 0.8, Math.sin(a) * 0.25, 1 + rnd()]; }), 3, 0.04, 1, 0.2, { b: { value: C('#ff7a1e') }, c: { value: C('#ffd27a') } });
-  return { group: G, parti, specchio: sp, anim(T, H) { T0.value = T; H0.value = H; aloni.forEach((o, i) => { o.material.opacity = 0.27 + 0.05 * Math.sin(T * 7 + i * 2.4) * Math.sin(T * 4.3 + i); }); },
+  return { group: G, parti, specchio: sp, anim(T, H) { T0.value = T; H0.value = H; aloni.forEach((o, i) => { o.material.opacity = (sobrio ? 0.1 : 0.27) + 0.05 * Math.sin(T * 7 + i * 2.4) * Math.sin(T * 4.3 + i); }); },
     dispose() { G.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); butta.forEach(x => x.dispose()); if (sp) sp.dispose(); } };
 }

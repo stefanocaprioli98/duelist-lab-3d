@@ -320,7 +320,7 @@ export async function preparaTerreno(nome, modern, effetti = true) {
     const T3 = await import('./terreni.js'), stretto = Math.min(innerWidth, innerHeight) < 700;
     if (!T3.TEMI[nome]) return;
     if (T3.TEMI[nome].marmo && document.fonts) await Promise.race([document.fonts.load('700 24px Cinzel', 'Deck'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});   // le scritte incise nel marmo
-    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto }); terr.leggero = stretto;
+    terr = T3.crea(nome, { modern, effetti, U: stretto ? 190 : 240, leggero: stretto, sobrio: stretto }); terr.leggero = stretto;
     Object.assign(terr, { key, modern, passo: T3.PASSO });
   } catch (e) { console.error('terreno epico non riuscito: resta il tavolo normale', e); terr = null; }
 }

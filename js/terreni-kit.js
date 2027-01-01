@@ -135,7 +135,8 @@ void main(){ float k = T * .21 + fase, g = floor(k), f = fract(k), al = smoothst
 const PIANO_V = 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 
 /* ---------- il kit di un terreno ---------- */
-export function creaKit(tema, t, { rumoreTex, leggero }) {
+/* sobrio = versione sgombra per i telefoni: pochi puntini, niente stelle, fiocchi, scintille, fulmini e fasci di luce, aloni tenui */
+export function creaKit(tema, t, { rumoreTex, leggero, sobrio = false }) {
   const S = SUPERFICIE[tema], C = h => new THREE.Color(h), T = { value: 0 }, H = { value: 800 }, n = rumoreTex(), butta = [], parti = [], tieni = o => { butta.push(o); return o; };
   /* cielo riflesso: alto chiaro, orizzonte acceso del colore del tema, sotto buio; finestre di luce per i lampi sul metallo */
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 128), mix = (a, b, k) => `rgb(${rgb(a).map((v, i) => v + (rgb(b)[i] - v) * k | 0)})`;
@@ -215,6 +216,7 @@ float RT(float k){ return texture2D(n, vPl.zy * k).r * tb.x + texture2D(n, vPl.x
   };
   /* particelle: ogni gruppo è un disegno solo. lista = [x, y, z, fase, vx, vy, vz, vita] */
   const punti = (G, lista, { tipo = 0, forma = 0, taglia = 0.07, forza = 1, grav = 0, b = t.luce, c = '#ffffff', copre = false } = {}) => {
+    if (sobrio) { if (forma || tipo > 2) return null; lista = lista.slice(0, Math.ceil(lista.length * 0.3)); forza *= 0.6; }
     sd = 77; for (let i = lista.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [lista[i], lista[j]] = [lista[j], lista[i]]; }
     const N = lista.length, A = new Float32Array(N * 4), B = new Float32Array(N * 4); lista.forEach((v, i) => { A.set(v.slice(0, 4), i * 4); B.set(v.slice(4), i * 4); });
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); ge.setAttribute('seme', new THREE.BufferAttribute(A, 4)); ge.setAttribute('moto', new THREE.BufferAttribute(B, 4));
@@ -226,12 +228,12 @@ float RT(float k){ return texture2D(n, vPl.zy * k).r * tb.x + texture2D(n, vPl.x
   const sparse = (k, y0, y1, seme = 31) => { const d = dado(seme); return Array.from({ length: quante(k) }, () => [(d() - 0.5) * 18, y0 + d() * (y1 - y0), (d() - 0.5) * 14.5, d(), (d() - 0.5) * 1.5, 0, 0, 6 + d() * 7]); };
   const fuochi = (G, lista) => { const pf = new THREE.InstancedBufferGeometry(), pp = new THREE.PlaneGeometry(1, 1); pf.index = pp.index; pf.setAttribute('position', pp.attributes.position); pf.setAttribute('uv', pp.attributes.uv); pf.setAttribute('posto', new THREE.InstancedBufferAttribute(new Float32Array(lista.flat()), 4)); pf.instanceCount = lista.length; const m = new THREE.Mesh(pf, new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: FUOCO_V, fragmentShader: FUOCO_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 4; G.add(m); return m; };
   const piano = (G, frag, w, h, x, y, z, ry, u = {}, rz = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: uni(u), vertexShader: PIANO_V, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); m.rotation.set(0, ry, rz); m.renderOrder = 4; G.add(m); return m; };
-  const fulmine = (G, x, z, fase, h = 6.5, b = t.luce) => piano(G, FULM_F, 2.6, h, x, -0.95 + h / 2, z, 0, { fase: { value: fase }, b: { value: C(b) }, c: { value: C('#ffffff') } });
-  const fascio = (G, x, z, r, { w = 1.8, h = 8, y = 2.2, col = t.luce, k = 0.16 } = {}) => piano(G, 'uniform sampler2D n; uniform float T, k; uniform vec3 b; varying vec2 u; void main(){ float s = texture2D(n, vec2(u.x * .3 + T * .006, .3)).r; float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .4, u.y) * smoothstep(1., .5, u.y) * (.35 + 1.3 * s); gl_FragColor = vec4(b * al * k, 1.); }', w, h, x, y, z, 0, { b: { value: C(col) }, k: { value: k } }, r);
+  const fulmine = (G, x, z, fase, h = 6.5, b = t.luce) => sobrio ? null : piano(G, FULM_F, 2.6, h, x, -0.95 + h / 2, z, 0, { fase: { value: fase }, b: { value: C(b) }, c: { value: C('#ffffff') } });
+  const fascio = (G, x, z, r, { w = 1.8, h = 8, y = 2.2, col = t.luce, k = 0.16 } = {}) => sobrio ? null : piano(G, 'uniform sampler2D n; uniform float T, k; uniform vec3 b; varying vec2 u; void main(){ float s = texture2D(n, vec2(u.x * .3 + T * .006, .3)).r; float al = pow(sin(u.x * 3.1416), 2.) * smoothstep(0., .4, u.y) * smoothstep(1., .5, u.y) * (.35 + 1.3 * s); gl_FragColor = vec4(b * al * k, 1.); }', w, h, x, y, z, 0, { b: { value: C(col) }, k: { value: k } }, r);
   /* alone morbido */
   const mk = document.createElement('canvas'); mk.width = mk.height = 128; const g2 = mk.getContext('2d'), gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.42)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128); const alTex = tieni(new THREE.CanvasTexture(mk));
-  const alone = (G, x, y, z, s, k, col = t.luce) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: alTex, color: col, opacity: k, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); G.add(m); return m; };
-  return { alone, tema, t, S, C, T, H, env, leggero, parti, tieni, uni, pieTex, mCristallo, mRoccia, mMetallo, cristalli, grappolo, punti, quante, sparse, fuochi, piano, fulmine, fascio, unisci, mat, spargi,
+  const alone = (G, x, y, z, s, k, col = t.luce) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: alTex, color: col, opacity: sobrio ? k * 0.35 : k, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); G.add(m); return m; };
+  return { alone, tema, t, S, C, T, H, env, leggero, sobrio, parti, tieni, uni, pieTex, mCristallo, mRoccia, mMetallo, cristalli, grappolo, punti, quante, sparse, fuochi, piano, fulmine, fascio, unisci, mat, spargi,
     dispose() { butta.forEach(x => x.dispose()); if (forme) forme.forEach(x => x.dispose()); } };
 }
 
