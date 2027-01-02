@@ -14,6 +14,12 @@ const { chromium } = require('playwright');
   await prova('a vuoto', 0, () => p.touchscreen.tap(195, 110));
   await prova('scelta del deck', 1, tocca('#decks .dk')); await prova('chiudi finestra', 1, tocca('#sheet .sheet-x'));
   await prova('scheda Replay', 10, tocca('[data-tab=replay]')); await prova('scheda News', 10, tocca('[data-tab=news]')); await prova('scheda Deck', 10, tocca('[data-tab=deck]')); await prova('ancora News', 10, tocca('[data-tab=news]')); await prova('News a vuoto', 0, tocca('#newsx p'));
+  // le carte di Yu-Gi-Oh non fanno clic, le voci attorno sì
+  const scelta = n => () => p.evaluate(() => 0).then(() => p.locator(`.db-tabs [data-tab=${n}]`).tap({ force: true }));
+  await prova('scheda Deck di nuovo', 10, tocca('[data-tab=deck]')); await p.waitForTimeout(2500); if (!await p.locator('.db-tabs').isVisible()) await p.locator('#dbx .scrigno').tap(); await p.waitForTimeout(1500);
+  await prova('voce Banlist', 1, scelta('ban')); await p.waitForSelector('#dbx [data-c]', { state: 'attached' }); await p.waitForTimeout(1200); if (!await p.locator('#dbx [data-c]:visible').count()) await p.locator('#dbx summary:visible').first().tap(); await p.waitForTimeout(500);
+  await prova('carta della Banlist', 0, () => p.locator('#dbx .nw-riga:visible, #dbx .dcard:visible').nth(1).tap()); await p.waitForTimeout(600); await prova('chiudi la carta', 1, tocca('#dbpeek [data-x]')); await p.waitForTimeout(500);
+  await prova('voce Carte', 1, scelta('cards')); if (await p.waitForSelector('#dbx .dcard:visible', { timeout: 8000 }).catch(() => 0)) { await prova('carta in Carte', 0, () => p.locator('#dbx .dcard:visible').nth(1).tap()); await p.waitForTimeout(500); await prova('chiudi la carta', 1, tocca('#dbpeek [data-x]')); } else console.log('-- Carte: elenco non arrivato (rete)');
   await prova('scheda Impostazioni', 10, tocca('[data-tab=opts]')); await p.waitForTimeout(1500); await prova('ingranaggi', 1, async () => { const q = await p.locator('#optapri').boundingBox(); await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height * 0.3); }); await p.waitForTimeout(1200);
   await prova('testo', 0, tocca('#sndinfo')); await prova('casella (etichetta)', 1, tocca('.tgl:has([data-pref=fpsShow])')); await prova('cursore del volume', 0, tocca('#voltot'));
   const sfx = '[data-page=opts] [data-snd=sfx]';

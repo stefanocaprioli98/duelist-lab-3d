@@ -444,8 +444,10 @@ export async function clic(nome = 'click') {
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = q.vol; s.connect(g); g.connect(sfxGain); s.start();
   if (nome === 'passaggio') { if (passaOra) { passaOra.gain.setTargetAtTime(0, ctx.currentTime, 0.03); } passaOra = g; }   // schede cambiate in fretta: il passaggio di prima sfuma
 }
+const CARTA = '.dcard, .nw-riga, .xm, .tile, .sbc, .sbread, .sbchips button, .sbz:has(img)';   // una carta di Yu-Gi-Oh (deck, Carte, Banlist, campo della Sperimentale): niente clic
 const siPreme = t => {
   if (!t || !t.closest || t.closest('.firstpick')) return false;   // il dado ha già i suoi suoni
+  if (t.closest(CARTA)) return false;
   const l = t.closest('label'), c = l ? l.control : t.matches('input, textarea') ? t : null;
   if (t.closest('button, a[href], summary, select, [role=button]')) return true;
   if (c) return /^(checkbox|radio|file)$/.test(c.type);   // i volumi e le caselle di testo no

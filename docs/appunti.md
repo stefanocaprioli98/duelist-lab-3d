@@ -4,6 +4,10 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.7.1 · niente clic sulle carte
+- **Richiesto dall'utente:** via il clic toccando una carta. Le carte sono nell'elenco `CARTA` in `js/audio.js`; i deck (anche quelli con la carta in copertina) lo tengono.
+- **Provato:** `tests/clic-menu.cjs` (carta della Banlist; in Carte l'elenco non si è caricato, ma il pulsante è dello stesso tipo) e `npm test`.
+
 ## 02/01/2027 · 1.7.0 · clic e passaggio nel menu
 - **Richiesto dall'utente**, coi suoi due file audio: clic su tutto ciò che si apre, suono di passaggio sui cinque tasti in basso; non a vuoto, non in duello, solo nel menu.
 - **File:** `assets/suoni/click.wav`, tagliati 0,23 secondi di silenzio all'inizio (il clic sarebbe arrivato in ritardo). `passaggio.wav`: abbassato di 3,5 dB (l'originale superava il massimo) e sfumato dopo 0,95 secondi, dove è già quasi muto. WAV e non MP3, che aggiunge un altro po' di silenzio.

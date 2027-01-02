@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.7.1 · 2027-01-02
+- Menu: toccando una carta di Yu-Gi-Oh (nei deck, in Carte, nella Banlist e nella Sperimentale) il clic non suona più
+
 ## 1.7.0 · 2027-01-02
 - Menu: un clic digitale quando tocchi qualcosa che si apre o si preme (righe, pulsanti, carte, deck)
 - Menu: un suono di passaggio sui cinque tasti in basso (Gioca, Deck, Replay, News, Impostazioni)
