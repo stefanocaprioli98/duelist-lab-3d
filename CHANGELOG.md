@@ -3,6 +3,14 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.8.1 · 2027-01-02
+- Finestra di Gioca: la luna è quella vera (mappa USGS e Clementine), con mari, crateri e raggi
+- Il cielo segue l'ora vera del Nord Italia, con alba e tramonto calcolati giorno per giorno: di giorno c'è il sole, di notte è buio
+- Il sole attraversa la finestra in tutto il giorno e la luna in tutta la notte, non più in 3 minuti
+- Il raggio non è più un fascio netto: si allarga e sfuma allontanandosi, attorno c'è la luce diffusa del cielo, la macchia sul tavolo ha il bordo morbido e il vetro piega un poco l'immagine vicino alla cornice
+- Menu: il suono di passaggio dei cinque tasti in basso è più basso, al 70% di prima
+- Deck → Carte: tolta la carta «???», un segnaposto di YGOPRODeck che compariva per prima nell'elenco
+
 ## 1.8.0 · 2027-01-02
 - Gioca (tema Tempio): finestra tonda con cornice di pietra e oro in alto sul muro di fondo, sopra l'Occhio di Horus
 - Dalla finestra si vede il cielo che cambia: alba, giorno, tramonto e notte con le stelle; il sole e poi la luna passano da sinistra a destra. Un giorno intero dura 3 minuti e parte dall'ora vera

@@ -433,7 +433,7 @@ export function syncUI() {
 /* ---------- suoni del menu: «click» toccando qualcosa che si apre o si preme, «passaggio» sui 5 tasti in basso (o sull'oggetto della stanza che cambia scheda).
    Mai a vuoto e mai col tavolo del duello (o un replay) aperto ---------- */
 const scaricaSuono = n => fetch(`assets/suoni/${n}.wav`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
-const suoniMenu = { click: { file: scaricaSuono('click'), vol: 0.5 }, passaggio: { file: scaricaSuono('passaggio'), vol: 0.45 } };
+const suoniMenu = { click: { file: scaricaSuono('click'), vol: 0.5 }, passaggio: { file: scaricaSuono('passaggio'), vol: 0.45 * 0.7 } };   // passaggio al 70% di com'era (chiesto dall'utente)
 let clicUltimo = 0, passaOra = null;
 export async function clic(nome = 'click') {
   const gioco = document.getElementById('game'), ora = performance.now(), q = suoniMenu[nome];

@@ -504,7 +504,7 @@ gl_FragColor=vec4(c,1.);
   /* penombra sopra lo scrigno aperto: si abbassa tutto e resta una candela sopra a quello che si guarda. e = 0…1 */
   const penombra = (n, e, x, y, z) => { const [a, b] = coppie[n]; a.position.lerp(V(x, y, z), e); a.intensity = mix(a.intensity, 0.62 * a.intensity / (a.userData.k || 1), e); b.intensity *= 1 - 0.9 * e; sole.intensity = 1.25 * P.forza * (1 - 0.88 * e); };
   /* Gioca: il faro del soffitto passa alla finestra. w = quanto si è in Gioca, su = quanto è acceso il faro del soffitto */
-  const cielo = (w, su, t, fermo) => { const r = fin.posa(w, { sole, diffusa, base, su, t, fermo, telefono: Math.min(innerWidth, innerHeight) < 700 }); if (w > 0) coppie.forEach(([a]) => { a.intensity *= fin.candele; }); return r; };
+  const cielo = (w, su, t, fermo) => { const r = fin.posa(w, { sole, diffusa, base, su, t, fermo }); if (w > 0) coppie.forEach(([a]) => { a.intensity *= fin.candele; }); return r; };
   return { cielo, PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
 }
 

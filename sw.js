@@ -7,7 +7,7 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '1.8.0';   // uguale a APP_VERSION in config.js
+const VERSION = '1.8.1';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'assets/dorso-konami.webp', 'assets/modelli/teschio.bin', 'assets/modelli/anubi.bin', 'css/duello.css',
@@ -19,7 +19,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.
   'vendor/fonts/fonts.css', 'vendor/fonts/chakra-petch-500.woff2', 'vendor/fonts/chakra-petch-700.woff2', 'vendor/fonts/inter.woff2', 'vendor/fonts/cinzel-700.woff2',
   'assets/emote/risata.webp', 'assets/emote/indica.webp', 'assets/emote/bambola.webp', 'assets/emote/serio.webp', 'assets/emote/gatto.webp',
   'assets/emote/stupito.webp', 'assets/emote/pensa.webp', 'assets/emote/sforzo.webp', 'assets/emote/fissa.webp', 'assets/emote/endboard.webp',
-  'assets/tempio/m/pietra-c.webp', 'assets/tempio/m/pietra-n.webp', 'assets/tempio/m/pietra-r.webp', 'assets/tempio/m/intera-c.webp', 'assets/tempio/m/intera-n.webp', 'assets/tempio/m/intera-r.webp', 'assets/tempio/m/oro-c.webp', 'assets/tempio/m/oro-n.webp', 'assets/tempio/m/oro-r.webp', 'assets/tempio/m/ebano-c.webp', 'assets/tempio/m/ebano-n.webp', 'assets/tempio/m/ebano-r.webp', 'assets/tempio/m/colonna-c.webp', 'assets/tempio/m/colonna-n.webp', 'assets/tempio/m/colonna-r.webp', 'assets/tempio/m/fregio-c.webp', 'assets/tempio/m/fregio-n.webp', 'assets/tempio/m/fregio-r.webp', 'assets/tempio/m/vena.webp', 'assets/tempio/cielo-nuvole.webp', 'assets/tempio/cielo-luna.webp',
+  'assets/tempio/m/pietra-c.webp', 'assets/tempio/m/pietra-n.webp', 'assets/tempio/m/pietra-r.webp', 'assets/tempio/m/intera-c.webp', 'assets/tempio/m/intera-n.webp', 'assets/tempio/m/intera-r.webp', 'assets/tempio/m/oro-c.webp', 'assets/tempio/m/oro-n.webp', 'assets/tempio/m/oro-r.webp', 'assets/tempio/m/ebano-c.webp', 'assets/tempio/m/ebano-n.webp', 'assets/tempio/m/ebano-r.webp', 'assets/tempio/m/colonna-c.webp', 'assets/tempio/m/colonna-n.webp', 'assets/tempio/m/colonna-r.webp', 'assets/tempio/m/fregio-c.webp', 'assets/tempio/m/fregio-n.webp', 'assets/tempio/m/fregio-r.webp', 'assets/tempio/m/vena.webp', 'assets/tempio/cielo-nuvole.webp', 'assets/tempio/cielo-luna-vera.webp',
   'assets/suoni/click.wav', 'assets/suoni/passaggio.wav', 'assets/cards/elenco.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

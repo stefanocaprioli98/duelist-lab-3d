@@ -121,10 +121,11 @@ function setArt(id, img) {
   dispatchEvent(new Event('dl3d-artwork'));   // la schermata Gioca ridisegna i due deck
 }
 
+const SEGNAPOSTO = /^\?+$/;   // «???»: schede finte di YGOPRODeck (una magia, un mostro…) per le carte non rivelate nei tornei, non sono carte
 async function api(params) {
   const r = await fetch(API + '?' + params);
   const j = await r.json().catch(() => ({}));
-  return Array.isArray(j.data) ? j.data : [];
+  return Array.isArray(j.data) ? j.data.filter(c => !SEGNAPOSTO.test(c.name)) : [];
 }
 /* carte che mancano nella cache: si scaricano a gruppi (inglese + italiano) */
 const loading = new Set();
@@ -964,7 +965,7 @@ function searchUI(st, mount, onCard, badge) {
     try {
       const ids = await search(st.q, st.f, st.rules, more ? st.ids.length : 0);
       if (token !== st.token) return;
-      st.ids = more ? [...new Set([...st.ids, ...ids])] : ids; st.more = ids.length >= PAGE;
+      st.ids = more ? [...new Set([...st.ids, ...ids])] : ids; st.more = ids.length >= PAGE - 1;   // −1: dalla pagina può mancare il segnaposto «???»
     } catch (e) { if (token === st.token) st.err = e.message; }
     if (token === st.token) { st.busy = false; show(); }
   };

@@ -4,6 +4,16 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.8.1 · luna vera e cielo all'ora del Nord Italia
+- **Richiesto dall'utente:** luna realistica (quella disegnata con le formule sembrava finta), movimento lungo tutta la notte, buio di notte e luce di giorno come nel Nord Italia.
+- **Luna:** `tools/cielo.py` proietta su una sfera la mappa `moon_4k.jpg` di Stellarium (USGS e Clementine, pubblico dominio). È sempre piena: la fase vera non è seguita. Nome di file nuovo perché le immagini di `assets/` restano nella copia salvata.
+- **Ora:** `oggi()` in `js/tempio-finestra.js` calcola alba e tramonto a 45,5° N 9,5° E, in ora universale: ora legale e fuso del dispositivo non contano. Il chiarore comincia 45 minuti prima dell'alba, giorno pieno dopo un'ora e mezza; al tramonto il contrario. La luna sorge al tramonto e cala all'alba (semplificazione).
+- **Luce più fisica** (chiesta dall'utente, «non così diretto»): `fascio()` è una campana integrata lungo la vista, con bordo che si allarga, calo con la distanza, diffusione in avanti (Henyey-Greenstein) e colori appena separati sul bordo; l'alone è la formula della luce sparsa da un punto. Di notte il fascio è più largo che di giorno. Il faro ha la penombra al massimo. Una campana larga anche per l'alone lasciava una macchia scura sopra la finestra: scartata.
+- **Carta «???» in Carte** (segnalata con una schermata): schede finte di YGOPRODeck (ce n'è più di una, con numeri diversi), segnaposto per le carte non rivelate nei tornei. Escluse dal nome in `api()` di `js/deckbuilder.js`; l'elenco continua a caricarsi scorrendo anche se la prima pagina ha 59 carte invece di 60.
+- **Suono di passaggio:** al 70% di prima (`suoniMenu` in `js/audio.js`), chiesto dall'utente; segue come sempre «Effetti sonori» e «Volume generale».
+- **Ombre:** rifatte solo quando l'astro si è spostato (ogni 20 secondi circa), quindi il costo misurato nella 1.8.0 sparisce.
+- **Provato:** orari di quattro giorni dell'anno, `tests/finestra.cjs`, foto su PC e telefono, uso offline, `npm test`, `tests/mazzi-3d.cjs`, `tests/clic-menu.cjs`. Non visto né ascoltato su un telefono vero.
+
 ## 02/01/2027 · 1.8.0 · finestra tonda con sole e luna che passano
 - **Richiesto dall'utente:** dopo otto bozze (tonda o laterale, per alba, giorno, tramonto, notte) ha scelto la tonda, senza il cerchio dorato interno; sole e luna non fermi, devono passare, e la luce nella stanza deve variare di conseguenza.
 - **Scelte:** un giorno dura 180 secondi (`GIORNO` in `js/tempio-finestra.js`), metà sole e metà luna, e parte dall'ora vera. Sole a sinistra → raggio verso destra, e viceversa. I colori dei momenti stanno in `MOMENTI`. La laterale è stata scartata anche perché sul telefono non si vedeva.
