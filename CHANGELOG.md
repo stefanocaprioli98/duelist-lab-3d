@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.9.0 · 2027-01-02
+- Deck → Carte: filtro **Espansione**. Elenco di tutte le uscite TCG divise per anno, dalla più recente, con data e numero di carte; si cerca per nome o anno. Scelta un'espansione si vedono tutte le sue carte, e si può restringere con nome, tipo di carta e formato
+- Lo stesso filtro c'è anche quando si aggiungono carte a un deck
+- Formato: aggiunto **Tutti i formati**, scelto all'inizio. «Modern» ora mostra solo le carte uscite in TCG
+
 ## 1.8.1 · 2027-01-02
 - Finestra di Gioca: la luna è quella vera (mappa USGS e Clementine), con mari, crateri e raggi
 - Il cielo segue l'ora vera del Nord Italia, con alba e tramonto calcolati giorno per giorno: di giorno c'è il sole, di notte è buio

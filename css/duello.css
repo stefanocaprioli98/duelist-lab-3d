@@ -592,6 +592,11 @@ textarea.rplog{width:100%;height:min(58vh,520px);box-sizing:border-box;backgroun
 .db-search .field{margin-bottom:6px}
 .db-filters{display:flex;flex-wrap:wrap;gap:6px}.db-sel{flex:1 1 130px;width:auto;min-height:40px;font-size:14px;padding:6px 8px;margin:0}
 .db-hint{margin:6px 0}
+/* filtro «Espansione»: pulsante come le tendine, elenco diviso per anno */
+.es-apri{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;cursor:pointer}.es-apri span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.es-apri i{font-style:normal;opacity:.7}.es-apri.on{border-color:currentColor;flex-basis:calc(100% - 50px);order:1}
+.db-search .es-via{order:1;flex:0 0 44px;width:44px;min-height:40px;margin:0;padding:0;text-align:center;cursor:pointer}
+.es-anno{margin:14px 0 6px;font-size:15px}.es-riga{display:flex;flex-direction:column;gap:2px;width:100%;min-height:48px;padding:8px 12px;margin-bottom:6px;text-align:left;color:inherit;font:inherit;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 52px}
+.es-riga b{font-weight:600;font-size:14px}.es-riga small{opacity:.7}.es-riga.on{border-color:currentColor}
 #dbpeek{position:fixed;inset:0;z-index:16;background:rgba(3,5,12,.7);display:flex;align-items:flex-end;animation:peekin .16s ease-out}
 #dbpeek .peekbox{position:relative;width:100%;max-height:90dvh;transform:none}
 /* scelta dell'artwork nella scheda della carta: ‹ Artwork 2/9 › */

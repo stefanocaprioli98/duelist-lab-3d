@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.8.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.9.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -118,7 +118,7 @@ La musica se la sceglie ognuno per conto suo (🔊).
 
 **Banlist** (Deck › Banlist): liste ufficiali Modern, Edison e OCG con data, cambi, ricerca, carte dei tuoi deck e ordine per stato, uscita, entrata in lista o tipo; ci si arriva anche toccando «Edison: …» o «Modern: …» nella scheda di una carta. **News** (quinta scheda): in lavorazione.
 
-**Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri e banlist;
+**Deck e carte** (`js/deckbuilder.js`): crei, copi, importi (`.ydk`) e modifichi i deck; ricerca carte con filtri (anche per espansione TCG, dalla più recente, con anno e data) e banlist;
 copertina del deck; artwork alternativo, extended art e versione coi kanji (stamp art, 58 carte di Rarity Collection 5) dove esistono (anche sulla copertina del deck); sleeve per ogni deck, con effetto holo; i deck di Duelist Lab si modificano come «versione tua».
 Elenco dei deck ordinabile trascinando (⇅ Ordina). Sul telefono, con un deck aperto, si torna all'elenco trascinando il dito dal bordo sinistro verso destra.
 In un deck aperto le carte si spostano trascinandole (telefono: tieni premuto e trascina; PC: clicca e trascina, Esc annulla),
@@ -192,6 +192,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `vendor/fonts/`: caratteri Chakra Petch, Inter e Cinzel (licenza OFL), in locale
 - `.github/workflows/pubblica.yml`: pubblica il sito con le illustrazioni di tutte le carte
 - `tools/immagini-sito.py`: scarica le illustrazioni che mancano (lo usa l'automazione)
+- `js/espansioni.js`: elenco delle espansioni TCG per il filtro della ricerca carte
 - `js/deckbuilder.js`: sezione Deck e carte (deck, ricerca, banlist, copertina, artwork, trascinamento delle carte)
 - `js/cloud.js`: dati salvati nell'account (deck, replay, impostazioni)
 - `js/amici.js`: amici, richieste e stato online

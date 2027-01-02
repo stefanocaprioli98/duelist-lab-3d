@@ -8,6 +8,7 @@
    Le banlist stanno in banlist.js (le mostra la categoria «Banlist», banlist-vista.js).
    I tuoi deck stanno in dl3d-deck-ydk: con l'accesso fatto si salvano anche nell'account (cloud.js).
    ============================================================ */
+import { elencoHtml, espansioni, filtroSet, nomeSet } from './espansioni.js';
 import { KEY } from '../config.js';
 import * as K from './mazzi.js';
 import * as M from '../core/motore.js';
@@ -176,10 +177,12 @@ function fixAlt(d) {
 
 /* ---------- ricerca (nome in italiano o inglese + filtri), 60 carte per pagina ---------- */
 const PAGE = 60;
-const active = f => !!(f.cat || f.attr || f.race || f.level || f.atk || f.mtype || f.stype);
+const active = f => !!(f.set || f.cat || f.attr || f.race || f.level || f.atk || f.mtype || f.stype);
 function filterParams(f) {
   if (!active(f)) return '';
   const P = [], add = (k, v) => P.push(`${k}=${encodeURIComponent(v)}`);
+  if (f.set) P.push(filtroSet(f.set));
+  if (!(f.cat || f.attr || f.race || f.level || f.atk || f.mtype || f.stype)) return '&' + P.join('&');   // solo l'espansione: carte di ogni genere
   if (f.cat === 'spell' || f.cat === 'trap') { add('type', f.cat === 'spell' ? 'Spell Card' : 'Trap Card'); if (f.stype) add('race', f.stype); }
   else {
     add('type', f.mtype ? MON_TYPES[f.mtype] : ALL_MON);
@@ -194,7 +197,7 @@ export async function search(q, f, rules, offset = 0) {
   // spazi e simboli diventano un jolly: "occhi blu" trova "Drago Bianco Occhi Blu", "ash blossom" trova "Ash Blossom & Joyous Spring"
   const pattern = q.trim().split(/[\s\-_'’.,:;&!?"()/]+/).filter(Boolean).join('%');
   if (!pattern && !active(f)) return [];
-  const base = `${pattern ? `fname=${encodeURIComponent(pattern)}&` : 'sort=name&'}num=${PAGE}&offset=${offset}${filterParams(f)}${rules === 'edison' ? '&format=edison' : ''}`;
+  const base = `${pattern ? `fname=${encodeURIComponent(pattern)}&` : 'sort=name&'}num=${PAGE}&offset=${offset}${filterParams(f)}${rules === 'edison' ? '&format=edison' : rules === 'tcg' ? '&format=tcg' : ''}`;
   const langs = pattern ? ['it', 'en'] : ['en'];
   const res = await Promise.allSettled(langs.map(l => api(base + (l === 'it' ? '&language=it' : ''))));
   if (res.every(r => r.status === 'rejected')) throw new Error('Serve la connessione a internet');
@@ -216,7 +219,7 @@ const fuoriEdison = id => !CARTE_EDISON.has(+id) && !VERS_ED.has(+id) && !CARTE_
 const limit = (id, rules) => rules === 'edison' ? (fuoriEdison(id) ? 0 : Ban.copie('edison', id)) : Ban.copie(rules === 'ocg' ? 'ocg' : 'tcg', id);
 const BAN_TXT = ['Proibita', 'Limitata', 'Semi-Limitata', 'Libera'];
 const banTxt = (id, rules) => rules === 'edison' && fuoriEdison(id) ? 'Non utilizzabile' : BAN_TXT[limit(id, rules)];
-const banBadge = (id, rules) => { const l = limit(id, rules); return l < 3 ? `<i class="ban b${l}" title="${banTxt(id, rules)}">${l === 0 ? '✕' : l}</i>` : ''; };
+const banBadge = (id, rules) => { if (rules === 'tutti') return ''; const l = limit(id, rules); return l < 3 ? `<i class="ban b${l}" title="${banTxt(id, rules)}">${l === 0 ? '✕' : l}</i>` : ''; };
 
 /* ---------- controlli del deck ---------- */
 function issues(d) {
@@ -238,7 +241,7 @@ const sortIds = ids => ids.slice().sort((a, b) => {
 /* ============================================================
    SCHERMATA
    ============================================================ */
-let tab = 'decks', cur = null, onPlay = () => {}, searchState = { q: '', f: {}, rules: 'modern', ids: [], more: false, busy: false };
+let tab = 'decks', cur = null, onPlay = () => {}, searchState = { q: '', f: {}, rules: 'tutti', ids: [], more: false, busy: false };
 /* la sezione sta nella scheda «🃏 Deck» della schermata principale: si disegna una volta e resta com'era */
 export function openBuilder(play) {
   if (play) onPlay = play;
@@ -948,12 +951,20 @@ function searchUI(st, mount, onCard, badge) {
       ${f.cat === 'spell' ? sel('stype', 'Ogni Magia', SPELL_IT, f.stype) : f.cat === 'trap' ? sel('stype', 'Ogni Trappola', TRAP_IT, f.stype) : f.cat === 'monster' ? `
         ${sel('mtype', 'Ogni mostro', MON_TYPE_IT, f.mtype)}${sel('attr', 'Attributo', ATTR_IT, f.attr)}${sel('race', 'Tipo', RACE_IT, f.race)}
         ${sel('level', f.mtype === 'link' ? 'Link' : 'Livello', lv, f.level)}${sel('atk', 'ATK', [500, 1000, 1500, 2000, 2500, 3000].map(v => [v, 'ATK ≥ ' + v]), f.atk)}` : ''}
-      ${st.fixedRules ? '' : sel('rules', 'Formato', [['modern', 'Modern'], ['edison', 'Edison (2010)']], st.rules).replace('<option value="">Formato</option>', '')}
+      <button type="button" class="field db-sel es-apri${f.set ? ' on' : ''}" data-espansioni><span>${f.set ? esc(nomeSet(f.set, f.anno)) : 'Espansione'}</span><i>${st.scegli ? '▴' : '▾'}</i></button>${f.set ? '<button type="button" class="field es-via" data-togli aria-label="Togli l\'espansione">✕</button>' : ''}
+      ${st.fixedRules ? '' : sel('rules', 'Formato', [['tutti', 'Tutti i formati'], ['modern', 'Modern'], ['edison', 'Edison (2010)']], st.rules).replace('<option value="">Formato</option>', '')}
     </div>
     <p class="small muted db-hint">${st.hint || ''}</p>
     <div class="db-results"></div></div>`;
   const res = mount.querySelector('.db-results');
+  /* al posto delle carte, l'elenco delle espansioni da cui scegliere */
+  const scegli = async () => {
+    res.innerHTML = `<input class="field" type="search" data-cerca placeholder="Nome o anno dell'espansione…" autocapitalize="off" spellcheck="false"><div class="es-lista"><p class="small muted ldline">${LOADING}Carico le espansioni…</p></div>`;
+    const q = res.querySelector('[data-cerca]'), box = res.querySelector('.es-lista');
+    try { const l = await espansioni(), fai = () => { box.innerHTML = elencoHtml(l, q.value, f.set); }; q.oninput = fai; fai(); const on = box.querySelector('.on'); if (on) on.scrollIntoView({ block: 'center' }); } catch (e) { box.innerHTML = `<p class="small err">${esc(e.message)}</p>`; }
+  };
   const show = () => {
+    if (st.scegli) return;
     if (st.err) { res.innerHTML = `<p class="small err">${esc(st.err)}</p>`; return; }
     if (!st.ids.length) { res.innerHTML = st.busy ? `<p class="small muted ldline">${LOADING}Cerco…</p>` : st.q || active(st.f) ? '<p class="small muted">Nessuna carta trovata.</p>' : '<p class="small muted">Scrivi un nome o scegli un filtro.</p>'; return; }
     res.innerHTML = `<div class="db-grid big">${st.ids.map(id => `<button class="dcard" data-c="${id}"><img src="${thumb(id)}" alt="${esc(nameOf(id))}" loading="lazy">${banBadge(id, st.rules)}${badge ? badge(id) : ''}<span>${esc(nameOf(id))}</span></button>`).join('')}</div>
@@ -963,23 +974,29 @@ function searchUI(st, mount, onCard, badge) {
     const token = (st.token = (st.token || 0) + 1);
     st.busy = true; st.err = ''; if (!more) st.ids = []; show();
     try {
-      const ids = await search(st.q, st.f, st.rules, more ? st.ids.length : 0);
+      const ids = await search(st.q, st.f, st.rules === 'modern' && !st.fixedRules ? 'tcg' : st.rules, more ? st.ids.length : 0);
       if (token !== st.token) return;
       st.ids = more ? [...new Set([...st.ids, ...ids])] : ids; st.more = ids.length >= PAGE - 1;   // −1: dalla pagina può mancare il segnaposto «???»
     } catch (e) { if (token === st.token) st.err = e.message; }
     if (token === st.token) { st.busy = false; show(); }
   };
   let t = 0;
-  mount.querySelector('[data-q]').oninput = e => { st.q = e.target.value; clearTimeout(t); t = setTimeout(run, 450); };
+  mount.querySelector('[data-q]').oninput = e => { st.q = e.target.value; if (st.scegli) { st.scegli = false; mount.querySelector('[data-espansioni] i').textContent = '▾'; } clearTimeout(t); t = setTimeout(run, 450); };
   mount.querySelector('[data-q]').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(t); e.target.blur(); run(); } };
   mount.querySelector('.db-filters').onchange = e => {
     const k = e.target.dataset.f; if (!k) return;
-    if (k === 'rules') st.rules = e.target.value || 'modern';
-    else { st.f[k] = e.target.value; if (k === 'cat') st.f = { cat: e.target.value }; if (k === 'mtype') st.f.level = ''; }
-    st.ids = []; st.token = (st.token || 0) + 1;   // ricerca nuova: quella vecchia non scrive più
+    if (k === 'rules') st.rules = e.target.value || 'tutti';
+    else { st.f[k] = e.target.value; if (k === 'cat') st.f = { cat: e.target.value, set: f.set, anno: f.anno }; if (k === 'mtype') st.f.level = ''; }
+    st.scegli = false; nuova();
+  };
+  const nuova = () => {
+    st.ids = []; st.more = false; st.token = (st.token || 0) + 1;   // ricerca nuova: quella vecchia non scrive più
     searchUI(st, mount, onCard, badge);            // ridisegna i filtri e cerca
   };
-  res.onclick = e => { const c = e.target.closest('[data-c]'); if (c) return onCard(+c.dataset.c, show); if (e.target.closest('[data-more]') && !st.busy) run(true); };
+  mount.querySelector('[data-espansioni]').onclick = () => { st.scegli = !st.scegli; searchUI(st, mount, onCard, badge); };
+  const via = mount.querySelector('[data-togli]'); if (via) via.onclick = () => { st.f = { ...st.f, set: '', anno: '' }; st.scegli = false; nuova(); };
+  res.onclick = e => { const s = e.target.closest('[data-set]'); if (s) { st.f = { ...st.f, set: s.dataset.set, anno: s.dataset.anno }; st.scegli = false; nuova(); mount.scrollIntoView({ block: 'nearest' }); return; } const c = e.target.closest('[data-c]'); if (c) return onCard(+c.dataset.c, show); if (e.target.closest('[data-more]') && !st.busy) run(true); };
+  if (st.scegli) { scegli(); return; }
   show();
   if (!st.ids.length && (st.q || active(st.f))) run();
 }
@@ -987,7 +1004,7 @@ function renderCardsTab() {
   const body = $('dbbody');
   body.innerHTML = '<div id="dbsearch"></div>';
   searchState.hint = 'Tocca una carta per leggere l\'effetto e lo stato nelle banlist.';
-  searchUI(searchState, $('dbsearch'), id => peek(id, searchState.rules, []));
+  searchUI(searchState, $('dbsearch'), id => peek(id, searchState.rules === 'edison' ? 'edison' : 'modern', []));
 }
 const addState = {};
 function addSheet(s) {

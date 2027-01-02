@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.9.0 · ricerca per espansione e «Tutti i formati»
+- **Richiesto dall'utente:** «Tutti i formati» scelto all'inizio nella ricerca carte; ricerca per espansione con l'anno di fianco, uscite TCG dalla più recente alla più vecchia.
+- **Dati:** `cardsets.php` di YGOPRODeck (circa 1040 uscite), letto la prima volta che si apre l'elenco. Le uscite future sono segnate «In arrivo il…», quelle senza data stanno in fondo. Il numero di carte è quello dichiarato dal sito: può contare anche le ristampe della stessa carta, quindi a volte è più alto delle carte mostrate.
+- **Elenco al posto delle carte**, non una tendina: con mille voci una tendina sul telefono non si può cercare.
+- **Legendary 5D's Decks:** nel database del sito il nome è scritto male e la ricerca per nome non trova nulla. In `js/espansioni.js` (`A_MANO`) ci sono i numeri delle sue 104 carte. Le altre espansioni con apostrofi, & e simboli sono state controllate una per una e rispondono.
+- **Formati:** «Tutti» non mette i bollini della banlist e comprende le carte uscite solo in Giappone; «Modern» = uscite in TCG (`format=tcg`). Nei deck Modern la ricerca resta com'era, senza questo limite.
+- **Limiti:** sei uscite (per esempio «Adidas collaboration card») sono in elenco ma il sito non ha carte collegate: esce «Nessuna carta trovata».
+- **Provato:** `tests/espansioni.cjs` (nuovo), nome insieme a espansione in italiano e inglese, foto su telefono e PC, `npm test`. Non visto su un telefono vero.
+
 ## 02/01/2027 · 1.8.1 · luna vera e cielo all'ora del Nord Italia
 - **Richiesto dall'utente:** luna realistica (quella disegnata con le formule sembrava finta), movimento lungo tutta la notte, buio di notte e luce di giorno come nel Nord Italia.
 - **Luna:** `tools/cielo.py` proietta su una sfera la mappa `moon_4k.jpg` di Stellarium (USGS e Clementine, pubblico dominio). È sempre piena: la fase vera non è seguita. Nome di file nuovo perché le immagini di `assets/` restano nella copia salvata.
