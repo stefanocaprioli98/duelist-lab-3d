@@ -231,6 +231,11 @@ function guidaOpts(p, code, key) {
   return { scale: (M.isBoss(code) ? 1.12 : 1) * k, hy: opp ? (wideOn ? 0.62 : 0.8) : ALT_ME };
 }
 const ALT_EMZ = 1.08, ALT_ME = 0.82;
+/* coperta mentre attacca (Libro della Luna): la guida, che la riportava indietro, non c'è più → la carta torna da sola al centro della casella */
+function alPosto(o) {
+  const q = o.card.position, x0 = q.x, y0 = q.y, z0 = q.z, [x, z] = posOf(o.key);
+  S.tween(0.3, k => { if (shown.get(o.key) !== o) return; const e = S.easeIO(k); q.set(x0 + (x - x0) * e, y0 + (CT / 2 - y0) * e, z0 + (z - z0) * e); });
+}
 /* guida, cornice e targa ATK/DEF secondo lo stato della carta */
 function decorate(o, c, instant) {
   const up = !(o.pos & 0xA) && o.code;
@@ -244,7 +249,7 @@ function decorate(o, c, instant) {
     S.setGuidaDif(o.guida, !!(o.pos & 0xC));
     if (instant) { S.showGuida(o.guida, 1); o.guida.alive = true; }
   }
-  if (o.guida && !(isMon && up)) { S.dropGuida(o.guida); o.guida = null; }
+  if (o.guida && !(isMon && up)) { const h = o.guida; S.dropGuida(h); o.guida = null; if (h.cardMoved) alPosto(o); }
   if (o.guida) S.setGuidaDif(o.guida, !!(o.pos & 0xC));
   // riflesso olografico (foil) sulla carta dei boss scoperti
   S.setFoil(o.card, !!(isMon && up && M.isBoss(o.code)));

@@ -4,6 +4,12 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.6.1 · carta fuori posto se coperta mentre attacca
+- **Segnalato dall'utente** con una schermata: Libro della Luna sul mostro della CPU che attacca, la carta coperta resta fuori dalla casella.
+- **Causa:** nell'attacco la carta segue la «guida» del mostro scoperto (arretra di 0,35 e si solleva). Coperta la carta, `decorate()` in `js/vista.js` toglie la guida e nessuno la riportava indietro.
+- **Correzione:** `alPosto()` la fa tornare al centro in 0,3 secondi.
+- **Provato:** `tests/coperta-in-attacco.cjs` nel browser automatico (KO sulla 1.6.0, OK ora; anche l'attacco annullato col mostro scoperto) e `npm test`. Lo stato del campo lo mette la prova: non è stata giocata davvero la carta Libro della Luna.
+
 ## 02/01/2027 · 1.6.0 · pietra nera e materiali PBR nel Tempio
 - **Richiesto dall'utente:** stanze con albedo, ruvidità, metallo e ambient occlusion; pietra a mattoni con venature realistiche, non bucherellata, nerastra. Deve essere fluido, soprattutto da mobile.
 - **Mappe già pronte** (`assets/tempio/`, 1024 punti; `m/` 640 punti per i telefoni, tutte nella copia offline): le disegna `tools/pietre.js`, le salva `tools/pietre.cjs`. Calcolarle nell'app costava circa 6 secondi di processore contro 2,5.

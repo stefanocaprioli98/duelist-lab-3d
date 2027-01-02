@@ -3,6 +3,9 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.6.1 · 2027-01-02
+- Duello: un mostro coperto mentre attacca (per esempio con Libro della Luna) torna al centro della sua casella; prima restava spostato
+
 ## 1.6.0 · 2027-01-02
 - Tempio: nuova pietra nerastra a mattoni con venature realistiche su muri, pavimento, colonne e tavolo; oro battuto e legno d'ebano con riflessi più veri (materiali PBR: colore, ruvidità, metallo, ombre nelle fughe)
 - Più fluido passando da una stanza all'altra: le stanze si preparano in anticipo, poco dopo l'apertura, invece che al primo ingresso
