@@ -56,7 +56,7 @@ export function initHome3d(menu, quality) {
 
   function size() {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.5 : 1.25));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.5 : 1.25) * (R && R.quality === 'auto' ? R.nitido : 1));
     renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
     if (still) draw(0);
@@ -80,7 +80,7 @@ export function initHome3d(menu, quality) {
     R.stanza.render(cam, rtxOn(), st + 3, dt, cur, still);   // la stanza muove da sé la telecamera
   }
 
-  R = { stanza: null, colore: null, tab: 0, onPick: null, quality, rtxSlow: false, recolor, arrivo, velo: velare, fermo: null };
+  R = { stanza: null, colore: null, tab: 0, onPick: null, quality, rtxSlow: false, nitido: 1, misura: size, recolor, arrivo, velo: velare, fermo: null };
   // luce RTX: Alta sempre, Auto finché il telefono regge, Media mai
   const rtxOn = () => R.quality === 'alta' || (R.quality === 'auto' && !R.rtxSlow);
   const perf = { t: 0, n: 0, slow: 0 };
@@ -103,10 +103,10 @@ export function initHome3d(menu, quality) {
     if (velata && performance.now() - velata > 2500 && R.stanza.arrivata()) return;   // coperta dal velo: inutile disegnarla
     // al massimo ~60 fotogrammi al secondo anche sugli schermi a 120 Hz (con fps su Auto; altrimenti vale la scelta delle Impostazioni)
     if (FPS.auto() ? t - last < 15 : !FPS.tocca(t, 'menu')) return;
-    // Auto: con la luce RTX accesa si misurano i fotogrammi; sotto ~40 al secondo per due volte di fila si spegne
-    if (rtxOn() && R.quality === 'auto' && last && t - last < 250) {
+    // Auto: si misurano i fotogrammi; sotto ~40 al secondo per due volte di fila si spegne la luce RTX, poi (se non basta) si disegna con meno punti (si misura solo a stanze preparate)
+    if ((rtxOn() || R.nitido > 0.6) && R.quality === 'auto' && R.stanza.pronta() && last && t - last < 250) {
       perf.t += t - last; perf.n++;
-      if (perf.t > 3000) { if (perf.n / perf.t * 1000 < FPS.soglia(40)) { if (++perf.slow >= 2) R.rtxSlow = true; } else perf.slow = 0; perf.t = perf.n = 0; }
+      if (perf.t > 3000) { if (perf.n / perf.t * 1000 < FPS.soglia(40)) { if (++perf.slow >= 2) { perf.slow = 0; if (!R.rtxSlow) R.rtxSlow = true; else { R.nitido = R.nitido > 0.8 ? 0.75 : 0.6; size(); } } } else perf.slow = 0; perf.t = perf.n = 0; }
     }
     last = t;
     draw(t); FPS.conta();
@@ -115,7 +115,7 @@ export function initHome3d(menu, quality) {
   return true;
 }
 /* impostazione Grafica cambiata: la luce RTX la segue (Auto riparte accesa) */
-export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; } }
+export function home3dQuality(q) { if (R) { R.quality = q; R.rtxSlow = false; R.nitido = 1; R.misura(); } }
 /* i deck stanno nella stanza dello scrigno (2) e i replay in quella della bacheca (1): schede e stanze sono scambiate, vale nei due sensi */
 const stanzaDi = i => i === 1 || i === 2 ? 3 - i : Math.max(i, 0);
 /* la scheda aperta (0 Gioca, 1 Deck, 2 Replay, 3 Impostazioni; -1 News: senza stanza, si resta dove si è dietro al velo) */

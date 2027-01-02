@@ -7,11 +7,11 @@
    - database ed effetti delle carte (ProjectIgnis): copia salvata subito, aggiornata in sottofondo
    - API (YGOPRODeck, elenco database su GitHub): prima la rete, poi la copia salvata
    ============================================================ */
-const VERSION = '1.5.0';   // uguale a APP_VERSION in config.js
+const VERSION = '1.6.0';   // uguale a APP_VERSION in config.js
 const SHELL_CACHE = 'dl3d-shell-' + VERSION;
 const IMG_CACHE = 'dl3d-img', DUEL_CACHE = 'dl3d-duel', API_CACHE = 'dl3d-api';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.json', 'assets/dorso-konami.webp', 'assets/modelli/teschio.bin', 'assets/modelli/anubi.bin', 'css/duello.css',
-  'js/app.js', 'js/carte.js', 'js/ritaglio.js', 'js/cronaca.js', 'js/lingering.js', 'js/video.js', 'js/cloud.js', 'js/amici.js', 'js/sfida.js', 'js/stanza-locale.js', 'js/stanza-online.js', 'js/side.js', 'js/chat.js', 'js/emote.js', 'js/formati.js', 'js/carte-edison.js', 'js/banlist.js', 'js/banlist-dati.js', 'js/banlist-vista.js', 'js/importa.js', 'js/jukebox.js', 'js/tempio-jukebox.js', 'js/deckbuilder.js', 'js/sleeve.js', 'js/analisi.js', 'js/combo.js', 'js/combo-lettura.js', 'js/nomi-carte.js', 'js/fps.js', 'js/home.js', 'js/home3d.js', 'js/tempio3d.js', 'js/tempio-scrigno.js', 'js/tempio-arredi.js', 'js/tempio-gatto.js', 'js/gatto-pelo.js', 'js/tempio-glifi.js', 'js/tempio-egizio.js', 'js/indietro.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/terreni.js', 'js/terreni-bordi.js', 'js/terreni-kit.js', 'js/terreni-scenari.js', 'js/terreno-marmo.js', 'js/terreno-vetta.js', 'js/terreno-foresta.js', 'js/sperimentale.js', 'js/vista.js', 'js/esito.js', 'js/audio.js', 'js/dado.js',
+  'js/app.js', 'js/carte.js', 'js/ritaglio.js', 'js/cronaca.js', 'js/lingering.js', 'js/video.js', 'js/cloud.js', 'js/amici.js', 'js/sfida.js', 'js/stanza-locale.js', 'js/stanza-online.js', 'js/side.js', 'js/chat.js', 'js/emote.js', 'js/formati.js', 'js/carte-edison.js', 'js/banlist.js', 'js/banlist-dati.js', 'js/banlist-vista.js', 'js/importa.js', 'js/jukebox.js', 'js/tempio-jukebox.js', 'js/deckbuilder.js', 'js/sleeve.js', 'js/analisi.js', 'js/combo.js', 'js/combo-lettura.js', 'js/nomi-carte.js', 'js/fps.js', 'js/home.js', 'js/home3d.js', 'js/tempio3d.js', 'js/tempio-pietra.js', 'js/tempio-scrigno.js', 'js/tempio-arredi.js', 'js/tempio-gatto.js', 'js/gatto-pelo.js', 'js/tempio-glifi.js', 'js/tempio-egizio.js', 'js/indietro.js', 'js/dorso.js', 'js/menu.js', 'js/mazzi.js', 'js/scelte.js', 'js/scena.js', 'js/terreni.js', 'js/terreni-bordi.js', 'js/terreni-kit.js', 'js/terreni-scenari.js', 'js/terreno-marmo.js', 'js/terreno-vetta.js', 'js/terreno-foresta.js', 'js/sperimentale.js', 'js/vista.js', 'js/esito.js', 'js/audio.js', 'js/dado.js',
   'core/motore.js', 'core/motore-worker.js', 'core/combo-libro.js', 'core/combo-destiny.js',
   'engine/index.js', 'engine/chunk-6GYI7QPM.js', 'engine/chunk-L5TW24SS.js', 'engine/ocgcore.sync-QT457TNR.js', 'engine/ocgcore.sync-VACWSK37.js',
   'vendor/three.min.js', 'vendor/sqljs/sql-wasm.js', 'vendor/sqljs/sql-wasm.wasm',
@@ -19,6 +19,7 @@ const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'config.js', 'errata.
   'vendor/fonts/fonts.css', 'vendor/fonts/chakra-petch-500.woff2', 'vendor/fonts/chakra-petch-700.woff2', 'vendor/fonts/inter.woff2', 'vendor/fonts/cinzel-700.woff2',
   'assets/emote/risata.webp', 'assets/emote/indica.webp', 'assets/emote/bambola.webp', 'assets/emote/serio.webp', 'assets/emote/gatto.webp',
   'assets/emote/stupito.webp', 'assets/emote/pensa.webp', 'assets/emote/sforzo.webp', 'assets/emote/fissa.webp', 'assets/emote/endboard.webp',
+  'assets/tempio/m/pietra-c.webp', 'assets/tempio/m/pietra-n.webp', 'assets/tempio/m/pietra-r.webp', 'assets/tempio/m/intera-c.webp', 'assets/tempio/m/intera-n.webp', 'assets/tempio/m/intera-r.webp', 'assets/tempio/m/oro-c.webp', 'assets/tempio/m/oro-n.webp', 'assets/tempio/m/oro-r.webp', 'assets/tempio/m/ebano-c.webp', 'assets/tempio/m/ebano-n.webp', 'assets/tempio/m/ebano-r.webp', 'assets/tempio/m/colonna-c.webp', 'assets/tempio/m/colonna-n.webp', 'assets/tempio/m/colonna-r.webp', 'assets/tempio/m/fregio-c.webp', 'assets/tempio/m/fregio-n.webp', 'assets/tempio/m/fregio-r.webp', 'assets/tempio/m/vena.webp',
   'assets/cards/elenco.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -54,7 +55,7 @@ async function staleWhileRevalidate(req, cacheName) {
 }
 async function cacheFirst(req, cacheName) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(req, { ignoreVary: true });
+  const hit = await cache.match(req, { ignoreVary: true }) || await caches.match(req, { ignoreVary: true });   // anche tra i file dell'app (SHELL)
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok || res.type === 'opaque') cache.put(req, res.clone());

@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.5.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.6.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -208,6 +208,8 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/tempio-gatto.js`: il gatto nero della stanza Gioca (tema Tempio): pose, passo, comportamento
 - `js/gatto-pelo.js`: pelo a strati, testa scolpita, orecchie e baffi del gatto
 - `js/tempio-egizio.js`: dettagli egizi del tema Tempio (colonne, fregi, divinità, targhe d'oro, papiro)
+- `js/tempio-pietra.js`, `assets/tempio/`: pietra nera venata, oro ed ebano del Tempio, mappe PBR già pronte (in `m/` la misura per i telefoni);
+  si rifanno con `node tools/pietre.cjs` (disegni in `tools/pietre.js`)
 - `js/tempio-glifi.js`: geroglifici dal carattere Noto Sans Egyptian Hieroglyphs (licenza OFL, `assets/OFL-geroglifici.txt`) e calcolo del rilievo
 - `js/audio.js`: musica (`music/`, elenco `music/playlist.json` fatto dall'automazione), musica del menu ed effetti sonori
 - `js/dado.js`: Roll The Dice (dadi 3D per chi inizia)

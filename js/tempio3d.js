@@ -17,7 +17,8 @@ import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
 import { jukebox } from './tempio-jukebox.js';
 import { gatto } from './tempio-gatto.js';
 import { egizio } from './tempio-egizio.js';
-import { quandoPronto, svuota } from './tempio-glifi.js';
+import { pietre as caricaPietre, pbr, unaLettura } from './tempio-pietra.js';
+import { aspetta, quandoPronto, svuota } from './tempio-glifi.js';
 import { vasca } from './tempio-scrigno.js';
 const T = window.THREE;
 /* pietra, met = metallo, luce = luce calda, amb/ambk = luce d'ambiente, cielo = buio in fondo, f1/f2 = fiamme, acc = luce di ogni scheda,
@@ -49,6 +50,7 @@ function resa(R) {
 void main(){vec3 x=texture2D(t,v).rgb+.9*(texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.35+texture2D(c,v).rgb*.4+texture2D(e,v).rgb*.45);vec2 q=v-.5;x*=1.-dot(q,q)*1.35;x=f(x*1.35);
 x=mix(x*12.92,1.055*pow(max(x,.0001),vec3(.41666))-.055,step(.0031308,x));x+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.012;gl_FragColor=vec4(x,1.);}`);
   const fai = (m, dove) => { pq.material = m; R.setRenderTarget(dove); R.render(ps, pc); };
+  const mini = rt(), LV = 9; let fatti = new Set(), modoS = null, attesa = 0;   // riscaldamento: vedi scalda()
   const cr = new T.PerspectiveCamera(), u = { tR: { value: null }, mR: { value: new T.Matrix4() }, kR: { value: 0 } };
   return {
     // aggiunge a un materiale normale la sala vista allo specchio (piano y = 0), più forte guardando di striscio
@@ -56,15 +58,34 @@ x=mix(x*12.92,1.055*pow(max(x,.0001),vec3(.41666))-.055,step(.0031308,x));x+=(fr
       m.onBeforeCompile = q => {
         Object.assign(q.uniforms, u);
         q.vertexShader = 'varying vec4 vR;varying vec3 vP;uniform mat4 mR;\n' + q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 pw=modelMatrix*vec4(transformed,1.);vP=pw.xyz;vR=mR*pw;');
-        q.fragmentShader = 'varying vec4 vR;varying vec3 vP;uniform sampler2D tR;uniform float kR;\n' + q.fragmentShader.replace('#include <output_fragment>', `if(kR>0.){vec2 ru=vR.xy/vR.w;float gr=dot(diffuseColor.rgb,vec3(1.));ru+=(gr-.12)*.012;
+        q.fragmentShader = 'varying vec4 vR;varying vec3 vP;uniform sampler2D tR;uniform float kR;\n' + unaLettura(q.fragmentShader).replace('#include <output_fragment>', `if(kR>0.){vec2 ru=vR.xy/vR.w;ru+=(mapN.xy)*.03;
 float fr=pow(1.-clamp(normalize(cameraPosition-vP).y,0.,1.),2.);float di=.0035;vec3 rc=texture2D(tR,ru).rgb*.3+(texture2D(tR,ru+vec2(0.,di)).rgb+texture2D(tR,ru-vec2(0.,di)).rgb+texture2D(tR,ru+vec2(di,0.)).rgb+texture2D(tR,ru-vec2(di,0.)).rgb)*.175;
-outgoingLight+=min(rc,vec3(3.))*(.16+.75*fr)*kR;}\n#include <output_fragment>`);
+outgoingLight+=min(rc,vec3(3.))*(.16+.75*fr)*kR*2.*pow(1.-roughnessFactor*.76,1.6);}\n#include <output_fragment>`);
       };
       return m;
     },
     size(w, h) {
-      scena.setSize(w, h); specchio.setSize(w >> 1, h >> 1);
+      scena.setSize(w, h); const r = Math.min(innerWidth, innerHeight) < 700 ? 3 : 2; specchio.setSize(w / r | 0, h / r | 0);   // telefono: riflesso più piccolo, sulla pietra ruvida non si nota
       livelli.forEach(([x, y], i) => { const d = 4 << i, a = Math.max(2, w / d | 0), b = Math.max(2, h / d | 0); x.setSize(a, b); y.setSize(a, b); });
+    },
+    /* prepara in anticipo i materiali delle stanze ancora chiuse (programma della scheda grafica e immagini), uno ogni 50 millesimi:
+       si disegnano in un quadratino che nessuno vede, così entrando in una stanza non c'è lo scatto della prima volta */
+    pronta: false,
+    scalda(sc, cam, rtx, stanze) {
+      if (modoS !== rtx) { modoS = rtx; fatti = new Set(); attesa = performance.now() + 1500; this.pronta = false; }   // all'apertura si aspetta; con o senza luce RTX i programmi sono diversi
+      const ora = performance.now(); if (ora < attesa) return;
+      attesa = ora + 50; let o = null;
+      const nome = (x, m) => m.uuid + (x.isInstancedMesh ? 'i' : '') + (x.receiveShadow ? 'o' : '');
+      for (const s of stanze) { if (s.visible) { s.traverse(x => { if (x.material) for (const m of [].concat(x.material)) fatti.add(nome(x, m)); }); continue; }   // già a schermo
+        s.traverse(x => { if (!o && x.material && [].concat(x.material).some(m => !fatti.has(nome(x, m)))) o = x; }); if (o) break; }
+      if (!o) { attesa = ora + 2000; this.pronta = true; return; }   // tutto pronto: ogni tanto si guarda se c'è qualcosa di nuovo (deck, replay)
+      for (const m of [].concat(o.material)) fatti.add(nome(o, m));
+      const su = []; for (let x = o; x; x = x.parent) { su.push([x, x.visible]); x.visible = true; }
+      const c = o.frustumCulled, ma = cam.layers.mask, ag = R.shadowMap.needsUpdate, luci = []; o.frustumCulled = false; o.layers.enable(LV);
+      sc.traverse(x => { if (x.isLight && !x.layers.isEnabled(LV)) { x.layers.enable(LV); luci.push(x); } });
+      cam.layers.set(LV); R.shadowMap.needsUpdate = false;
+      if (rtx) R.setRenderTarget(mini); else { R.setRenderTarget(null); R.setScissorTest(true); R.setScissor(0, 0, 1, 1); }   // senza RTX si disegna sulla pagina: un punto solo, coperto subito dopo
+      try { R.render(sc, cam); } finally { R.setScissorTest(false); cam.layers.mask = ma; R.shadowMap.needsUpdate = ag; o.frustumCulled = c; o.layers.disable(LV); for (const [x, v] of su) x.visible = v; }
     },
     disegna(sc, cam, rtx) {
       u.kR.value = 0; u.tR.value = null;
@@ -87,7 +108,7 @@ outgoingLight+=min(rc,vec3(3.))*(.16+.75*fr)*kR;}\n#include <output_fragment>`);
       const f = mFine.uniforms; f.t.value = scena.texture; ['a', 'b', 'c', 'e'].forEach((n, i) => { f[n].value = livelli[i][0].texture; });
       fai(mFine, null);
     },
-    dispose() { [scena, specchio, ...livelli.flat()].forEach(x => x.dispose()); [mLuci, mSfoca, mFine].forEach(m => m.dispose()); pq.geometry.dispose(); },
+    dispose() { [mini, scena, specchio, ...livelli.flat()].forEach(x => x.dispose()); [mLuci, mSfoca, mFine].forEach(m => m.dispose()); pq.geometry.dispose(); },
   };
 }
 
@@ -101,21 +122,16 @@ function costruisci(P, back, lucido, R, ridisegna) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h);
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
   };
-  const tPietra = (r, k) => tela(512, 512, (g, w, h) => {   // blocchi sfalsati con la grana
-    g.fillStyle = '#4a4a4a'; g.fillRect(0, 0, w, h);
-    for (let a = 0; a < r; a++) for (let i = -1; i < k; i++) {
-      g.fillStyle = `hsl(38,6%,${70 + rnd() * 20}%)`; g.fillRect((i + (a % 2) * 0.5) * w / k + 3, a * h / r + 3, w / k - 6, h / r - 6);
-      if (i === -1 && a % 2) g.fillRect((k - 0.5) * w / k + 3, a * h / r + 3, w / k - 6, h / r - 6);
-    }
-    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,255'},${rnd() * 0.13})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
-  });
   const tCarta = c => tela(128, 186, (g, w, h) => {
     g.fillStyle = '#17110d'; g.fillRect(0, 0, w, h); g.fillStyle = c; g.fillRect(6, 6, w - 12, h - 12);
     g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(13, 13, w - 26, 15);
     const q = g.createRadialGradient(64, 84, 4, 64, 84, 56); q.addColorStop(0, '#d8cfb8'); q.addColorStop(0.16, c); q.addColorStop(1, '#130f22');
     g.fillStyle = q; g.fillRect(14, 34, w - 28, w - 28); g.fillStyle = 'rgba(255,250,235,.85)'; g.fillRect(13, 142, w - 26, 30);
   });
-  TX.pietra = tPietra(4, 2); TX.pav = tPietra(6, 4); TX.pav.repeat.set(14, 14);
+  /* mattoni di pietra nera venata (muri), pietra intera (capitelli, piano del tavolo), oro battuto: mappe già pronte */
+  const PT = caricaPietre(R, TX, () => ridisegna()), rP = PT.serie('pietra', '#1b1a19'), rI = PT.serie('intera', '#24221f'), vena = { img: null }, conVena = [];
+  aspetta(PT.vena.then(i => { vena.img = i; if (i) conVena.forEach(f => f()); }));
+  TX.pietra = rP.map; TX.pav = PT.copia(rP.map, 'pavC'); TX.pav.repeat.set(14, 14);
   // bagliore: bianco su nero senza trasparenza (si somma alla scena); col canvas trasparente l'iPhone lasciava puntini colorati ai bordi
   TX.alone = tela(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 63); q.addColorStop(0, '#fff'); q.addColorStop(0.3, '#595959'); q.addColorStop(1, '#000'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
   TX.alone.encoding = T.LinearEncoding;
@@ -126,12 +142,12 @@ function costruisci(P, back, lucido, R, ridisegna) {
 
   const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0.02, ...o });
   const luceM = (c, k = 1) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) });
-  const met = (c = P.met) => std(c, { metalness: 0.6, roughness: 0.3, emissive: c, emissiveIntensity: 0.07 });
-  const pietre = {}, pietra = (k = 1) => pietre[k] || (pietre[k] = std(new T.Color(P.pietra).multiplyScalar(k * 1.25), { map: TX.pietra, bumpMap: TX.pietra, bumpScale: 0.03, roughness: 0.9 }));
-  const K = met();
+  const pietre = {}, pietra = (k = 1) => pietre[k] || (pietre[k] = pbr(std(new T.Color(P.pietra).multiplyScalar(k * 7), { ...rP, normalScale: new T.Vector2(1.2, 1.2), roughness: 1, metalness: 0 }), true));
+  const K = new T.MeshStandardMaterial();   // oro: diventa uguale a E.oro appena c'è (sotto)
   const add = (p, g, m, x = 0, y = 0, z = 0, o) => { const a = new T.Mesh(g, m); a.position.set(x, y, z); a.castShadow = a.receiveShadow = !m.isMeshBasicMaterial; if (o) a.rotation.set(...o); p.add(a); return a; };
   const box = (p, m, w, h, d, x, y, z, o) => {   // sulla pietra i blocchi restano della stessa misura su ogni faccia
     const g = new T.BoxGeometry(w, h, d);
+    if (m === K || m.map === TX['pbr-oro-c']) { const u = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < 24; i++) u.setXY(i, u.getX(i) * D[i >> 2][0] / 0.8, u.getY(i) * D[i >> 2][1] / 0.8); }   // l'oro ha la stessa grana su ogni pezzo
     if (m.map === TX.pietra) { const u = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let i = 0; i < 24; i++) { const [a, b] = D[i >> 2]; u.setXY(i, u.getX(i) * Math.max(0.3, a / 2.4), u.getY(i) * Math.max(0.15, b / 2.4)); } }
     return add(p, g, m, x, y, z, o);
   };
@@ -221,8 +237,8 @@ gl_FragColor=vec4(c,1.);
   const env = (() => { const s = new T.Scene(), q = (c, k, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
     s.background = new T.Color(P.pietra).multiplyScalar(0.35); q(P.luce, 5, 3, 1.6, 0, 5, 4); q(P.f1, 6, 0.7, 2.6, -5, 1, 2.5); q(P.f1, 6, 0.7, 2.6, 5, 1, 2.5); q(P.luce, 2.2, 6, 0.5, 0, -1.5, 6); q('#000', 1, 9, 3, 0, -5, 1); for (let i = 0; i < 7; i++) q(P.f2, 9, 0.3, 0.6, -4.5 + i * 1.5, 2.2 + i % 2, 6);
     const g = new T.PMREMGenerator(R), t = g.fromScene(s, 0.03); g.dispose(); s.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); TX.env = t; return t.texture; })();
-  const E = egizio({ P, env, std, add, box, cil, tornio, schiera, luceM, TX, anim }); quandoPronto(() => { R.shadowMap.needsUpdate = true; ridisegna(); });   // pietra scolpita, oro e smalti
-  const mCap = std(new T.Color(P.pietra).multiplyScalar(1.5), { roughness: 0.8 });
+  const E = egizio({ P, env, std, add, box, cil, tornio, schiera, luceM, TX, anim, PT, tela, vena }); pbr(K.copy(E.oro)).envMapIntensity = 1.1; quandoPronto(() => { R.shadowMap.needsUpdate = true; ridisegna(); });   // pietra scolpita, oro e smalti
+  const mCap = pbr(std(new T.Color(P.pietra).multiplyScalar(5), { ...rI, normalScale: new T.Vector2(0.8, 0.8), roughness: 1, metalness: 0 }));
   const gFusto = tornio([[0.27, 0], [0.33, 0.05], [0.345, 0.16], [0.32, 0.5], [0.285, 0.86], [0.27, 1]], 48, 8, 0.13), gLoto = tornio([[0.27, 0], [0.3, 0.12], [0.36, 0.4], [0.47, 0.72], [0.6, 0.94], [0.58, 1], [0.0001, 1]], 48, 8, 0.2);
   function colonne(p, L, alt = ALT, s = 1) {   // L = [x, z]
     const hf = alt - 1.35 * s, C = f => L.map(([x, z], i) => f(x, z, i));
@@ -243,6 +259,7 @@ gl_FragColor=vec4(c,1.);
     const campo = luce => tela(1380, 1080, (c, w, h) => {
       const U = w / 3.3, X = x => w / 2 + x * U, Z = z => h / 2 + z * U, L = (col, l) => { c.strokeStyle = col; c.lineWidth = l; };
       c.fillStyle = luce ? '#000' : P.tappeto; c.fillRect(0, 0, w, h);
+      if (!luce && vena.img) { c.globalAlpha = 0.6; c.drawImage(vena.img, 0, 0, w, w); c.globalAlpha = 1; }
       if (!luce) for (let i = 0; i < 3000; i++) { c.fillStyle = `rgba(${i % 2 ? '255,240,200' : '0,0,0'},.05)`; c.fillRect(rnd() * w, rnd() * h, 2, 7); }
       const ac = '#' + new T.Color(a).getHexString();
       L(luce ? 'rgba(255,255,255,.25)' : P.met, 5); c.strokeRect(22, 22, w - 44, h - 44); L(luce ? '#000' : P.met, 2); c.strokeRect(36, 36, w - 72, h - 72);
@@ -258,8 +275,8 @@ gl_FragColor=vec4(c,1.);
       for (const v of [-1, 1]) { for (let i = -2; i <= 2; i++) { zona(i * PASSO, v * FILA[1], 'mostro'); zona(i * PASSO, v * FILA[2], 'magia'); } for (const u of [-1, 1]) for (const f of [1, 2]) zona(u * 3 * PASSO * 1.04, v * FILA[f], 'lato'); }
       for (const u of [-1, 1]) zona(u * PASSO, 0, 'extra');
     });
-    TX.campo = campo(false); TX.campoLuce = campo(true);
-    add(g, new T.PlaneGeometry(3.3, 2.58), std('#fff', { map: TX.campo, roughness: 0.9, emissive: '#fff', emissiveMap: TX.campoLuce, emissiveIntensity: 0.35 + P.neon * 0.25 }), 0, 1.068, 0, [-Math.PI / 2, 0, 0]);
+    TX.campo = campo(false); conVena.push(() => { const t = campo(false); TX.campo.image.getContext('2d').drawImage(t.image, 0, 0); TX.campo.needsUpdate = true; }); TX.campoLuce = campo(true);
+    add(g, new T.PlaneGeometry(3.3, 2.58), pbr(std('#fff', { map: TX.campo, normalMap: rI.normalMap, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.9, metalness: 0, emissive: '#fff', emissiveMap: TX.campoLuce, emissiveIntensity: 0.35 + P.neon * 0.25 })), 0, 1.068, 0, [-Math.PI / 2, 0, 0]);
     const giu = -Math.PI / 2, KC = 0.66, sul = (c, r, i) => carta(g, i, c * PASSO, 1.078, Math.sign(r) * FILA[Math.abs(r)], [giu, 0, r < 0 ? Math.PI : 0], KC);
     [[-1, 1, 0], [0, 1, 1], [1, 1, 4], [0, -1, 2], [1, -1, 5], [-1, 2, -1], [1, 2, -1], [-2, -2, -1], [0, -2, -1]].forEach(v => sul(...v));
     for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) carta(g, -1, s * 3 * PASSO * 1.04, 1.078 + i * 0.011, s * FILA[2], [giu, 0, rnd() * 0.05], KC); for (let i = 0; i < 4; i++) carta(g, -1, -s * 3 * PASSO * 1.04, 1.078 + i * 0.011, s * FILA[2], [giu, 0, rnd() * 0.05], KC); }
@@ -280,7 +297,7 @@ gl_FragColor=vec4(c,1.);
     const mRotolo = std('#d8c496', { map: TX.rotoloG, roughness: 0.95 }), mSpirale = std('#d8c496', { map: TX.spirale, roughness: 0.95 }), mLaccio = std('#5e1a12', { roughness: 0.7 }), mOmbraR = new T.MeshBasicMaterial({ map: TX.ombraR, transparent: true, depthWrite: false });
     const g = new T.Group(), L = 14;
     for (const b of [0, 1]) {
-      const t = TX['muro' + b] = tPietra(4, 2), m = std(new T.Color(P.pietra).multiplyScalar(0.8), { map: t, bumpMap: t, bumpScale: 0.03, roughness: 0.9 });
+      const t = PT.copia(rP.map, 'muro' + b), m = pbr(std(new T.Color(P.pietra).multiplyScalar(5.6), { ...rP, map: t, normalScale: new T.Vector2(1.2, 1.2), roughness: 1, metalness: 0 }));
       const lato = new T.Group(), p = add(g, new T.PlaneGeometry(L, 9), m, 0, 3, 0), u = p.geometry.attributes.uv;
       for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * L / 2.4, u.getY(i) * 9 / 2.4);
       // foglio di papiro srotolato: lungo quanto l'elenco dei deck, arrotolato in cima e in fondo su due aste d'oro
@@ -428,14 +445,14 @@ gl_FragColor=vec4(c,1.);
     teschi(q, [[0, 1.91, -2.52, 1.25, 0], [-1.2, 1.46, -2.12, 1.1, 0.35], [1.2, 1.46, -2.12, 1.1, -0.3]]);
     for (const [w, y, z, h] of [[3.2, 1.24, -1.995, 0.26], [3, 1.68, -2.345, 0.24]]) E.striscia(q, w, h, 0, y, z);
     // stele: lastra scolpita, occhio di Horus a smalto e oro, gola in cima e due cobra d'oro ai lati
-    const S = new T.Group(); S.position.set(0, 2.9, -2.86); S.scale.setScalar(0.86); q.add(S); box(S, pietra(1), 2.16, 1.24, 0.12, 0, 0, 0); const oroS = E.oro.clone(); oroS.color.multiplyScalar(0.4); oroS.envMapIntensity = 0.5; box(S, oroS, 2.02, 1.1, 0.02, 0, 0, 0.062);
+    const S = new T.Group(); S.position.set(0, 2.9, -2.86); S.scale.setScalar(0.86); q.add(S); box(S, pietra(1), 2.16, 1.24, 0.12, 0, 0, 0); const oroS = pbr(E.oro.clone()); oroS.color.multiplyScalar(0.24); oroS.envMapIntensity = 0.5; box(S, oroS, 2.02, 1.1, 0.02, 0, 0, 0.062);
     add(S, new T.PlaneGeometry(1.98, 1.06), E.targa('targaO', 1200, 642, f => { for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) f.glifo('stella', 100 + c * 100 + (r % 2) * 50, 110 + r * 140, 24); for (const v of [-1, 1]) { f.glifo('djed', 600 + v * 500, 321, 300); f.glifo('ankh', 600 + v * 420, 470, 130); f.glifo('ankh', 600 + v * 420, 170, 130); } }, { cornice: 40, scuro: 0.42 }), 0, 0, 0.075);
     const m = std(P.acc[2], { roughness: 0.35, emissive: P.acc[2], emissiveIntensity: 0.55 }), o = E.gioiello(S, 'occhio', 0.78, m, oroS, 0.05, 0.035); o.position.z = 0.08; anim.push(t => { m.emissiveIntensity = 0.34 + Math.sin(t * 1.1) * 0.14; });
     box(S, E.oro, 2.24, 0.05, 0.18, 0, 0.64, 0.02); box(S, pietra(1.05), 2.44, 0.13, 0.26, 0, 0.73, 0.04); for (const v of [-1, 1]) { const c = E.gioiello(S, 'cobra2', 0.86, std('#1d5a44', { roughness: 0.35, emissive: '#0c3a2a', emissiveIntensity: 0.5 }), E.oro, 0.05, 0.025); c.position.set(v * 1.42, -0.06, 0.02); if (v > 0) c.scale.x = -1; }
   }
 
   /* sala centrale: pavimento lucido, cerchio col triangolo, soffitto buio */
-  add(W, new T.CircleGeometry(30, 48), lucido(std(new T.Color(P.pietra).multiplyScalar(0.6), { map: TX.pav, roughness: 0.5 })), 0, 0, 0, [-Math.PI / 2, 0, 0]);
+  add(W, new T.CircleGeometry(30, 48), lucido(std(new T.Color(P.pietra).multiplyScalar(1.7), { ...rP, map: TX.pav, normalScale: new T.Vector2(0.8, 0.8), roughness: 0.95, metalness: 0 })), 0, 0, 0, [-Math.PI / 2, 0, 0]);
   add(W, new T.RingGeometry(1.7, 1.85, 64), luceM(P.luce, 0.7), 0, 0.015, 0, [-Math.PI / 2, 0, 0]); add(W, new T.CircleGeometry(1.1, 3), luceM(P.luce, 0.35), 0, 0.012, 0, [-Math.PI / 2, 0, Math.PI / 2]);
   add(W, new T.CircleGeometry(12, 40), new T.MeshBasicMaterial({ color: buio }), 0, ALT + 3, 0, [Math.PI / 2, 0, 0]);
   const porte = [], stanze = [], M = pietra(), M2 = pietra(0.7);
@@ -483,7 +500,7 @@ gl_FragColor=vec4(c,1.);
   const luciLato = (n, x) => { const d = dirDi(1); coppie[n].forEach((l, j) => l.position.copy(d).multiplyScalar(R0 + (j ? 1.6 : 2.6)).setY(j ? 3 : 3.4).addScaledVector(V(-d.z, 0, d.x), x)); };
   /* penombra sopra lo scrigno aperto: si abbassa tutto e resta una candela sopra a quello che si guarda. e = 0…1 */
   const penombra = (n, e, x, y, z) => { const [a, b] = coppie[n]; a.position.lerp(V(x, y, z), e); a.intensity = mix(a.intensity, 0.62 * a.intensity / (a.userData.k || 1), e); b.intensity *= 1 - 0.9 * e; sole.intensity = 1.25 * P.forza * (1 - 0.88 * e); };
-  return { penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
+  return { PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
 }
 
 /* fronte del porta-deck: copertina a tutta altezza, chi lo usa in alto, nome del deck in basso */
@@ -536,7 +553,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
   let X; try { X = costruisci(P, back, fx.lucido, R, ridisegna); } finally { CM.legacyMode = prima; }
-  const { penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
+  const { PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
@@ -673,6 +690,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     pick(ndc, cam) { ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(tocca, true)[0];
       if (h && cur === 0 && k >= 1 && h.object.parent.userData.lato) return h.object.parent.userData.lato;   // toccato un deck: 'mine' o 'opp'
       return h && h.object.userData.i !== undefined ? h.object.userData.i : -1; },
+    pronta: () => fx.pronta,   // materiali di tutte le stanze preparati
     render(cam, rtx, t, dt, _, still) {
       R.getDrawingBufferSize(buf);
       if (buf.x !== pw || buf.y !== ph) { pw = buf.x; ph = buf.y; fx.size(pw, ph); }
@@ -717,10 +735,11 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       if (su > 0 || buio) { luci(coppia, cur); const l = scr.vasca.lume(); penombra(coppia, smooth(su), l.x, l.y, l.z); buio = su > 0; }   // dopo il tremolio delle luci
       if (mode !== rtx) { mode = rtx; R.toneMapping = rtx ? T.NoToneMapping : T.ACESFilmicToneMapping; R.toneMappingExposure = rtx ? 1 : 1.3; R.shadowMap.needsUpdate = true; }
       R.outputEncoding = T.sRGBEncoding;
+      if (!still && k >= 1) fx.scalda(sc, cam, rtx, stanze);
       fx.disegna(sc, cam, rtx);
     },
     dispose() {
-      svuota(); ultimi = null; occhi.disconnect(); scr.vasca.via(); fx.dispose();
+      svuota(); PT.chiudi(); ultimi = null; occhi.disconnect(); scr.vasca.via(); fx.dispose();
       for (const m of carte.values()) m.p.userData.tn.dispose();
       sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } if (o.shadow && o.shadow.map) o.shadow.map.dispose(); });
       Object.values(TX).flat().forEach(x => x.dispose());

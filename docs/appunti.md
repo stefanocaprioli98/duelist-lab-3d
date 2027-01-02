@@ -4,6 +4,15 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.6.0 · pietra nera e materiali PBR nel Tempio
+- **Richiesto dall'utente:** stanze con albedo, ruvidità, metallo e ambient occlusion; pietra a mattoni con venature realistiche, non bucherellata, nerastra. Deve essere fluido, soprattutto da mobile.
+- **Mappe già pronte** (`assets/tempio/`, 1024 punti; `m/` 640 punti per i telefoni, tutte nella copia offline): le disegna `tools/pietre.js`, le salva `tools/pietre.cjs`. Calcolarle nell'app costava circa 6 secondi di processore contro 2,5.
+- **Due letture per punto invece di quattro:** ombra delle fughe dentro il colore; rilievo (rosso, verde) e ruvidità (blu) uniti in un'immagine sola (`unisci()` e `pbr()` in `js/tempio-pietra.js`). Metallo fisso per materiale: oro 1, pietra 0. La prima versione, con tre mappe separate, era più lenta di quella pubblicata.
+- **Scatto entrando in una stanza:** erano i programmi della scheda grafica preparati sul momento. `scalda()` in `js/tempio3d.js` disegna in anticipo ogni materiale in un quadratino invisibile, uno ogni 50 ms. Entrando in Deck i programmi nuovi passano da 6 a 0, in Impostazioni da 7 a 1.
+- **Telefono:** riflesso del pavimento a un terzo invece che a metà. **Auto:** dopo la luce RTX si riducono i punti disegnati (75%, poi 60%); si misura solo a stanze preparate.
+- **Misure (Chromium senza scheda grafica, schermo da telefono piccolo, tre giri alternati con la 1.5.0):** scatto peggiore verso Deck da circa 850 a 500 ms, verso Impostazioni da 830 a 655; fotogramma da fermo alla pari nelle stanze misurate (Gioca, Deck, Impostazioni).
+- **Limiti:** sono tempi di un computer senza scheda grafica, servono solo al confronto; la fluidità vera va vista su un telefono. Le immagini di `assets/` restano nella copia salvata per sempre: se si rifanno le pietre, cambiare nome alla cartella. La parete dietro gli ingranaggi di Impostazioni ha ancora i blocchi grandi.
+
 ## 01/01/2027 · 1.5.0 · deck per formato in Gioca
 - **Richiesto dall'utente:** con «Formato» Modern l'elenco mostra solo i deck Modern e sul tavolo vanno gli ultimi due usati in Modern; idem per Edison.
 - **Dati:** `dl3d-deck-pick` ora è `{ mine, opp, modern: {mine, opp}, edison: {mine, opp} }` (viaggia con le impostazioni dell'account; le versioni vecchie leggono solo `mine`/`opp`).

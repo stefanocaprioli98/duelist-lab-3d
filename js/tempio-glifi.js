@@ -83,6 +83,8 @@ const media = (a, w, h, r, b = new Float32Array(a.length)) => {   // sfocatura v
 let coda = [], gira = 0, dopo = () => {};
 const lavora = () => { const f = coda.shift(); if (!f) { gira = 0; return; } f(); dopo(); gira = setTimeout(lavora, 30); };
 export const quandoPronto = f => { dopo = f; };
+/* i disegni che usano un'immagine aspettano che arrivi (o che manchi) */
+let pronta = Promise.resolve(); export const aspetta = p => { pronta = p; };
 export const svuota = () => { coda = []; clearTimeout(gira); gira = 0; };
 const K = () => Math.min(innerWidth, innerHeight) < 700 ? 0.62 : 1;   // telefono: disegni più piccoli, metà del lavoro
 /* w, h; colore(g) = tinta di base; alto(g) = altezze in grigio; luce(g) = parti accese (facoltativo); forza = quanto rilievo; ombra = quanto scure le cavità.
@@ -107,7 +109,7 @@ export function scolpisci(w0, h0, { colore, alto, luce, forza = 3, ombra = 1, li
     gc.putImageData(I, 0, 0); gh.putImageData(N, 0, 0); if (luce) disegna(tele.e, (g, a, b) => { g.fillStyle = '#000'; g.fillRect(0, 0, a, b); luce(g, a, b); });
     for (const x of Object.values(r)) x.needsUpdate = true;
   });
-  if (!gira) gira = setTimeout(lavora, 60);
+  if (!gira) { const g = gira = setTimeout(() => pronta.then(() => { if (gira === g) lavora(); }), 60); }
   return r;
 }
 /* geroglifico solido alto h: restituisce [sagoma, linee], due forme estruse con lo spigolo smussato (le linee sporgono un po' di più) */
