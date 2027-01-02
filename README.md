@@ -4,7 +4,7 @@ Progetto parallelo a [Duelist Lab](https://github.com/stefanocaprioli98/combo-la
 qui si gioca la **Duella in 3D**, pensata per iPhone in verticale (funziona anche da PC).
 Ci sono anche la sezione Deck (crea e modifica deck, ricerca carte) e i replay; combo, Magic e guide restano in Duelist Lab.
 
-**Versione attuale: 1.7.1.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
+**Versione attuale: 1.8.0.** Cosa è cambiato in ogni versione: [`CHANGELOG.md`](CHANGELOG.md).
 
 App non ufficiale, per uso personale. Dati e immagini delle carte da
 [YGOPRODeck](https://ygoprodeck.com/api-guide/).
@@ -206,6 +206,7 @@ Duelist Lab 3D usa solo nomi che iniziano con `dl3d-` (vedi `config.js`) e non s
 - `js/sperimentale.js`: modalità Sperimentale e Test mani
 - `js/video.js`: video MP4 dei replay
 - `js/tempio-gatto.js`: il gatto nero della stanza Gioca (tema Tempio): pose, passo, comportamento
+- `js/tempio-finestra.js`, `assets/tempio/cielo-*.webp`: la finestra tonda di Gioca, il cielo con sole e luna che passano e la luce che li segue; nuvole e luna le rifà `tools/cielo.py`
 - `js/gatto-pelo.js`: pelo a strati, testa scolpita, orecchie e baffi del gatto
 - `js/tempio-egizio.js`: dettagli egizi del tema Tempio (colonne, fregi, divinità, targhe d'oro, papiro)
 - `js/tempio-pietra.js`, `assets/tempio/`: pietra nera venata, oro ed ebano del Tempio, mappe PBR già pronte (in `m/` la misura per i telefoni);

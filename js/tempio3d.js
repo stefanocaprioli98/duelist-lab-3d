@@ -5,6 +5,7 @@
    - cambiando scheda si esce dalla stanza, ci si gira nella sala, la porta di pietra si alza e si entra nell'altra
    - cambi veloci di scheda: il cammino in corso si affretta e poi riparte verso l'ultima scelta
    - luce «RTX» (Grafica Alta, o Auto finché il telefono regge): pavimento a specchio, bagliore, ombre; altrimenti resa semplice
+   - Gioca: in alto sul muro di fondo la finestra tonda con sole e luna che passano (tempio-finestra.js); lì il faro del soffitto fa da sole o da luna
    - colori: TEMPIO_COL (5 palette oro, nero e verde), scelti con data-tempio su <html>
    - sul tavolo ci sono i due deck scelti, con copertina e nome: decks({ mine, opp }); toccandone uno pick dà 'mine' o 'opp'
    - stanza 1 = bacheca (scheda Replay), stanza 2 = scrigno (scheda Deck): lo scambio con le schede è in home3d.js
@@ -16,6 +17,7 @@ import { riquadro } from './ritaglio.js';
 import { teschioGeo, teschioTex, teschioMat, arredi } from './tempio-arredi.js';
 import { jukebox } from './tempio-jukebox.js';
 import { gatto } from './tempio-gatto.js';
+import { finestra, muroForato } from './tempio-finestra.js';
 import { egizio } from './tempio-egizio.js';
 import { pietre as caricaPietre, pbr, unaLettura } from './tempio-pietra.js';
 import { aspetta, quandoPronto, svuota } from './tempio-glifi.js';
@@ -444,8 +446,8 @@ gl_FragColor=vec4(c,1.);
     candele(q, [[-1.3, 1.91, -2.55, 0.44], [-1.1, 1.91, -2.48, 0.26], [-0.74, 1.91, -2.6, 0.5], [-0.32, 1.91, -2.52, 0.3], [0.32, 1.91, -2.52, 0.34], [0.76, 1.91, -2.6, 0.46], [1.12, 1.91, -2.48, 0.22], [1.33, 1.91, -2.55, 0.4], [-1.5, 1.46, -2.15, 0.26], [1.5, 1.46, -2.15, 0.3], [-1.95, 0, -0.5, 0.75], [-1.85, 0, -0.2, 0.5], [1.95, 0, -0.5, 0.7], [1.84, 0, -0.18, 0.46]]);
     teschi(q, [[0, 1.91, -2.52, 1.25, 0], [-1.2, 1.46, -2.12, 1.1, 0.35], [1.2, 1.46, -2.12, 1.1, -0.3]]);
     for (const [w, y, z, h] of [[3.2, 1.24, -1.995, 0.26], [3, 1.68, -2.345, 0.24]]) E.striscia(q, w, h, 0, y, z);
-    // stele: lastra scolpita, occhio di Horus a smalto e oro, gola in cima e due cobra d'oro ai lati
-    const S = new T.Group(); S.position.set(0, 2.9, -2.86); S.scale.setScalar(0.86); q.add(S); box(S, pietra(1), 2.16, 1.24, 0.12, 0, 0, 0); const oroS = pbr(E.oro.clone()); oroS.color.multiplyScalar(0.24); oroS.envMapIntensity = 0.5; box(S, oroS, 2.02, 1.1, 0.02, 0, 0, 0.062);
+    // stele, sotto la finestra: lastra scolpita, occhio di Horus a smalto e oro, gola in cima e due cobra d'oro ai lati
+    const S = new T.Group(); S.position.set(0, 2.6, -2.86); S.scale.setScalar(0.64); q.add(S); box(S, pietra(1), 2.16, 1.24, 0.12, 0, 0, 0); const oroS = pbr(E.oro.clone()); oroS.color.multiplyScalar(0.24); oroS.envMapIntensity = 0.5; box(S, oroS, 2.02, 1.1, 0.02, 0, 0, 0.062);
     add(S, new T.PlaneGeometry(1.98, 1.06), E.targa('targaO', 1200, 642, f => { for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) f.glifo('stella', 100 + c * 100 + (r % 2) * 50, 110 + r * 140, 24); for (const v of [-1, 1]) { f.glifo('djed', 600 + v * 500, 321, 300); f.glifo('ankh', 600 + v * 420, 470, 130); f.glifo('ankh', 600 + v * 420, 170, 130); } }, { cornice: 40, scuro: 0.42 }), 0, 0, 0.075);
     const m = std(P.acc[2], { roughness: 0.35, emissive: P.acc[2], emissiveIntensity: 0.55 }), o = E.gioiello(S, 'occhio', 0.78, m, oroS, 0.05, 0.035); o.position.z = 0.08; anim.push(t => { m.emissiveIntensity = 0.34 + Math.sin(t * 1.1) * 0.14; });
     box(S, E.oro, 2.24, 0.05, 0.18, 0, 0.64, 0.02); box(S, pietra(1.05), 2.44, 0.13, 0.26, 0, 0.73, 0.04); for (const v of [-1, 1]) { const c = E.gioiello(S, 'cobra2', 0.86, std('#1d5a44', { roughness: 0.35, emissive: '#0c3a2a', emissiveIntensity: 0.5 }), E.oro, 0.05, 0.025); c.position.set(v * 1.42, -0.06, 0.02); if (v > 0) c.scale.x = -1; }
@@ -455,7 +457,7 @@ gl_FragColor=vec4(c,1.);
   add(W, new T.CircleGeometry(30, 48), lucido(std(new T.Color(P.pietra).multiplyScalar(1.7), { ...rP, map: TX.pav, normalScale: new T.Vector2(0.8, 0.8), roughness: 0.95, metalness: 0 })), 0, 0, 0, [-Math.PI / 2, 0, 0]);
   add(W, new T.RingGeometry(1.7, 1.85, 64), luceM(P.luce, 0.7), 0, 0.015, 0, [-Math.PI / 2, 0, 0]); add(W, new T.CircleGeometry(1.1, 3), luceM(P.luce, 0.35), 0, 0.012, 0, [-Math.PI / 2, 0, Math.PI / 2]);
   add(W, new T.CircleGeometry(12, 40), new T.MeshBasicMaterial({ color: buio }), 0, ALT + 3, 0, [Math.PI / 2, 0, 0]);
-  const porte = [], stanze = [], M = pietra(), M2 = pietra(0.7);
+  let fin; const porte = [], stanze = [], M = pietra(), M2 = pietra(0.7);
   [tavolo, bacheca, scrigno, officina].forEach((fa, i) => {
     const g = new T.Group(), a = P.acc[i]; g.rotation.y = -i * Math.PI / 2; W.add(g);
     for (const s of [-1, 1]) {   // muro, colonna con anelli di metallo e braciere acceso
@@ -472,7 +474,7 @@ gl_FragColor=vec4(c,1.);
     const p = new T.Group(); g.add(p); porte.push(p);
     box(p, pietra(0.85), 3.1, 3.55, 0.3, 0, 1.78, -R0); box(p, K, 0.06, 3.5, 0.33, 0, 1.78, -R0); add(p, new T.TorusGeometry(0.6, 0.05, 8, 40), luceM(a, 0.8), 0, 1.9, -R0 + 0.17);
     const q = new T.Group(); q.position.z = -R0 - 3.9; g.add(q); stanze.push(q);   // la stanza dietro la porta
-    const mu = box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2); if (i === 2) scr.muro = mu;   // con tanti deck la gradinata è profonda: il muro arretra
+    const mu = i ? box(q, M2, 7, ALT, 0.5, 0, ALT / 2, -3.2) : muroForato(q, M2, add); if (i === 2) scr.muro = mu;   // con tanti deck la gradinata è profonda: il muro arretra
     const so = box(q, M2, 7, 0.4, 7, 0, ALT, 0); if (i === 2) scr.soffitto = so;
     for (const s of [-1, 1]) {
       const fi = box(q, M2, 0.5, ALT, 7, s * 3.6, ALT / 2, 0);
@@ -480,7 +482,7 @@ gl_FragColor=vec4(c,1.);
     }
     if (i !== 1) { colonne(q, [[-2.15, -2.2], [2.15, -2.2], [-2.75, 0.5], [2.75, 0.5]], ALT - 0.2, 0.92); for (const v of [-1, 1]) alone(q, P.luce, 3.4, v * 1.6, 0.25, 0.6, 0.05); }
     if (i !== 1) for (const v of [-1, 1]) { E.pannello(q, [['anubi', 'horus'], 0, ['thot', 'horus'], ['thot', 'anubi']][i][v < 0 ? 0 : 1], v * 3.32, 2.5, -0.95, -v * Math.PI / 2, 1.75, M); E.striscia(q, 6.6, 0.42, v * 3.34, 4.55, 0, [0, -v * Math.PI / 2, 0]); box(q, M, 0.14, 0.1, 6.8, v * 3.3, 4.28, 0); }
-    if (i === 0) { altare(q, a); gatto(q, { P, alone, anim, tela, TX }); }
+    if (i === 0) { fin = finestra(q, { add, pietra, oro: E.oro, TX, ridisegna }); altare(q, a); gatto(q, { P, alone, anim, tela, TX }); }
     const o = fa(a); o.position.set(0, i === 1 ? 0 : 0.18, [0, R0 + 3.9 - MURO, -0.9, -1.2][i]); q.add(o); if (i !== 1) box(q, M, i === 3 ? 4.6 : 4.2, 0.18, [3.3, 0, 2.9, 3.5][i], 0, 0.09, [0.3, 0, o.position.z, -1][i]);
     for (const x of [p, o]) { x.traverse(m => { m.userData.i = i; }); tocca.push(x); }
   });
@@ -490,9 +492,10 @@ gl_FragColor=vec4(c,1.);
   const polvere = new T.Points(pg, new T.PointsMaterial({ map: TX.alone, color: P.luce, size: 0.05, transparent: true, opacity: 0.7, depthWrite: false, blending: T.AdditiveBlending })); W.add(polvere);
   anim.push(t => { polvere.rotation.y = t * 0.012; polvere.position.y = Math.sin(t * 0.2) * 0.12; });
   /* luci: solo due coppie (stanza da cui esci e stanza in cui entri), spostate a ogni cambio: 4 invece di 8 */
-  sc.add(new T.HemisphereLight(P.amb, new T.Color(P.pietra).multiplyScalar(0.4), P.ambk * 1.35));
+  const diffusa = new T.HemisphereLight(P.amb, new T.Color(P.pietra).multiplyScalar(0.4), P.ambk * 1.35); sc.add(diffusa);
   const sole = new T.SpotLight(P.luce, 1.25 * P.forza, 20, 0.95, 0.7, 1.2); sole.position.set(0, 9, 0); sole.target.position.set(0, 0, 0.01); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024); sole.shadow.bias = -0.0008; sole.shadow.normalBias = 0.02; W.add(sole, sole.target);
   const coppie = [0, 1].map(() => { const a = new T.PointLight(P.luce, 1.7 * P.forza, 9, 1.6), b = new T.PointLight('#fff', 0.4 + P.neon * 0.8, 7, 1.6); W.add(a, b); return [a, b]; });
+  const base = { luce: sole.color.clone(), forza: sole.intensity, amb: diffusa.color.clone(), ambk: diffusa.intensity };
   const accenti = P.acc.map(c => new T.Color(P.lam || c));
   const luci = (n, i) => { const d = dirDi(i), [a, b] = coppie[n]; a.position.copy(d).multiplyScalar(R0 + 2.6).setY(3.4); b.position.copy(d).multiplyScalar(R0 + (i === 1 ? 1.6 : i === 2 ? 5.6 : 6.3)).setY(i === 1 ? 3 : i === 2 ? 3.2 : 2.6); b.color.copy(accenti[i]); b.intensity = (0.4 + P.neon * 0.8) * (i === 1 ? 0.5 : i === 2 ? 0.7 : 0.55); a.userData.k = (i === 1 ? 1.7 : i ? 1.3 : 1.05) * P.forza; if (i === 0) { a.position.copy(d).multiplyScalar(R0 + 2.4).setY(3.6); b.position.copy(d).multiplyScalar(R0 + 5.4).setY(3.3); } if (i === 3) b.position.copy(d).multiplyScalar(R0 + 3.4).setY(2.4), b.intensity *= 0.45; };
   anim.push(t => coppie.forEach(([a], n) => { a.intensity = (a.userData.k || 0) * (0.93 + Math.sin(t * 7 + n) * 0.04 + Math.sin(t * 12.7 + n * 2) * 0.03); }));
@@ -500,7 +503,9 @@ gl_FragColor=vec4(c,1.);
   const luciLato = (n, x) => { const d = dirDi(1); coppie[n].forEach((l, j) => l.position.copy(d).multiplyScalar(R0 + (j ? 1.6 : 2.6)).setY(j ? 3 : 3.4).addScaledVector(V(-d.z, 0, d.x), x)); };
   /* penombra sopra lo scrigno aperto: si abbassa tutto e resta una candela sopra a quello che si guarda. e = 0…1 */
   const penombra = (n, e, x, y, z) => { const [a, b] = coppie[n]; a.position.lerp(V(x, y, z), e); a.intensity = mix(a.intensity, 0.62 * a.intensity / (a.userData.k || 1), e); b.intensity *= 1 - 0.9 * e; sole.intensity = 1.25 * P.forza * (1 - 0.88 * e); };
-  return { PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
+  /* Gioca: il faro del soffitto passa alla finestra. w = quanto si è in Gioca, su = quanto è acceso il faro del soffitto */
+  const cielo = (w, su, t, fermo) => { const r = fin.posa(w, { sole, diffusa, base, su, t, fermo, telefono: Math.min(innerWidth, innerHeight) < 700 }); if (w > 0) coppie.forEach(([a]) => { a.intensity *= fin.candele; }); return r; };
+  return { cielo, PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr };
 }
 
 /* fronte del porta-deck: copertina a tutta altezza, chi lo usa in alto, nome del deck in basso */
@@ -553,7 +558,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const fx = resa(R), CM = T.ColorManagement, prima = CM.legacyMode;
   CM.legacyMode = false;   // colori giusti in questa scena; gli altri temi restano col vecchio modo
   let X; try { X = costruisci(P, back, fx.lucido, R, ridisegna); } finally { CM.legacyMode = prima; }
-  const { PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
+  const { cielo, PT, penombra, ingr, luciLato, sc, anim, tocca, porte, stanze, luci, TX, scatole, muro, piastra, scr } = X;
   const ombre = { on: R.shadowMap.enabled, tipo: R.shadowMap.type, auto: R.shadowMap.autoUpdate };
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
   const buf = new T.Vector2(), ray = new T.Raycaster(), occhio = V(0, 0, 0), look = V(0, 0, 0), aperta = [1, 0, 0, 0];
@@ -563,7 +568,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
   const parti = i => { da = cur; cur = i; k = 0; coppia = 1 - coppia; luci(coppia, i); };
   /* dove ci si ferma in ogni stanza: a = altezza degli occhi, g = altezza dove si guarda (4 passi più avanti), d = distanza dal centro della sala */
   const VISTA = [{ a: 2.75, g: 1.25, d: 4.55 }, { a: 3, g: 3, d: MURO - 2.3 }, { a: 2.75, g: 1.15, d: 7 }, { a: 1.95, g: 1.8, d: 6.15 }];
-  const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d - (i ? 0 : innerHeight > innerWidth ? -0.5 : innerHeight <= 520 ? 0.45 : 0);   // Gioca: telefono in verticale più vicino; in orizzontale un passo indietro, il tavolo sta tutto accanto al pannello
+  const alt = i => VISTA[i].a, giuDi = i => VISTA[i].g, dist = i => VISTA[i].d - (i ? 0 : innerHeight > innerWidth || innerHeight <= 620 ? -0.5 : 0);   // Gioca: sul telefono e nelle finestre basse più vicino, così l'architrave della porta resta fuori dalla vista
   const giusti = f => { const p = CM.legacyMode; CM.legacyMode = false; try { return f(); } finally { CM.legacyMode = p; } };
   /* ---- muro dei deck ---- */
   const carte = new Map(); let corpo = null, zId = null, zk = 0, ap = 0, apri = false, ai = 0, apriI = false, uPx = 0, scorri = 0, vel = 0, lato = 0, lk = 0, passoL = 4;   // lato = bacheca scelta, lk = dove siamo tra le due (0…1), passoL = distanza tra le due
@@ -623,6 +628,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
      Pannello sotto (telefono in piedi, PC, tablet): occhio, deck e tavolo stanno tutti tra il titolo e il pannello; se serve si inquadra
      più da lontano (z > 1) o, solo in orizzontale, più da vicino (z < 1). Pannello di fianco (telefono in orizzontale): x = spostamento verso sinistra */
   const quadro = { z: 1, y: 0, x: 0, chiave: '', n: 0 }, camQ = new T.PerspectiveCamera();
+  const Y_FIN = 5;   // cima della finestra tonda
   const diLato = () => innerWidth >= innerHeight && innerHeight <= 520;   // come nel CSS (scheda Gioca di fianco)
   function inquadra(asp, fov) {
     if (quadro.n++ % 20 && quadro.chiave) return;
@@ -631,7 +637,7 @@ export function makeTempio(R, back, ridisegna = () => {}) {
     quadro.x = lato ? 0.5 - el.offsetLeft / innerWidth / 2 : 0;
     const su = barra ? barra.getBoundingClientRect().top / innerHeight : (el.offsetParent.getBoundingClientRect().top + el.offsetTop) / innerHeight, ch = `${asp.toFixed(3)} ${su.toFixed(3)} ${innerHeight} ${lato}`; if (ch === quadro.chiave) return; quadro.chiave = ch;
     camQ.fov = fov; camQ.aspect = asp; camQ.position.set(0, VISTA[0].a, -dist(0)); camQ.lookAt(0, VISTA[0].g, -(dist(0) + 4)); camQ.updateMatrixWorld(); camQ.updateProjectionMatrix();
-    const y = (h, z) => (1 - new T.Vector3(0, h, -R0 - 3.9 + z).project(camQ).y) / 2, alto = y(3.5, -2.9), basso = y(0.95, 1.18), testa = largo && document.querySelector('#menu .home-top'), cima = testa ? testa.getBoundingClientRect().bottom / innerHeight + 0.005 : 52 / innerHeight;
+    const y = (h, z) => (1 - new T.Vector3(0, h, -R0 - 3.9 + z).project(camQ).y) / 2, alto = y(Y_FIN, -2.9), basso = y(0.95, 1.18), testa = largo && document.querySelector('#menu .home-top'), cima = testa ? testa.getBoundingClientRect().bottom / innerHeight + 0.005 : 52 / innerHeight;
     if (!largo && basso - 0.12 <= su - 0.005 && alto - 0.12 >= cima) { quadro.z = 1; return; }
     quadro.z = Math.max(largo ? 0.8 : 1.001, (basso - alto) / Math.max(0.12, su - 0.012 - cima)); quadro.y = alto - cima * quadro.z;
     if (largo || innerWidth >= 700) quadro.y -= Math.max(0, (su - 0.012 - cima) * quadro.z - (basso - alto)) / 2;   // spazio in più: metà sopra e metà sotto
@@ -732,6 +738,8 @@ export function makeTempio(R, back, ridisegna = () => {}) {
       });
       if (k < 1) R.shadowMap.needsUpdate = true;
       for (const f of anim) f(t);
+      const inG = k >= 1 ? +(cur === 0) : cur === 0 ? smooth(Math.max(0, (k - 0.6) / 0.4)) : da === 0 ? 1 - smooth(Math.min(1, k / 0.3)) : 0;   // uscendo da Gioca si spegne la finestra e poi si riaccende il faro; entrando il contrario
+      if (cielo(inG, k >= 1 || (cur && da) ? 1 : cur === 0 ? 1 - smooth(Math.min(1, Math.max(0, (k - 0.4) / 0.2))) : smooth(Math.min(1, Math.max(0, (k - 0.3) / 0.2))), t, still)) R.shadowMap.needsUpdate = true;
       if (su > 0 || buio) { luci(coppia, cur); const l = scr.vasca.lume(); penombra(coppia, smooth(su), l.x, l.y, l.z); buio = su > 0; }   // dopo il tremolio delle luci
       if (mode !== rtx) { mode = rtx; R.toneMapping = rtx ? T.NoToneMapping : T.ACESFilmicToneMapping; R.toneMappingExposure = rtx ? 1 : 1.3; R.shadowMap.needsUpdate = true; }
       R.outputEncoding = T.sRGBEncoding;

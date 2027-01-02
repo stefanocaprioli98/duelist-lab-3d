@@ -3,6 +3,13 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.8.0 · 2027-01-02
+- Gioca (tema Tempio): finestra tonda con cornice di pietra e oro in alto sul muro di fondo, sopra l'Occhio di Horus
+- Dalla finestra si vede il cielo che cambia: alba, giorno, tramonto e notte con le stelle; il sole e poi la luna passano da sinistra a destra. Un giorno intero dura 3 minuti e parte dall'ora vera
+- La luce nella stanza segue il cielo: raggio, macchia di luce e ombre si spostano, cambiano colore e forza; di notte le luci calde si abbassano
+- La stele con l'Occhio è un po' più piccola e più bassa; sul telefono in orizzontale la visuale di Gioca è più vicina
+- Con «riduci movimento» il cielo resta fermo all'ora vera
+
 ## 1.7.1 · 2027-01-02
 - Menu: toccando una carta di Yu-Gi-Oh (nei deck, in Carte, nella Banlist e nella Sperimentale) il clic non suona più
 

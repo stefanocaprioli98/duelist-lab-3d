@@ -4,6 +4,14 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.8.0 · finestra tonda con sole e luna che passano
+- **Richiesto dall'utente:** dopo otto bozze (tonda o laterale, per alba, giorno, tramonto, notte) ha scelto la tonda, senza il cerchio dorato interno; sole e luna non fermi, devono passare, e la luce nella stanza deve variare di conseguenza.
+- **Scelte:** un giorno dura 180 secondi (`GIORNO` in `js/tempio-finestra.js`), metà sole e metà luna, e parte dall'ora vera. Sole a sinistra → raggio verso destra, e viceversa. I colori dei momenti stanno in `MOMENTI`. La laterale è stata scartata anche perché sul telefono non si vedeva.
+- **Leggerezza:** nessuna luce in più: in Gioca il faro del soffitto (`sole` in `js/tempio3d.js`) diventa il sole o la luna, e uscendo torna al suo posto mentre è spento. Il raggio è una formula sola per punto (la bozza ne faceva 56 passi). Le ombre si rifanno ogni 120 ms, 300 sui telefoni.
+- **Misure (Chromium senza scheda grafica, schermo piccolo, tre giri alternati con la 1.7.1):** fotogramma da 150-167 a 183-200 ms; togliendo solo il rifacimento delle ombre torna a 150. Lì le ombre si rifanno a ogni fotogramma; a 60 al secondo, sul telefono, sarebbe uno su 18.
+- **Provato:** `tests/finestra.cjs`, foto di tutte le ore su PC e telefono, cinque colori, Grafica Alta, Auto e Media, cammino Gioca → Impostazioni → Gioca, uso offline, `tests/mazzi-3d.cjs` e `npm test`.
+- **Limiti:** non visto su un telefono vero. Il raggio si ferma su altare, tavolo, deck e colonne (scritti a mano nel programma `aria`): spostandoli va aggiornato; il gatto non lo ferma. Per fermare l'ora nelle prove: `ORA.fissa` (0 mezzanotte, 0,5 mezzogiorno).
+
 ## 02/01/2027 · 1.7.1 · niente clic sulle carte
 - **Richiesto dall'utente:** via il clic toccando una carta. Le carte sono nell'elenco `CARTA` in `js/audio.js`; i deck (anche quelli con la carta in copertina) lo tengono.
 - **Provato:** `tests/clic-menu.cjs` (carta della Banlist; in Carte l'elenco non si è caricato, ma il pulsante è dello stesso tipo) e `npm test`.
