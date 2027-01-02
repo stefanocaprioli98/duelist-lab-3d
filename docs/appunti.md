@@ -4,6 +4,12 @@ Gli appunti di ogni lavoro, dal più recente: cosa è cambiato, scelte, prove, l
 Il riassunto per versione è in [`CHANGELOG.md`](../CHANGELOG.md); le istruzioni della CPU sono in [`cpu-istruzioni.md`](cpu-istruzioni.md).
 Le cose ancora aperte sono in [`da-fare.md`](da-fare.md).
 
+## 02/01/2027 · 1.7.0 · clic e passaggio nel menu
+- **Richiesto dall'utente**, coi suoi due file audio: clic su tutto ciò che si apre, suono di passaggio sui cinque tasti in basso; non a vuoto, non in duello, solo nel menu.
+- **File:** `assets/suoni/click.wav`, tagliati 0,23 secondi di silenzio all'inizio (il clic sarebbe arrivato in ritardo). `passaggio.wav`: abbassato di 3,5 dB (l'originale superava il massimo) e sfumato dopo 0,95 secondi, dove è già quasi muto. WAV e non MP3, che aggiunge un altro po' di silenzio.
+- **Cosa suona** (`siPreme()` in `js/audio.js`): pulsanti, link, tendine, caselle e tutto ciò che ha il cursore a mano; gli oggetti 3D passano da `home3dOnPick` (se cambiano scheda fanno il passaggio). Non suonano volumi, caselle di testo, tocchi a vuoto e la scelta del dado, che ha già i suoi suoni.
+- **Provato:** `tests/clic-menu.cjs` nel browser automatico (conta i suoni partiti) e `npm test`. Non ascoltato su un telefono vero.
+
 ## 02/01/2027 · 1.6.1 · carta fuori posto se coperta mentre attacca
 - **Segnalato dall'utente** con una schermata: Libro della Luna sul mostro della CPU che attacca, la carta coperta resta fuori dalla casella.
 - **Causa:** nell'attacco la carta segue la «guida» del mostro scoperto (arretra di 0,35 e si solleva). Coperta la carta, `decorate()` in `js/vista.js` toglie la guida e nessuno la riportava indietro.

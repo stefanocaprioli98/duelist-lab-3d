@@ -291,8 +291,8 @@ document.querySelector('#menu [data-page=play]').addEventListener('click', e => 
 }, true);
 $('accrow').addEventListener('click', () => $('accbtn').click());
 initHome3d($('menu'), choices.quality);   // sfondo 3D (prima delle particelle 2D: se parte, quelle restano spente)
-home3dOnPick(i => { if (typeof i === 'string') return chooser(i);   // tema Tempio: toccando un deck sul tavolo si cambia
-  if (TABS[i] !== homeTab) showTab(TABS[i]); });   // e toccando un oggetto si apre la sua scheda
+home3dOnPick(i => { if (typeof i === 'string') { A.clic(); return chooser(i); }   // tema Tempio: toccando un deck sul tavolo si cambia
+  if (TABS[i] !== homeTab) { A.clic('passaggio'); showTab(TABS[i]); } });   // e toccando un oggetto si apre la sua scheda
 initHome();
 /* ---------- tema (Impostazioni → Tema): due modalità, Il Tempio (stanze 3D) e Clean (interfaccia semplice), ognuna coi suoi colori.
    In settings.theme c'è 'tempio' oppure il colore di Clean; cleanCol = ultimo colore usato con Clean. Si salva anche nell'account ---------- */

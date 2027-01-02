@@ -430,6 +430,29 @@ export function syncUI() {
     for (const t of box.children) { const on = t.dataset.gen === genere(); t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); t.disabled = !!list && (!n || !haGenere(t.dataset.gen)); }
   }
 }
+/* ---------- suoni del menu: «click» toccando qualcosa che si apre o si preme, «passaggio» sui 5 tasti in basso (o sull'oggetto della stanza che cambia scheda).
+   Mai a vuoto e mai col tavolo del duello (o un replay) aperto ---------- */
+const scaricaSuono = n => fetch(`assets/suoni/${n}.wav`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+const suoniMenu = { click: { file: scaricaSuono('click'), vol: 0.5 }, passaggio: { file: scaricaSuono('passaggio'), vol: 0.45 } };
+let clicUltimo = 0, passaOra = null;
+export async function clic(nome = 'click') {
+  const gioco = document.getElementById('game'), ora = performance.now(), q = suoniMenu[nome];
+  if (!sfxOn() || (gioco && !gioco.hidden) || ora - clicUltimo < 80 || !ensure()) return;   // 80 ms: un'etichetta con la sua casella manda due clic
+  clicUltimo = ora;
+  q.suono = q.suono || q.file.then(b => b && ctx.decodeAudioData(b)).catch(() => null);
+  const b = await q.suono; if (!b || performance.now() - ora > 400) return;   // in ritardo no
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = q.vol; s.connect(g); g.connect(sfxGain); s.start();
+  if (nome === 'passaggio') { if (passaOra) { passaOra.gain.setTargetAtTime(0, ctx.currentTime, 0.03); } passaOra = g; }   // schede cambiate in fretta: il passaggio di prima sfuma
+}
+const siPreme = t => {
+  if (!t || !t.closest || t.closest('.firstpick')) return false;   // il dado ha già i suoi suoni
+  const l = t.closest('label'), c = l ? l.control : t.matches('input, textarea') ? t : null;
+  if (t.closest('button, a[href], summary, select, [role=button]')) return true;
+  if (c) return /^(checkbox|radio|file)$/.test(c.type);   // i volumi e le caselle di testo no
+  return getComputedStyle(t).cursor === 'pointer' || !!(document.documentElement.dataset.theme === 'tempio' && t.closest('#menu [data-page=play] .mopt'));
+};
+addEventListener('click', e => { if (e.isTrusted && siPreme(e.target)) clic(e.target.closest('.tabbar [data-tab]') ? 'passaggio' : 'click'); }, true);
+
 export function initUI() {
   const b = document.getElementById('snd'), p = document.getElementById('sndp');
   if (b && p) {

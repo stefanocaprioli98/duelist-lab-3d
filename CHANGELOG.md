@@ -3,6 +3,11 @@
 Ogni versione pubblicata di Duelist Lab 3D, dalla più recente. La versione è `APP_VERSION` in `config.js`
 (uguale a `VERSION` in `sw.js`). Le righe sono i messaggi dei commit di quella versione.
 
+## 1.7.0 · 2027-01-02
+- Menu: un clic digitale quando tocchi qualcosa che si apre o si preme (righe, pulsanti, carte, deck)
+- Menu: un suono di passaggio sui cinque tasti in basso (Gioca, Deck, Replay, News, Impostazioni)
+- I due suoni non partono toccando a vuoto e nemmeno durante duelli e replay; seguono «Effetti sonori» e «Volume generale»
+
 ## 1.6.1 · 2027-01-02
 - Duello: un mostro coperto mentre attacca (per esempio con Libro della Luna) torna al centro della sua casella; prima restava spostato
 
